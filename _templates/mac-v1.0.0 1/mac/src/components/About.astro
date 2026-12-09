@@ -1,0 +1,96 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { team, video } from '../data/site';
+import poster from '../assets/photos/how-we-work.jpg';
+---
+
+<section
+  id="about"
+  class="mx-auto max-w-(--container-page) px-5 pt-10 pb-16 md:px-10 lg:pt-[3.75rem] lg:pb-[5.625rem] xl:px-20"
+>
+  <div class="grid gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_34.75rem]" data-reveal>
+    <h2 class="heading mb-0 text-[clamp(2.25rem,1.5rem+2vw,3.125rem)] leading-[1.24]">
+      Provide the best service with out of the box ideas
+    </h2>
+    <p class="mb-0 text-base leading-[1.8] text-subtle">
+      we are a passionate team of digital marketing enthusiasts dedicated to helping businesses succeed in the digital
+      world. With years of experience and a deep understanding of the ever-evolving online landscape, we stay at the
+      forefront of industry trends and technologies.
+    </p>
+  </div>
+
+  <div class="mt-12 grid gap-6 md:grid-cols-2 lg:mt-[3.875rem] lg:grid-cols-[27.3125rem_minmax(0,1fr)]" data-reveal>
+    {/* 920+ projects */}
+    <div class="panel-dark flex min-h-[23.8125rem] flex-col rounded-[1.75rem] bg-[url(/images/bg-2.png)] p-10">
+      <p class="display mb-0 text-[5.5rem] leading-[0.8] tracking-[-0.06em]">
+        920<span class="text-primary">+</span>
+      </p>
+      <p class="mt-6 mb-0 text-lg tracking-[-0.02em] text-white/70">Project finish with superbly</p>
+      <div class="avatar-group mt-auto ps-3 pt-10" role="group" aria-label="Our team">
+        {team.map((photo) => (
+          <span class="avatar border-ink [--avatar-size:3.5rem] lg:[--avatar-size:4.5rem]">
+            <Image src={photo} alt="" width={144} height={144} class="size-full object-cover" />
+          </span>
+        ))}
+        <span class="avatar border-ink [--avatar-size:3.5rem] lg:[--avatar-size:4.5rem]">
+          <span class="avatar-name bg-primary text-ink" title="and 40+ more">
+            <Icon name="plus" size={28} strokeWidth={3} />
+            <span class="sr-only">and more</span>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    {/* how we work video */}
+    <div class="relative min-h-[18rem] lg:min-h-0">
+      <div class="absolute inset-0 overflow-hidden rounded-[1.75rem]">
+        <Image
+          src={poster}
+          alt=""
+          widths={[820, 1640]}
+          sizes="(min-width: 1024px) 51rem, 100vw"
+          class="size-full object-cover"
+        />
+        <span class="absolute inset-0 bg-ink/45"></span>
+      </div>
+      <p class="relative z-1 mb-0 grid h-full content-start justify-center pt-14 text-center sm:content-center sm:pt-0 md:content-start md:pt-14 lg:content-center lg:pt-0 text-[clamp(1.75rem,1rem+2.5vw,3.25rem)] leading-none font-medium tracking-[0.3em] text-white uppercase">
+        How we work
+      </p>
+      <button
+        type="button"
+        class="group absolute -right-[1.25rem] -bottom-[1rem] z-2 grid size-[10.25rem] cursor-pointer place-items-center rounded-full bg-default bg-[url(/images/noise.jpg)] bg-size-[18.75rem] max-lg:-right-2 max-lg:-bottom-2 max-lg:scale-75"
+        data-bs-toggle="modal"
+        data-bs-target="#video-modal"
+        aria-label="Play the How we work video"
+      >
+        <span class="grid size-[8.75rem] place-items-center rounded-full bg-primary text-ink transition-transform duration-300 group-hover:scale-105">
+          <Icon name="play" size={44} fill strokeWidth={1.5} class="ms-1.5" />
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div
+  class="modal fade"
+  id="video-modal"
+  tabindex="-1"
+  aria-label="How we work video"
+  aria-hidden="true"
+  data-video={video}
+>
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content relative overflow-hidden">
+      <button
+        type="button"
+        class="btn btn-circle btn-light absolute top-4 right-4 z-1"
+        data-bs-dismiss="modal"
+        aria-label="Close video"
+      >
+        <Icon name="x" size={20} />
+      </button>
+      <div class="aspect-video" data-video-frame></div>
+    </div>
+  </div>
+</div>

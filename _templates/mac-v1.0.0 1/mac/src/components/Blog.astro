@@ -1,0 +1,57 @@
+---
+import Icon from './Icon.astro';
+import { posts } from '../data/site';
+---
+
+<section
+  id="services"
+  class="mx-auto max-w-(--container-page) px-5 pt-16 pb-16 md:px-10 lg:pt-[4.25rem] lg:pb-[7.9375rem] xl:px-20"
+>
+  <div class="grid gap-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_34.75rem] lg:gap-6" data-reveal>
+    <h2 class="heading mb-0 text-[clamp(2.25rem,1.5rem+2vw,3.125rem)] leading-[1.24]">
+      Digital Marketing &amp; SEO Services That Grow Traffic &amp; Increase Revenue
+    </h2>
+    <div>
+      <p class="mb-0 text-base leading-[1.8] text-subtle">
+        We are the top digital marketing agency for branding corp. We offer a full range of services to help clients
+        improve their search engine rankings and drive more traffic to their websites.
+      </p>
+      <a href="#blog" class="btn btn-outline-neutral mt-10 px-14">
+        See more
+      </a>
+    </div>
+  </div>
+
+  <div class="mt-12 grid gap-6 md:grid-cols-2 lg:mt-[3.375rem] lg:grid-cols-3" id="blog">
+    {posts.map((post, i) => (
+      <article
+        class="group/post relative flex flex-col rounded-3xl bg-white p-6 last:md:max-lg:col-span-2 sm:p-8 lg:p-6 xl:p-8"
+        data-reveal
+      >
+        <div class="flex items-center justify-between">
+          <span class:list={['size-3.5 rounded-full', post.color]} aria-hidden="true" />
+          <span class="text-base text-subtle">{post.readTime}</span>
+        </div>
+        <h3 class="heading mt-4 mb-0 text-[1.5rem] leading-[1.4] lg:text-[1.375rem] xl:text-[1.75rem]">
+          <a href="#" class="text-default no-underline after:absolute after:inset-0 hover:text-default">
+            {post.title}
+          </a>
+        </h3>
+        <div class="mt-auto flex items-end justify-between gap-6 pt-7">
+          <p class="mb-0 line-clamp-3 max-w-[18rem] group-last/post:md:max-lg:max-w-[36rem] text-base leading-[1.4] text-subtle">
+            {post.excerpt}
+          </p>
+          <span
+            class:list={[
+              'btn btn-arrow pointer-events-none shrink-0',
+              i === 0 ? 'btn-neutral' : 'btn-outline-neutral group-hover/post:bg-ink group-hover/post:text-white',
+            ]}
+            aria-hidden="true"
+          >
+            <Icon name="arrow-right" size={24} />
+          </span>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

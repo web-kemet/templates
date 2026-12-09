@@ -1,0 +1,54 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { testimonials } from '../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section
+  id="testimonials"
+  class="mx-auto max-w-(--container-page) px-5 py-16 md:px-10 lg:pt-[6.25rem] lg:pb-24 xl:px-20"
+  aria-roledescription="carousel"
+  aria-label="What our clients say"
+  data-testimonials
+>
+  <div class="grid" aria-live="polite">
+    {testimonials.map((t, i) => (
+      <figure
+        class="col-start-1 row-start-1 mb-0 transition-opacity duration-500 data-hidden:pointer-events-none data-hidden:opacity-0"
+        data-slide
+        data-hidden={i > 0 ? '' : undefined}
+        aria-hidden={i > 0 ? 'true' : undefined}
+        aria-roledescription="slide"
+        aria-label={`${i + 1} of ${testimonials.length}`}
+      >
+        <blockquote class="mb-0 text-[clamp(1.5rem,1rem+1.65vw,2.5rem)] leading-[1.45] font-medium tracking-[-0.06em]">
+          “ {t.quote}”
+        </blockquote>
+        <figcaption class="mt-10 flex items-center gap-6 lg:mt-[3.25rem]">
+          <Image src={t.avatar} alt="" width={140} height={140} class="size-[4.375rem] rounded-full object-cover" />
+          <span>
+            <span class="block text-lg font-semibold tracking-[-0.02em]">{t.name}</span>
+            <span class="mt-1.5 block text-base text-subtle">{t.role}</span>
+          </span>
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+
+  <div class="mt-8 flex items-center justify-center gap-8 sm:-mt-[3.875rem] sm:justify-end sm:ps-80 lg:gap-[3.25rem]">
+    <button type="button" class="btn btn-arrow btn-outline-neutral" data-prev aria-label="Previous testimonial">
+      <Icon name="arrow-left" size={24} />
+    </button>
+    <p class="mb-0 text-base text-subtle tabular-nums">
+      <span class="text-default underline underline-offset-4" data-current>
+        01
+      </span>
+      /{pad(testimonials.length)}
+    </p>
+    <button type="button" class="btn btn-arrow btn-neutral" data-next aria-label="Next testimonial">
+      <Icon name="arrow-right" size={24} />
+    </button>
+  </div>
+</section>
