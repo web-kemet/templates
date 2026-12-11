@@ -1,5 +1,9 @@
 // One icon library, re-exported so app shells do not install a second icon stack.
 export {
+  Pause,
+  Play,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Truck,
   LifeBuoy,

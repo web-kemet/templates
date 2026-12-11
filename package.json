@@ -35,7 +35,8 @@
     "test:merchant-native-auth": "node scripts/test-native-auth.mjs",
     "dev:frontends": "node scripts/dev-frontends.mjs",
     "test:cart": "node scripts/test-cart.mjs",
-    "test:cart-validation": "node --experimental-strip-types --test tests/cart-validation.test.mjs"
+    "test:cart-validation": "node --experimental-strip-types --test tests/cart-validation.test.mjs",
+    "test:hero-media": "node scripts/test-hero-media.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

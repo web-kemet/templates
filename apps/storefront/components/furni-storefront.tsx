@@ -30,7 +30,8 @@ import {
   type Product,
 } from "../lib/commerce";
 import { cartAction, saveAddress, selectShipping } from "../lib/actions";
-import { Submit, StorySlider } from "./furni-interactions";
+import { Submit } from "./furni-interactions";
+import { HeroMedia, ProductSwiper } from "./hero-media";
 
 type Locale = "ar" | "en";
 const routes = ["", "shop", "about", "services", "blog", "contact"];
@@ -995,48 +996,34 @@ export async function FurniStorefront({
         </div>
       </header>
       <main id="f-main">
-        <section
-          className={`f-hero ${["", "about", "services", "blog", "contact"].includes(page) ? "f-hero-image" : ""}`}
+        <HeroMedia
+          ar={ar}
+          enabled={["", "about", "services", "blog", "contact"].includes(page)}
         >
-          <div className="f-container f-hero-grid">
-            <div className="f-intro">
-              <h1>{title}</h1>
-              {["", "about", "services", "blog", "contact"].includes(page) && (
-                <>
-                  <p>
-                    {ar
-                      ? "مجموعة bubbles لروتينك اليومي. استكشف كتالوج الصابون وابدأ باختيار ما يناسبك."
-                      : "The bubbles collection for your daily routine. Explore the soap catalog and find your everyday bar."}
-                  </p>
-                  <div className="f-buttons">
-                    <a href={`/${locale}/shop`} className="f-btn f-apricot">
-                      {ar ? "تسوّق الآن" : "Shop now"}
-                    </a>
-                    <a
-                      href={`/${locale}/about`}
-                      className="f-btn f-white-outline"
-                    >
-                      {ar ? "استكشف" : "Explore"}
-                    </a>
-                  </div>
-                </>
-              )}
-            </div>
+          <div className="f-intro">
+            <h1>{title}</h1>
             {["", "about", "services", "blog", "contact"].includes(page) && (
-              <div className="f-hero-art">
-                <img
-                  src={brand("hero-honey.webp")}
-                  fetchPriority="high"
-                  alt={
-                    ar
-                      ? "عبوة صابون العسل bubbles مع قطعة صابون سداسية"
-                      : "bubbles honey soap packaging with a hexagonal bar"
-                  }
-                />
-              </div>
+              <>
+                <p>
+                  {ar
+                    ? "مجموعة bubbles لروتينك اليومي. استكشف كتالوج الصابون وابدأ باختيار ما يناسبك."
+                    : "The bubbles collection for your daily routine. Explore the soap catalog and find your everyday bar."}
+                </p>
+                <div className="f-buttons">
+                  <a href={`/${locale}/shop`} className="f-btn f-apricot">
+                    {ar ? "تسوّق الآن" : "Shop now"}
+                  </a>
+                  <a
+                    href={`/${locale}/about`}
+                    className="f-btn f-white-outline"
+                  >
+                    {ar ? "استكشف" : "Explore"}
+                  </a>
+                </div>
+              </>
             )}
           </div>
-        </section>
+        </HeroMedia>
         <div className="f-container">
           {page === "shop" && products.some((p) => !p.thumbnail) && (
             <Reference ar={ar} />
@@ -1092,7 +1079,7 @@ export async function FurniStorefront({
                 </article>
               ))}
             </div>
-            <StorySlider ar={ar} />
+            <ProductSwiper ar={ar} />
             <Journal locale={locale} />
           </>
         )}
@@ -1115,7 +1102,7 @@ export async function FurniStorefront({
                 <Help ar={ar} locale={locale} />
               </div>
             </section>
-            <StorySlider ar={ar} />
+            <ProductSwiper ar={ar} />
           </>
         )}
         {page === "services" && (
@@ -1126,13 +1113,13 @@ export async function FurniStorefront({
               </div>
             </section>
             <Products products={products} locale={locale} intro />
-            <StorySlider ar={ar} />
+            <ProductSwiper ar={ar} />
           </>
         )}
         {page === "blog" && (
           <>
             <Journal locale={locale} />
-            <StorySlider ar={ar} />
+            <ProductSwiper ar={ar} />
           </>
         )}
         {page === "article" && (

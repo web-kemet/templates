@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 const browser = await launchBrowser();
 try {
   for (const locale of ["en", "ar"]) {
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -30,6 +30,7 @@ try {
       assert.equal(
         await page
           .locator(".f-hero-art img")
+          .first()
           .evaluate((i) => getComputedStyle(i).transform),
         "none",
         "never mirror packaging",
@@ -38,6 +39,14 @@ try {
         (await page.locator("link[rel=icon]").getAttribute("href")) ===
           "/bubbles/icon.png",
       );
+      await page.locator("img").evaluateAll(async (images) => {
+        await Promise.all(
+          images.map((image) => {
+            image.loading = "eager";
+            return image.decode().catch(() => {});
+          }),
+        );
+      });
       for (const img of await page.locator("img").all())
         assert.ok(
           await img.evaluate((i) => i.complete && i.naturalWidth > 0),

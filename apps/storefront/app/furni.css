@@ -1521,3 +1521,35 @@
 @media(min-width:992px) and (max-width:1199px){.f-hero-art>img{width:560px;top:-15px}}
 @media(max-width:991px){.f-hero-art>img{width:650px;max-width:100%;inset-inline-start:0;top:0}.f-hero-art{min-height:0}.f-hero-art:after{z-index:0}}
 @media(max-width:767px){.f-logo>img{width:126px}}
+
+/* Paired media: existing intro, grid and CTA dimensions stay unchanged. */
+.f-paired-hero{position:relative;overflow:hidden;isolation:isolate}
+.f-hero-backgrounds{position:absolute;inset:-14% 0;z-index:0;transform:translate3d(0,var(--hero-scroll,0px),0);pointer-events:none}
+.f-hero-backgrounds img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity 1000ms ease-in-out,transform 1000ms ease-in-out}
+.f-hero-backgrounds img[data-active=true]{opacity:1;transform:scale(1)}
+.f-hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,40,41,.88),rgba(8,40,41,.52));z-index:1;pointer-events:none;transition:opacity 1000ms;opacity:1}
+[dir=rtl] .f-hero-scrim{background:linear-gradient(270deg,rgba(8,40,41,.88),rgba(8,40,41,.52))}
+.f-hero-scrim[data-initial=true]{opacity:0}
+.f-paired-hero .f-hero-grid{z-index:2}
+.f-hero-products{position:absolute;width:650px;height:470px;top:-55px;inset-inline-start:0;z-index:2;transform:translate3d(0,calc(var(--hero-scroll,0px) * -.4),0)}
+.f-hero-products img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top;opacity:0;transform:translate3d(0,14px,0) scale(.98);transition:opacity 700ms ease-in-out,transform 700ms ease-in-out}
+.f-hero-products img[data-active=true]{opacity:1;transform:translate3d(0,0,0) scale(1)}
+.f-hero-controls{position:relative;z-index:3;display:flex;align-items:center;gap:20px;margin-block-start:32px;margin-block-end:-64px}
+.f-slide-dots{display:flex;align-items:center;gap:2px}
+.f-slide-dots button{display:grid;place-items:center;width:32px;height:44px;border:0;background:transparent;padding:0;cursor:pointer;color:inherit}
+.f-slide-dots button:after{content:"";width:7px;height:7px;border:1px solid currentColor;border-radius:50%;transition:background 150ms}
+.f-slide-dots button[aria-current=true]:after{background:currentColor}
+.f-motion-toggle,.f-showcase-controls>button{display:grid;place-items:center;width:44px;height:44px;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.f-motion-toggle:disabled{opacity:.55;cursor:default}
+.f-product-swiper{overflow:hidden;background:var(--f-white)}
+.f-product-stage{position:relative;min-height:550px;touch-action:pan-y}
+.f-product-swiper .f-product-corner{position:absolute;inset-inline-start:0;top:0;z-index:2;max-width:55%;font-size:clamp(38px,6vw,86px);line-height:1.05;letter-spacing:-.04em;margin:0;font-weight:500;pointer-events:none}
+[dir=rtl] .f-product-swiper .f-product-corner{letter-spacing:0;line-height:1.3}
+.f-showcase-images{position:absolute;inset:30px 15% 0;}
+.f-showcase-images img{position:absolute;width:100%;height:100%;object-fit:contain;opacity:0;transform:translateX(25px);transition:opacity 650ms ease,transform 650ms ease;pointer-events:none}
+.f-showcase-images img[data-active=true]{opacity:1;transform:translateX(0)}
+.f-showcase-controls{display:flex;justify-content:center;gap:24px;align-items:center;margin-block-start:20px}
+@media(min-width:992px) and (max-width:1199px){.f-hero-products{width:560px;top:-15px}}
+@media(max-width:991px){.f-hero-products{position:relative;inset:auto;width:100%;height:380px}.f-hero-controls{margin-block-end:0;margin-block-start:16px}.f-product-stage{min-height:480px}}
+@media(max-width:575px){.f-hero-products{height:300px}.f-product-stage{min-height:400px}.f-product-swiper .f-product-corner{font-size:42px;max-width:90%}.f-showcase-images{inset:90px 0 0}.f-showcase-controls{gap:12px}}
+@media(prefers-reduced-motion:reduce){.f-hero-backgrounds,.f-hero-products{transform:none!important}.f-hero-backgrounds img,.f-hero-products img,.f-showcase-images img{transform:none!important;transition:none!important}.f-hero-scrim{transition:none}}
