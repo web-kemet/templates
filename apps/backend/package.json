@@ -1,0 +1,26 @@
+{
+  "name": "@bubbles/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "medusa develop --host 0.0.0.0",
+    "build": "medusa build",
+    "start": "medusa start",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "medusa db:migrate",
+    "seed": "medusa exec ./src/scripts/seed.ts",
+    "test:seed": "medusa exec ./src/scripts/verify-seed.ts"
+  },
+  "dependencies": {
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2",
+    "@medusajs/payment-stripe": "2.23.2"
+  },
+  "devDependencies": {
+    "@swc/core": "1.15.11",
+    "@types/node": "22.19.7",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  }
+}

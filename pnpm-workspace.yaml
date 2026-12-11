@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+  - '@embedded-postgres/linux-x64'
+packageExtensions:
+  '@hookform/resolvers@5.2.2':
+    peerDependencies:
+      zod: 4.4.2

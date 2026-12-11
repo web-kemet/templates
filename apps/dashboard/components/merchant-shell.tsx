@@ -1,0 +1,145 @@
+import {
+  LayoutDashboard,
+  Package,
+  ReceiptText,
+  Users,
+  ShoppingBag,
+  MobileDrawer,
+  MobileDrawerLink,
+} from "@bubbles/ui";
+import { requireMerchant } from "../lib/medusa-admin";
+import { merchantLogout } from "../lib/merchant-actions";
+import { MerchantSubmit } from "./merchant-submit";
+export async function MerchantShell({
+  locale,
+  active,
+  children,
+}: {
+  locale: "ar" | "en";
+  active: "overview" | "products" | "discounts";
+  children: React.ReactNode;
+}) {
+  const user = await requireMerchant(locale);
+  const ar = locale === "ar";
+  const sections = [
+    {
+      id: "overview",
+      label: ar ? "نظرة عامة" : "Overview",
+      href: `/${locale}`,
+      Icon: LayoutDashboard,
+    },
+    {
+      id: "products",
+      label: ar ? "المنتجات" : "Products",
+      href: `/${locale}/products`,
+      Icon: Package,
+    },
+    {
+      id: "new-product",
+      label: ar ? "إضافة منتج" : "Add product",
+      href: `/${locale}/products/new`,
+      Icon: Package,
+    },
+    {
+      id: "discounts",
+      label: ar ? "الخصومات والعروض" : "Discounts & offers",
+      href: `/${locale}/discounts`,
+      Icon: ReceiptText,
+    },
+  ];
+  return (
+    <div className="m-workspace">
+      <a href="#merchant-main" className="skip-link">
+        {ar ? "انتقل إلى المحتوى" : "Skip to content"}
+      </a>
+      <aside className="m-sidebar">
+        <a href={`/${locale}`} className="m-brand" dir="ltr">
+          <img
+            src="/bubbles/wordmark-ink.webp"
+            alt="bubbles"
+            width={135}
+            height={29}
+          />
+        </a>
+        <nav aria-label={ar ? "قائمة الإدارة" : "Workspace menu"}>
+          {sections.map(({ id, href, label, Icon }) => (
+            <a
+              key={id}
+              href={href}
+              aria-current={active === id ? "page" : undefined}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </a>
+          ))}
+          <hr />
+          {[
+            { label: ar ? "الطلبات" : "Orders", Icon: ShoppingBag },
+            { label: ar ? "العملاء" : "Customers", Icon: Users },
+          ].map(({ label, Icon }) => (
+            <span
+              key={label}
+              aria-disabled="true"
+              title={ar ? "لم تُنفّذ بعد" : "Not implemented yet"}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+              <small>{ar ? "لاحقًا" : "Planned"}</small>
+            </span>
+          ))}
+        </nav>
+        <p className="m-sidebar-note">
+          {ar
+            ? "المنتجات والصور والمخزون والعروض متصلة. إدارة الموظفين والطلبات غير متاحة بعد."
+            : "Products, media, stock and offers are connected. Staff and order management are not yet available."}
+        </p>
+      </aside>
+      <div className="m-body">
+        <header className="m-topbar">
+          <span>{ar ? "إدارة bubbles" : "bubbles merchant"}</span>
+          <div className="m-top-actions">
+            <a href={`?lang=${ar ? "en" : "ar"}`} lang={ar ? "en" : "ar"}>
+              {ar ? "English" : "العربية"}
+            </a>
+            <form action={merchantLogout}>
+              <input type="hidden" name="locale" value={locale} />
+              <MerchantSubmit className="m-button m-outline">
+                {ar ? "خروج" : "Sign out"}
+              </MerchantSubmit>
+            </form>
+            <div className="m-mobile-menu">
+              <MobileDrawer
+                label={ar ? "قائمة الإدارة" : "Workspace menu"}
+                title={ar ? "إدارة bubbles" : "bubbles merchant"}
+                closeLabel={ar ? "إغلاق" : "Close"}
+              >
+                {sections.map((s) => (
+                  <MobileDrawerLink key={s.id} href={s.href}>
+                    {s.label}
+                  </MobileDrawerLink>
+                ))}
+              </MobileDrawer>
+            </div>
+          </div>
+        </header>
+        <main id="merchant-main" className="m-main">
+          <div className="m-session-label">
+            <bdi>{user.email}</bdi> ·{" "}
+            {ar ? "جلسة موظف موثّقة" : "Authenticated staff session"}
+          </div>
+          {children}
+          <footer className="m-footer">
+            <p>
+              {ar
+                ? "صلاحيات الخادم سارية. الدفع والفوترة غير مكتملين."
+                : "Backend permissions apply. Payments and invoicing remain incomplete."}
+            </p>
+            <a href={`/${locale}/dev/components`}>
+              {ar ? "مكوّنات المطوّرين" : "Developer components"}
+            </a>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}

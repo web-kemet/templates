@@ -1,0 +1,13 @@
+{
+  "name": "@bubbles/locale",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./proxy": "./src/proxy.ts"
+  },
+  "peerDependencies": {
+    "next": "16.2.11"
+  },
+  "type": "module"
+}

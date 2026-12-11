@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@source '../';
+@source '../../../../apps/storefront/';
+@source '../../../../apps/dashboard/';
+
+@font-face {
+  font-family: Satoshi;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/satoshi-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: Satoshi;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/satoshi-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: Satoshi;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/satoshi-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: Gambarino;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/gambarino-400.woff2") format("woff2");
+}
+
+/* bubbles palette supplied by the user; one shared semantic theme. */
+@theme {
+  --color-foam-white: #fcfdfd;
+  --color-aqua-foam: #e6f7f5;
+  --color-sparkling-mint: #0f7d73;
+  --color-periwinkle-calm: #664fb2;
+  --color-sunbeam-apricot: #f3a638;
+  --color-deep-teal-ink: #123c42;
+  --color-background: #fcfdfd;
+  --color-foreground: #123c42;
+  --color-muted: #e6f7f5;
+  --color-muted-foreground: #315458;
+  --color-card: #fcfdfd;
+  --color-card-foreground: #123c42;
+  --color-popover: #fcfdfd;
+  --color-popover-foreground: #123c42;
+  --color-primary: #0f7d73;
+  --color-primary-foreground: #fcfdfd;
+  --color-secondary: #e6f7f5;
+  --color-secondary-foreground: #123c42;
+  --color-accent: #e6f7f5;
+  --color-accent-foreground: #123c42;
+  --color-brand: #0f7d73;
+  --color-brand-strong: #0f7d73;
+  --color-brand-soft: #e6f7f5;
+  --color-border: #c6dedb;
+  --color-input: #567479;
+  --color-ring: #0f7d73;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #fcfdfd;
+  --color-success: #0f7d73;
+  --color-success-soft: #e6f7f5;
+  --color-warning: #123c42;
+  --color-warning-soft: #f3a638;
+  --color-overlay: #123c4266;
+  --font-sans: Satoshi, "IBM Plex Sans Arabic", sans-serif;
+  --font-editorial: Gambarino, "IBM Plex Sans Arabic", serif;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --shadow-soft: 0 18px 48px -24px rgb(18 60 66 / 0.15);
+}
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  .grid > * {
+    min-inline-size: 0;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-block-start: 6rem;
+  }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  [lang="en"] {
+    --font-sans: Satoshi, "IBM Plex Sans Arabic", sans-serif;
+    --font-editorial: Gambarino, "IBM Plex Sans Arabic", serif;
+  }
+  [lang="ar"] {
+    --font-sans: "IBM Plex Sans Arabic", Satoshi, sans-serif;
+    --font-editorial: "IBM Plex Sans Arabic", serif;
+  }
+  [lang="ar"] .editorial {
+    letter-spacing: normal;
+    line-height: 1.45;
+    font-weight: 400;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 4px;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+}
+@layer components {
+  .wrap {
+    width: min(100% - 3rem, 84rem);
+    margin-inline: auto;
+  }
+  .editorial {
+    font-family: var(--font-editorial);
+    letter-spacing: -0.045em;
+    font-weight: 400;
+  }
+  .ui-button {
+    transition:
+      transform 180ms ease,
+      background-color 180ms ease;
+  }
+  .ui-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .ui-button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .ui-card-interactive {
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .ui-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+  }
+  .ui-link {
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+  }
+  .ui-link:hover {
+    text-decoration-line: underline;
+  }
+  .skip-link {
+    position: fixed;
+    inset-block-start: -10rem;
+    inset-inline-start: 1rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .skip-link:focus {
+    inset-block-start: 1rem;
+  }
+  .specimen-label {
+    color: var(--color-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+@media (min-width: 768px) {
+  .wrap {
+    width: min(100% - 6rem, 84rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-button:hover,
+  .ui-button:active,
+  .ui-card-interactive:hover {
+    transform: none;
+  }
+}

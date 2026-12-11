@@ -1,0 +1,151 @@
+# Run bubbles locally on Windows (WSL2 + Ubuntu)
+
+This route avoids Arena's embedded-preview cookie transport. The current dashboard is a partial admin, not a production-complete storefront. No hosting account, payment credentials or real email address is needed for the existing development login.
+
+## 1. Install WSL2
+
+In **Windows PowerShell as Administrator**:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Restart Windows if requested. Open **Ubuntu** from the Start menu. Complete its Linux username/password setup. Use a normal Ubuntu user, not root. If WSL is already installed, do not reinstall it; open the existing Ubuntu distribution. WSL requires supported Windows, virtualization and any organization-required administrator approval.
+
+Everything below runs in the **Ubuntu terminal**, not PowerShell. Node installed on Windows is not the Node installation used inside WSL.
+
+## 2. Install Linux tools and Node 22
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates unzip build-essential libicu-dev
+
+git clone --depth 1 --branch v0.40.3 https://github.com/nvm-sh/nvm.git "$HOME/.nvm"
+. "$HOME/.nvm/nvm.sh"
+nvm install 22
+nvm use 22
+```
+
+If you already use nvm, skip cloning it and source your existing installation. For future terminals, source `~/.nvm/nvm.sh` and run `nvm use 22`, or add its standard initialization to `~/.bashrc`.
+
+Enable the project package manager:
+
+```bash
+corepack enable
+corepack prepare pnpm@10.28.2 --activate
+node --version
+pnpm --version
+```
+
+Expected: Node **v22.x**, pnpm **10.28.2**. If your Node distribution lacks Corepack, install the pinned package manager instead: `npm install --global pnpm@10.28.2`. Do not install/use a second pnpm version for this project.
+
+## 3. Extract the current project ZIP
+
+Download `bubbles-local-windows.zip` from this conversation to Windows Downloads. In Ubuntu, replace `YOUR_WINDOWS_USER` below with the Windows user folder name:
+
+```bash
+mkdir -p ~/projects
+unzip /mnt/c/Users/YOUR_WINDOWS_USER/Downloads/bubbles-local-windows.zip -d ~/projects
+cd ~/projects/bubbles-local
+pnpm install --frozen-lockfile
+```
+
+Keep the working project under Ubuntu's home (`~/projects`), not OneDrive or `/mnt/c`, for filesystem watchers/native dependencies. The ZIP contains current application source, lockfile and assets—not sandbox credentials, `.env` files, uploads, databases, installed modules, Git history or the large original template library. Relevant source attribution is retained in `THIRD_PARTY_NOTICES.md` and docs.
+
+## 4. Start the local development database — terminal 1
+
+```bash
+cd ~/projects/bubbles-local
+pnpm dev:db
+```
+
+Leave it running. It initializes an embedded Linux PostgreSQL database on `127.0.0.1:54329`, and creates `apps/backend/.env` with generated local credentials/secrets **only if that file does not already exist**. Docker is not needed for this path.
+
+If you see an embedded-Postgres native-library/architecture error, stop and share that error (not secrets). The existing embedded launcher has been exercised on Linux x64 in the sandbox; this guide is not a claim of testing your particular WSL installation. `compose.yaml` provides an alternative PostgreSQL path if needed.
+
+## 5. Migrate, seed and provision accounts — terminal 2
+
+Open another Ubuntu terminal. Initialize Node if needed (`. ~/.nvm/nvm.sh && nvm use 22`), then:
+
+```bash
+cd ~/projects/bubbles-local
+pnpm --filter @bubbles/backend db:migrate
+pnpm --filter @bubbles/backend seed
+pnpm dev:accounts
+pnpm dev:backend
+```
+
+Leave the backend running. Do not proceed past a failed command. The seed creates twelve demo products, channels/regions/shipping and a development publishable API key. Account provisioning generates fresh random staff/customer passwords in `.local/accounts.json`. You do not use the earlier sandbox password.
+
+## 6. Configure and run the storefront — terminal 3
+
+With the database and backend running:
+
+```bash
+cd ~/projects/bubbles-local
+pnpm dev:frontends
+pnpm dev:storefront
+```
+
+The frontend helper authenticates against your local backend and writes the local storefront publishable key and dashboard config. It refuses non-loopback database configurations, never prints tokens and preserves existing frontend env files. The fresh dashboard configuration turns **off** Arena embedded-preview mode and temporary diagnostics. It does not change your database or passwords.
+
+Leave this terminal running.
+
+## 7. Start the dashboard — terminal 4
+
+```bash
+cd ~/projects/bubbles-local
+pnpm dev:dashboard
+```
+
+Leave this terminal running. All four terminals must use Node 22 and the same extracted project.
+
+## 8. Open it in Windows Chrome
+
+- Storefront: **http://localhost:3000/en**
+- Merchant: **http://localhost:3001/en/login**
+- Backend health: **http://localhost:9000/health**
+
+Open these directly in Chrome, **not inside Arena**. Windows normally forwards localhost to WSL2 services. If health cannot be reached, check that each terminal is still running, ports are free and Windows/WSL networking/firewall permits local access. Do not expose these development services to the public internet.
+
+For the new local staff credentials, run in another Ubuntu terminal:
+
+```bash
+cd ~/projects/bubbles-local
+node -e 'const a=JSON.parse(require("fs").readFileSync(".local/accounts.json","utf8")); console.log("Email:",a.admin.email); console.log("Password:",a.admin.password)'
+```
+
+This deliberately displays your **local** password on your own terminal. Keep it private. The `.example` email works for development password login; email recovery/delivery are not implemented. Do not send `.local/accounts.json`, environment files or token values in chat or commit them.
+
+### First local acceptance check
+
+1. Sign into the merchant.
+2. Confirm five recently updated product rows on Overview.
+3. Click **Manage products**: the full list should have twelve seeded products.
+4. Reload and open a product: you should remain signed in.
+5. Open Discounts & offers, then sign out.
+
+Local integration tests already passed in the sandbox. This check establishes whether your actual Windows/WSL environment works; it is not presumed to have passed until you try it.
+
+## Optional: restore supplied product photos to local Medusa
+
+With the backend running, run once from a spare Ubuntu terminal:
+
+```bash
+node scripts/import-brand-media.mjs
+node scripts/apply-cutout-media.mjs
+```
+
+These attach photos/cutouts only to exact matching scents and preserve galleries as documented. Other supplied assets, logos and lifestyle placements are already included in frontend public files. Sandbox uploaded files/database state were not exported. Four unmatched scents are not silently created as products.
+
+## Troubleshooting / stopping
+
+- `ECONNREFUSED` on 54329: database terminal is not ready/running.
+- `ECONNREFUSED` on 9000: backend is not ready/running.
+- Empty storefront / missing key: run `pnpm dev:frontends` after seed and backend startup. If it preserves an existing env file, inspect that file locally; restart frontend processes after changes.
+- Login rate limit: wait for the 15-minute window, or restart the **development dashboard only** after repeated test attempts. Do not weaken production limits or recreate accounts.
+- Missing images: run the optional local imports; the original source images and their optimized public derivatives are in the ZIP.
+- A port is already occupied: stop the other local application. Do not randomly change one port without updating env/CORS and frontend configuration.
+- To stop: Ctrl+C each frontend/backend first, then Ctrl+C the database terminal. Local DB data remains under `.local/` for the next run. Do not delete `.local/` unless you intentionally want to lose that local data.
+
+No payments, completed orders, production staff roles, password recovery or compliant ZATCA issuance are implied by local startup.

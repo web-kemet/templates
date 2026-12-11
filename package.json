@@ -1,0 +1,45 @@
+{
+  "name": "bubbles-commerce",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "build": "turbo run build --concurrency=1",
+    "typecheck": "turbo run typecheck",
+    "dev:backend": "pnpm --filter @bubbles/backend dev",
+    "dev:db": "node scripts/dev-postgres.mjs",
+    "dev:accounts": "node scripts/dev-accounts.mjs",
+    "test:smoke": "node scripts/smoke-backend.mjs",
+    "dev:storefront": "pnpm --filter @bubbles/storefront dev",
+    "dev:dashboard": "pnpm --filter @bubbles/dashboard dev",
+    "test:locale": "node --experimental-strip-types --test tests/locale.test.mjs",
+    "test:contrast": "node scripts/check-contrast.mjs",
+    "test:ui": "node scripts/test-ui.mjs",
+    "test:shells": "node scripts/test-furni.mjs && node scripts/test-shells.mjs",
+    "test:furni": "node scripts/test-furni.mjs",
+    "test:catalog": "node --experimental-strip-types --test tests/catalog-view.test.mjs",
+    "test:browse": "node scripts/test-browse.mjs",
+    "test:customer": "node scripts/test-customer.mjs",
+    "test:merchant": "node scripts/test-merchant.mjs",
+    "test:merchant-validation": "node --experimental-strip-types --test tests/merchant-validation.test.mjs",
+    "test:variants": "node scripts/test-variants.mjs",
+    "test:media": "node scripts/test-media.mjs",
+    "test:offers": "node scripts/test-offers.mjs",
+    "test:offer-validation": "node --experimental-strip-types --test tests/promotion-validation.test.mjs",
+    "test:brand-media": "node scripts/test-brand-media.mjs",
+    "test:merchant-embedded": "node scripts/test-merchant-embedded.mjs",
+    "test:merchant-cookie-policy": "node --experimental-strip-types --test tests/merchant-cookie-policy.test.mjs",
+    "test:merchant-proxy-scheme": "TEST_PROXY_PROTO=http node scripts/test-merchant-embedded.mjs",
+    "test:merchant-native-auth": "node scripts/test-native-auth.mjs",
+    "dev:frontends": "node scripts/dev-frontends.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.1",
+    "@playwright/test": "1.65.2",
+    "@sparticuz/chromium": "158.0.1",
+    "embedded-postgres": "17.9.0-beta.16",
+    "turbo": "2.8.3"
+  }
+}

@@ -5,3 +5,27 @@ zips/
 
 .DS_Store
 index_templates.py
+
+node_modules/
+.env
+.env.*
+!.env.example
+.medusa/
+.turbo/
+.next/
+coverage/
+*.tsbuildinfo
+.local/
+
+# Browser reports and generated design-skill gate state
+.taste-skill/
+playwright-report/
+test-results/
+
+# Runtime Medusa local uploads; original brand sources live in assets/bubbles-products
+apps/backend/static/
+
+.venv/
+
+# Downloadable source bundles; generated on request
+/deliverables/*.zip
