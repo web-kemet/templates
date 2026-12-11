@@ -41,11 +41,11 @@ Expected: Node **v22.x**, pnpm **10.28.2**. If your Node distribution lacks Core
 
 ## 3. Extract the current project ZIP
 
-Download `bubbles-local-windows.zip` from this conversation to Windows Downloads. In Ubuntu, replace `YOUR_WINDOWS_USER` below with the Windows user folder name:
+Download `bubbles-project.zip` from the root of the `arena/36416a84-templates` branch to Windows Downloads. Open the ZIP file on GitHub and select **Download raw file** (the download icon); do not select the repository-wide Code → Download ZIP. In Ubuntu, replace `YOUR_WINDOWS_USER` below with the Windows user folder name:
 
 ```bash
 mkdir -p ~/projects
-unzip /mnt/c/Users/YOUR_WINDOWS_USER/Downloads/bubbles-local-windows.zip -d ~/projects
+unzip /mnt/c/Users/YOUR_WINDOWS_USER/Downloads/bubbles-project.zip -d ~/projects
 cd ~/projects/bubbles-local
 pnpm install --frozen-lockfile
 ```

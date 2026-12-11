@@ -140,3 +140,7 @@ Merchant offers: [supported percentage-offer scope and limits](docs/MERCHANT-OFF
 Supplied brand media is now integrated across the Furni storefront, with transparent product imagery, wordmarks, favicon and lifestyle photography: [mapping, preparation and verification](docs/BRAND-MEDIA.md). Run `pnpm test:brand-media`.
 
 Embedded merchant preview: the local preview opts into secure partitioned session cookies for cross-site HTTPS embedding. Standard deployments remain SameSite=Lax by default. See `apps/dashboard/.env.example` and the embedded-preview section in [merchant auth architecture](docs/MERCHANT-AUTH-ARCHITECTURE.md). Regression: `pnpm test:merchant-embedded`.
+
+## Standalone bubbles project download
+
+Download [`bubbles-project.zip`](bubbles-project.zip) from the repository root using GitHub’s **Download raw file** button. This contains only the bubbles application, assets, tests and documentation—not the original `_templates` library, credentials, local database, uploads or installed dependencies. Extract it and begin with `bubbles-local/START-HERE-WINDOWS.md`. Fresh accounts and frontend environment files are generated during setup.
