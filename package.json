@@ -33,7 +33,9 @@
     "test:merchant-cookie-policy": "node --experimental-strip-types --test tests/merchant-cookie-policy.test.mjs",
     "test:merchant-proxy-scheme": "TEST_PROXY_PROTO=http node scripts/test-merchant-embedded.mjs",
     "test:merchant-native-auth": "node scripts/test-native-auth.mjs",
-    "dev:frontends": "node scripts/dev-frontends.mjs"
+    "dev:frontends": "node scripts/dev-frontends.mjs",
+    "test:cart": "node scripts/test-cart.mjs",
+    "test:cart-validation": "node --experimental-strip-types --test tests/cart-validation.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

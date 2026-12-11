@@ -29,6 +29,7 @@ export type Product = {
 export type Cart = {
   id: string;
   currency_code: string;
+  promotions?: { id: string; code?: string; is_automatic?: boolean }[];
   email?: string;
   items: {
     id: string;

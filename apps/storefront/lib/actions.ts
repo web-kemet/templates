@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentCart, region, store, type Cart } from "./commerce";
 import { currentCustomer, customerToken } from "./customer";
+import { cartQuantity, couponCode, couponApplied } from "./cart-validation";
 function localeOf(form: FormData) {
   return form.get("locale") === "ar" ? "ar" : "en";
 }
@@ -11,6 +12,7 @@ export async function cartAction(form: FormData) {
   const locale = localeOf(form);
   const operation = String(form.get("operation"));
   let failed = false;
+  let saved = operation;
   try {
     let cart = await currentCart();
     if (!cart && operation === "add") {
@@ -41,9 +43,10 @@ export async function cartAction(form: FormData) {
       const variant = String(form.get("variant"));
       if (!/^variant_[a-zA-Z0-9]+$/.test(variant))
         throw new Error("Invalid variant");
-      const quantity = Number(form.get("quantity") || 1);
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
-        throw new Error("Invalid quantity");
+      const quantity = cartQuantity(form.get("quantity") ?? "1");
+      const existing = cart.items.find((item) => item.variant_id === variant);
+      if ((existing?.quantity || 0) + quantity > 100)
+        throw new Error("Quantity limit exceeded");
       await store(`/carts/${cart.id}/line-items`, {
         variant_id: variant,
         quantity,
@@ -59,21 +62,27 @@ export async function cartAction(form: FormData) {
           "DELETE",
         );
       else {
-        const quantity = Number(form.get("quantity"));
-        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
-          throw new Error("Invalid quantity");
+        const quantity = cartQuantity(form.get("quantity"));
         await store(`/carts/${cart.id}/line-items/${item}`, { quantity });
       }
     } else if (operation === "coupon") {
-      const code = String(form.get("coupon") || "").trim();
-      if (code.length > 80) throw new Error("Invalid coupon");
-      await store(`/carts/${cart.id}`, { promo_codes: code ? [code] : [] });
+      const code = couponCode(form.get("coupon"));
+      const updated = await store<{ cart: Cart }>(`/carts/${cart.id}`, {
+        promo_codes: code ? [code] : [],
+      });
+      // Medusa can return 200 while ignoring an ineligible/unknown code.
+      if (code && !couponApplied(updated.cart.promotions, code))
+        throw new Error("Coupon not applied");
+      saved = code ? "coupon" : "coupon-removed";
     } else throw new Error("Unknown operation");
   } catch {
     failed = true;
   }
   revalidatePath(`/${locale}`, "layout");
-  redirect(`/${locale}/cart${failed ? "?error=cart" : ""}`);
+  const result = failed
+    ? `error=${["add", "quantity", "remove", "coupon"].includes(operation) ? operation : "cart"}`
+    : `saved=${saved}`;
+  redirect(`/${locale}/cart?${result}`);
 }
 export async function saveAddress(form: FormData) {
   const locale = localeOf(form);

@@ -1,3 +1,4 @@
+import { cartFeedback, MAX_CART_QUANTITY } from "../lib/cart-validation";
 import { mediaUrl } from "../lib/commerce";
 import { CustomerAccount } from "./customer-account";
 import { notFound } from "next/navigation";
@@ -581,6 +582,10 @@ async function CartPage({
                                   value={item.quantity + delta}
                                 />
                                 <Submit
+                                  disabled={
+                                    delta > 0 &&
+                                    item.quantity >= MAX_CART_QUANTITY
+                                  }
                                   label={`${delta < 0 ? (ar ? "تقليل" : "Decrease") : ar ? "زيادة" : "Increase"} ${item.title}`}
                                 >
                                   {delta < 0 ? "−" : "+"}
@@ -651,6 +656,25 @@ async function CartPage({
                     {ar ? "تطبيق" : "Apply coupon"}
                   </Submit>
                 </form>
+                {(cart.promotions || [])
+                  .filter((p) => !p.is_automatic && p.code)
+                  .map((p) => (
+                    <form
+                      key={p.id}
+                      action={cartAction}
+                      className="f-inline-form"
+                    >
+                      <Hidden locale={locale} operation="coupon" />
+                      <input type="hidden" name="coupon" value="" />
+                      <p>
+                        {ar ? "الرمز المطبّق:" : "Applied code:"}{" "}
+                        <bdi>{p.code}</bdi>
+                      </p>
+                      <Submit className="f-btn f-outline-dark">
+                        {ar ? "إزالة الرمز" : "Remove coupon"}
+                      </Submit>
+                    </form>
+                  ))}
               </div>
               <div className="f-cart-summary">
                 <h2>{ar ? "إجمالي السلّة" : "Cart totals"}</h2>
@@ -1019,16 +1043,20 @@ export async function FurniStorefront({
           )}
           {(connectionError || (page !== "account" && query.error)) && (
             <p role="alert" className="f-message">
-              {ar
-                ? "تعذّر إتمام العملية. تحقّق من اتصال المتجر والكمية أو الرمز وأعد المحاولة."
-                : "The request could not be completed. Check the store connection, quantity or coupon and try again."}
+              {(page === "cart" &&
+                !connectionError &&
+                cartFeedback(ar, query.error)) ||
+                (ar
+                  ? "تعذّر إتمام العملية. تحقّق من اتصال المتجر والكمية أو الرمز وأعد المحاولة."
+                  : "The request could not be completed. Check the store connection, quantity or coupon and try again.")}
             </p>
           )}
           {page !== "account" && query.saved && (
             <p role="status" className="f-message">
-              {ar
-                ? "حُفظت التفاصيل وأُعيد حساب سلّتك."
-                : "Details saved and your cart recalculated."}
+              {(page === "cart" && cartFeedback(ar, undefined, query.saved)) ||
+                (ar
+                  ? "حُفظت التفاصيل وأُعيد حساب سلّتك."
+                  : "Details saved and your cart recalculated.")}
             </p>
           )}
         </div>
