@@ -17,7 +17,6 @@ try {
       "",
       "shop",
       "about",
-      "services",
       "blog",
       "contact",
       "cart",
@@ -77,7 +76,7 @@ try {
       fullPage: true,
     });
     await card.locator(".f-plus").click();
-    await page.waitForURL(`**/${locale}/cart`);
+    await page.waitForURL(`**/${locale}/cart?saved=add`);
     await page.waitForLoadState("networkidle");
     assert.equal(await page.locator("tbody tr").count(), 1, "add to cart");
     await page.locator(".f-quantity form").last().getByRole("button").click();
@@ -156,7 +155,7 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
     console.log(
-      `PASS Furni ${locale}: 12 routes × 6 widths; axe; hover lift/plus; live Medusa add/quantity/coupon/persistence/remove; address/tax/shipping; no payment; mobile menu; no hydration errors.`,
+      `PASS Furni ${locale}: 11 routes × 6 widths; axe; hover lift/plus; live Medusa add/quantity/coupon/persistence/remove; address/tax/shipping; no payment; mobile menu; no hydration errors.`,
     );
   }
 } finally {

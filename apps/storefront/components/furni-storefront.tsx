@@ -34,10 +34,10 @@ import { Submit } from "./furni-interactions";
 import { HeroMedia, ProductSwiper } from "./hero-media";
 
 type Locale = "ar" | "en";
-const routes = ["", "shop", "about", "services", "blog", "contact"];
+const routes = ["", "shop", "about", "blog", "contact"];
 const labels = {
-  en: ["Home", "Shop", "About us", "Services", "Journal", "Contact us"],
-  ar: ["الرئيسية", "المتجر", "من نحن", "الخدمات", "المجلّة", "تواصل معنا"],
+  en: ["Home", "Shop", "About us", "Journal", "Contact us"],
+  ar: ["الرئيسية", "المتجر", "من نحن", "المجلّة", "تواصل معنا"],
 };
 const brand = (file: string) => `/bubbles/${file}`;
 const journalImages = ["basket.webp", "lineup.webp", "honey.webp"];
@@ -858,13 +858,13 @@ export async function FurniStorefront({
   } catch {
     connectionError = true;
   }
-  if (["", "shop", "services", "product", "cart", "checkout"].includes(page))
+  if (["", "shop", "product", "cart", "checkout"].includes(page))
     try {
       products = await catalog();
     } catch {
       connectionError = true;
     }
-  if (page === "" || page === "services")
+  if (page === "")
     products.sort(
       (a, b) => Number(Boolean(b.thumbnail)) - Number(Boolean(a.thumbnail)),
     );
@@ -998,11 +998,11 @@ export async function FurniStorefront({
       <main id="f-main">
         <HeroMedia
           ar={ar}
-          enabled={["", "about", "services", "blog", "contact"].includes(page)}
+          enabled={["", "shop", "about", "blog", "contact"].includes(page)}
         >
           <div className="f-intro">
             <h1>{title}</h1>
-            {["", "about", "services", "blog", "contact"].includes(page) && (
+            {["", "shop", "about", "blog", "contact"].includes(page) && (
               <>
                 <p>
                   {ar
@@ -1102,17 +1102,6 @@ export async function FurniStorefront({
                 <Help ar={ar} locale={locale} />
               </div>
             </section>
-            <ProductSwiper ar={ar} />
-          </>
-        )}
-        {page === "services" && (
-          <>
-            <section className="f-section">
-              <div className="f-container">
-                <Features ar={ar} />
-              </div>
-            </section>
-            <Products products={products} locale={locale} intro />
             <ProductSwiper ar={ar} />
           </>
         )}
@@ -1374,7 +1363,7 @@ export async function FurniStorefront({
               </p>
             </div>
             {[
-              routes.slice(1, 4),
+              ["shop", "about"],
               ["blog", "contact"],
               ["shop", "cart", "checkout"],
             ].map((group, i) => (

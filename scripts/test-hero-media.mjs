@@ -116,7 +116,7 @@ try {
   await expect(hero.locator(".f-slide-dots button").nth(1)).toHaveAttribute(
     "aria-current",
     "true",
-    { timeout: 15000 },
+    { timeout: 5000 },
   );
   await hero.hover();
   let active = await hero

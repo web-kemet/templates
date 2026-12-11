@@ -88,8 +88,9 @@ test("sort uses minimum price, does not mutate input, and validates pagination",
     ...items[0],
     id: String(i),
   }));
-  assert.equal(catalogView(many, { p: "2" }, "en").products.length, 6);
-  assert.equal(catalogView(many, { p: "900" }, "en").page, 3);
+  assert.equal(catalogView(many, {}, "en").products.length, 12);
+  assert.equal(catalogView(many, { p: "2" }, "en").products.length, 1);
+  assert.equal(catalogView(many, { p: "900" }, "en").page, 2);
   for (const p of ["NaN", "-1", "Infinity", "1.5"])
     assert.equal(catalogView(many, { p }, "en").page, 1);
   assert.equal(catalogView([], { p: "2" }, "en").pages, 1);

@@ -103,7 +103,7 @@ export function HeroMedia({
     if (!enabled || !ready || reduced || paused || hover || focused) return;
     const timer = setInterval(() => {
       if (!document.hidden) setActive((i) => (i + 1) % heroSlides.length);
-    }, 5600);
+    }, 3500);
     return () => clearInterval(timer);
   }, [enabled, ready, reduced, paused, hover, focused, active]);
   useEffect(() => {

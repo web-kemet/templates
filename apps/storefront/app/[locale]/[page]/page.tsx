@@ -4,7 +4,6 @@ import { FurniStorefront } from "../../../components/furni-storefront";
 const pages = [
   "shop",
   "about",
-  "services",
   "blog",
   "contact",
   "cart",

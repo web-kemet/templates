@@ -13,7 +13,7 @@ User-supplied originals are preserved in `assets/bubbles-scenes/`; web-ready Web
 ## Behavior
 
 - Background opacity/scale transition: 1000ms. Product opacity/translate/scale: 700ms. Fixed media slots prevent image-driven layout shifts.
-- Automatic cycle: 5600ms after assets are ready; stops on hover, focus within the hero, explicit pause and hidden-tab timer ticks. Manual slide selection is always available.
+- Automatic cycle: 3500ms after assets are ready; stops on hover, focus within the hero, explicit pause and hidden-tab timer ticks. Manual slide selection is always available.
 - Accessible named slide indicators expose `aria-current`. Pause has an explicit toggle state. No auto-advancing live announcements.
 - Hero-only passive scroll listener feeds a smoothed requestAnimationFrame loop, which stops once settled. Scroll progress moves the background at 55% and product at 30% of hero exit distance; text and scrim stay in their native layer. Background overscan prevents exposed edges. This recreates the supplied layered-scroll concept without installing GSAP or Lenis: no global ticker, global trigger cleanup, lag-smoothing changes or page-wide scroll interception. All listeners/frames are component-scoped and cleaned up.
 - Reduced-motion preference is monitored live. It disables autoplay, parallax and scale/translation transitions; manual switching remains functional. Server markup and no-script mode show the opening frame.
@@ -34,3 +34,7 @@ This is a presentation refactor: legacy demo records in Medusa are not deleted, 
 - Desktop/mobile screenshots inspected locally. No claim of testing physical touch devices or the user's Windows browser.
 
 Latest verification also checks six full-bleed hero backgrounds (including the first honey photograph) and six named product selectors. The Explore the collection action uses catalog search rather than inventing product detail URLs for records missing from the legacy seed. No database changes are part of this design revision.
+
+## Navigation and shop follow-up
+
+Services was removed from the public route allowlist, desktop/mobile navigation and footer. Both localized service URLs now return 404. Shop (including collection views) uses the same paired photographic hero with existing shop/collection heading and CTAs. Catalog pagination is 12 items per page, not an overall 12-product cap; filtering and sorting still happen before pagination. Unit tests cover 13 items across two pages; bilingual browser tests cover 12 seeded items, shop media, no Services links, removed-route 404, filters, accessible responsive layouts and cart addition.

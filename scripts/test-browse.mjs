@@ -46,12 +46,12 @@ try {
       );
     }
     await page.goto(`http://127.0.0.1:3000/${locale}/shop`);
-    assert.equal(await page.locator(".f-product").count(), 6);
-    await page
-      .getByRole("link", { name: ar ? "الصفحة 2" : "Page 2", exact: true })
-      .click();
-    await page.waitForURL("**/shop?p=2");
-    assert.equal(await page.locator(".f-product").count(), 6);
+    assert.equal(await page.locator(".f-product").count(), 12);
+    await expect(page.locator(".f-paired-hero")).toBeVisible();
+    await expect(page.locator(".f-hero-backgrounds img")).toHaveCount(6);
+    assert.equal(await page.locator('a[href$="/services"]').count(), 0);
+    await page.goto(`http://127.0.0.1:3000/${locale}/shop?p=2`);
+    assert.equal(await page.locator(".f-product").count(), 12); // out-of-range page clamps to page 1
     await page.locator("input[name=q]").fill(ar ? "زَيْتُون" : "OLIVE");
     await page.locator(".f-filter-form").getByRole("button").click();
     await page.waitForLoadState("networkidle");
@@ -63,12 +63,20 @@ try {
       `http://127.0.0.1:3000/${locale}/shop?collection=botanical&sort=price-desc&stock=available`,
     );
     assert.equal(await page.locator(".f-product").count(), 4);
-    await page.locator('.f-nav-actions').getByRole('link',{name:ar?'English':'العربية',exact:true}).click();
-    await page.waitForLoadState('networkidle');
-    const switched=new URL(page.url());assert.equal(switched.pathname,`/${ar?'en':'ar'}/shop`);
-    assert.equal(switched.searchParams.get('collection'),'botanical');assert.equal(switched.searchParams.get('sort'),'price-desc');assert.equal(switched.searchParams.get('stock'),'available');
-    assert.equal(await page.locator('.f-product').count(),4);
-    await page.goto(`http://127.0.0.1:3000/${locale}/shop?collection=botanical&sort=price-desc&stock=available`);
+    await page
+      .locator(".f-nav-actions")
+      .getByRole("link", { name: ar ? "English" : "العربية", exact: true })
+      .click();
+    await page.waitForLoadState("networkidle");
+    const switched = new URL(page.url());
+    assert.equal(switched.pathname, `/${ar ? "en" : "ar"}/shop`);
+    assert.equal(switched.searchParams.get("collection"), "botanical");
+    assert.equal(switched.searchParams.get("sort"), "price-desc");
+    assert.equal(switched.searchParams.get("stock"), "available");
+    assert.equal(await page.locator(".f-product").count(), 4);
+    await page.goto(
+      `http://127.0.0.1:3000/${locale}/shop?collection=botanical&sort=price-desc&stock=available`,
+    );
     await page.screenshot({
       path: `.local/ui-checks/browse-shop-${locale}.png`,
       fullPage: true,
@@ -93,11 +101,12 @@ try {
       fullPage: true,
     });
     await page.locator(".f-product-options").getByRole("button").click();
-    await page.waitForURL(`**/${locale}/cart`);
+    await page.waitForURL(`**/${locale}/cart?saved=add`);
     await expect(page.locator(".f-quantity>span")).toHaveText("2");
     await expect(page.locator("tbody tr small")).toHaveText("150 g");
     assert.ok(!/NaN|undefined/.test(await page.locator("main").innerText()));
     for (const route of [
+      "services",
       "products/not-a-real-product",
       "collections/not-a-real-collection",
     ]) {

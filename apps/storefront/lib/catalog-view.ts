@@ -1,4 +1,5 @@
 import type { Product, Variant } from "./commerce";
+export const CATALOG_PAGE_SIZE = 12;
 export type CatalogQuery = Record<string, string | undefined>;
 export function titleOf(product: Product, locale: string) {
   return (
@@ -97,7 +98,7 @@ export function catalogView(
       titleOf(a, locale).localeCompare(titleOf(b, locale), locale)
     );
   });
-  const pages = Math.max(1, Math.ceil(matches.length / 6));
+  const pages = Math.max(1, Math.ceil(matches.length / CATALOG_PAGE_SIZE));
   const requested = Number(query.p);
   const page = Math.min(
     pages,
@@ -111,6 +112,9 @@ export function catalogView(
     page,
     pages,
     total: matches.length,
-    products: matches.slice((page - 1) * 6, page * 6),
+    products: matches.slice(
+      (page - 1) * CATALOG_PAGE_SIZE,
+      page * CATALOG_PAGE_SIZE,
+    ),
   };
 }
