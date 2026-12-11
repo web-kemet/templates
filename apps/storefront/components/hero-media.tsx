@@ -41,23 +41,15 @@ export const brandProducts = [
     background: scene("diagonal-coal-piled-on-white-background"),
   },
 ];
-const heroSlides = [
-  {
-    backgroundImage: { src: "/bubbles/hero-teal.svg", alt: "" },
-    productImage: { src: image("hero-honey"), alt: "bubbles honey + musk" },
-    name: "Honey + musk",
-    ar: "عسل + مسك",
+const heroSlides = brandProducts.map((p, i) => ({
+  backgroundImage: { src: p.background, alt: "" },
+  productImage: {
+    src: i === 0 ? image("hero-honey") : p.src,
+    alt: `bubbles ${p.name}`,
   },
-  ...brandProducts
-    .slice(1)
-    .concat(brandProducts[0])
-    .map((p) => ({
-      backgroundImage: { src: p.background, alt: "" },
-      productImage: { src: p.src, alt: `bubbles ${p.name}` },
-      name: p.name,
-      ar: p.ar,
-    })),
-];
+  name: p.name,
+  ar: p.ar,
+}));
 function useReducedMotion() {
   // Start still until browser preference is known; the server and first client render agree.
   const [reduced, setReduced] = useState(true);
@@ -120,14 +112,17 @@ export function HeroMedia({
       el?.style.setProperty("--hero-scroll", "0px");
       return;
     }
-    let raf = 0;
+    let raf = 0,
+      current = 0,
+      target = 0;
     const paint = () => {
-      const rect = el.getBoundingClientRect();
-      const y = Math.max(0, Math.min(-rect.top, rect.height));
-      el.style.setProperty("--hero-scroll", `${y * 0.13}px`);
-      raf = 0;
+      current += (target - current) * 0.14;
+      el.style.setProperty("--hero-scroll", `${current}px`);
+      raf = Math.abs(target - current) > 0.1 ? requestAnimationFrame(paint) : 0;
     };
     const update = () => {
+      const rect = el.getBoundingClientRect();
+      target = Math.max(0, Math.min(-rect.top, rect.height));
       if (!raf) raf = requestAnimationFrame(paint);
     };
     update();
@@ -172,7 +167,7 @@ export function HeroMedia({
               />
             ))}
           </div>
-          <div className="f-hero-scrim" data-initial={active === 0} />
+          <div className="f-hero-scrim" />
         </>
       )}
       <div className="f-container f-hero-grid">
@@ -263,8 +258,41 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
       }}
     >
       <div className="f-container">
+        <header className="f-showcase-heading">
+          <div>
+            <p className="f-showcase-eyebrow">
+              {ar ? "مجموعة bubbles" : "The bubbles collection"}
+            </p>
+            <h2>{ar ? "منتجاتنا" : "Our products"}</h2>
+          </div>
+          <p className="f-showcase-count" aria-live="polite">
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <span aria-hidden="true"> / </span>
+            <span>06</span>
+          </p>
+        </header>
         <div
           className="f-product-stage"
+          onPointerDown={(e) => {
+            if (
+              e.pointerType === "mouse" &&
+              !(e.target as HTMLElement).closest("a,button")
+            ) {
+              start.current = { x: e.clientX, y: e.clientY };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType !== "mouse" || !start.current) return;
+            const dx = e.clientX - start.current.x,
+              dy = e.clientY - start.current.y;
+            start.current = null;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy))
+              move((dx < 0 ? 1 : -1) * (ar ? -1 : 1));
+          }}
+          onPointerCancel={() => {
+            start.current = null;
+          }}
           onTouchStart={(e) => {
             start.current = {
               x: e.changedTouches[0].clientX,
@@ -280,9 +308,19 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
               move((dx < 0 ? 1 : -1) * (ar ? -1 : 1));
           }}
         >
-          <h2 className="f-product-corner" aria-live="polite">
-            {ar ? brandProducts[index].ar : brandProducts[index].name}
-          </h2>
+          <div className="f-showcase-identity" aria-live="polite">
+            <p>{ar ? "صابون bubbles" : "bubbles soap"}</p>
+            <h3 className="f-product-corner">
+              {ar ? brandProducts[index].ar : brandProducts[index].name}
+            </h3>
+            <a
+              className="f-showcase-link"
+              href={`/${ar ? "ar" : "en"}/shop?q=${encodeURIComponent(brandProducts[index].name.split(" +")[0])}`}
+            >
+              {ar ? "استكشف المجموعة" : "Explore the collection"}
+              <span aria-hidden="true">{ar ? "↖" : "↗"}</span>
+            </a>
+          </div>
           <div className="f-showcase-images">
             {brandProducts.map((p, i) => (
               <img
@@ -298,7 +336,33 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
               />
             ))}
           </div>
+          <div className="f-showcase-next" aria-hidden="true">
+            <img
+              src={brandProducts[(index + 1) % brandProducts.length].src}
+              alt=""
+              loading="lazy"
+            />
+            <span>{ar ? "التالي" : "Up next"}</span>
+          </div>
         </div>
+        <nav
+          className="f-showcase-product-nav"
+          aria-label={ar ? "اختيار المنتج" : "Choose a product"}
+        >
+          {brandProducts.map((p, i) => (
+            <button
+              type="button"
+              key={p.name}
+              onClick={() => setIndex(i)}
+              aria-current={index === i ? "true" : undefined}
+            >
+              <span className="f-product-nav-number">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span>{ar ? p.ar : p.name}</span>
+            </button>
+          ))}
+        </nav>
         <div className="f-showcase-controls">
           <button
             type="button"

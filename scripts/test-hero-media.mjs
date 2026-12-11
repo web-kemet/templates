@@ -21,6 +21,13 @@ try {
     await expect(
       hero.locator(".f-hero-products img[data-active=true]"),
     ).toHaveAttribute("src", "/bubbles/hero-honey.webp");
+    await expect(hero.locator(".f-hero-backgrounds img")).toHaveCount(6);
+    await expect(
+      hero.locator(".f-hero-backgrounds img[data-active=true]"),
+    ).toHaveAttribute("src", /honey-pot-on-yellow/);
+    await expect(swiper.locator(".f-showcase-product-nav button")).toHaveCount(
+      6,
+    );
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       assert.ok(
@@ -67,18 +74,14 @@ try {
       "aria-current",
       "true",
     );
-    await swiper
-      .locator(".f-product-stage")
-      .dispatchEvent("touchstart", {
-        changedTouches: [{ identifier: 1, clientX: 300, clientY: 200 }],
-      });
-    await swiper
-      .locator(".f-product-stage")
-      .dispatchEvent("touchend", {
-        changedTouches: [
-          { identifier: 1, clientX: locale === "ar" ? 400 : 100, clientY: 205 },
-        ],
-      });
+    await swiper.locator(".f-product-stage").dispatchEvent("touchstart", {
+      changedTouches: [{ identifier: 1, clientX: 300, clientY: 200 }],
+    });
+    await swiper.locator(".f-product-stage").dispatchEvent("touchend", {
+      changedTouches: [
+        { identifier: 1, clientX: locale === "ar" ? 400 : 100, clientY: 205 },
+      ],
+    });
     await expect(swiper.locator(".f-slide-dots button").nth(2)).toHaveAttribute(
       "aria-current",
       "true",
