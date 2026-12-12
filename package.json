@@ -44,7 +44,8 @@
     "test:initial-price": "node scripts/test-initial-price.mjs",
     "test:checkout": "node scripts/test-checkout.mjs",
     "test:checkout-validation": "node --experimental-strip-types --test tests/checkout-validation.test.mjs",
-    "test:brand-settings": "node scripts/test-brand-settings.mjs"
+    "test:brand-settings": "node scripts/test-brand-settings.mjs",
+    "test:storefront-content": "node scripts/test-storefront-content.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

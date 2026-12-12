@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
 import { FurniStorefront } from "../../../components/furni-storefront";
 const pages = [
+  "privacy",
+  "terms",
+  "shipping",
+  "returns",
   "shop",
   "about",
   "blog",

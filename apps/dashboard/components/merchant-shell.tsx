@@ -17,7 +17,7 @@ export async function MerchantShell({
   children,
 }: {
   locale: "ar" | "en";
-  active: "overview" | "products" | "discounts" | "settings";
+  active: "overview" | "products" | "discounts" | "settings" | "content";
   children: React.ReactNode;
 }) {
   const user = await requireMerchant(locale);
@@ -27,6 +27,12 @@ export async function MerchantShell({
   );
   const storeName = settings[ar ? "name_ar" : "name_en"];
   const sections = [
+    {
+      id: "content",
+      label: ar ? "محتوى المتجر" : "Storefront content",
+      href: `/${locale}/content`,
+      Icon: LayoutDashboard,
+    },
     {
       id: "settings",
       label: ar ? "هوية المتجر" : "Store branding",

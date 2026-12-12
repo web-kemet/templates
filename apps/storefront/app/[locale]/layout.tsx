@@ -1,3 +1,4 @@
+import { storefrontContent } from "../../lib/content";
 import { brandSettings } from "../../lib/brand";
 import type { CSSProperties } from "react";
 import { Suspense } from "react";
@@ -18,12 +19,15 @@ export async function generateMetadata({
   const { locale } = await params;
   const arabic = locale === "ar";
   const brand = await brandSettings();
+  const content = await storefrontContent();
   const lab =
     (await headers()).get("x-bubbles-page-path")?.includes("/dev/components") ??
     false;
   return {
     title: brand[arabic ? "name_ar" : "name_en"],
-    description: brand[arabic ? "description_ar" : "description_en"],
+    description:
+      content[arabic ? "seo_description_ar" : "seo_description_en"] ||
+      brand[arabic ? "description_ar" : "description_en"],
     icons: { icon: brand.favicon, apple: brand.favicon },
     robots: { index: false, follow: false },
     other: {

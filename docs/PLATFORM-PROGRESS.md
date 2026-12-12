@@ -9,7 +9,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 ## Scope and current status
 
 1. **Merchant configuration and branding foundation — delivered, with boundaries below.** Persisted versioned settings, bilingual dashboard form, storefront/dashboard identity, contact/social fields, theme tokens, locale routing, low-contrast feedback and stale-edit rejection. Integration tests cover alternate branding, error preservation, authorization, accessibility and mobile; restart persistence verified. This is not the full content-management or production-hardening milestone.
-2. **Media/navigation/storefront content — not started.** Durable uploads/storage abstraction, homepage configuration, menus, policies/SEO, safe references and publishing remain.
+2. **Media/navigation/storefront content — in progress.** Draft/publish bilingual headings, hero copy/button labels, header navigation, policy pages and global SEO description implemented and integration-tested; saved text preview stays inside authenticated dashboard. See `docs/STOREFRONT-CONTENT.md`. Durable uploads/storage abstraction, imagery, featured products, broader homepage/footer configuration and safe media references remain.
 3. **Commerce configuration/product readiness — not started.** Profile assignment, shipping configuration, readiness diagnostics and tax settings remain. Preserve current delivery safeguards; never silently modify merchant products.
 
 ## Initial branding implementation
@@ -28,7 +28,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 - Field/URL validation and versioned public allowlisting reject unsafe input. Failed form submission retains entries. Low-contrast feedback is advisory, not an automatic theme repair; image and every interactive state still need merchant visual review.
 - API unauthorized writes and stale edits are tested. All authenticated Medusa administrators may configure branding in this release. Do not hand this role to an untrusted content-only user; granular roles belong to security work.
 - Full backend restart preserved the exact saved public settings and revision. English/Arabic branding/mobile/axe tests and existing hero/cart/checkout regressions pass.
-- Hero/editorial demo copy and media stay unchanged until milestone 2; settings are not yet a clean-install onboarding wizard.
+- Hero copy is now configurable in milestone 2; editorial demo copy and media remain unchanged; settings are not yet a clean-install onboarding wizard.
 - API and dashboard must deploy together: authenticated settings POST now requires `_revision` from GET. Storefront settings are no-store; no rebuild needed for ordinary settings changes.
 - Root archive refreshed for this foundation checkpoint; contains code/assets, never the live database or environment secrets.
 

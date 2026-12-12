@@ -8,6 +8,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/storefront-content",
+      method: "POST",
+      bodyParser: { sizeLimit: "512kb" },
+    },
+    {
       matcher: "/store/carts/:id/shipping-methods",
       method: "POST",
       middlewares: [

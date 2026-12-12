@@ -1,3 +1,4 @@
+import { storefrontContent } from "../lib/content";
 import { brandSettings } from "../lib/brand";
 import { cartFeedback, MAX_CART_QUANTITY } from "../lib/cart-validation";
 import { mediaUrl } from "../lib/commerce";
@@ -854,6 +855,17 @@ export async function FurniStorefront({
 }) {
   const ar = locale === "ar";
   const identity = await brandSettings();
+  const content = await storefrontContent();
+  const policyNames: Record<string, [string, string]> = {
+    privacy: ["Privacy policy", "سياسة الخصوصية"],
+    terms: ["Terms", "الشروط"],
+    shipping: ["Shipping policy", "سياسة الشحن"],
+    returns: ["Returns policy", "سياسة الإرجاع"],
+  };
+  if (policyNames[page] && !content[`${page}_${locale}`]) notFound();
+  const navigation = content.navigation
+    .split(",")
+    .map((key) => (key === "home" ? "" : key));
   const storeName = identity[ar ? "name_ar" : "name_en"];
   let products: Product[] = [];
   let cart: Cart | null = null;
@@ -894,9 +906,7 @@ export async function FurniStorefront({
       : page === "shop" && collectionProduct
         ? collectionTitle(collectionProduct, locale)
         : page === ""
-          ? ar
-            ? "لحظات بسيطة.\nروتين أجمل."
-            : "Simple moments.\nA better everyday."
+          ? content[`home_title_${locale}`]
           : page === "cart"
             ? ar
               ? "السلّة"
@@ -958,13 +968,13 @@ export async function FurniStorefront({
             className="f-desktop-nav"
             aria-label={ar ? "التنقّل الرئيسي" : "Main navigation"}
           >
-            {routes.map((r, i) => (
+            {navigation.map((r) => (
               <a
                 key={r}
                 href={`/${locale}${r ? `/${r}` : ""}`}
                 aria-current={page === r ? "page" : undefined}
               >
-                {labels[locale][i]}
+                {labels[locale][routes.indexOf(r)]}
               </a>
             ))}
           </nav>
@@ -991,9 +1001,9 @@ export async function FurniStorefront({
           <details className="f-mobile-nav">
             <summary>{ar ? "القائمة" : "Menu"}</summary>
             <nav aria-label={ar ? "قائمة الهاتف" : "Mobile navigation"}>
-              {routes.map((r, i) => (
+              {navigation.map((r) => (
                 <a key={r} href={`/${locale}${r ? `/${r}` : ""}`}>
-                  {labels[locale][i]}
+                  {labels[locale][routes.indexOf(r)]}
                 </a>
               ))}
             </nav>
@@ -1006,29 +1016,39 @@ export async function FurniStorefront({
           enabled={["", "shop", "about", "blog", "contact"].includes(page)}
         >
           <div className="f-intro">
-            <h1>{title}</h1>
+            <h1>{policyNames[page]?.[ar ? 1 : 0] || title}</h1>
             {["", "shop", "about", "blog", "contact"].includes(page) && (
               <>
-                <p>
-                  {ar
-                    ? "مجموعة bubbles لروتينك اليومي. استكشف كتالوج الصابون وابدأ باختيار ما يناسبك."
-                    : "The bubbles collection for your daily routine. Explore the soap catalog and find your everyday bar."}
-                </p>
+                <p>{content[`hero_description_${locale}`]}</p>
                 <div className="f-buttons">
                   <a href={`/${locale}/shop`} className="f-btn f-apricot">
-                    {ar ? "تسوّق الآن" : "Shop now"}
+                    {content[`primary_cta_${locale}`]}
                   </a>
                   <a
                     href={`/${locale}/about`}
                     className="f-btn f-white-outline"
                   >
-                    {ar ? "استكشف" : "Explore"}
+                    {content[`secondary_cta_${locale}`]}
                   </a>
                 </div>
               </>
             )}
           </div>
         </HeroMedia>
+        {policyNames[page] && (
+          <section className="f-section">
+            <article
+              className="f-container"
+              style={{
+                maxWidth: 900,
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {content[`${page}_${locale}`]}
+            </article>
+          </section>
+        )}
         <div className="f-container">
           {page === "shop" && products.some((p) => !p.thumbnail) && (
             <Reference ar={ar} />
@@ -1383,6 +1403,23 @@ export async function FurniStorefront({
               </ul>
             ))}
           </div>
+          <nav
+            aria-label={ar ? "السياسات" : "Policies"}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 24,
+              paddingBlock: 24,
+            }}
+          >
+            {Object.entries(policyNames)
+              .filter(([key]) => content[`${key}_${locale}`])
+              .map(([key, names]) => (
+                <a key={key} href={`/${locale}/${key}`}>
+                  {names[ar ? 1 : 0]}
+                </a>
+              ))}
+          </nav>
           <div className="f-footer-bottom">
             <p>
               © {new Date().getUTCFullYear()} {storeName} ·{" "}

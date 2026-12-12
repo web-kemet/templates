@@ -15,7 +15,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const revision = (req.body as Record<string, unknown>)._revision;
   await req.scope
     .resolve(Modules.LOCKING)
-    .execute("platform-brand-settings", async () => {
+    .execute("platform-store-settings", async () => {
       const current = await readBrand(req.scope);
       if (revision !== brandRevision(current))
         throw new MedusaError(

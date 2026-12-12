@@ -170,3 +170,7 @@ Open `/en/checkout` or `/ar/checkout` after adding a priced, stocked product to 
 After starting backend and dashboard, open `/en/settings` or `/ar/settings` on the dashboard. Existing Medusa administrators can set public names/descriptions, logo/favicon URLs, contact/social details, palette and storefront languages. Upload/storage controls come in the media milestone; use existing local asset paths or HTTPS image URLs for now. Saving a stale tab requires reloading before retrying. Public configuration persists in the Medusa database under store metadata and is not included in the ZIP. No new seed or database migration is necessary. Do not place gateway keys or passwords in these public fields.
 
 Deploy backend, dashboard and storefront together. `pnpm test:brand-settings` mutates and restores public settings against your local development database—never run it on a live client store. See `docs/PLATFORM-PROGRESS.md` for verification and role/locking limitations.
+
+### Draft/publish storefront copy
+
+Dashboard `/en/content` or `/ar/content` now manages initial storefront copy, header navigation and policy text. Save draft does not change the live storefront; Publish content does. See `docs/STOREFRONT-CONTENT.md` for limits, verification and remaining media work. Deploy backend and frontend together; no new seed/migration is required. Existing defaults preserve the bubbles presentation. Database content is not bundled into the ZIP.
