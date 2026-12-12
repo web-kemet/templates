@@ -127,6 +127,17 @@ This deliberately displays your **local** password on your own terminal. Keep it
 
 Local integration tests already passed in the sandbox. This check establishes whether your actual Windows/WSL environment works; it is not presumed to have passed until you try it.
 
+## Reconcile the six actual products
+
+Once the backend is running, preview the brand-catalog changes from a spare Ubuntu terminal:
+
+```bash
+cd ~/projects/bubbles-local
+pnpm catalog:reconcile
+```
+
+Review the listed handles, then apply explicitly with `pnpm catalog:reconcile --apply`. See `docs/CATALOG-RECONCILIATION.md`. Existing correct products and edits are preserved; irrelevant original demos are withdrawn as drafts, not deleted. Missing real products are created as unpriced, unstocked drafts with supplied images. Set approved specifications, a first SAR price and real stock before publishing; this does not invent sale prices or quantities. Your Windows DB is changed only when you run the apply command locally. The twelve-product check above describes the initial seed, not the post-reconciliation catalog.
+
 ## Optional: restore supplied product photos to local Medusa
 
 With the backend running, run once from a spare Ubuntu terminal:

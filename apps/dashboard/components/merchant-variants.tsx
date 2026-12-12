@@ -211,7 +211,7 @@ export async function MerchantVariants({
       <p className="m-help">
         {ar
           ? "تدعم هذه الواجهة الأسعار الأساسية البسيطة بكل العملات الموجودة. الأسعار المشروطة أو المتدرجة وإضافة عملات وأبعاد خيارات جديدة غير مدعومة بعد."
-          : "This interface edits simple base prices in existing currencies. Conditional/tiered pricing, new currencies and new option dimensions are not supported yet."}
+          : "This interface edits simple base prices in existing currencies. Conditional/tiered pricing, new currencies and new option dimensions are not supported yet. Unpriced draft variants can receive their first SAR price."}
       </p>
       <div className="m-variant-list">
         {product.variants.map((v) => {
@@ -270,11 +270,41 @@ export async function MerchantVariants({
                         </label>
                       ))}
                     </>
+                  ) : !(v.prices || []).length && product.status === "draft" ? (
+                    <>
+                      <label className="m-check m-full">
+                        <input
+                          type="checkbox"
+                          name="initialize_price"
+                          value="yes"
+                        />
+                        {ar
+                          ? "تعيين أول سعر بالريال السعودي لهذا الخيار"
+                          : "Set the first SAR price for this variant"}
+                      </label>
+                      <label>
+                        {ar ? "السعر الأولي (ر.س.)" : "Initial price (SAR)"}
+                        <input
+                          name="price"
+                          type="number"
+                          dir="ltr"
+                          min={0}
+                          max={1000000}
+                          step="0.01"
+                          aria-describedby={`price-help-${v.id}`}
+                        />
+                        <small id={`price-help-${v.id}`}>
+                          {ar
+                            ? "اترك المربع دون تحديد لحفظ العنوان والرمز فقط. لا يُضاف مخزون أو يُنشر المنتج تلقائياً."
+                            : "Leave the checkbox unchecked to save title/SKU only. This does not add stock or publish the product."}
+                        </small>
+                      </label>
+                    </>
                   ) : (
                     <p className="m-full">
                       {ar
-                        ? "السعر غير قابل للتعديل هنا: تسعير غير بسيط أو لا يوجد سعر. عنوان الخيار والرمز قابلان للتعديل."
-                        : "Pricing is not editable here: no price or advanced pricing. You may still edit title and SKU."}
+                        ? "السعر غير قابل للتعديل هنا: تسعير غير بسيط أو خيار منشور دون سعر. عنوان الخيار والرمز قابلان للتعديل."
+                        : "Pricing is not editable here: advanced pricing or a published variant without a price. You may still edit title and SKU."}
                     </p>
                   )}
                   <label className="m-check m-full">

@@ -160,7 +160,15 @@ export async function MerchantProducts({
                       <td>
                         <bdi dir="ltr">{p.handle}</bdi>
                       </td>
-                      <td>{statusText(p.status, ar)}</td>
+                      <td>
+                        {statusText(p.status, ar)}
+                        {p.metadata?.bubbles_catalog_withdrawn === true && (
+                          <small className="m-help">
+                            {" "}
+                            · {ar ? "منتج تجريبي مسحوب" : "Withdrawn demo"}
+                          </small>
+                        )}
+                      </td>
                       <td>
                         {new Intl.NumberFormat(locale).format(
                           p.variants?.length || 0,

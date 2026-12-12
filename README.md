@@ -144,3 +144,7 @@ Embedded merchant preview: the local preview opts into secure partitioned sessio
 ## Standalone bubbles project download
 
 Download [`bubbles-project.zip`](bubbles-project.zip) from the repository root using GitHub’s **Download raw file** button. This contains only the bubbles application, assets, tests and documentation—not the original `_templates` library, credentials, local database, uploads or installed dependencies. Extract it and begin with `bubbles-local/START-HERE-WINDOWS.md`. Fresh accounts and frontend environment files are generated during setup.
+
+## Approved six-product catalog
+
+For an existing local development database, run `pnpm catalog:reconcile` to preview, then `pnpm catalog:reconcile --apply` to preserve real products, withdraw known legacy demo records and create missing products as unpriced drafts. See [the reconciliation guide](docs/CATALOG-RECONCILIATION.md) before applying. No user prices or stock are inferred; complete new drafts in the merchant dashboard before publication.

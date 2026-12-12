@@ -37,7 +37,11 @@
     "test:cart": "node scripts/test-cart.mjs",
     "test:cart-validation": "node --experimental-strip-types --test tests/cart-validation.test.mjs",
     "test:hero-media": "node scripts/test-hero-media.mjs",
-    "test:image-loader": "node scripts/test-image-loader.mjs"
+    "test:image-loader": "node scripts/test-image-loader.mjs",
+    "catalog:reconcile": "node scripts/reconcile-catalog.mjs",
+    "test:catalog-reconciliation": "node --test tests/catalog-reconciliation.test.mjs",
+    "test:catalog-reconciliation:local": "node scripts/test-catalog-reconciliation.mjs",
+    "test:initial-price": "node scripts/test-initial-price.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

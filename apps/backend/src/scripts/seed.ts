@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/fra
 import { createApiKeysWorkflow, linkSalesChannelsToApiKeyWorkflow, createInventoryLevelsWorkflow, createShippingOptionsWorkflow, createStockLocationsWorkflow, linkSalesChannelsToStockLocationWorkflow, updateStoresWorkflow, createProductsWorkflow, createRegionsWorkflow, createSalesChannelsWorkflow } from "@medusajs/medusa/core-flows"
 
 /** Serial, development-only seed. Existing handles/stock are preserved.
- * Demo drafts may be published and linked to a collection; never run against merchant data.
+ * Never republishes drafts. Legacy fixture sizes/prices are demo-only; new real-product drafts use reconciliation.
  * Concurrent seeding is unsupported. Credentials use the separate opt-in dev:accounts command.
  */
 export default async function seed({ container }: ExecArgs) {
@@ -108,6 +108,7 @@ export default async function seed({ container }: ExecArgs) {
     ["honey", "Honey", "عسل"], ["cedar", "Cedar", "أرز"],
     ["orange", "Orange", "برتقال"], ["unscented", "Unscented", "بدون عطر"],
   ]
+  const createdSkus = new Set<string>()
   for (const [index, [handle, en, ar]] of scents.entries()) {
     if ((await products.listProducts({ handle: `bubbles-${handle}` })).length) continue
     await createProductsWorkflow(container).run({
@@ -134,14 +135,11 @@ export default async function seed({ container }: ExecArgs) {
         })),
       }] },
     })
+    for (const weight of [100, 150]) createdSkus.add(`BUB-${handle.toUpperCase()}-${weight}`)
   }
-  // Existing demo drafts from an earlier seed are promoted, without changing merchant content.
-  const demoProducts = (await products.listProducts({}, { take: 1000 })).filter(p => p.metadata?.demo === true && p.handle?.startsWith("bubbles-"))
-  for (const [index, product] of demoProducts.entries()) {
-    if (product.status === ProductStatus.DRAFT) await products.updateProducts(product.id, { status: ProductStatus.PUBLISHED, collection_id: collections[index % collections.length].id })
-  }
+  // Never republish existing drafts: merchant withdrawals and reconciliation are intentional.
   const { data: items } = await query.graph({ entity: "inventory_item", fields: ["id", "sku"] })
-  for (const item of items.filter(item => item.sku?.startsWith("BUB-"))) {
+  for (const item of items.filter(item => !!item.sku && createdSkus.has(item.sku))) {
     if (!(await inventory.listInventoryLevels({ inventory_item_id: item.id, location_id: location.id })).length) {
       await createInventoryLevelsWorkflow(container).run({ input: { inventory_levels: [{ inventory_item_id: item.id, location_id: location.id, stocked_quantity: 100 }] } })
     }

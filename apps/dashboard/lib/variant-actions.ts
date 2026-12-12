@@ -40,6 +40,11 @@ export async function editVariant(form: FormData) {
       sku = skuInput(form);
     // Submit every existing simple currency price by ID, so other currencies are not removed.
     let prices;
+    if (form.get("initialize_price") === "yes") {
+      if (product.status !== "draft" || (variant.prices || []).length)
+        throw new Error("Initial price already set or product published");
+      prices = [{ currency_code: "sar", amount: initialPrice(form) }];
+    }
     if (form.get("edit_prices") === "yes") {
       if (!simplePrices(variant.prices || []))
         throw new Error("Complex pricing unsupported");
