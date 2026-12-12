@@ -7,6 +7,7 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    { matcher: "/admin/blog-posts", method: "POST", bodyParser: {sizeLimit: "512kb"} },
     {
       matcher: "/admin/media-library",
       method: "POST",

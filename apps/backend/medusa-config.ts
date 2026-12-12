@@ -74,6 +74,7 @@ module.exports = defineConfig({
         ]
       : []),
     { resolve: "./src/modules/zatca" },
+    { resolve: "./src/modules/blog" },
     ...(process.env.NODE_ENV !== "production"
       ? [
           {

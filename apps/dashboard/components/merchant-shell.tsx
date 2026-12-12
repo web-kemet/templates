@@ -25,7 +25,8 @@ export async function MerchantShell({
     | "content"
     | "media"
     | "shipping"
-    | "commerce";
+    | "commerce"
+    | "blog";
   children: React.ReactNode;
 }) {
   const user = await requireMerchant(locale);
@@ -35,6 +36,12 @@ export async function MerchantShell({
   );
   const storeName = settings[ar ? "name_ar" : "name_en"];
   const sections = [
+    {
+      id: "blog",
+      label: ar ? "المجلّة والمقالات" : "Journal & articles",
+      href: `/${locale}/blog`,
+      Icon: ReceiptText,
+    },
     {
       id: "commerce",
       label: ar ? "الأسواق والضرائب" : "Markets & tax",

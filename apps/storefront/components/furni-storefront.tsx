@@ -1,3 +1,5 @@
+import { BlogJournal } from "./blog-journal";
+import { blogPost } from "../lib/blog";
 import { storefrontContent } from "../lib/content";
 import { brandSettings } from "../lib/brand";
 import { cartFeedback, MAX_CART_QUANTITY } from "../lib/cart-validation";
@@ -53,7 +55,6 @@ const labels = {
   ar: ["الرئيسية", "المتجر", "من نحن", "المجلّة", "تواصل معنا"],
 };
 const brand = (file: string) => `/bubbles/${file}`;
-const journalImages = ["basket.webp", "lineup.webp", "honey.webp"];
 function Reference({ ar }: { ar: boolean }) {
   return (
     <small className="f-reference">
@@ -404,49 +405,6 @@ function Help({
           <a href={`/${locale}/shop`} className="f-btn">
             {ar ? "استكشف" : "Explore"}
           </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-const articles = [
-  ["A place for the everyday", "مساحة لتفاصيل كل يوم"],
-  ["Getting to know your collection", "تعرّف إلى مجموعتك"],
-  ["Making room for a new routine", "بداية روتين جديد"],
-];
-function Journal({ locale }: { locale: Locale }) {
-  const ar = locale === "ar";
-  return (
-    <section className="f-section">
-      <div className="f-container">
-        <div className="f-section-heading">
-          <h2>{ar ? "من المجلّة" : "From the journal"}</h2>
-          <a href={`/${locale}/blog`}>
-            {ar ? "جميع المقالات" : "View all posts"}
-          </a>
-        </div>
-        <div className="f-journal">
-          {articles.map((a, i) => (
-            <article key={a[0]}>
-              <a href={`/${locale}/article?story=${i}`}>
-                <img
-                  src={brand(journalImages[i])}
-                  loading="lazy"
-                  alt={
-                    ar
-                      ? "صورة من مجموعة bubbles"
-                      : "bubbles collection editorial image"
-                  }
-                />
-                <h3>{a[ar ? 1 : 0]}</h3>
-              </a>
-              <p>
-                {ar
-                  ? "فريق bubbles · مسودة تحريرية"
-                  : "bubbles editorial · Preview draft"}
-              </p>
-            </article>
-          ))}
         </div>
       </div>
     </section>
@@ -832,6 +790,8 @@ export async function FurniStorefront({
   const ar = locale === "ar";
   const identity = await brandSettings();
   const content = await storefrontContent();
+  const article = page === "article" ? await blogPost(query.slug || "") : null;
+  if (page === "article" && !article) notFound();
   const showcase = Array.from(
     { length: Number(content.slide_count) },
     (_, i) => {
@@ -1126,7 +1086,9 @@ export async function FurniStorefront({
             {homeSections.includes("showcase") && (
               <ProductSwiper ar={ar} products={resolvedShowcase} />
             )}
-            {homeSections.includes("journal") && <Journal locale={locale} />}
+            {homeSections.includes("journal") && (
+              <BlogJournal locale={locale} home />
+            )}
           </>
         )}
         {page === "shop" && (
@@ -1147,43 +1109,44 @@ export async function FurniStorefront({
         )}
         {page === "blog" && (
           <>
-            <Journal locale={locale} />
+            <BlogJournal
+              locale={locale}
+              page={Math.max(
+                1,
+                Math.min(8334, Math.trunc(Number(query.page) || 1)),
+              )}
+            />
             <ProductSwiper ar={ar} products={resolvedShowcase} />
           </>
         )}
-        {page === "article" && (
+        {page === "article" && article && (
           <section className="f-section">
             <article className="f-container f-article">
-              <img
-                src={brand(
-                  journalImages[
-                    Math.min(
-                      2,
-                      Math.max(0, Math.trunc(Number(query.story)) || 0),
-                    )
-                  ],
-                )}
-                alt={
-                  ar
-                    ? "صورة من مجموعة bubbles"
-                    : "bubbles collection editorial image"
-                }
-              />
-              <h2>
-                {
-                  articles[
-                    Math.min(
-                      2,
-                      Math.max(0, Math.trunc(Number(query.story)) || 0),
-                    )
-                  ][ar ? 1 : 0]
-                }
-              </h2>
+              {article.cover && (
+                <img src={article.cover} alt={article[`alt_${locale}`]} />
+              )}
+              <h2>{article[`title_${locale}`]}</h2>
               <p>
-                {ar
-                  ? "مسودة تحريرية لتخطيط المجلّة. سيُضاف المحتوى المعتمد ونصائح العناية بالمنتجات قبل الإطلاق."
-                  : "Editorial draft for the journal layout. Approved stories and product-care guidance will be added before launch."}
+                {article[`author_${locale}`]}
+                {article[`author_${locale}`] ? " · " : ""}
+                <time dateTime={article.published_at}>
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  }).format(new Date(article.published_at))}
+                </time>
               </p>
+              {article[`excerpt_${locale}`] && (
+                <p>{article[`excerpt_${locale}`]}</p>
+              )}
+              <div className="f-article-body">
+                {(article[`body_${locale}`] || "")
+                  .split(/\n\s*\n/)
+                  .filter(Boolean)
+                  .map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+              </div>
               <a href={`/${locale}/blog`}>
                 {ar ? "العودة للمجلّة" : "Back to journal"}
               </a>

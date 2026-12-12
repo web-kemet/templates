@@ -1615,3 +1615,9 @@
 .f-delivery-option input{width:20px;height:20px;flex:none;accent-color:var(--f-mint)}
 .f-delivery-option span{flex:1;min-width:0;overflow-wrap:anywhere}.f-delivery-option strong{font-size:13px;white-space:nowrap}
 .f-delivery-form .f-help{font-size:13px;line-height:1.7}
+
+.f-article-body { max-width: 72ch; margin-inline: auto; overflow-wrap: anywhere; }
+.f-article-body p { white-space: pre-line; line-height: 1.9; margin-block: 1.5em; }
+.f-article > img { max-width: 100%; height: auto; }
+.f-blog-pagination { display: flex; justify-content: space-between; gap: 24px; margin-block-start: 40px; }
+.f-blog-pagination a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; }

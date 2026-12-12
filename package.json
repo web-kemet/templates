@@ -51,7 +51,8 @@
     "test:product-readiness": "node scripts/test-product-readiness.mjs",
     "test:shipping-setup": "node scripts/test-shipping-setup.mjs",
     "test:commerce-settings": "node scripts/test-commerce-settings.mjs",
-    "test:milestone-three": "node scripts/test-milestone-three.mjs"
+    "test:milestone-three": "node scripts/test-milestone-three.mjs",
+    "test:blog-ui": "node scripts/test-blog-ui.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

@@ -195,3 +195,11 @@ Dashboard `/en/commerce` or `/ar/commerce` controls default market/currency, cou
 New product/variant prices use the configured default currency. Existing merchant products are never automatically repriced, stocked, republished or profile-assigned. Existing default-currency installations resolve an unambiguous matching market without migration. Configure new market prices and country shipping rates before changing a live default. No currency conversion, live carriers, payment completion or ZATCA compliance is implied.
 
 See `docs/COMMERCE-CONFIGURATION.md` for the workflow, tax semantics, simple-vs-advanced safeguards and local test commands. Backend/dashboard/storefront must update together; no reseed or new migration is needed. Local acceptance includes EUR pricing/delivery, 15% exclusive/inclusive/tax-off arithmetic, English/Arabic/RTL, responsive/axe and no-JavaScript profile save. Live tax choices still require your accountant; production DB+media restore, real S3/CDN and shared locking remain unverified deployment gates.
+
+### Blog CMS implementation checkpoint (Milestone 4)
+
+This release adds a `blog` module and additive database migration. Unlike the earlier configuration-only updates, **run the normal Medusa migration command before using these new blog pages**. Back up existing data first; never reseed an existing merchant to upgrade. Deploy/restart backend, dashboard and storefront together.
+
+Dashboard `/en/blog` or `/ar/blog` now supports bilingual article drafts, saved text preview and explicit publication/unpublication. Storefront articles use `/en/blog/{slug}` and `/ar/blog/{slug}`. Homepage recent articles come from published posts; no invented demo stories are inserted. Cover images use the existing media library URLs. This first editor uses plain-text paragraphs, not arbitrary HTML/rich blocks.
+
+See `docs/BLOG-CMS.md`. Typechecks/builds and read-only listing UI checks passed; editor/publication/API/persistence/security and deployed migration acceptance are **deferred to deployment**, unless a check blocks development. Do not infer those checks passed from successful local startup.
