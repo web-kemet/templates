@@ -29,7 +29,18 @@ import {
   type Cart,
   type Product,
 } from "../lib/commerce";
-import { cartAction, saveAddress, selectShipping } from "../lib/actions";
+import { cartAction } from "../lib/actions";
+import {
+  CheckoutFormsProvider,
+  CheckoutAddressForm,
+  CheckoutShippingForm,
+} from "./checkout-forms";
+import {
+  checkoutCountries,
+  checkoutRevision,
+  shippingQuotes,
+  type CheckoutCountry,
+} from "../lib/checkout";
 import { Submit } from "./furni-interactions";
 import { HeroMedia, ProductSwiper } from "./hero-media";
 
@@ -706,137 +717,128 @@ async function Checkout({
   const ar = locale === "ar";
   if (!cart?.items.length) return <CartPage cart={cart} locale={locale} />;
   let shipping: { id: string; name: string; amount: number }[] = [];
-  if (cart.shipping_address?.address_1)
+  let countries: CheckoutCountry[] = [];
+  let countryError = false,
+    shippingError = false,
+    quoteUnavailable = false;
+  try {
+    countries = await checkoutCountries(cart);
+  } catch {
+    countryError = true;
+  }
+  if (cart.shipping_address?.address_1) {
     try {
-      shipping = (
-        await store<{ shipping_options: typeof shipping }>(
-          `/shipping-options?cart_id=${cart.id}`,
-        )
-      ).shipping_options;
-    } catch {}
+      const quotes = await shippingQuotes(cart);
+      shipping = quotes.options;
+      quoteUnavailable = quotes.unavailable > 0;
+    } catch {
+      shippingError = true;
+    }
+  }
+  const revision = checkoutRevision(cart);
+  const selected = cart.shipping_methods?.[0]?.shipping_option_id;
+  const confirmed =
+    cart.metadata?.checkout_delivery_revision === revision &&
+    shipping.some(
+      (o) =>
+        o.id === selected && o.amount === cart.shipping_methods?.[0]?.amount,
+    );
   return (
-    <section className="f-section">
-      <div className="f-container f-checkout">
-        <div>
-          <h2>{ar ? "تفاصيل الفوترة" : "Billing details"}</h2>
-          <form action={saveAddress} className="f-panel f-address">
-            <Hidden locale={locale} />
-            <label className="f-full">
-              {ar ? "الدولة" : "Country"}
-              <select name="country_code" defaultValue="sa">
-                <option value="sa">{ar ? "السعودية" : "Saudi Arabia"}</option>
-              </select>
-            </label>
-            {[
-              ["first_name", "First name", "الاسم الأول"],
-              ["last_name", "Last name", "اسم العائلة"],
-              ["address_1", "Street address", "عنوان الشارع"],
-              ["city", "City", "المدينة"],
-              ["postal_code", "Postal code", "الرمز البريدي"],
-              ["phone", "Phone", "الهاتف"],
-              ["email", "Email address", "البريد الإلكتروني"],
-            ].map(([name, en, arabic]) => (
-              <label
-                key={name}
-                className={
-                  ["address_1", "email"].includes(name) ? "f-full" : ""
-                }
-              >
-                {ar ? arabic : en}
-                <input
-                  name={name}
-                  type={
-                    name === "email"
-                      ? "email"
-                      : name === "phone"
-                        ? "tel"
-                        : "text"
-                  }
-                  required={name !== "phone"}
-                  autoComplete={
-                    name === "email"
-                      ? "email"
-                      : name === "first_name"
-                        ? "given-name"
-                        : name === "last_name"
-                          ? "family-name"
-                          : name === "address_1"
-                            ? "address-line1"
-                            : name === "city"
-                              ? "address-level2"
-                              : name === "postal_code"
-                                ? "postal-code"
-                                : "tel"
-                  }
-                  defaultValue={
-                    name === "email"
-                      ? cart.email
-                      : cart.shipping_address?.[name]
-                  }
-                  maxLength={200}
-                />
-              </label>
-            ))}
-            <Submit className="f-btn f-full">
-              {ar
-                ? "حفظ العنوان وحساب الضريبة"
-                : "Save address & calculate tax"}
-            </Submit>
-          </form>
-        </div>
-        <div>
-          <h2>{ar ? "طلبك" : "Your order"}</h2>
-          <div className="f-panel">
-            <table className="f-order-table">
-              <thead>
-                <tr>
-                  <th>{ar ? "المنتج" : "Product"}</th>
-                  <th>{ar ? "الإجمالي" : "Total"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cart.items.map((i) => (
-                  <tr key={i.id}>
-                    <td>
-                      {i.product_title || i.title} × {i.quantity}
-                    </td>
-                    <td>{money(i.total, cart.currency_code, locale)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Totals cart={cart} locale={locale} />
-            <h3>{ar ? "التوصيل" : "Delivery"}</h3>
-            {shipping.length ? (
-              shipping.map((o) => (
-                <form action={selectShipping} key={o.id} className="f-shipping">
-                  <Hidden locale={locale} />
-                  <input type="hidden" name="option" value={o.id} />
-                  <Submit className="f-btn f-outline-dark">
-                    {o.name} · {money(o.amount, cart.currency_code, locale)}
-                  </Submit>
-                </form>
-              ))
-            ) : (
-              <p>
+    <CheckoutFormsProvider>
+      <section className="f-section">
+        <div className="f-container f-checkout">
+          <div>
+            <h2>{ar ? "تفاصيل التوصيل" : "Delivery details"}</h2>
+            {countryError && (
+              <p role="alert">
                 {ar
-                  ? "احفظ العنوان لعرض طرق الشحن المتاحة."
-                  : "Save your address to see available shipping methods."}
+                  ? "تعذّر تحميل الدول المتاحة. حدّث الصفحة للمحاولة مجدداً."
+                  : "Available countries could not be loaded. Reload to retry."}
               </p>
             )}
-            <h3>{ar ? "الدفع" : "Payment"}</h3>
-            <p>
-              {ar
-                ? "لم تُفعّل بوابة الدفع بعد. لا تُدخل بيانات بطاقتك؛ لن يتم إنشاء طلب أو خصم مبلغ."
-                : "Payment is not enabled yet. Do not enter card details; no order will be placed and no money charged."}
-            </p>
-            <button className="f-btn" disabled>
-              {ar ? "إتمام الطلب — غير متاح" : "Place order — unavailable"}
-            </button>
+            <CheckoutAddressForm
+              key={cart.id}
+              locale={locale}
+              countries={countries}
+              initial={{
+                ...cart.shipping_address,
+                email: cart.email || "",
+                country_code:
+                  cart.shipping_address?.country_code ||
+                  countries[0]?.iso_2 ||
+                  "",
+              }}
+            />
+          </div>
+          <div>
+            <h2>{ar ? "طلبك" : "Your order"}</h2>
+            <div className="f-panel">
+              <table className="f-order-table">
+                <thead>
+                  <tr>
+                    <th>{ar ? "المنتج" : "Product"}</th>
+                    <th>{ar ? "الإجمالي" : "Total"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cart.items.map((i) => (
+                    <tr key={i.id}>
+                      <td>
+                        {i.product_title || i.title} × {i.quantity}
+                      </td>
+                      <td>{money(i.total, cart.currency_code, locale)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Totals cart={cart} locale={locale} />
+              <h3>{ar ? "التوصيل" : "Delivery"}</h3>
+              {shipping.length ? (
+                <CheckoutShippingForm
+                  key={revision}
+                  locale={locale}
+                  currency={cart.currency_code}
+                  options={shipping}
+                  revision={revision}
+                  selected={selected}
+                  confirmed={confirmed}
+                />
+              ) : (
+                <p role={shippingError ? "alert" : undefined}>
+                  {shippingError
+                    ? ar
+                      ? "تعذّر تحميل التوصيل. حدّث الصفحة للمحاولة مجدداً."
+                      : "Delivery options could not be loaded. Reload to retry."
+                    : cart.shipping_address?.address_1
+                      ? ar
+                        ? "لا تتوفر طرق توصيل لهذا العنوان والسلّة حالياً. راجع العنوان أو تواصل معنا."
+                        : "No delivery methods are available for this address and cart. Check your address or contact us."
+                      : ar
+                        ? "احفظ العنوان لعرض طرق الشحن المتاحة."
+                        : "Save your address to see available shipping methods."}
+                </p>
+              )}
+              {quoteUnavailable && (
+                <p role="alert">
+                  {ar
+                    ? "تعذّر تسعير بعض طرق التوصيل. حدّث الصفحة لإعادة المحاولة."
+                    : "Some delivery methods could not be priced. Reload to retry."}
+                </p>
+              )}
+              <h3>{ar ? "الدفع" : "Payment"}</h3>
+              <p>
+                {ar
+                  ? "لم تُفعّل بوابة الدفع بعد. لا تُدخل بيانات بطاقتك؛ لن يتم إنشاء طلب أو خصم مبلغ."
+                  : "Payment is not enabled yet. Do not enter card details; no order will be placed and no money charged."}
+              </p>
+              <button className="f-btn" disabled>
+                {ar ? "إتمام الطلب — غير متاح" : "Place order — unavailable"}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </CheckoutFormsProvider>
   );
 }
 

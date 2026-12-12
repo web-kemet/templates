@@ -160,3 +160,7 @@ These attach photos/cutouts only to exact matching scents and preserve galleries
 - To stop: Ctrl+C each frontend/backend first, then Ctrl+C the database terminal. Local DB data remains under `.local/` for the next run. Do not delete `.local/` unless you intentionally want to lose that local data.
 
 No payments, completed orders, production staff roles, password recovery or compliant ZATCA issuance are implied by local startup.
+
+### Checkout contact and delivery
+
+Open `/en/checkout` or `/ar/checkout` after adding a priced, stocked product to the cart. Save delivery details, choose a delivery method and confirm it. Billing currently uses the delivery address. Payments and order placement remain disabled. See `docs/CHECKOUT-DELIVERY.md` for test commands and known fulfillment/provider limitations.

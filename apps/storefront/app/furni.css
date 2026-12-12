@@ -1605,3 +1605,13 @@
 @keyframes bubbles-loader-shape{0%,100%{inset:0 35px 35px 0}12.5%{inset:0 35px 0 0}25%{inset:35px 35px 0 0}37.5%{inset:35px 0 0 0}50%{inset:35px 0 0 35px}62.5%{inset:0 0 0 35px}75%{inset:0 0 35px 35px}87.5%{inset:0 0 35px 0}}
 @media(prefers-reduced-motion:reduce){.b-image-loader-symbol span{animation:none}.b-image-loader-symbol span+span{inset:35px 0 0 35px}}
 @media(max-width:575px){.b-image-loader{inset-inline-end:16px;bottom:16px;padding:12px 16px;gap:16px}}
+
+.f-address input[aria-invalid=true],.f-address select[aria-invalid=true]{border-color:#a63727;outline:1px solid #a63727}
+.f-address label>small{display:block;color:#8b2d20;font-size:13px;line-height:1.6}
+.f-checkout-notice{margin:0;padding:12px;border-inline-start:3px solid var(--f-mint);background:var(--f-tint)}
+.f-delivery-form fieldset{border:0;padding:0;margin:16px 0;min-width:0}
+.f-delivery-form legend{font-weight:600;margin-bottom:12px}
+.f-delivery-option{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #c9dcda;cursor:pointer}
+.f-delivery-option input{width:20px;height:20px;flex:none;accent-color:var(--f-mint)}
+.f-delivery-option span{flex:1;min-width:0;overflow-wrap:anywhere}.f-delivery-option strong{font-size:13px;white-space:nowrap}
+.f-delivery-form .f-help{font-size:13px;line-height:1.7}

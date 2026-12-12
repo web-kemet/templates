@@ -41,7 +41,9 @@
     "catalog:reconcile": "node scripts/reconcile-catalog.mjs",
     "test:catalog-reconciliation": "node --test tests/catalog-reconciliation.test.mjs",
     "test:catalog-reconciliation:local": "node scripts/test-catalog-reconciliation.mjs",
-    "test:initial-price": "node scripts/test-initial-price.mjs"
+    "test:initial-price": "node scripts/test-initial-price.mjs",
+    "test:checkout": "node scripts/test-checkout.mjs",
+    "test:checkout-validation": "node --experimental-strip-types --test tests/checkout-validation.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

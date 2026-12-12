@@ -28,6 +28,8 @@ export type Product = {
 };
 export type Cart = {
   id: string;
+  region_id: string;
+  metadata?: Record<string, unknown>;
   currency_code: string;
   promotions?: { id: string; code?: string; is_automatic?: boolean }[];
   email?: string;
@@ -52,7 +54,7 @@ export type Cart = {
   shipping_total: number;
   discount_total: number;
   shipping_address?: Record<string, string>;
-  shipping_methods?: { shipping_option_id: string }[];
+  shipping_methods?: { shipping_option_id: string; amount: number }[];
   completed_at?: string;
 };
 export class CommerceError extends Error {
@@ -122,12 +124,7 @@ export async function currentCart(): Promise<Cart | null> {
     throw error;
   }
 }
-export function money(value: number, currency: string, locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(value);
-}
+export { money } from "./money";
 
 export function mediaUrl(url?: string) {
   if (!url) return null;

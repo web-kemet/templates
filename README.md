@@ -148,3 +148,7 @@ Download [`bubbles-project.zip`](bubbles-project.zip) from the repository root u
 ## Approved six-product catalog
 
 For an existing local development database, run `pnpm catalog:reconcile` to preview, then `pnpm catalog:reconcile --apply` to preserve real products, withdraw known legacy demo records and create missing products as unpriced drafts. See [the reconciliation guide](docs/CATALOG-RECONCILIATION.md) before applying. No user prices or stock are inferred; complete new drafts in the merchant dashboard before publication.
+
+### Checkout delivery milestone
+
+Contact/address validation and delivery confirmation are available in English and Arabic; payments and order placement remain disabled. See [checkout delivery notes](docs/CHECKOUT-DELIVERY.md) for verification and pre-production boundaries, including shipping-profile coverage. Run `pnpm test:checkout-validation` for pure validation tests and `pnpm test:checkout` against a disposable local development database.
