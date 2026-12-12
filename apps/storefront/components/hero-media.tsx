@@ -82,7 +82,6 @@ export function HeroMedia({
     if (!enabled) return;
     let alive = true;
     const loads = heroSlides
-      .slice(1)
       .flatMap((s) => [s.backgroundImage.src, s.productImage.src])
       .map(
         (src) =>

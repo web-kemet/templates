@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageImageLoader } from "../../components/page-image-loader";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -54,7 +56,12 @@ export default async function RootLayout({
       data-type={lab ? "software" : "product"}
     >
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <Suspense fallback={null}>
+            <PageImageLoader ar={locale === "ar"} />
+          </Suspense>
+        </Providers>
       </body>
     </html>
   );
