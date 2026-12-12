@@ -22,9 +22,24 @@ export function productInput(form: FormData) {
     },
   };
 }
-export function initialPrice(form: FormData) {
+export function currencyDigits(currency = "sar") {
+  return (
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).resolvedOptions().maximumFractionDigits ?? 2
+  );
+}
+export function currencyStep(currency: string) {
+  return 10 ** -currencyDigits(currency);
+}
+export function initialPrice(form: FormData, currency = "sar") {
   const raw = String(form.get("price") || "").trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) throw new Error("Invalid price");
+  const digits = currencyDigits(currency);
+  if (
+    !new RegExp(`^\\d+${digits ? `(?:\\.\\d{1,${digits}})?` : ""}$`).test(raw)
+  )
+    throw new Error("Invalid price");
   const value = Number(raw);
   if (!Number.isFinite(value) || value < 0 || value > 1000000)
     throw new Error("Invalid price");

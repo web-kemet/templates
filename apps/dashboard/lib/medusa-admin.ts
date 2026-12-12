@@ -132,3 +132,27 @@ export async function getProduct(id: string) {
     )
   ).product;
 }
+
+export async function defaultCurrency(form?: FormData) {
+  const settings = await admin<{ effective: { currency_code: string } | null }>(
+    "/commerce-settings",
+  );
+  const currency = settings.effective?.currency_code;
+  if (!currency) throw new Error("Configure a default market first");
+  if (form?.has("currency") && form.get("currency") !== currency)
+    throw new Error("Market changed. Reload first.");
+  return currency;
+}
+
+export async function priceCurrencies() {
+  const settings = await admin<{
+    supported_currencies: { currency_code: string }[];
+    regions: { currency_code: string }[];
+  }>("/commerce-settings");
+  return [
+    ...new Set([
+      ...settings.supported_currencies.map((c) => c.currency_code),
+      ...settings.regions.map((r) => r.currency_code),
+    ]),
+  ].sort();
+}

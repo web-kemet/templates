@@ -49,3 +49,8 @@ Historical taste-skill acceptance remains **OPEN 61 / rounds exhausted**, not re
 The earlier read-only variant section is now replaced by working price/SKU/variant and location stock controls. See [MERCHANT-VARIANTS-STOCK.md](MERCHANT-VARIANTS-STOCK.md) for current supported operations, tests and non-atomic concurrency limitations.
 
 Product images are now implemented in the [media continuation](MERCHANT-MEDIA.md); its delivery supersedes the earlier deferred-image scope.
+
+
+## Commerce configuration update
+
+See `COMMERCE-CONFIGURATION.md` for the current default-market/currency, price precision, draft additional-currency prices, readiness/profile assignment, shipping and tax controls. Earlier SAR examples below/above describe the demo, not a fixed platform currency. No automatic price conversion or merchant-data reseed occurs. Payments/orders remain disabled.

@@ -1,3 +1,5 @@
+import { currencyStep } from "../lib/merchant-validation";
+import { defaultCurrency } from "../lib/medusa-admin";
 import type { AdminProduct } from "../lib/medusa-admin";
 import {
   createProduct,
@@ -6,7 +8,7 @@ import {
   deleteProduct,
 } from "../lib/merchant-actions";
 import { MerchantSubmit } from "./merchant-submit";
-export function ProductForm({
+export async function ProductForm({
   locale,
   product,
 }: {
@@ -14,6 +16,23 @@ export function ProductForm({
   product?: AdminProduct;
 }) {
   const ar = locale === "ar";
+  let currency = "";
+  if (!product) {
+    try {
+      currency = await defaultCurrency();
+    } catch {
+      return (
+        <p role="alert" className="m-notice">
+          {ar
+            ? "جهّز السوق الافتراضي قبل إضافة أسعار المنتجات."
+            : "Configure a default market before adding product prices."}{" "}
+          <a href={`/${locale}/commerce`}>
+            {ar ? "إعداد الأسواق" : "Market settings"}
+          </a>
+        </p>
+      );
+    }
+  }
   const meta = (key: string) =>
     typeof product?.metadata?.[key] === "string"
       ? String(product.metadata[key])
@@ -24,6 +43,7 @@ export function ProductForm({
       className="m-panel m-product-form"
     >
       <input type="hidden" name="locale" value={locale} />
+      {!product && <input type="hidden" name="currency" value={currency} />}
       {product && <input type="hidden" name="product" value={product.id} />}
       <h2>{ar ? "معلومات المنتج" : "Product information"}</h2>
       <div className="m-form-grid">
@@ -102,13 +122,15 @@ export function ProductForm({
               />
             </label>
             <label>
-              {ar ? "السعر الأولي (ر.س.)" : "Initial price (SAR)"}
+              {ar
+                ? `السعر الأولي (${currency.toUpperCase()})`
+                : `Initial price (${currency.toUpperCase()})`}
               <input
                 type="number"
                 name="price"
                 min={0}
                 max={1000000}
-                step="0.01"
+                step={currencyStep(currency)}
                 required
                 dir="ltr"
               />

@@ -1,10 +1,12 @@
 import {
   stockLocations,
+  defaultCurrency,
+  priceCurrencies,
   type AdminProduct,
   type AdminVariant,
   type StockLocation,
 } from "../lib/medusa-admin";
-import { simplePrices } from "../lib/merchant-validation";
+import { simplePrices, currencyStep } from "../lib/merchant-validation";
 import {
   editVariant,
   addOptionValue,
@@ -196,6 +198,25 @@ export async function MerchantVariants({
   locale: Locale;
 }) {
   const ar = locale === "ar";
+  let currency: string;
+  try {
+    currency = await defaultCurrency();
+  } catch {
+    return (
+      <section className="m-panel">
+        <h2>{ar ? "الأسعار والمخزون" : "Prices & stock"}</h2>
+        <p role="alert">
+          {ar
+            ? "جهّز السوق الافتراضي أولاً."
+            : "Configure a default market first."}{" "}
+          <a href={`/${locale}/commerce`}>
+            {ar ? "إعداد الأسواق" : "Market settings"}
+          </a>
+        </p>
+      </section>
+    );
+  }
+  const currencies = await priceCurrencies();
   let locations: StockLocation[] | null = null;
   try {
     locations = await stockLocations();
@@ -210,8 +231,8 @@ export async function MerchantVariants({
       </p>
       <p className="m-help">
         {ar
-          ? "تدعم هذه الواجهة الأسعار الأساسية البسيطة بكل العملات الموجودة. الأسعار المشروطة أو المتدرجة وإضافة عملات وأبعاد خيارات جديدة غير مدعومة بعد."
-          : "This interface edits simple base prices in existing currencies. Conditional/tiered pricing, new currencies and new option dimensions are not supported yet. Unpriced draft variants can receive their first SAR price."}
+          ? "تدعم هذه الواجهة الأسعار الأساسية البسيطة بكل العملات الموجودة. الأسعار المشروطة أو المتدرجة وأبعاد الخيارات الجديدة غير مدعومة هنا. يمكن إضافة سعر بالعملة الافتراضية إلى خيارات المسودة."
+          : "This interface edits simple base prices in existing currencies. Conditional/tiered pricing and new option dimensions are not supported here. Draft variants can receive a base price in the current default currency."}
       </p>
       <div className="m-variant-list">
         {product.variants.map((v) => {
@@ -223,6 +244,7 @@ export async function MerchantVariants({
               </summary>
               <form action={editVariant} className="m-variant-edit">
                 <Fields locale={locale} product={product.id} variant={v.id} />
+                <input type="hidden" name="currency" value={currency} />
                 <div className="m-form-grid">
                   <label>
                     {ar ? "عنوان الخيار" : "Variant title"}
@@ -259,7 +281,7 @@ export async function MerchantVariants({
                             required
                             min={0}
                             max={1000000}
-                            step="0.01"
+                            step={currencyStep(price.currency_code)}
                             defaultValue={price.amount}
                           />
                           <input
@@ -279,18 +301,20 @@ export async function MerchantVariants({
                           value="yes"
                         />
                         {ar
-                          ? "تعيين أول سعر بالريال السعودي لهذا الخيار"
-                          : "Set the first SAR price for this variant"}
+                          ? `تعيين أول سعر بعملة ${currency.toUpperCase()} لهذا الخيار`
+                          : `Set the first ${currency.toUpperCase()} price for this variant`}
                       </label>
                       <label>
-                        {ar ? "السعر الأولي (ر.س.)" : "Initial price (SAR)"}
+                        {ar
+                          ? `السعر الأولي (${currency.toUpperCase()})`
+                          : `Initial price (${currency.toUpperCase()})`}
                         <input
                           name="price"
                           type="number"
                           dir="ltr"
                           min={0}
                           max={1000000}
-                          step="0.01"
+                          step={currencyStep(currency)}
                           aria-describedby={`price-help-${v.id}`}
                         />
                         <small id={`price-help-${v.id}`}>
@@ -307,6 +331,54 @@ export async function MerchantVariants({
                         : "Pricing is not editable here: advanced pricing or a published variant without a price. You may still edit title and SKU."}
                     </p>
                   )}
+                  {editable &&
+                    product.status === "draft" &&
+                    currencies.some(
+                      (c) => !v.prices?.some((p) => p.currency_code === c),
+                    ) && (
+                      <>
+                        <label className="m-check m-full">
+                          <input
+                            type="checkbox"
+                            name="add_currency_price"
+                            value="yes"
+                          />
+                          {ar
+                            ? "إضافة سعر بعملة سوق أخرى"
+                            : "Add a base price in another market currency"}
+                        </label>
+                        <label>
+                          {ar ? "عملة السعر الجديد" : "New price currency"}
+                          <select name="new_currency" defaultValue="">
+                            {" "}
+                            <option value="" disabled>
+                              {ar ? "اختر العملة" : "Choose currency"}
+                            </option>
+                            {currencies
+                              .filter(
+                                (c) =>
+                                  !v.prices?.some((p) => p.currency_code === c),
+                              )
+                              .map((c) => (
+                                <option key={c} value={c}>
+                                  {c.toUpperCase()}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label>
+                          {ar ? "السعر الجديد" : "New currency price"}
+                          <input
+                            type="number"
+                            name="new_currency_price"
+                            min="0"
+                            max="1000000"
+                            step="any"
+                            dir="ltr"
+                          />
+                        </label>
+                      </>
+                    )}
                   <label className="m-check m-full">
                     <input
                       type="checkbox"
@@ -376,6 +448,7 @@ export async function MerchantVariants({
             </p>
             <form action={addOptionValue} className="m-action-form">
               <Fields locale={locale} product={product.id} />
+              <input type="hidden" name="currency" value={currency} />
               <label>
                 {ar ? "البُعد" : "Dimension"}
                 <select name="option" required>
@@ -399,11 +472,12 @@ export async function MerchantVariants({
             <h3>{ar ? "إضافة خيار منتج" : "Add a product variant"}</h3>
             <p className="m-help">
               {ar
-                ? "خيار متتبّع المخزون، دون رصيد أولي، بسعر ر.س. لا يمكن تكرار نفس توليفة القيم. تغيير العنوان وحده لا يغيّر قيم الخيارات."
-                : "Managed inventory, no initial stock, SAR price. Duplicate option combinations are blocked. Renaming a variant does not change its option values."}
+                ? `خيار متتبّع المخزون، دون رصيد أولي، بسعر ${currency.toUpperCase()}. لا يمكن تكرار نفس توليفة القيم. تغيير العنوان وحده لا يغيّر قيم الخيارات.`
+                : `Managed inventory, no initial stock, ${currency.toUpperCase()} price. Duplicate option combinations are blocked. Renaming a variant does not change its option values.`}
             </p>
             <form action={createVariant} className="m-action-form">
               <Fields locale={locale} product={product.id} />
+              <input type="hidden" name="currency" value={currency} />
               <label>
                 {ar ? "عنوان الخيار" : "Variant title"}
                 <input name="title" dir="auto" required maxLength={100} />
@@ -431,13 +505,15 @@ export async function MerchantVariants({
                 </label>
               ))}
               <label>
-                {ar ? "السعر (ر.س.)" : "Price (SAR)"}
+                {ar
+                  ? `السعر (${currency.toUpperCase()})`
+                  : `Price (${currency.toUpperCase()})`}
                 <input
                   name="price"
                   type="number"
                   min={0}
                   max={1000000}
-                  step="0.01"
+                  step={currencyStep(currency)}
                   required
                   dir="ltr"
                 />

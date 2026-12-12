@@ -40,3 +40,8 @@ The checkout integration test creates temporary products, a shipping profile and
 ## Shipping coverage implementation
 
 `GET /store/carts/:id/delivery-coverage` exposes only a boolean and the single required profile ID (no contact data). Backend `deliveryCoverage` reads persisted cart lines and current `product_shipping_profile` links. Failed coverage lookup is an error, never permissive fallback. Storefront requires this endpoint; deploy backend and storefront together and restart the backend after installing the ZIP. Native shipping-method POST validation also handles direct API callers. Existing Medusa eligibility, pricing, stock and address checks still run after this additional guard; it does not replace them.
+
+
+## Commerce configuration update
+
+See `COMMERCE-CONFIGURATION.md` for the current default-market/currency, price precision, draft additional-currency prices, readiness/profile assignment, shipping and tax controls. Earlier SAR examples below/above describe the demo, not a fixed platform currency. No automatic price conversion or merchant-data reseed occurs. Payments/orders remain disabled.

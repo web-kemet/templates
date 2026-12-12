@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   admin,
+  defaultCurrency,
   getProduct,
   requireMerchant,
   type AdminProduct,
@@ -27,8 +28,9 @@ export async function createProduct(form: FormData) {
   await requireMerchant(locale);
   let id = "";
   try {
+    const currency = await defaultCurrency(form);
     const data = productInput(form),
-      price = initialPrice(form);
+      price = initialPrice(form, currency);
     const sku = String(form.get("sku") || "").trim();
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(sku)) throw new Error("Invalid SKU");
     const [{ stores }, { shipping_profiles }] = await Promise.all([
@@ -53,7 +55,7 @@ export async function createProduct(form: FormData) {
           manage_inventory: true,
           allow_backorder: false,
           options: { "Size / الحجم": "Default" },
-          prices: [{ currency_code: "sar", amount: price }],
+          prices: [{ currency_code: currency, amount: price }],
         },
       ],
     });

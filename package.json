@@ -47,7 +47,11 @@
     "test:brand-settings": "node scripts/test-brand-settings.mjs",
     "test:storefront-content": "node scripts/test-storefront-content.mjs",
     "test:media-library": "node scripts/test-media-library.mjs",
-    "test:merchandising": "node scripts/test-merchandising.mjs"
+    "test:merchandising": "node scripts/test-merchandising.mjs",
+    "test:product-readiness": "node scripts/test-product-readiness.mjs",
+    "test:shipping-setup": "node scripts/test-shipping-setup.mjs",
+    "test:commerce-settings": "node scripts/test-commerce-settings.mjs",
+    "test:milestone-three": "node scripts/test-milestone-three.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

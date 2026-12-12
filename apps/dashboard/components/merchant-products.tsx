@@ -1,3 +1,4 @@
+import { ProductCommerceSetup } from "./product-commerce-setup";
 import { MerchantMedia } from "./merchant-media";
 import { MerchantVariants } from "./merchant-variants";
 import { notFound } from "next/navigation";
@@ -269,6 +270,11 @@ export async function MerchantProductDetail({
           <ProductForm locale={locale} product={product} />
           <MerchantMedia product={product} locale={locale} />
           <MerchantVariants product={product} locale={locale} />
+          <ProductCommerceSetup
+            id={product.id}
+            locale={locale}
+            notice={query.setup}
+          />
           <ProductLifecycle locale={locale} product={product} />
         </>
       )}

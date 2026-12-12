@@ -87,14 +87,17 @@ export async function store<T>(
   if (!response.ok) throw new CommerceError(response.status);
   return response.json() as Promise<T>;
 }
-export async function region() {
-  const { regions } = await store<{
-    regions: { id: string; currency_code: string }[];
-  }>("/regions");
-  const result = regions.find((r) => r.currency_code === "sar");
-  if (!result) throw new Error("SAR region unavailable");
-  return result;
-}
+export const region = cache(async function region() {
+  const settings = await store<{ region_id: string; currency_code: string }>(
+    "/commerce-settings",
+  );
+  const { region } = await store<{
+    region: { id: string; currency_code: string };
+  }>(`/regions/${settings.region_id}`);
+  if (region.currency_code !== settings.currency_code)
+    throw new Error("Default market currency mismatch");
+  return region;
+});
 export const catalog = cache(async function catalog() {
   const r = await region();
   const products: Product[] = [];

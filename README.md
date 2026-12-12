@@ -4,7 +4,7 @@ Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles
 
 ## Status
 
-**Milestone 1 implemented and locally verified. Milestone 2 previews implemented; design acceptance remains OPEN.** This is not a production-ready shop yet. See [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [open visual-gate findings](docs/M2-DESIGN-GATE.md).
+**Self-hosted platform milestones 1–3: core implementation and local acceptance delivered; deployment gates remain.** Branding, media/content, shipping/readiness and market/currency/tax controls are documented in [platform progress](docs/PLATFORM-PROGRESS.md) and [commerce configuration](docs/COMMERCE-CONFIGURATION.md). This is not a production-ready checkout: payments/orders, ZATCA, production security, actual S3/CDN, deployed backup/restore and shared multi-process locking remain incomplete/unverified. Earlier [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [visual-gate findings](docs/M2-DESIGN-GATE.md) are historical foundation-phase records, not the current platform milestone status.
 
 Implemented:
 - pnpm/Turbo workspace; Medusa 2.23.2, with built-in admin bundling disabled.

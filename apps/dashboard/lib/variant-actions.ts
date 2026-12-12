@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   admin,
+  defaultCurrency,
+  priceCurrencies,
   getProduct,
   requireMerchant,
   stockLocations,
@@ -43,7 +45,10 @@ export async function editVariant(form: FormData) {
     if (form.get("initialize_price") === "yes") {
       if (product.status !== "draft" || (variant.prices || []).length)
         throw new Error("Initial price already set or product published");
-      prices = [{ currency_code: "sar", amount: initialPrice(form) }];
+      const currency = await defaultCurrency(form);
+      prices = [
+        { currency_code: currency, amount: initialPrice(form, currency) },
+      ];
     }
     if (form.get("edit_prices") === "yes") {
       if (!simplePrices(variant.prices || []))
@@ -54,13 +59,31 @@ export async function editVariant(form: FormData) {
         return {
           id: p.id,
           currency_code: p.currency_code,
-          amount: initialPrice(valueForm),
+          amount: initialPrice(valueForm, p.currency_code),
         };
       });
       // Reject edits from a stale pricing form before overwriting newer values.
       for (const p of variant.prices!)
         if (String(p.amount) !== String(form.get(`expected_${p.id}`)))
           throw new Error("Price changed");
+    }
+    if (form.get("add_currency_price") === "yes") {
+      await defaultCurrency(form);
+      const currency = String(form.get("new_currency") || "");
+      if (!(await priceCurrencies()).includes(currency))
+        throw new Error("Unsupported market currency");
+      if (
+        product.status !== "draft" ||
+        !simplePrices(variant.prices || []) ||
+        variant.prices?.some((p) => p.currency_code === currency)
+      )
+        throw new Error("Currency price cannot be added");
+      const valueForm = new FormData();
+      valueForm.set("price", String(form.get("new_currency_price") || ""));
+      prices = [
+        ...(prices || variant.prices || []),
+        { currency_code: currency, amount: initialPrice(valueForm, currency) },
+      ];
     }
     await admin(`/products/${product.id}/variants/${variant.id}`, {
       title,
@@ -99,9 +122,10 @@ export async function createVariant(form: FormData) {
     const product = await getProduct(id);
     if (product.status !== "draft" || !product.options.length)
       throw new Error("Draft with options required");
+    const currency = await defaultCurrency(form);
     const title = shortText(form, "title"),
       sku = skuInput(form),
-      price = initialPrice(form);
+      price = initialPrice(form, currency);
     const options: Record<string, string> = {};
     for (const option of product.options) {
       const value = String(form.get(`option_${option.id}`) || "");
@@ -128,7 +152,7 @@ export async function createVariant(form: FormData) {
       options,
       manage_inventory: true,
       allow_backorder: false,
-      prices: [{ currency_code: "sar", amount: price }],
+      prices: [{ currency_code: currency, amount: price }],
     });
   } catch {
     failed = true;

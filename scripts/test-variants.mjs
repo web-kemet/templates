@@ -292,7 +292,11 @@ try {
     ).toContainText(/40|٤٠/);
     await storefront.locator("[name=quantity]").fill("2");
     await storefront.locator(".f-product-options button").click();
-    await storefront.waitForURL(`**/${locale}/cart`);
+    await storefront.waitForURL(
+      (u) =>
+        u.pathname === `/${locale}/cart` &&
+        u.searchParams.get("saved") === "add",
+    );
     await expect(storefront.locator(".f-quantity>span")).toHaveText("2");
     await expect(storefront.locator("tbody tr small")).toHaveText("200 g");
     assert.ok(
@@ -303,7 +307,7 @@ try {
       .locator("[name=quantity]")
       .evaluate((input) => (input.value = "9"));
     await increase.getByRole("button").click();
-    await storefront.waitForURL("**/cart?error=cart");
+    await storefront.waitForURL("**/cart?error=quantity");
     await expect(storefront.locator(".f-quantity>span")).toHaveText("2");
     assert.deepEqual(errors, []);
     await context.close();

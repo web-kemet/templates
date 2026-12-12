@@ -186,3 +186,12 @@ Run `pnpm install --frozen-lockfile` after updating; the backend now directly de
 Content now includes visible homepage sections, Why/Lifestyle/About copy and imagery, footer link groups and exact product targets. Enter a published product handle in a slide's optional target field, or leave it empty to keep search navigation. Featured handles select up to three products. Publication rejects missing/draft/wrong-channel targets. See `docs/STOREFRONT-CONTENT.md`; `pnpm test:merchandising` runs only against a disposable development database and restores its temporary changes.
 
 **Untested deployment requirements:** verify real S3/CDN access and perform a deployed database plus object-storage backup/restore drill before launch. Neither check is replaced by local browser tests.
+
+
+### Markets, taxes and shipping (Milestone 3)
+
+Dashboard `/en/commerce` or `/ar/commerce` controls default market/currency, country default tax/optional VAT and explicit automatic-tax and price-inclusion settings. Ordinary base prices use currency inclusion; region-specific prices use region inclusion. Dashboard `/en/shipping` or `/ar/shipping` manages shipping profiles, location links, shipping fulfillment sets, country zones and manual flat rates. Each product edit page has readiness checks and confirmed profile assignment. These settings are live on save, not storefront-content drafts.
+
+New product/variant prices use the configured default currency. Existing merchant products are never automatically repriced, stocked, republished or profile-assigned. Existing default-currency installations resolve an unambiguous matching market without migration. Configure new market prices and country shipping rates before changing a live default. No currency conversion, live carriers, payment completion or ZATCA compliance is implied.
+
+See `docs/COMMERCE-CONFIGURATION.md` for the workflow, tax semantics, simple-vs-advanced safeguards and local test commands. Backend/dashboard/storefront must update together; no reseed or new migration is needed. Local acceptance includes EUR pricing/delivery, 15% exclusive/inclusive/tax-off arithmetic, English/Arabic/RTL, responsive/axe and no-JavaScript profile save. Live tax choices still require your accountant; production DB+media restore, real S3/CDN and shared locking remain unverified deployment gates.

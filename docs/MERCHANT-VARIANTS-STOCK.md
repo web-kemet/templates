@@ -37,3 +37,8 @@ Existing InApp structure, shared theme, Base UI drawer, Lucide, native server fe
 - Local evidence: ignored `.local/variant-build.log`, `variant-types.log`, `variant-test.log`, `variant-unit.log` and `.local/ui-checks/variants-*`.
 
 Historical design-gate acceptance remains **OPEN 61 / exhausted rounds**. No reset, waiver, full merchant acceptance, production-readiness or payment/compliance claim.
+
+
+## Commerce configuration update
+
+See `COMMERCE-CONFIGURATION.md` for the current default-market/currency, price precision, draft additional-currency prices, readiness/profile assignment, shipping and tax controls. Earlier SAR examples below/above describe the demo, not a fixed platform currency. No automatic price conversion or merchant-data reseed occurs. Payments/orders remain disabled.

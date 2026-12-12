@@ -63,3 +63,10 @@ test("stock counts and simple price guards protect unsupported input", async () 
   assert.throws(() => skuInput(form({ sku: "not a sku" })));
   assert.equal(skuInput(form({ sku: "SKU_123-TEST" })), "SKU_123-TEST");
 });
+
+test("currency precision follows ISO currency fraction digits", () => {
+  assert.equal(initialPrice(form({ price: "10" }), "jpy"), 10);
+  assert.throws(() => initialPrice(form({ price: "10.5" }), "jpy"));
+  assert.equal(initialPrice(form({ price: "10.125" }), "kwd"), 10.125);
+  assert.throws(() => initialPrice(form({ price: "10.1251" }), "kwd"));
+});

@@ -537,10 +537,125 @@
     min-width: 0;
   }
 }
-.m-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}.m-media-grid article{min-width:0;border:1px solid var(--color-border);border-radius:8px;padding:16px}.m-media-grid img{width:100%;aspect-ratio:3/2;object-fit:contain;background:var(--color-background)}.m-media-grid form{display:grid;gap:16px;margin-top:16px}.m-media-buttons{display:flex;flex-wrap:wrap;gap:8px}#media input[type=file]{max-width:100%;white-space:normal} @media(max-width:767px){.m-media-grid{grid-template-columns:1fr}}
-.m-overview-count{display:block;font-size:36px;line-height:1.2;margin-block:16px;font-variant-numeric:tabular-nums}
-.m-recent-products{list-style:none;padding:0;margin:20px 0}.m-recent-products li{display:flex;justify-content:space-between;gap:20px;padding-block:16px;border-bottom:1px solid var(--color-border);overflow-wrap:anywhere}.m-recent-products a{font-weight:600;text-decoration:underline;text-underline-offset:4px}.m-recent-products span{flex-shrink:0}
+.m-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.m-media-grid article {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.m-media-grid img {
+  width: 100%;
+  aspect-ratio: 3/2;
+  object-fit: contain;
+  background: var(--color-background);
+}
+.m-media-grid form {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.m-media-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#media input[type="file"] {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 767px) {
+  .m-media-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.m-overview-count {
+  display: block;
+  font-size: 36px;
+  line-height: 1.2;
+  margin-block: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.m-recent-products {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+.m-recent-products li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.m-recent-products a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.m-recent-products span {
+  flex-shrink: 0;
+}
 
 /* Native fieldsets otherwise impose an intrinsic minimum wider than a phone. */
-.m-content fieldset { min-inline-size: 0; max-inline-size: 100%; }
-.m-content p, .m-content legend { overflow-wrap: anywhere; }
+.m-content fieldset {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.m-content p,
+.m-content legend {
+  overflow-wrap: anywhere;
+}
+
+/* Reuse the merchant form system; keep country/reference text safe at 320px. */
+.m-shipping {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.m-shipping form {
+  display: grid;
+  gap: 20px;
+  margin-block-start: 20px;
+}
+.m-shipping details {
+  border-block-start: 1px solid var(--color-border);
+  padding-block: 16px;
+}
+.m-shipping summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  align-content: center;
+}
+.m-shipping fieldset {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+}
+.m-shipping legend {
+  padding-inline: 8px;
+}
+.m-shipping li {
+  margin-block: 10px;
+}
+.m-shipping select,
+.m-shipping input {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Keep the growing settings navigation reachable on short desktop viewports. */
+.m-sidebar nav {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
