@@ -38,9 +38,9 @@ Verified English/Arabic: private draft does not alter public output, explicit pu
 
 ## Still outstanding in milestone 2
 
-- Durable media storage configuration and validated uploads/library
-- Configurable hero/product-showcase imagery, image alternative text and featured products
+- Real-bucket storage deployment validation (provider configuration and local validated library are now implemented; see `MEDIA-LIBRARY.md`)
+- Exact featured-product targets (hero/showcase imagery, bilingual alternative text and 1–6 slots are now configurable)
 - Other homepage/editorial content and richer footer configuration
-- Media-reference safety and storage backup/restore instructions
+- Complete media reference indexing/garbage collection; current UI does not delete files and backup instructions are in `MEDIA-LIBRARY.md`
 
 Blog management is a later milestone. Payments/order placement remain disabled. The archive contains code and bundled assets, not live draft/published content in your database.

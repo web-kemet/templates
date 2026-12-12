@@ -97,6 +97,58 @@ export function MerchantContent({
           )),
         )}
       </div>
+      <fieldset>
+        <legend>
+          {ar
+            ? "صور الواجهة وعرض المنتجات"
+            : "Hero and product showcase images"}
+        </legend>
+        <p>
+          {ar
+            ? "الصق روابط من مكتبة الصور. الخلفيات زخرفية؛ أوصاف الصور مطلوبة باللغتين. تستخدم الشرائح الأولى بحسب العدد المحدد."
+            : "Paste URLs from the media library. Backgrounds are decorative; image descriptions are required in both languages. The first slides are used according to the count."}
+        </p>
+        <label>
+          {ar ? "عدد الشرائح" : "Slide count"}
+          <select name="slide_count" defaultValue={state.values.slide_count}>
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <option key={i} value={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </label>
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <details key={i}>
+            <summary>
+              {ar ? "شريحة" : "Slide"} {i}
+            </summary>
+            <div style={{ display: "grid", gap: 12, paddingBlock: 16 }}>
+              {Object.entries({
+                name_en: ar ? "الاسم — الإنجليزية" : "Name — English",
+                name_ar: ar ? "الاسم — العربية" : "Name — Arabic",
+                image: ar ? "رابط صورة عرض المنتج" : "Showcase image URL",
+                hero_image: ar ? "رابط صورة الواجهة" : "Hero product image URL",
+                background: ar ? "رابط صورة الخلفية" : "Background image URL",
+                alt_en: ar
+                  ? "الوصف — الإنجليزية"
+                  : "Alternative text — English",
+                alt_ar: ar ? "الوصف — العربية" : "Alternative text — Arabic",
+              }).map(([field, label]) => (
+                <label key={field} style={{ display: "grid", gap: 6 }}>
+                  {label}
+                  <input
+                    name={`slide_${i}_${field}`}
+                    defaultValue={state.values[`slide_${i}_${field}`]}
+                    required
+                    maxLength={300}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      </fieldset>
       <p>
         {ar
           ? "زرا الواجهة يقودان للتسوّق ومن نحن. إخفاء رابط من القائمة لا يحذف الصفحة."

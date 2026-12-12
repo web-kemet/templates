@@ -856,6 +856,21 @@ export async function FurniStorefront({
   const ar = locale === "ar";
   const identity = await brandSettings();
   const content = await storefrontContent();
+  const showcase = Array.from(
+    { length: Number(content.slide_count) },
+    (_, i) => {
+      const key = `slide_${i + 1}_`;
+      return {
+        name: content[key + "name_en"],
+        ar: content[key + "name_ar"],
+        src: content[key + "image"],
+        heroSrc: content[key + "hero_image"],
+        background: content[key + "background"],
+        alt: content[key + "alt_en"],
+        altAr: content[key + "alt_ar"],
+      };
+    },
+  );
   const policyNames: Record<string, [string, string]> = {
     privacy: ["Privacy policy", "سياسة الخصوصية"],
     terms: ["Terms", "الشروط"],
@@ -1012,6 +1027,7 @@ export async function FurniStorefront({
       </header>
       <main id="f-main">
         <HeroMedia
+          products={showcase}
           ar={ar}
           enabled={["", "shop", "about", "blog", "contact"].includes(page)}
         >
@@ -1104,7 +1120,7 @@ export async function FurniStorefront({
                 </article>
               ))}
             </div>
-            <ProductSwiper ar={ar} />
+            <ProductSwiper ar={ar} products={showcase} />
             <Journal locale={locale} />
           </>
         )}
@@ -1127,13 +1143,13 @@ export async function FurniStorefront({
                 <Help ar={ar} locale={locale} />
               </div>
             </section>
-            <ProductSwiper ar={ar} />
+            <ProductSwiper ar={ar} products={showcase} />
           </>
         )}
         {page === "blog" && (
           <>
             <Journal locale={locale} />
-            <ProductSwiper ar={ar} />
+            <ProductSwiper ar={ar} products={showcase} />
           </>
         )}
         {page === "article" && (

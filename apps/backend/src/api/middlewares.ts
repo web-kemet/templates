@@ -8,6 +8,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/media-library",
+      method: "POST",
+      bodyParser: { sizeLimit: "8mb" },
+    },
+    {
       matcher: "/admin/storefront-content",
       method: "POST",
       bodyParser: { sizeLimit: "512kb" },

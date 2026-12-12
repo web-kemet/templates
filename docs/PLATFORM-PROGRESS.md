@@ -9,7 +9,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 ## Scope and current status
 
 1. **Merchant configuration and branding foundation — delivered, with boundaries below.** Persisted versioned settings, bilingual dashboard form, storefront/dashboard identity, contact/social fields, theme tokens, locale routing, low-contrast feedback and stale-edit rejection. Integration tests cover alternate branding, error preservation, authorization, accessibility and mobile; restart persistence verified. This is not the full content-management or production-hardening milestone.
-2. **Media/navigation/storefront content — in progress.** Draft/publish bilingual headings, hero copy/button labels, header navigation, policy pages and global SEO description implemented and integration-tested; saved text preview stays inside authenticated dashboard. See `docs/STOREFRONT-CONTENT.md`. Durable uploads/storage abstraction, imagery, featured products, broader homepage/footer configuration and safe media references remain.
+2. **Media/navigation/storefront content — in progress.** Draft/publish bilingual headings, hero copy/button labels, header navigation, policy pages and global SEO description implemented and integration-tested; saved text preview stays inside authenticated dashboard. See `docs/STOREFRONT-CONTENT.md`. Image library with backend decode/re-encode, bilingual descriptions, safe same-origin delivery, S3 provider configuration and draft/publish hero/showcase imagery now implemented. Local media integration tests pass; real S3 bucket testing is still required. Featured-product targets and broader homepage/footer configuration remain. See `docs/MEDIA-LIBRARY.md`.
 3. **Commerce configuration/product readiness — not started.** Profile assignment, shipping configuration, readiness diagnostics and tax settings remain. Preserve current delivery safeguards; never silently modify merchant products.
 
 ## Initial branding implementation
@@ -18,7 +18,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 - Authenticated `/admin/brand-settings` GET/POST; public `/store/brand-settings` GET returns explicit allowed public settings only. Reuses Medusa admin authentication and the existing dashboard merchant guard.
 - All existing authenticated merchant users have settings access. Agency-specific roles, audit history and production RBAC are not implemented yet. Settings access intentionally follows existing Medusa administrator access. POST requires the GET revision; stale edits receive 409. Updates through this endpoint serialize using Medusa locking. Local verification uses the in-memory provider: configure a shared locking provider before multi-process deployment. Native store metadata updates do not participate in this lock and must not independently edit platform_brand.
 - No payment/messaging/deployment secrets belong in these settings. Database, domains, credentials/storage remain deployment concerns.
-- Dashboard `/en/settings` and `/ar/settings`: names/descriptions, logo URLs, favicon, contact/social/address, palette and locale preferences. URLs are HTTPS or safe local paths. This is URL referencing, not durable upload management. Enabled/default locales control storefront redirects, including manual choice, cookies and system preference. Dashboard stays bilingual. Disabling a language does not delete its content.
+- Dashboard `/en/settings` and `/ar/settings`: names/descriptions, logo URLs, favicon, contact/social/address, palette and locale preferences. URLs are HTTPS or safe local paths. Branding accepts URL references; the media library now supplies validated upload URLs. Production object-storage credentials and deployment verification remain separate. Enabled/default locales control storefront redirects, including manual choice, cookies and system preference. Dashboard stays bilingual. Disabling a language does not delete its content.
 - Storefront uses saved names for page titles and logo alternative text, logo URLs in header/footer, saved description in footer and metadata, favicon and six palette CSS variables.
 - Brand API changes require backend deployment; backend/frontend should be deployed together. Branding lookup errors currently fail the page rather than silently show another merchant's defaults.
 
@@ -28,7 +28,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 - Field/URL validation and versioned public allowlisting reject unsafe input. Failed form submission retains entries. Low-contrast feedback is advisory, not an automatic theme repair; image and every interactive state still need merchant visual review.
 - API unauthorized writes and stale edits are tested. All authenticated Medusa administrators may configure branding in this release. Do not hand this role to an untrusted content-only user; granular roles belong to security work.
 - Full backend restart preserved the exact saved public settings and revision. English/Arabic branding/mobile/axe tests and existing hero/cart/checkout regressions pass.
-- Hero copy is now configurable in milestone 2; editorial demo copy and media remain unchanged; settings are not yet a clean-install onboarding wizard.
+- Hero copy and hero/showcase imagery are now configurable in milestone 2; other editorial demo copy/media remain unchanged; settings are not yet a clean-install onboarding wizard.
 - API and dashboard must deploy together: authenticated settings POST now requires `_revision` from GET. Storefront settings are no-store; no rebuild needed for ordinary settings changes.
 - Root archive refreshed for this foundation checkpoint; contains code/assets, never the live database or environment secrets.
 
@@ -38,7 +38,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 
 ## Remaining hardcoded assumptions inventory
 
-- Brand-specific `/bubbles/` media throughout hero, showcase and editorial sections; those are demo content pending milestone 2.
+- Brand-specific `/bubbles/` media remain the optional default for hero/showcase; these slots are now configurable. Other editorial imagery still needs conversion.
 - Existing cookie/package/env names use `bubbles`; internal identifiers need not all become user settings, but document compatibility before renaming.
 - Development notices and editorial copy still contain demo assumptions; merchant identity/contact now use settings.
 - Seed/reconciliation scripts describe demo catalog/channel/location. Keep optional demo provisioning separate from clean installation.

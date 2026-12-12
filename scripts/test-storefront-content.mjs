@@ -198,6 +198,56 @@ try {
   assert.deepEqual(await publicContent(), original.published);
   await nojs.close();
   console.log("PASS content: JavaScript-disabled draft save remains private.");
+  const imagery = {
+    ...original.published,
+    slide_count: "1",
+    slide_1_name_en: "Agency example",
+    slide_1_name_ar: "منتج تجريبي",
+    slide_1_image: "/bubbles/icon.png",
+    slide_1_hero_image: "/bubbles/icon.png",
+    slide_1_background: "/bubbles/lineup.webp",
+    slide_1_alt_en: "Custom merchant image",
+    slide_1_alt_ar: "صورة مخصصة للمتجر",
+  };
+  assert.equal(
+    (await write({ ...imagery, slide_1_image: "javascript:invalid" }, "save"))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await write({ ...imagery, slide_count: "0" }, "save")).status,
+    400,
+  );
+  assert.equal((await write(imagery, "save")).status, 200);
+  assert.deepEqual(await publicContent(), original.published);
+  assert.equal((await write(imagery, "publish")).status, 200);
+  for (const locale of ["en", "ar"]) {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const p = await ctx.newPage();
+    await p.goto(`${storefront}/${locale}`);
+    await expect(p.locator(".f-hero-products img")).toHaveCount(1);
+    await expect(p.locator(".f-hero-products img")).toHaveAttribute(
+      "src",
+      "/bubbles/icon.png",
+    );
+    await expect(p.locator(".f-hero-products img")).toHaveAttribute(
+      "alt",
+      locale === "ar" ? imagery.slide_1_alt_ar : imagery.slide_1_alt_en,
+    );
+    await expect(p.locator(".f-showcase-images img")).toHaveCount(1);
+    await expect(p.locator(".f-showcase-images img")).toHaveAttribute(
+      "src",
+      "/bubbles/icon.png",
+    );
+    await expect(p.locator(".f-hero-backgrounds img")).toHaveAttribute(
+      "src",
+      "/bubbles/lineup.webp",
+    );
+    await ctx.close();
+  }
+  console.log(
+    "PASS content imagery: draft isolation, invalid URL/count rejection, published hero/background/showcase and bilingual alt text, one-slide configuration.",
+  );
   // Verify empty policy is genuinely unavailable, not a phantom page.
   assert.equal(
     (await write({ ...original.published, privacy_en: "" }, "publish")).status,

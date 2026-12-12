@@ -174,3 +174,9 @@ Deploy backend, dashboard and storefront together. `pnpm test:brand-settings` mu
 ### Draft/publish storefront copy
 
 Dashboard `/en/content` or `/ar/content` now manages initial storefront copy, header navigation and policy text. Save draft does not change the live storefront; Publish content does. See `docs/STOREFRONT-CONTENT.md` for limits, verification and remaining media work. Deploy backend and frontend together; no new seed/migration is required. Existing defaults preserve the bubbles presentation. Database content is not bundled into the ZIP.
+
+### Media library and hero imagery
+
+Open dashboard `/en/media` or `/ar/media`, upload a static JPEG/PNG/WebP and supply bilingual descriptions. Copy its `/media/...` URL into branding or Content image fields. Content now supports 1–6 hero/showcase slots with separate background/product images and bilingual alternative text. Draft changes remain private until published.
+
+Run `pnpm install --frozen-lockfile` after updating; the backend now directly depends on Sharp. Media uploads are decoded/re-encoded, not trusted by filename. See `docs/MEDIA-LIBRARY.md` for limits, S3 configuration, backups and unresolved deployment checks. Development uses existing local uploads; production now requires S3-compatible storage. Upload bytes are not included in the ZIP.

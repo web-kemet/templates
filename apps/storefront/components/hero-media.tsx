@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pause, Play, ChevronLeft, ChevronRight } from "@bubbles/ui";
 const image = (name: string) => `/bubbles/${name}.webp`;
 const scene = (name: string) => `/bubbles/scenes/${name}.webp`;
@@ -41,15 +41,15 @@ export const brandProducts = [
     background: scene("diagonal-coal-piled-on-white-background"),
   },
 ];
-const heroSlides = brandProducts.map((p, i) => ({
-  backgroundImage: { src: p.background, alt: "" },
-  productImage: {
-    src: i === 0 ? image("hero-honey") : p.src,
-    alt: `bubbles ${p.name}`,
-  },
-  name: p.name,
-  ar: p.ar,
-}));
+export type ShowcaseProduct = {
+  name: string;
+  ar: string;
+  src: string;
+  background: string;
+  heroSrc?: string;
+  alt?: string;
+  altAr?: string;
+};
 function useReducedMotion() {
   // Start still until browser preference is known; the server and first client render agree.
   const [reduced, setReduced] = useState(true);
@@ -66,16 +66,34 @@ export function HeroMedia({
   ar,
   enabled,
   children,
+  products,
 }: {
   ar: boolean;
   enabled: boolean;
   children: ReactNode;
+  products?: ShowcaseProduct[];
 }) {
-  const [active, setActive] = useState(0),
+  const heroSlides = useMemo(
+    () =>
+      (products || brandProducts).map((p: ShowcaseProduct, i) => ({
+        backgroundImage: { src: p.background, alt: "" },
+        productImage: {
+          src:
+            p.heroSrc || (i === 0 && !products ? image("hero-honey") : p.src),
+          alt: p.alt || p.name,
+          altAr: p.altAr || p.ar,
+        },
+        name: p.name,
+        ar: p.ar,
+      })),
+    [products],
+  );
+  const [position, setActive] = useState(0),
     [paused, setPaused] = useState(false),
     [hover, setHover] = useState(false),
     [focused, setFocused] = useState(false),
     [ready, setReady] = useState(false);
+  const active = position % heroSlides.length;
   const root = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -97,7 +115,7 @@ export function HeroMedia({
     return () => {
       alive = false;
     };
-  }, [enabled]);
+  }, [enabled, heroSlides]);
   useEffect(() => {
     if (!enabled || !ready || reduced || paused || hover || focused) return;
     const timer = setInterval(() => {
@@ -138,7 +156,7 @@ export function HeroMedia({
       ref={root}
       className={`f-hero ${enabled ? "f-hero-image f-paired-hero" : ""}`}
       aria-label={
-        enabled ? (ar ? "مجموعة bubbles" : "bubbles collection") : undefined
+        enabled ? (ar ? "مجموعة المنتجات" : "Product collection") : undefined
       }
       aria-roledescription={
         enabled ? (ar ? "عرض شرائح" : "carousel") : undefined
@@ -156,7 +174,7 @@ export function HeroMedia({
           <div className="f-hero-backgrounds" aria-hidden="true">
             {heroSlides.map((s, i) => (
               <img
-                key={s.backgroundImage.src}
+                key={i}
                 src={s.backgroundImage.src}
                 alt={s.backgroundImage.alt}
                 fetchPriority={i === 0 ? "high" : "low"}
@@ -181,7 +199,7 @@ export function HeroMedia({
                   alt={
                     active === i
                       ? ar
-                        ? `صابون bubbles ${s.ar}`
+                        ? s.productImage.altAr
                         : s.productImage.alt
                       : ""
                   }
@@ -235,8 +253,17 @@ export function HeroMedia({
     </section>
   );
 }
-export function ProductSwiper({ ar }: { ar: boolean }) {
-  const [index, setIndex] = useState(0);
+const defaultProducts = brandProducts;
+export function ProductSwiper({
+  ar,
+  products,
+}: {
+  ar: boolean;
+  products?: ShowcaseProduct[];
+}) {
+  const brandProducts: ShowcaseProduct[] = products || defaultProducts;
+  const [position, setIndex] = useState(0);
+  const index = position % brandProducts.length;
   const start = useRef<{ x: number; y: number } | null>(null);
   const move = (delta: number) =>
     setIndex((i) => (i + delta + brandProducts.length) % brandProducts.length);
@@ -260,7 +287,7 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
         <header className="f-showcase-heading">
           <div>
             <p className="f-showcase-eyebrow">
-              {ar ? "مجموعة bubbles" : "The bubbles collection"}
+              {ar ? "مجموعة المنتجات" : "The collection"}
             </p>
             <h2>{ar ? "منتجاتنا" : "Our products"}</h2>
           </div>
@@ -308,7 +335,7 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
           }}
         >
           <div className="f-showcase-identity" aria-live="polite">
-            <p>{ar ? "صابون bubbles" : "bubbles soap"}</p>
+            <p>{ar ? "المنتجات" : "Products"}</p>
             <h3 className="f-product-corner">
               {ar ? brandProducts[index].ar : brandProducts[index].name}
             </h3>
@@ -323,10 +350,10 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
           <div className="f-showcase-images">
             {brandProducts.map((p, i) => (
               <img
-                key={p.name}
+                key={i}
                 src={p.src}
                 alt={
-                  index === i ? (ar ? `صابون ${p.ar}` : `${p.name} soap`) : ""
+                  index === i ? (ar ? p.altAr || p.ar : p.alt || p.name) : ""
                 }
                 aria-hidden={index !== i}
                 data-active={index === i}
@@ -351,7 +378,7 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
           {brandProducts.map((p, i) => (
             <button
               type="button"
-              key={p.name}
+              key={i}
               onClick={() => setIndex(i)}
               aria-current={index === i ? "true" : undefined}
             >
@@ -373,7 +400,7 @@ export function ProductSwiper({ ar }: { ar: boolean }) {
           <div className="f-slide-dots">
             {brandProducts.map((p, i) => (
               <button
-                key={p.name}
+                key={i}
                 type="button"
                 aria-label={`${ar ? "عرض" : "Show"} ${ar ? p.ar : p.name}`}
                 aria-current={i === index ? "true" : undefined}

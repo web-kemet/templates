@@ -15,7 +15,8 @@
     "@medusajs/cli": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",
-    "@medusajs/payment-stripe": "2.23.2"
+    "@medusajs/payment-stripe": "2.23.2",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "@swc/core": "1.15.11",

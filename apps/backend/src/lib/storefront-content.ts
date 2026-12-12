@@ -24,6 +24,32 @@ export const contentDefaults: Record<string, string> = {
   seo_description_en: "",
   seo_description_ar: "",
 };
+const scenes = [
+  ["Honey + musk", "عسل + مسك", "honey", "honey-pot-on-yellow-background"],
+  ["Aloe vera", "ألوفيرا", "aloe-vera", "aloever-on-white-background"],
+  ["Lavender", "لافندر", "lavender", "lavander-field"],
+  ["Strawberry", "فراولة", "strawberry", "piled-strawberry"],
+  ["Coffee", "قهوة", "coffee", "coffee-beans-full"],
+  [
+    "Charcoal + musk",
+    "فحم + مسك",
+    "musk-charcoal",
+    "diagonal-coal-piled-on-white-background",
+  ],
+];
+contentDefaults.slide_count = "6";
+scenes.forEach(([en, ar, file, scene], i) => {
+  const prefix = `slide_${i + 1}_`;
+  Object.assign(contentDefaults, {
+    [prefix + "name_en"]: en,
+    [prefix + "name_ar"]: ar,
+    [prefix + "image"]: `/bubbles/${file}.webp`,
+    [prefix + "hero_image"]: `/bubbles/${i === 0 ? "hero-honey" : file}.webp`,
+    [prefix + "background"]: `/bubbles/scenes/${scene}.webp`,
+    [prefix + "alt_en"]: `bubbles ${en}`,
+    [prefix + "alt_ar"]: `صابون bubbles ${ar}`,
+  });
+});
 export function validateContent(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid content");
@@ -42,7 +68,28 @@ export function validateContent(input: unknown) {
         MedusaError.Types.INVALID_DATA,
         `Invalid field: ${key}`,
       );
-    value[key] = raw.trim();
+    const text = raw.trim();
+    if (/^slide_\d+_(image|hero_image|background)$/.test(key)) {
+      let safe =
+        /^\/(?!\/)[a-zA-Z0-9_./-]+$/.test(text) && !text.includes("..");
+      try {
+        const url = new URL(text);
+        safe = url.protocol === "https:" && !url.username && !url.password;
+      } catch {}
+      if (!safe)
+        throw new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          `Invalid image: ${key}`,
+        );
+    }
+    if (/^slide_\d+_(name|alt)_/.test(key) && !text)
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, `Required: ${key}`);
+    if (key === "slide_count" && !/^[1-6]$/.test(text))
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "One to six slides required",
+      );
+    value[key] = text;
   }
   if (
     !value.home_title_en ||
