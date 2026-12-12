@@ -17,7 +17,8 @@ export async function saveBrand(
     ),
   ) as Record<string, string>;
   try {
-    await admin("/brand-settings", values);
+    const result = await admin<{ revision: string }>("/brand-settings", values);
+    values._revision = result.revision;
     revalidatePath(`/${locale}/settings`);
     return { values, notice: "saved" };
   } catch {

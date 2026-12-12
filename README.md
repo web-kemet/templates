@@ -152,3 +152,7 @@ For an existing local development database, run `pnpm catalog:reconcile` to prev
 ### Checkout delivery milestone
 
 Contact/address validation and delivery confirmation are available in English and Arabic; payments and order placement remain disabled. See [checkout delivery notes](docs/CHECKOUT-DELIVERY.md) for verification and pre-production boundaries, including shipping-profile coverage. Run `pnpm test:checkout-validation` for pure validation tests and `pnpm test:checkout` against a disposable local development database.
+
+### Self-hosted merchant branding
+
+The platform conversion targets one independent installation per merchant, with bubbles as the first configured client. Dashboard `/en/settings` and `/ar/settings` manage the initial public branding foundation. See [platform progress and deployment boundaries](docs/PLATFORM-PROGRESS.md). Media/content configuration and merchant shipping/readiness remain the next milestones; payments/orders remain disabled.

@@ -11,13 +11,17 @@ export default async function Page({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
-  const { settings } = await admin<{ settings: Record<string, string> }>(
-    "/brand-settings",
-  );
+  const { settings, revision } = await admin<{
+    settings: Record<string, string>;
+    revision: string;
+  }>("/brand-settings");
   return (
     <MerchantShell locale={locale} active="settings">
       <h1>{locale === "ar" ? "هوية المتجر" : "Store branding"}</h1>
-      <MerchantBrand initial={settings} locale={locale} />
+      <MerchantBrand
+        initial={{ ...settings, _revision: revision }}
+        locale={locale}
+      />
     </MerchantShell>
   );
 }

@@ -164,3 +164,9 @@ No payments, completed orders, production staff roles, password recovery or comp
 ### Checkout contact and delivery
 
 Open `/en/checkout` or `/ar/checkout` after adding a priced, stocked product to the cart. Save delivery details, choose a delivery method and confirm it. Billing currently uses the delivery address. Payments and order placement remain disabled. See `docs/CHECKOUT-DELIVERY.md` for test commands and known fulfillment/provider limitations.
+
+### Merchant branding foundation
+
+After starting backend and dashboard, open `/en/settings` or `/ar/settings` on the dashboard. Existing Medusa administrators can set public names/descriptions, logo/favicon URLs, contact/social details, palette and storefront languages. Upload/storage controls come in the media milestone; use existing local asset paths or HTTPS image URLs for now. Saving a stale tab requires reloading before retrying. Public configuration persists in the Medusa database under store metadata and is not included in the ZIP. No new seed or database migration is necessary. Do not place gateway keys or passwords in these public fields.
+
+Deploy backend, dashboard and storefront together. `pnpm test:brand-settings` mutates and restores public settings against your local development database—never run it on a live client store. See `docs/PLATFORM-PROGRESS.md` for verification and role/locking limitations.

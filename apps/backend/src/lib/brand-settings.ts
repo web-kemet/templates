@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Modules, MedusaError } from "@medusajs/framework/utils";
 import type { MedusaContainer } from "@medusajs/framework/types";
 export const brandDefaults = {
@@ -87,6 +88,13 @@ export function validateBrand(input: unknown): BrandSettings {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid locale");
     if (key === "locales" && !["en", "ar", "en,ar"].includes(text))
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid locales");
+    if (key === "instagram" && text && !text.startsWith("https://"))
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Social URL must use HTTPS",
+      );
+    if (key === "phone" && text && !/^[+0-9 ()-]{5,40}$/.test(text))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid phone");
     value[key] = text;
   }
   if (!value.locales.split(",").includes(value.default_locale))
@@ -110,4 +118,8 @@ export async function readBrand(scope: MedusaContainer) {
   if (stored.schema_version && stored.schema_version !== 1)
     throw new Error("Unsupported branding schema");
   return validateBrand({ ...brandDefaults, ...stored });
+}
+
+export function brandRevision(settings: unknown) {
+  return createHash("sha256").update(JSON.stringify(settings)).digest("hex");
 }

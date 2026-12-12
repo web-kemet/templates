@@ -1,3 +1,4 @@
+import { admin } from "../lib/medusa-admin";
 import {
   LayoutDashboard,
   Package,
@@ -21,6 +22,10 @@ export async function MerchantShell({
 }) {
   const user = await requireMerchant(locale);
   const ar = locale === "ar";
+  const { settings } = await admin<{ settings: Record<string, string> }>(
+    "/brand-settings",
+  );
+  const storeName = settings[ar ? "name_ar" : "name_en"];
   const sections = [
     {
       id: "settings",
@@ -60,12 +65,7 @@ export async function MerchantShell({
       </a>
       <aside className="m-sidebar">
         <a href={`/${locale}`} className="m-brand" dir="ltr">
-          <img
-            src="/bubbles/wordmark-ink.webp"
-            alt="bubbles"
-            width={135}
-            height={29}
-          />
+          <img src={settings.logo} alt={storeName} width={135} height={29} />
         </a>
         <nav aria-label={ar ? "قائمة الإدارة" : "Workspace menu"}>
           {sections.map(({ id, href, label, Icon }) => (
@@ -102,7 +102,7 @@ export async function MerchantShell({
       </aside>
       <div className="m-body">
         <header className="m-topbar">
-          <span>{ar ? "إدارة bubbles" : "bubbles merchant"}</span>
+          <span>{ar ? `إدارة ${storeName}` : `${storeName} merchant`}</span>
           <div className="m-top-actions">
             <a href={`?lang=${ar ? "en" : "ar"}`} lang={ar ? "en" : "ar"}>
               {ar ? "English" : "العربية"}
@@ -116,7 +116,7 @@ export async function MerchantShell({
             <div className="m-mobile-menu">
               <MobileDrawer
                 label={ar ? "قائمة الإدارة" : "Workspace menu"}
-                title={ar ? "إدارة bubbles" : "bubbles merchant"}
+                title={ar ? `إدارة ${storeName}` : `${storeName} merchant`}
                 closeLabel={ar ? "إغلاق" : "Close"}
               >
                 {sections.map((s) => (

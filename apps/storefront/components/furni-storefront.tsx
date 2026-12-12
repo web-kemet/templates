@@ -1163,19 +1163,11 @@ export async function FurniStorefront({
                   <div key={i}>
                     <Icon aria-hidden="true" />
                     <p>
-                      {
-                        (ar
-                          ? [
-                              "العنوان يُضاف قبل الإطلاق",
-                              "البريد يُضاف قبل الإطلاق",
-                              "الهاتف يُضاف قبل الإطلاق",
-                            ]
-                          : [
-                              "Address available at launch",
-                              "Email available at launch",
-                              "Phone available at launch",
-                            ])[i]
-                      }
+                      {[
+                        identity[ar ? "address_ar" : "address_en"],
+                        identity.email,
+                        identity.phone,
+                      ][i] || (ar ? "لم يُضف بعد" : "Not provided yet")}
                     </p>
                   </div>
                 ))}
@@ -1362,6 +1354,11 @@ export async function FurniStorefront({
                 />
               </a>
               <p>{identity[ar ? "description_ar" : "description_en"]}</p>
+              {identity.instagram && (
+                <a href={identity.instagram} rel="noopener noreferrer">
+                  Instagram
+                </a>
+              )}
             </div>
             {[
               ["shop", "about"],
@@ -1388,7 +1385,7 @@ export async function FurniStorefront({
           </div>
           <div className="f-footer-bottom">
             <p>
-              © {new Date().getUTCFullYear()} bubbles ·{" "}
+              © {new Date().getUTCFullYear()} {storeName} ·{" "}
               {ar ? "قالب تطويري" : "Development template"}
             </p>
             <p>

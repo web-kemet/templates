@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveBrand } from "../lib/brand-actions";
 const labels: Record<string, [string, string]> = {
   name_en: ["Store name — English", "اسم المتجر — الإنجليزية"],
@@ -23,6 +23,21 @@ const labels: Record<string, [string, string]> = {
   apricot: ["Accent", "لون التمييز"],
   ink: ["Text", "النص"],
 };
+function contrast(a: string, b: string) {
+  const luminance = (hex: string) => {
+    const c = hex
+      .replace("#", "")
+      .match(/../g)
+      ?.map((v) => parseInt(v, 16) / 255)
+      .map((v) =>
+        v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+      ) || [0, 0, 0];
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const x = luminance(a),
+    y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 export function MerchantBrand({
   initial,
   locale,
@@ -34,9 +49,26 @@ export function MerchantBrand({
     values: initial,
   });
   const ar = locale === "ar";
+  const [palette, setPalette] = useState(initial);
+  const pairs = [
+    ["ink", "foam"],
+    ["ink", "aqua"],
+    ["foam", "mint"],
+    ["foam", "periwinkle"],
+    ["ink", "apricot"],
+  ];
+  const failures = pairs.filter(
+    ([a, b]) => contrast(palette[a], palette[b]) < 4.5,
+  );
+
   return (
     <form action={action} className="m-panel" aria-busy={pending}>
       <input type="hidden" name="locale" value={locale} />
+      <input
+        type="hidden"
+        name="_revision"
+        value={state.values._revision || ""}
+      />
       <p>
         {ar
           ? "إعدادات عامة لكل المتجر. استخدم روابط HTTPS أو مسارات صور محلية. لا تدخل كلمات مرور أو مفاتيح دفع."
@@ -50,7 +82,7 @@ export function MerchantBrand({
               : "Settings saved."
             : ar
               ? "لم يتم الحفظ. راجع الحقول والروابط ثم حاول مجدداً."
-              : "Not saved. Check fields and URLs, then retry."}
+              : "Not saved. Check fields and URLs. If another tab changed settings, reload before retrying."}
         </p>
       )}
       <div
@@ -80,6 +112,12 @@ export function MerchantBrand({
             ) : (
               <input
                 name={key}
+                onChange={(event) =>
+                  setPalette((previous) => ({
+                    ...previous,
+                    [key]: event.target.value,
+                  }))
+                }
                 defaultValue={state.values[key]}
                 maxLength={key.startsWith("description") ? 1000 : 300}
                 type={
@@ -104,10 +142,20 @@ export function MerchantBrand({
           </label>
         ))}
       </div>
+      <div role="status" aria-live="polite">
+        {failures.length > 0 && (
+          <p>
+            {ar
+              ? "تحذير: أزواج الألوان التالية أقل من تباين 4.5:1 للنصوص العادية: "
+              : "Warning: these color pairs are below 4.5:1 contrast for normal text: "}
+            {failures.map((p) => p.join(" / ")).join(", ")}
+          </p>
+        )}
+      </div>
       <p>
         {ar
-          ? "اختيار لغة واحدة لا يخفي المسارات الأخرى بعد. معاينة التباين مطلوبة عند تعديل الألوان."
-          : "Single-language routing is not enforced yet. Review contrast after changing colors."}
+          ? "تؤثر اللغات المفعّلة في مسارات واجهة المتجر فقط؛ تبقى لوحة الإدارة ثنائية اللغة."
+          : "Enabled languages apply to storefront routes; the dashboard remains bilingual."}
       </p>
       <button type="submit" disabled={pending}>
         {pending
