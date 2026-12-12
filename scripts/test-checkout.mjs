@@ -71,15 +71,27 @@ async function store(path, body, token) {
 const region = (await store("/regions")).regions.find(
   (r) => r.currency_code === "sar",
 );
-const product = (
-  await store(
-    `/products?handle=bubbles-lavender&region_id=${region.id}&fields=*variants.calculated_price,+variants.inventory_quantity`,
-  )
-).products[0];
-assert.ok(product);
-const variant = product.variants.find(
-  (v) => v.inventory_quantity > 2 && v.calculated_price,
+const channel = (await admin("/sales-channels")).sales_channels.find(
+  (c) => c.name === "bubbles storefront",
 );
+const shippingOption = (await admin("/shipping-options")).shipping_options[0];
+const { product } = await admin("/products", {
+  title: "Checkout fixture",
+  handle: "checkout-" + randomUUID(),
+  status: "published",
+  shipping_profile_id: shippingOption.shipping_profile_id,
+  sales_channels: [{ id: channel.id }],
+  options: [{ title: "Option", values: ["Test"] }],
+  variants: [
+    {
+      title: "Test",
+      manage_inventory: false,
+      options: { Option: "Test" },
+      prices: [{ currency_code: "sar", amount: 25 }],
+    },
+  ],
+});
+const variant = product.variants[0];
 async function newCart(token) {
   const { cart } = await store("/carts", { region_id: region.id }, token);
   await store(`/carts/${cart.id}/line-items`, {
@@ -313,11 +325,106 @@ try {
       `PASS checkout ${locale}: no-JavaScript address validation preserves entries, address save, delivery selection and totals.`,
     );
   }
+  const { shipping_profile: otherProfile } = await admin("/shipping-profiles", {
+    name: "Coverage test " + randomUUID(),
+    type: "default",
+  });
+  let other;
+  try {
+    other = (
+      await admin("/products", {
+        title: "Unsupported delivery fixture",
+        handle: "coverage-" + randomUUID(),
+        status: "published",
+        shipping_profile_id: otherProfile.id,
+        sales_channels: [{ id: channel.id }],
+        options: [{ title: "Option", values: ["Test"] }],
+        variants: [
+          {
+            title: "Test",
+            manage_inventory: false,
+            options: { Option: "Test" },
+            prices: [{ currency_code: "sar", amount: 20 }],
+          },
+        ],
+      })
+    ).product;
+    for (const mixed of [false, true]) {
+      const { cart } = await store("/carts", { region_id: region.id });
+      if (mixed)
+        await store(`/carts/${cart.id}/line-items`, {
+          variant_id: variant.id,
+          quantity: 1,
+        });
+      await store(`/carts/${cart.id}/line-items`, {
+        variant_id: other.variants[0].id,
+        quantity: 1,
+      });
+      await store(`/carts/${cart.id}`, {
+        email: accounts.customer.email,
+        shipping_address: {
+          first_name: "Coverage",
+          last_name: "Test",
+          address_1: "Example Street",
+          city: "Riyadh",
+          postal_code: "12345",
+          country_code: "sa",
+        },
+      });
+      const response = await fetch(
+        api + `/store/carts/${cart.id}/shipping-methods`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-publishable-api-key": key,
+          },
+          body: JSON.stringify({ option_id: shippingOption.id }),
+        },
+      );
+      assert.equal(response.status, 400);
+      assert.equal(
+        (await store(`/carts/${cart.id}`)).cart.shipping_methods.length,
+        0,
+      );
+      for (const locale of ["en", "ar"]) {
+        const ctx = await browser.newContext();
+        await ctx.addCookies([
+          {
+            name: "bubbles-cart",
+            value: cart.id,
+            url: base,
+            httpOnly: true,
+            sameSite: "Lax",
+          },
+        ]);
+        const page = await ctx.newPage();
+        await page.goto(`${base}/${locale}/checkout`);
+        await expect(page.locator(".f-delivery-form")).toHaveCount(0);
+        await expect(
+          page.getByText(
+            locale === "ar"
+              ? "لا تتوفر طرق توصيل لهذا العنوان والسلّة حالياً."
+              : "No delivery methods are available for this address and cart.",
+            { exact: false },
+          ),
+        ).toBeVisible();
+        await ctx.close();
+      }
+      console.log(
+        `PASS coverage ${mixed ? "mixed profiles" : "unsupported profile"}: en/ar unavailable, native shipping-method POST rejected with no mutation.`,
+      );
+    }
+  } finally {
+    if (other) await admin(`/products/${other.id}`, undefined, "DELETE");
+    await admin(`/shipping-profiles/${otherProfile.id}`, undefined, "DELETE");
+  }
   const empty = await browser.newPage();
   await empty.goto(base + "/en/checkout");
   await expect(empty.locator(".f-empty")).toBeVisible();
   await empty.close();
 } finally {
   await browser.close();
+  await admin(`/products/${product.id}`, undefined, "DELETE");
   await admin(`/promotions/${promotion.id}`, undefined, "DELETE");
 }

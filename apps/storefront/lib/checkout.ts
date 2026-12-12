@@ -36,17 +36,24 @@ export function checkoutRevision(cart: Cart) {
     .digest("hex");
 }
 export async function shippingQuotes(cart: Cart) {
+  const { coverage } = await store<{
+    coverage: { supported: boolean; profile_id: string | null };
+  }>(`/carts/${cart.id}/delivery-coverage`);
+  if (!coverage.supported)
+    return { options: [] as ShippingQuote[], unavailable: 0 };
   const { shipping_options } = await store<{
     shipping_options: {
       id: string;
       name: string;
       amount?: number;
       price_type: string;
+      shipping_profile_id: string;
     }[];
   }>(`/shipping-options?cart_id=${cart.id}`);
   let unavailable = 0;
   const options: ShippingQuote[] = [];
   for (const option of shipping_options) {
+    if (option.shipping_profile_id !== coverage.profile_id) continue;
     try {
       const amount =
         option.price_type === "calculated" || !Number.isFinite(option.amount)

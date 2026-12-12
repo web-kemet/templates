@@ -1,0 +1,52 @@
+import { defineMiddlewares } from "@medusajs/framework/http";
+import {
+  ContainerRegistrationKeys,
+  MedusaError,
+} from "@medusajs/framework/utils";
+import { deliveryCoverage } from "../lib/delivery-coverage";
+
+export default defineMiddlewares({
+  routes: [
+    {
+      matcher: "/store/carts/:id/shipping-methods",
+      method: "POST",
+      middlewares: [
+        async (req, _res, next) => {
+          try {
+            const coverage = await deliveryCoverage(req.scope, req.params.id);
+            const body = req.body as
+              | { option_id?: string }
+              | { option_id?: string }[];
+            const options = Array.isArray(body) ? body : [body];
+            if (
+              !coverage.supported ||
+              options.length !== 1 ||
+              typeof options[0]?.option_id !== "string"
+            )
+              throw new MedusaError(
+                MedusaError.Types.INVALID_DATA,
+                "Delivery cannot cover this cart",
+              );
+            const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
+            const { data } = await query.graph({
+              entity: "shipping_option",
+              fields: ["id", "shipping_profile_id"],
+              filters: { id: options[0].option_id },
+            });
+            if (
+              data.length !== 1 ||
+              data[0].shipping_profile_id !== coverage.profile_id
+            )
+              throw new MedusaError(
+                MedusaError.Types.INVALID_DATA,
+                "Delivery cannot cover this cart",
+              );
+            next();
+          } catch (error) {
+            next(error);
+          }
+        },
+      ],
+    },
+  ],
+});
