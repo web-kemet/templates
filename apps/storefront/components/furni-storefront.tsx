@@ -1,3 +1,4 @@
+import { brandSettings } from "../lib/brand";
 import { cartFeedback, MAX_CART_QUANTITY } from "../lib/cart-validation";
 import { mediaUrl } from "../lib/commerce";
 import { CustomerAccount } from "./customer-account";
@@ -852,6 +853,8 @@ export async function FurniStorefront({
   query?: Record<string, string | undefined>;
 }) {
   const ar = locale === "ar";
+  const identity = await brandSettings();
+  const storeName = identity[ar ? "name_ar" : "name_en"];
   let products: Product[] = [];
   let cart: Cart | null = null;
   let connectionError = false;
@@ -945,8 +948,8 @@ export async function FurniStorefront({
         <div className="f-container f-navbar">
           <a className="f-logo" dir="ltr" href={`/${locale}`}>
             <img
-              src={brand("wordmark.webp")}
-              alt="bubbles"
+              src={identity.logo_light || identity.logo}
+              alt={storeName}
               width={160}
               height={34}
             />
@@ -1352,17 +1355,13 @@ export async function FurniStorefront({
             <div>
               <a className="f-logo" dir="ltr" href={`/${locale}`}>
                 <img
-                  src={brand("wordmark-ink.webp")}
-                  alt="bubbles"
+                  src={identity.logo}
+                  alt={storeName}
                   width={180}
                   height={38}
                 />
               </a>
-              <p>
-                {ar
-                  ? "مجموعة لروتينك اليومي. معاينة تطويرية مبنية على Furni."
-                  : "A collection for your everyday routine. A development storefront built from Furni."}
-              </p>
+              <p>{identity[ar ? "description_ar" : "description_en"]}</p>
             </div>
             {[
               ["shop", "about"],

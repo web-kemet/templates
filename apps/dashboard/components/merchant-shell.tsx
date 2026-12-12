@@ -16,12 +16,18 @@ export async function MerchantShell({
   children,
 }: {
   locale: "ar" | "en";
-  active: "overview" | "products" | "discounts";
+  active: "overview" | "products" | "discounts" | "settings";
   children: React.ReactNode;
 }) {
   const user = await requireMerchant(locale);
   const ar = locale === "ar";
   const sections = [
+    {
+      id: "settings",
+      label: ar ? "هوية المتجر" : "Store branding",
+      href: `/${locale}/settings`,
+      Icon: LayoutDashboard,
+    },
     {
       id: "overview",
       label: ar ? "نظرة عامة" : "Overview",

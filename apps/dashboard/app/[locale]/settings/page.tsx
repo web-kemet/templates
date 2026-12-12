@@ -1,0 +1,23 @@
+import { notFound } from "next/navigation";
+import { isLocale } from "@bubbles/locale";
+import { admin, requireMerchant } from "../../../lib/medusa-admin";
+import { MerchantShell } from "../../../components/merchant-shell";
+import { MerchantBrand } from "../../../components/merchant-brand";
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  await requireMerchant(locale);
+  const { settings } = await admin<{ settings: Record<string, string> }>(
+    "/brand-settings",
+  );
+  return (
+    <MerchantShell locale={locale} active="settings">
+      <h1>{locale === "ar" ? "هوية المتجر" : "Store branding"}</h1>
+      <MerchantBrand initial={settings} locale={locale} />
+    </MerchantShell>
+  );
+}

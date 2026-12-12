@@ -1,3 +1,5 @@
+import { brandSettings } from "../../lib/brand";
+import type { CSSProperties } from "react";
 import { Suspense } from "react";
 import { PageImageLoader } from "../../components/page-image-loader";
 import type { Metadata } from "next";
@@ -15,21 +17,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const arabic = locale === "ar";
+  const brand = await brandSettings();
   const lab =
     (await headers()).get("x-bubbles-page-path")?.includes("/dev/components") ??
     false;
   return {
-    title: lab
-      ? arabic
-        ? "bubbles — مساحة التصميم"
-        : "bubbles — Design room"
-      : arabic
-        ? "bubbles — الصابون"
-        : "bubbles — Soap",
-    description: arabic
-      ? "متجر bubbles التطويري. الكتالوج والسلة متصلان بـMedusa، والدفع غير متاح."
-      : "bubbles template-based development preview. Development Medusa catalog and cart; payment is not enabled.",
-    icons: { icon: "/bubbles/icon.png", apple: "/bubbles/icon.png" },
+    title: brand[arabic ? "name_ar" : "name_en"],
+    description: brand[arabic ? "description_ar" : "description_en"],
+    icons: { icon: brand.favicon, apple: brand.favicon },
     robots: { index: false, follow: false },
     other: {
       "page-type": lab ? "software" : "product",
@@ -46,6 +41,21 @@ export default async function RootLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const brand = await brandSettings();
+  const keys: Record<string, string> = {
+    foam: "foam-white",
+    aqua: "aqua-foam",
+    mint: "sparkling-mint",
+    periwinkle: "periwinkle-calm",
+    apricot: "sunbeam-apricot",
+    ink: "deep-teal-ink",
+  };
+  const theme = Object.fromEntries(
+    Object.entries(keys).map(([key, token]) => [
+      `--color-${token}`,
+      brand[key],
+    ]),
+  ) as CSSProperties;
   const lab =
     (await headers()).get("x-bubbles-page-path")?.includes("/dev/components") ??
     false;
@@ -55,7 +65,7 @@ export default async function RootLayout({
       dir={direction(locale)}
       data-type={lab ? "software" : "product"}
     >
-      <body>
+      <body style={theme}>
         <Providers>
           {children}
           <Suspense fallback={null}>
