@@ -42,6 +42,8 @@ export const brandProducts = [
   },
 ];
 export type ShowcaseProduct = {
+  handle?: string;
+  targetAvailable?: boolean;
   name: string;
   ar: string;
   src: string;
@@ -341,9 +343,28 @@ export function ProductSwiper({
             </h3>
             <a
               className="f-showcase-link"
-              href={`/${ar ? "ar" : "en"}/shop?q=${encodeURIComponent(brandProducts[index].name.split(" +")[0])}`}
+              aria-disabled={
+                brandProducts[index].targetAvailable === false || undefined
+              }
+              href={
+                brandProducts[index].targetAvailable === false
+                  ? undefined
+                  : brandProducts[index].handle
+                    ? `/${ar ? "ar" : "en"}/products/${encodeURIComponent(brandProducts[index].handle!)}`
+                    : `/${ar ? "ar" : "en"}/shop?q=${encodeURIComponent(brandProducts[index].name.split(" +")[0])}`
+              }
             >
-              {ar ? "استكشف المجموعة" : "Explore the collection"}
+              {brandProducts[index].targetAvailable === false
+                ? ar
+                  ? "المنتج غير متاح"
+                  : "Product unavailable"
+                : brandProducts[index].handle
+                  ? ar
+                    ? "عرض المنتج"
+                    : "View product"
+                  : ar
+                    ? "استكشف المجموعة"
+                    : "Explore the collection"}
               <span aria-hidden="true">{ar ? "↖" : "↗"}</span>
             </a>
           </div>

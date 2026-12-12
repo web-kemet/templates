@@ -9,7 +9,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 ## Scope and current status
 
 1. **Merchant configuration and branding foundation — delivered, with boundaries below.** Persisted versioned settings, bilingual dashboard form, storefront/dashboard identity, contact/social fields, theme tokens, locale routing, low-contrast feedback and stale-edit rejection. Integration tests cover alternate branding, error preservation, authorization, accessibility and mobile; restart persistence verified. This is not the full content-management or production-hardening milestone.
-2. **Media/navigation/storefront content — in progress.** Draft/publish bilingual headings, hero copy/button labels, header navigation, policy pages and global SEO description implemented and integration-tested; saved text preview stays inside authenticated dashboard. See `docs/STOREFRONT-CONTENT.md`. Image library with backend decode/re-encode, bilingual descriptions, safe same-origin delivery, S3 provider configuration and draft/publish hero/showcase imagery now implemented. Local media integration tests pass; real S3 bucket testing is still required. Featured-product targets and broader homepage/footer configuration remain. See `docs/MEDIA-LIBRARY.md`.
+2. **Media/navigation/storefront content — core implementation and local acceptance delivered; deployment gates remain.** Private drafts/publish, bilingual copy/sections/images, header/footer navigation, policies, global SEO description, library uploads and exact showcase/featured-product targeting are implemented and integration-tested. Defaults preserve bubbles. Real S3 bucket/CDN and deployed backup/restore verification are not completed and must pass before production. The theme has supported slots/visibility controls, not an arbitrary page builder. Blog/editorial placeholders remain a separate later milestone and can be hidden on the homepage. See `docs/STOREFRONT-CONTENT.md` and `docs/MEDIA-LIBRARY.md`.
 3. **Commerce configuration/product readiness — not started.** Profile assignment, shipping configuration, readiness diagnostics and tax settings remain. Preserve current delivery safeguards; never silently modify merchant products.
 
 ## Initial branding implementation
@@ -38,7 +38,7 @@ The user authorizes milestones 1–3 without intermediate design approval. Do no
 
 ## Remaining hardcoded assumptions inventory
 
-- Brand-specific `/bubbles/` media remain the optional default for hero/showcase; these slots are now configurable. Other editorial imagery still needs conversion.
+- Brand-specific `/bubbles/` media remain the optional default for hero/showcase; these slots are now configurable. The Why/Lifestyle section imagery is now configurable; blog/editorial placeholders belong to the later blog milestone.
 - Existing cookie/package/env names use `bubbles`; internal identifiers need not all become user settings, but document compatibility before renaming.
 - Development notices and editorial copy still contain demo assumptions; merchant identity/contact now use settings.
 - Seed/reconciliation scripts describe demo catalog/channel/location. Keep optional demo provisioning separate from clean installation.

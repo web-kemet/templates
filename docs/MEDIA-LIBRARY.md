@@ -64,7 +64,7 @@ For development restoration, restore backend `static/` alongside the database an
 
 Dashboard Content now contains six ordered slide slots and a 1–6 slide-count selector. The first N slots are used. Each slot has names, showcase image URL, hero product-image URL, photographic background URL and alternative text in both languages. Backgrounds are decorative. Paste library URLs or HTTPS image URLs; unsafe URL schemes and missing descriptions are rejected. Save draft is private; Publish updates the storefront.
 
-Defaults retain the approved six-product bubbles photographs, hero cutouts, 3.5-second autoplay and parallax. Reduced motion, keyboard/swipe and still/no-JavaScript presentation remain. Showcase product links currently search the shop by the configured English name; exact product/collection targeting is still outstanding.
+Defaults retain the approved six-product bubbles photographs, hero cutouts, 3.5-second autoplay and parallax. Reduced motion, keyboard/swipe and still/no-JavaScript presentation remain. Showcase links can now target an exact published product handle; empty targets keep the original name search. Featured handles and publication validation are documented in `STOREFRONT-CONTENT.md`.
 
 ## Verification
 

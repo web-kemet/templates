@@ -12,12 +12,35 @@ const names: Record<string, [string, string]> = {
   returns: ["Returns policy", "سياسة الإرجاع"],
   seo_description: ["SEO description", "وصف محركات البحث"],
 };
+Object.assign(names, {
+  products_title: ["Featured products heading", "عنوان المنتجات المختارة"],
+  products_body: ["Featured products description", "وصف المنتجات المختارة"],
+  why_title: ["Why section heading", "عنوان قسم المزايا"],
+  why_body: ["Why section description", "وصف قسم المزايا"],
+  why_alt: ["Why image alternative text", "وصف صورة المزايا"],
+  help_title: ["Lifestyle heading", "عنوان قسم الاستخدام"],
+  help_body: ["Lifestyle description", "وصف قسم الاستخدام"],
+  help_alt: ["Lifestyle image alternative text", "وصف صورة الاستخدام"],
+  help_points: [
+    "Lifestyle bullet points (one per line)",
+    "نقاط قسم الاستخدام — نقطة لكل سطر",
+  ],
+  about_title: ["About heading", "عنوان من نحن"],
+  about_body: ["About story", "قصة العلامة"],
+  footer_note: ["Footer note", "ملاحظة التذييل"],
+});
+for (let i = 1; i <= 4; i++) {
+  names[`feature_${i}_title`] = [`Feature ${i} heading`, `عنوان الميزة ${i}`];
+  names[`feature_${i}_body`] = [`Feature ${i} description`, `وصف الميزة ${i}`];
+}
 export function MerchantContent({
   initial,
   locale,
+  products,
 }: {
   initial: Record<string, string>;
   locale: "en" | "ar";
+  products: { handle: string; title: string }[];
 }) {
   const [state, action, pending] = useActionState(saveContent, {
     values: initial,
@@ -25,7 +48,7 @@ export function MerchantContent({
   const [preview, setPreview] = useState(false);
   const ar = locale === "ar";
   return (
-    <form action={action} className="m-panel" aria-busy={pending}>
+    <form action={action} className="m-panel m-content" aria-busy={pending}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="_revision" value={state.values._revision} />
       <p>
@@ -62,6 +85,53 @@ export function MerchantContent({
           ? "مفاتيح مفصولة بفواصل: home,shop,about,blog,contact. رابط shop مطلوب."
           : "Comma-separated keys: home,shop,about,blog,contact. shop is required."}
       </p>
+      <fieldset>
+        <legend>
+          {ar ? "أقسام الصفحة والتذييل" : "Homepage sections and footer"}
+        </legend>
+        <p>
+          {ar
+            ? "أقسام الرئيسية المتاحة: products,why,help,popular,showcase,journal. هذا يتحكّم بالإظهار فقط؛ ترتيب القالب ثابت. اختيار منتجات فارغ يبقي الاختيار الافتراضي."
+            : "Home section keys: products,why,help,popular,showcase,journal. This controls visibility; theme order stays fixed. Empty featured handles retain the default selection."}
+        </p>
+        {[
+          [
+            "home_sections",
+            ar ? "أقسام الرئيسية الظاهرة" : "Visible homepage sections",
+          ],
+          [
+            "featured_handles",
+            ar
+              ? "معرّفات المنتجات المختارة — حتى ثلاثة بفواصل"
+              : "Featured product handles — up to three, comma-separated",
+          ],
+          ...[1, 2, 3].map((i) => [
+            `footer_links_${i}`,
+            `${ar ? "روابط عمود التذييل" : "Footer column links"} ${i}`,
+          ]),
+        ].map(([key, label]) => (
+          <label key={key} style={{ display: "grid", gap: 8, marginBlock: 12 }}>
+            {label}
+            <input
+              name={key}
+              defaultValue={state.values[key]}
+              maxLength={300}
+            />
+          </label>
+        ))}
+        <p>
+          {ar
+            ? "روابط التذييل: home,shop,about,blog,contact,account,cart,checkout. اترك العمود فارغاً لإخفائه."
+            : "Footer keys: home,shop,about,blog,contact,account,cart,checkout. Leave a column empty to hide it."}
+        </p>
+      </fieldset>
+      <datalist id="published-product-handles">
+        {products.map((p) => (
+          <option key={p.handle} value={p.handle}>
+            {p.title}
+          </option>
+        ))}
+      </datalist>
       <div
         style={{
           display: "grid",
@@ -88,7 +158,9 @@ export function MerchantContent({
                 maxLength={
                   ["privacy", "terms", "shipping", "returns"].includes(key)
                     ? 20000
-                    : key === "hero_description"
+                    : key === "hero_description" ||
+                        key.includes("_body") ||
+                        key === "help_points"
                       ? 1000
                       : 300
                 }
@@ -125,6 +197,9 @@ export function MerchantContent({
             </summary>
             <div style={{ display: "grid", gap: 12, paddingBlock: 16 }}>
               {Object.entries({
+                product: ar
+                  ? "معرّف منتج منشور — اختياري"
+                  : "Published product handle — optional",
                 name_en: ar ? "الاسم — الإنجليزية" : "Name — English",
                 name_ar: ar ? "الاسم — العربية" : "Name — Arabic",
                 image: ar ? "رابط صورة عرض المنتج" : "Showcase image URL",
@@ -139,8 +214,13 @@ export function MerchantContent({
                   {label}
                   <input
                     name={`slide_${i}_${field}`}
+                    list={
+                      field === "product"
+                        ? "published-product-handles"
+                        : undefined
+                    }
                     defaultValue={state.values[`slide_${i}_${field}`]}
-                    required
+                    required={field !== "product"}
                     maxLength={300}
                   />
                 </label>
@@ -149,6 +229,32 @@ export function MerchantContent({
           </details>
         ))}
       </fieldset>
+      <fieldset>
+        <legend>{ar ? "صور الأقسام" : "Section images"}</legend>
+        {Object.entries({
+          why_image: ar ? "صورة المزايا" : "Why image URL",
+          help_image: ar
+            ? "صورة الاستخدام الرئيسية"
+            : "Lifestyle main image URL",
+          help_image_2: ar ? "صورة زخرفية ثانية" : "Decorative image 2 URL",
+          help_image_3: ar ? "صورة زخرفية ثالثة" : "Decorative image 3 URL",
+        }).map(([key, label]) => (
+          <label key={key} style={{ display: "grid", gap: 8, marginBlock: 12 }}>
+            {label}
+            <input
+              name={key}
+              defaultValue={state.values[key]}
+              required
+              maxLength={300}
+            />
+          </label>
+        ))}
+      </fieldset>
+      <p>
+        {ar
+          ? "يمكن حفظ أهداف منتجات كمسودة قبل نشرها. للنشر، يجب أن تكون المنتجات منشورة ومرتبطة بقناة المتجر الافتراضية. ترك هدف الشريحة فارغاً يبقي رابط البحث."
+          : "Product targets can be drafted before the products are ready. Publishing requires published products in the store default sales channel. An empty slide target keeps the search link."}
+      </p>
       <p>
         {ar
           ? "زرا الواجهة يقودان للتسوّق ومن نحن. إخفاء رابط من القائمة لا يحذف الصفحة."

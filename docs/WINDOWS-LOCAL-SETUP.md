@@ -180,3 +180,9 @@ Dashboard `/en/content` or `/ar/content` now manages initial storefront copy, he
 Open dashboard `/en/media` or `/ar/media`, upload a static JPEG/PNG/WebP and supply bilingual descriptions. Copy its `/media/...` URL into branding or Content image fields. Content now supports 1–6 hero/showcase slots with separate background/product images and bilingual alternative text. Draft changes remain private until published.
 
 Run `pnpm install --frozen-lockfile` after updating; the backend now directly depends on Sharp. Media uploads are decoded/re-encoded, not trusted by filename. See `docs/MEDIA-LIBRARY.md` for limits, S3 configuration, backups and unresolved deployment checks. Development uses existing local uploads; production now requires S3-compatible storage. Upload bytes are not included in the ZIP.
+
+### Homepage merchandising and footer
+
+Content now includes visible homepage sections, Why/Lifestyle/About copy and imagery, footer link groups and exact product targets. Enter a published product handle in a slide's optional target field, or leave it empty to keep search navigation. Featured handles select up to three products. Publication rejects missing/draft/wrong-channel targets. See `docs/STOREFRONT-CONTENT.md`; `pnpm test:merchandising` runs only against a disposable development database and restores its temporary changes.
+
+**Untested deployment requirements:** verify real S3/CDN access and perform a deployed database plus object-storage backup/restore drill before launch. Neither check is replaced by local browser tests.

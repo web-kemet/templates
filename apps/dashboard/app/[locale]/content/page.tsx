@@ -15,12 +15,26 @@ export default async function Page({
     draft: Record<string, string>;
     revision: string;
   }>("/storefront-content");
+  const products: { handle: string; title: string }[] = [];
+  let total = 0;
+  do {
+    const result = await admin<{
+      products: { handle: string; title: string }[];
+      count: number;
+    }>(
+      `/products?status[]=published&limit=100&offset=${products.length}&fields=handle,title`,
+    );
+    products.push(...result.products);
+    total = result.count;
+    if (!result.products.length) break;
+  } while (products.length < total);
   return (
     <MerchantShell locale={locale} active="content">
       <h1>{locale === "ar" ? "محتوى المتجر" : "Storefront content"}</h1>
       <MerchantContent
         initial={{ ...draft, _revision: revision }}
         locale={locale}
+        products={products}
       />
     </MerchantShell>
   );

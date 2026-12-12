@@ -46,7 +46,8 @@
     "test:checkout-validation": "node --experimental-strip-types --test tests/checkout-validation.test.mjs",
     "test:brand-settings": "node scripts/test-brand-settings.mjs",
     "test:storefront-content": "node scripts/test-storefront-content.mjs",
-    "test:media-library": "node scripts/test-media-library.mjs"
+    "test:media-library": "node scripts/test-media-library.mjs",
+    "test:merchandising": "node scripts/test-merchandising.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

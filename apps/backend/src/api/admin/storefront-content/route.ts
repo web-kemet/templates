@@ -4,6 +4,7 @@ import { brandRecord } from "../../../lib/brand-settings";
 import {
   contentRecord,
   validateContent,
+  validateContentProducts,
 } from "../../../lib/storefront-content";
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.json(await contentRecord(req.scope));
@@ -22,6 +23,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
           MedusaError.Types.CONFLICT,
           "Content changed. Reload before saving.",
         );
+      if (body._operation === "publish")
+        await validateContentProducts(req.scope, draft);
       const { service, store } = await brandRecord(req.scope);
       await service.updateStores(store.id, {
         metadata: {

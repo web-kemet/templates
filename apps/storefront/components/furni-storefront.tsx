@@ -134,10 +134,12 @@ function Products({
   products,
   locale,
   intro = false,
+  content,
 }: {
   products: Product[];
   locale: Locale;
   intro?: boolean;
+  content?: Record<string, string>;
 }) {
   const ar = locale === "ar";
   return (
@@ -148,15 +150,12 @@ function Products({
         {intro && (
           <div className="f-product-intro">
             <h2>
-              {ar
-                ? "تفاصيل بسيطة.\nلحظات كل يوم."
-                : "Simple details.\nEveryday moments."}
+              {content?.[`products_title_${locale}`] ||
+                (ar
+                  ? "تفاصيل بسيطة.\nلحظات كل يوم."
+                  : "Simple details.\nEveryday moments.")}
             </h2>
-            <p>
-              {ar
-                ? "استكشف منتجات bubbles من كتالوج التطوير. التفاصيل والأسعار من Medusa."
-                : "Explore bubbles products from the development catalog. Product details and prices come from Medusa."}
-            </p>
+            <p>{content?.[`products_body_${locale}`]}</p>
             <a href={`/${locale}/shop`} className="f-btn">
               {ar ? "استكشف" : "Explore"}
             </a>
@@ -314,29 +313,21 @@ function ShopListing({
     </>
   );
 }
-function Features({ ar }: { ar: boolean }) {
+function Features({
+  ar,
+  content,
+}: {
+  ar: boolean;
+  content: Record<string, string>;
+}) {
   const icons = [Truck, ShoppingBag, LifeBuoy, RefreshCcw];
-  const titles = ar
-    ? ["خيارات التوصيل", "تسوّق بسهولة", "تواصل معنا", "سياسة الإرجاع"]
-    : [
-        "Delivery options",
-        "Easy to shop",
-        "Here to help",
-        "Returns information",
-      ];
-  const bodies = ar
-    ? [
-        "اختر طريقة الشحن المتاحة بعد إدخال عنوانك.",
-        "كتالوج متصل وسلة تُحفظ أثناء زيارتك.",
-        "أرسل استفسارك عبر صفحة التواصل عند تفعيل الخدمة.",
-        "تُضاف السياسة المعتمدة قبل افتتاح المتجر.",
-      ]
-    : [
-        "Choose an available shipping method after entering your address.",
-        "A connected catalog and a cart that stays with your visit.",
-        "Contact details will be published when support is ready.",
-        "The approved returns policy will be added before launch.",
-      ];
+  const locale = ar ? "ar" : "en";
+  const titles = icons.map(
+    (_, i) => content[`feature_${i + 1}_title_${locale}`],
+  );
+  const bodies = icons.map(
+    (_, i) => content[`feature_${i + 1}_body_${locale}`],
+  );
   return (
     <div className="f-features">
       {icons.map((Icon, i) => (
@@ -351,79 +342,64 @@ function Features({ ar }: { ar: boolean }) {
     </div>
   );
 }
-function Why({ ar }: { ar: boolean }) {
+function Why({
+  ar,
+  content,
+}: {
+  ar: boolean;
+  content: Record<string, string>;
+}) {
+  const locale = ar ? "ar" : "en";
   return (
     <section className="f-section">
       <div className="f-container f-why">
         <div>
-          <h2>{ar ? "كل ما تحتاجه، ببساطة" : "The everyday, made simpler"}</h2>
-          <p>
-            {ar
-              ? "مساحة هادئة لاكتشاف مجموعتك اليومية. نجهّز تجربة bubbles، من اختيار المنتج إلى التوصيل."
-              : "A quiet place to find your everyday collection. We are building the bubbles experience, from choosing a product to delivery."}
-          </p>
-          <Features ar={ar} />
+          <h2>{content[`why_title_${locale}`]}</h2>
+          <p>{content[`why_body_${locale}`]}</p>
+          <Features ar={ar} content={content} />
         </div>
         <div className="f-why-image">
           <img
-            src={brand("basket.webp")}
+            src={content.why_image}
             loading="lazy"
-            alt={
-              ar
-                ? "مجموعة صابون bubbles فوق مناشف بيضاء في سلّة"
-                : "bubbles soaps on white towels in a woven basket"
-            }
+            alt={content[`why_alt_${locale}`]}
           />
         </div>
       </div>
     </section>
   );
 }
-function Help({ ar, locale }: { ar: boolean; locale: Locale }) {
+function Help({
+  ar,
+  locale,
+  content,
+}: {
+  ar: boolean;
+  locale: Locale;
+  content: Record<string, string>;
+}) {
   return (
     <section className="f-section">
       <div className="f-container f-help">
         <div className="f-collage">
           <img
-            src={brand("basket.webp")}
+            src={content.help_image}
             loading="lazy"
-            alt={
-              ar
-                ? "مجموعة bubbles في سلّة المناشف"
-                : "bubbles collection in a towel basket"
-            }
+            alt={content[`help_alt_${locale}`]}
           />
-          <img src={brand("aloe-vera.webp")} loading="lazy" alt="" />
-          <img src={brand("lavender.webp")} loading="lazy" alt="" />
+          <img src={content.help_image_2} loading="lazy" alt="" />
+          <img src={content.help_image_3} loading="lazy" alt="" />
         </div>
         <div>
-          <h2>
-            {ar
-              ? "مكان صغير لروتين أجمل"
-              : "A little space for a better everyday"}
-          </h2>
-          <p>
-            {ar
-              ? "ألوان وتفاصيل من مجموعة bubbles، لمساحة صغيرة في روتينك اليومي. استكشف المنتجات واختر ما يناسبك."
-              : "Colors and details from the bubbles collection, with a little space in your everyday routine. Explore the products and find your bar."}
-          </p>
+          <h2>{content[`help_title_${locale}`]}</h2>
+          <p>{content[`help_body_${locale}`]}</p>
           <ul className="f-list">
-            {(ar
-              ? [
-                  "استكشف المجموعة",
-                  "اختر الحجم المناسب",
-                  "راجع سلّتك",
-                  "اختر طريقة التوصيل",
-                ]
-              : [
-                  "Explore the collection",
-                  "Choose your size",
-                  "Review your cart",
-                  "Select your delivery",
-                ]
-            ).map((t) => (
-              <li key={t}>{t}</li>
-            ))}
+            {content[`help_points_${locale}`]
+              .split("\n")
+              .filter(Boolean)
+              .map((point, i) => (
+                <li key={i}>{point}</li>
+              ))}
           </ul>
           <a href={`/${locale}/shop`} className="f-btn">
             {ar ? "استكشف" : "Explore"}
@@ -868,6 +844,7 @@ export async function FurniStorefront({
         background: content[key + "background"],
         alt: content[key + "alt_en"],
         altAr: content[key + "alt_ar"],
+        handle: content[key + "product"],
       };
     },
   );
@@ -890,7 +867,10 @@ export async function FurniStorefront({
   } catch {
     connectionError = true;
   }
-  if (["", "shop", "product", "cart", "checkout"].includes(page))
+  if (
+    ["", "shop", "product", "cart", "checkout"].includes(page) ||
+    showcase.some((p) => p.handle)
+  )
     try {
       products = await catalog();
     } catch {
@@ -943,6 +923,18 @@ export async function FurniStorefront({
                       ? "حالة الطلب"
                       : "Order status"
                     : labels[locale][routes.indexOf(page)] || "bubbles";
+  const featured = content.featured_handles
+    ? content.featured_handles.split(",").flatMap((handle) => {
+        const p = products.find((p) => p.handle === handle);
+        return p ? [p] : [];
+      })
+    : products;
+  const homeSections = content.home_sections.split(",");
+  const resolvedShowcase = showcase.map((item) => ({
+    ...item,
+    targetAvailable:
+      !item.handle || products.some((p) => p.handle === item.handle),
+  }));
   const selected = products.find((p) => p.handle === query.handle);
   if (page === "product" && !selected && !connectionError) notFound();
   if (
@@ -1027,7 +1019,7 @@ export async function FurniStorefront({
       </header>
       <main id="f-main">
         <HeroMedia
-          products={showcase}
+          products={resolvedShowcase}
           ar={ar}
           enabled={["", "shop", "about", "blog", "contact"].includes(page)}
         >
@@ -1090,38 +1082,51 @@ export async function FurniStorefront({
         </div>
         {page === "" && (
           <>
-            <Products products={products} locale={locale} intro />
-            <Why ar={ar} />
-            <Help ar={ar} locale={locale} />
-            <div className="f-container f-popular">
-              {products.slice(0, 3).map((p, i) => (
-                <article key={p.id}>
-                  <img
-                    src={mediaUrl(p.thumbnail) || brand("image-pending.svg")}
-                    alt=""
-                    loading="lazy"
-                  />
-                  <div>
-                    <h3>
-                      {(ar ? p.metadata?.title_ar : p.metadata?.title_en) ||
-                        p.title}
-                    </h3>
-                    <p>
-                      {ar
-                        ? "اكتشف المنتج وتفاصيله."
-                        : "Discover this product and its details."}
-                    </p>
-                    <a
-                      href={`/${locale}/products/${encodeURIComponent(p.handle)}`}
-                    >
-                      {ar ? "اقرأ المزيد" : "Read more"}
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <ProductSwiper ar={ar} products={showcase} />
-            <Journal locale={locale} />
+            {homeSections.includes("products") && (
+              <Products
+                products={featured}
+                locale={locale}
+                intro
+                content={content}
+              />
+            )}
+            {homeSections.includes("why") && <Why ar={ar} content={content} />}
+            {homeSections.includes("help") && (
+              <Help ar={ar} locale={locale} content={content} />
+            )}
+            {homeSections.includes("popular") && (
+              <div className="f-container f-popular">
+                {featured.slice(0, 3).map((p, i) => (
+                  <article key={p.id}>
+                    <img
+                      src={mediaUrl(p.thumbnail) || brand("image-pending.svg")}
+                      alt=""
+                      loading="lazy"
+                    />
+                    <div>
+                      <h3>
+                        {(ar ? p.metadata?.title_ar : p.metadata?.title_en) ||
+                          p.title}
+                      </h3>
+                      <p>
+                        {ar
+                          ? "اكتشف المنتج وتفاصيله."
+                          : "Discover this product and its details."}
+                      </p>
+                      <a
+                        href={`/${locale}/products/${encodeURIComponent(p.handle)}`}
+                      >
+                        {ar ? "اقرأ المزيد" : "Read more"}
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            {homeSections.includes("showcase") && (
+              <ProductSwiper ar={ar} products={resolvedShowcase} />
+            )}
+            {homeSections.includes("journal") && <Journal locale={locale} />}
           </>
         )}
         {page === "shop" && (
@@ -1129,27 +1134,21 @@ export async function FurniStorefront({
         )}
         {page === "about" && (
           <>
-            <Why ar={ar} />
+            <Why ar={ar} content={content} />
             <section className="f-section">
               <div className="f-container">
-                <h2>
-                  {ar ? "قصّتنا قيد الكتابة" : "Our story is taking shape"}
-                </h2>
-                <p>
-                  {ar
-                    ? "نعمل على تجهيز bubbles. تُضاف قصة العلامة وأعضاء الفريق بعد اعتماد المحتوى، بدل عرض أشخاص وهميين."
-                    : "We are preparing bubbles. The approved brand story and real team will be added here, rather than presenting fictional staff."}
-                </p>
-                <Help ar={ar} locale={locale} />
+                <h2>{content[`about_title_${locale}`]}</h2>
+                <p>{content[`about_body_${locale}`]}</p>
+                <Help ar={ar} locale={locale} content={content} />
               </div>
             </section>
-            <ProductSwiper ar={ar} products={showcase} />
+            <ProductSwiper ar={ar} products={resolvedShowcase} />
           </>
         )}
         {page === "blog" && (
           <>
             <Journal locale={locale} />
-            <ProductSwiper ar={ar} products={showcase} />
+            <ProductSwiper ar={ar} products={resolvedShowcase} />
           </>
         )}
         {page === "article" && (
@@ -1396,28 +1395,35 @@ export async function FurniStorefront({
                 </a>
               )}
             </div>
-            {[
-              ["shop", "about"],
-              ["blog", "contact"],
-              ["shop", "cart", "checkout"],
-            ].map((group, i) => (
-              <ul key={i}>
-                {group.map((r) => (
-                  <li key={r}>
-                    <a href={`/${locale}/${r}`}>
-                      {labels[locale][routes.indexOf(r)] ||
-                        (r === "cart"
-                          ? ar
-                            ? "السلّة"
-                            : "Cart"
-                          : ar
-                            ? "إتمام الشراء"
-                            : "Checkout")}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ))}
+            {[1, 2, 3]
+              .map((i) =>
+                content[`footer_links_${i}`].split(",").filter(Boolean),
+              )
+              .filter((group) => group.length > 0)
+              .map((group, i) => (
+                <ul key={i}>
+                  {group.map((r) => (
+                    <li key={r}>
+                      <a href={`/${locale}${r === "home" ? "" : `/${r}`}`}>
+                        {(r === "home"
+                          ? labels[locale][0]
+                          : r === "account"
+                            ? ar
+                              ? "الحساب"
+                              : "Account"
+                            : labels[locale][routes.indexOf(r)]) ||
+                          (r === "cart"
+                            ? ar
+                              ? "السلّة"
+                              : "Cart"
+                            : ar
+                              ? "إتمام الشراء"
+                              : "Checkout")}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ))}
           </div>
           <nav
             aria-label={ar ? "السياسات" : "Policies"}
@@ -1439,7 +1445,7 @@ export async function FurniStorefront({
           <div className="f-footer-bottom">
             <p>
               © {new Date().getUTCFullYear()} {storeName} ·{" "}
-              {ar ? "قالب تطويري" : "Development template"}
+              {content[`footer_note_${locale}`]}
             </p>
             <p>
               Furni by <a href="https://untree.co/">Untree.co</a> ·{" "}
