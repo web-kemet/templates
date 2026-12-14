@@ -84,3 +84,19 @@ or payment state transitions. Generated `Migration20261214110212` not applied;
 all four payment-ledger migrations remain pending. Docker explicitly disables the
 worker. Runtime/concurrency/lease/recovery/provider tests remain deferred. Orphan
 recovery and Medusa checkout wiring are not implemented by this checkpoint.
+
+## Read-only merchant payment activity
+
+Added authenticated `/admin/payment-activity` and dashboard
+`/[locale]/payments/activity`, linked from payment setup. Bilingual view shows
+NOWPayments invoice creation records, notification status/retries/safe diagnostics
+and provider-fetched observations. It distinguishes invoice-created, binding-checked
+and actual order-paid states; no action button enables or changes payment state.
+Queries are bounded to 20 attempts/page and the latest 100 notifications/100
+observations for those attempts, with truncation warning. This is not an audit export
+or complete history. Projection excludes checkout URLs, account hashes, credentials,
+wallet data and raw payloads. Missing schema/backend shows unavailable, never a false
+empty-success state. Pending migrations must be applied before runtime use; none
+were applied in this checkpoint. Access/runtime/pagination/redaction, populated/empty
+UI, RTL/responsive/accessibility checks remain deferred/not passed. Builds and types
+are compilation checks only. Arena embedded-preview auth blocker remains open.

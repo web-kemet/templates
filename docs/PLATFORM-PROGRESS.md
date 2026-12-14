@@ -127,3 +127,13 @@ performed. `verified` notifications are evidence, not paid orders. Docker forces
 worker off. Settlement policy, orphan recovery, full Medusa/storefront integration
 and runtime/concurrency acceptance remain pending. Build/typecheck results belong
 to this implementation checkpoint, not provider verification.
+
+### Read-only merchant payment activity checkpoint
+
+Added `/admin/payment-activity` and `/en/payments/activity`, `/ar/payments/activity`,
+linked from Payments setup. Bounded read-only invoice/notification/reconciliation
+view, safe allowlisted projection, explicit evidence-not-paid labels, bounded-history
+warning and honest schema/backend-unavailable state. No new migration, payment
+activation or merchant mutation. Existing pending ledger migrations are required for
+records to load; UI/runtime/access/redaction acceptance remains pending. Workspace
+typecheck passed; backend/dashboard build results reported at checkpoint.

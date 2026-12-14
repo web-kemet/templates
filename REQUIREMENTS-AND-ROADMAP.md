@@ -154,3 +154,12 @@ checked observations. `Migration20261214110212` generated, not applied; all four
 ledger migrations pending. No order/payment transitions, API calls or activation.
 Orphan recovery, settlement decisions, manual recovery, Medusa/storefront wiring and
 runtime/security/concurrency acceptance remain incomplete. Docker keeps worker off.
+
+### Latest merchant activity checkpoint
+
+Added read-only bilingual Payments → Payment activity with authenticated bounded API.
+It shows recorded NOWPayments invoice attempts, notifications and provider-fetched
+binding observations, not an order-paid claim. No activation/retry/refund mutation
+controls. Missing pending ledger schema is reported unavailable rather than empty.
+No new migration applied; UI/runtime/security/accessibility acceptance remains pending.
+The complete operational payments milestone remains unchecked.
