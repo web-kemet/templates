@@ -296,3 +296,14 @@ or universal internal/background fencing. No new migrations; eleven remain pendi
 Source gates stay false and no credentials/access are needed for continued development.
 Validation: workspace typechecking, backend production build and diff checks passed.
 New secondary-resource fixtures remain authored/unrun under runtime-test deferral.
+
+### Combined local and production deployment guide
+
+Added docs/DEPLOYMENT.md as primary deployment entry point with local Linux/WSL demo,
+existing-data upgrade, database-only Docker alternative, and production rehearsal/
+release/operations procedures. Production remains blocked pending explicit acceptance;
+full-stack Compose is not a certified installer or localhost-HTTP profile. Updated
+README, staging and Windows links/current crypto status; marked old M4 ZIP as lagging
+current M5 source. No archive refresh, deployment, provisioning, migrations or credentials
+used. Checked guide links/package-script references, eleven ledger migration files,
+wrapper shell syntax and whitespace only; Docker/runtime/S3/CDN/restore acceptance deferred.

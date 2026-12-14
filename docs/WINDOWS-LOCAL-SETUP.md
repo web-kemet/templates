@@ -2,6 +2,17 @@
 
 This route avoids Arena's embedded-preview cookie transport. The current dashboard is a partial admin, not a production-complete storefront. No hosting account, payment credentials or real email address is needed for the existing development login.
 
+> **Current source vs archive:** [Deployment](DEPLOYMENT.md) is the primary combined
+> local/production guide. The root standalone ZIP remains an older M4 checkpoint;
+> it has not been rebuilt with current M5/deployment work. To develop the latest source,
+> obtain an approved repository checkout under your WSL home and run the matching
+> lockfile/code. The archive steps below describe that archive, not latest M5 acceptance.
+>
+> **Existing data:** do not run seed/account/frontend demo helpers against a merchant
+> database as an upgrade. Back up data/media/configuration, review migrations and use
+> the existing-data procedure in the primary guide. No payment/provider keys are needed
+> locally; leave crypto flags false. Both checkout source gates remain closed.
+
 ## 1. Install WSL2
 
 In **Windows PowerShell as Administrator**:
@@ -50,7 +61,7 @@ cd ~/projects/bubbles-local
 pnpm install --frozen-lockfile
 ```
 
-Keep the working project under Ubuntu's home (`~/projects`), not OneDrive or `/mnt/c`, for filesystem watchers/native dependencies. The ZIP contains current application source, lockfile and assets—not sandbox credentials, `.env` files, uploads, databases, installed modules, Git history or the large original template library. Relevant source attribution is retained in `THIRD_PARTY_NOTICES.md` and docs.
+Keep the working project under Ubuntu's home (`~/projects`), not OneDrive or `/mnt/c`, for filesystem watchers/native dependencies. The ZIP contains its checkpoint application source, lockfile and assets—not sandbox credentials, `.env` files, uploads, databases, installed modules, Git history or the large original template library. Relevant source attribution is retained in `THIRD_PARTY_NOTICES.md` and docs.
 
 ## 4. Start the local development database — terminal 1
 
@@ -63,7 +74,10 @@ Leave it running. It initializes an embedded Linux PostgreSQL database on `127.0
 
 If you see an embedded-Postgres native-library/architecture error, stop and share that error (not secrets). The existing embedded launcher has been exercised on Linux x64 in the sandbox; this guide is not a claim of testing your particular WSL installation. `compose.yaml` provides an alternative PostgreSQL path if needed.
 
-## 5. Migrate, seed and provision accounts — terminal 2
+## 5. New disposable demo only: migrate, seed and provision accounts — terminal 2
+
+Only continue with this section for a new disposable local demo database. For restored
+or existing merchant data, use the non-seeding upgrade procedure in [Deployment](DEPLOYMENT.md).
 
 Open another Ubuntu terminal. Initialize Node if needed (`. ~/.nvm/nvm.sh && nvm use 22`), then:
 

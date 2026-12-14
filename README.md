@@ -6,9 +6,19 @@ Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles
 
 See [Requirements and roadmap](REQUIREMENTS-AND-ROADMAP.md) for the living user-requirement register, completion steps, pending inputs and deployment gates. Crypto uses external NOWPayments only: no locally hosted crypto operators/nodes.
 
+## Deployment — local and production
+
+Start with [Local and production deployment](docs/DEPLOYMENT.md). It covers new local
+Linux/WSL demos, existing-data upgrades, the PostgreSQL-only alternative, and the
+production deployment/rehearsal path with explicit release blockers. The full-stack
+Compose candidate remains runtime-unverified; this is not a launch-ready release.
+Current repository M5 work is **not** included in the older M4 standalone ZIP.
+
 ## Status
 
-**Milestone 4 is underway:** the first bilingual Blog CMS implementation is included. Apply its new additive database migration before use; see [Blog CMS checkpoint and deferred checks](docs/BLOG-CMS.md). Server-side tests/approvals are deferred to deployment unless required for development continuity.
+**Milestone 5 is in development and source-gated off:** NOWPayments lifecycle, checkout/completion scaffolding, diagnostics and pricing checks exist but the provider is unregistered and runtime acceptance is deferred. Eleven ledger migrations are unapplied; see [payment-slice review](docs/PAYMENT-SLICE-REVIEW.md).
+
+**Milestone 4 acceptance remains pending:** the first bilingual Blog CMS implementation is included. Apply its new additive database migration before use; see [Blog CMS checkpoint and deferred checks](docs/BLOG-CMS.md). Server-side tests/approvals are deferred to deployment unless required for development continuity.
 
 **Self-hosted platform milestones 1–3: core implementation and local acceptance delivered; deployment gates remain.** Branding, media/content, shipping/readiness and market/currency/tax controls are documented in [platform progress](docs/PLATFORM-PROGRESS.md) and [commerce configuration](docs/COMMERCE-CONFIGURATION.md). This is not a production-ready checkout: payments/orders, ZATCA, production security, actual S3/CDN, deployed backup/restore and shared multi-process locking remain incomplete/unverified. Earlier [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [visual-gate findings](docs/M2-DESIGN-GATE.md) are historical foundation-phase records, not the current platform milestone status.
 
@@ -92,7 +102,7 @@ Other gateways remain later work. Methods such as mada/Apple Pay/STC Pay are rou
 
 Both frontends support Arabic/English, RTL/LTR layouts, responsive behavior and system-language detection with a manual override. Stock/placeholder media is permitted until final media is supplied.
 
-## Verification completed
+## Historical isolated-demo verification (not current deployment acceptance)
 
 - Dependency install, TypeScript and backend build passed.
 - Fresh database migrations, seed twice, and duplicate-count checks passed on an isolated verification database.

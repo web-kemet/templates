@@ -374,3 +374,20 @@ storefront checkout remain incomplete and disabled.
   Nested item/action ownership, native runtime semantics and auth ordering need
   acceptance; internal/background/plugin/config/inventory writers remain uncontained.
   Eleven migrations pending; real S3/CDN acceptance outstanding. No user action now.
+
+### Combined local / production deployment documentation
+
+- [x] Add primary docs/DEPLOYMENT.md covering fresh disposable Linux/WSL local setup,
+  existing-data non-seeding upgrades, local PostgreSQL-only Docker alternative, and
+  production prerequisites/rehearsal/configuration/migration/start/maintenance path.
+- [x] Distinguish root database-only Compose from full-stack candidate, pending clean
+  provisioning and release acceptance. Document backups, quiescing all writers,
+  schema-compatible rollback, merchant isolation, HTTPS/media/secrets and payment gates.
+- [x] Correct stale NOWPayments wording in staging instructions and link README/Windows
+  guides to primary deployment entry point. Clearly mark standalone ZIP as older M4,
+  not current M5 source. No archive regenerated, deployment or migrations executed.
+- [x] Static guide-link/script references, wrapper shell syntax, ledger migration-file
+  count and whitespace checked. No app changes requiring new build/runtime acceptance.
+- [ ] Docker/runtime/production approval, real S3/CDN/restore/mail/HTTPS acceptance,
+  internal/background writer admission, recovery/retention and provider wiring remain
+  outstanding. Eleven ledger migrations pending; no credentials/user action needed now.

@@ -1,5 +1,10 @@
 # Docker Compose staging — implementation checkpoint, runtime acceptance pending
 
+> For the current combined local/production instructions, start at
+> [Deployment](DEPLOYMENT.md). This document retains the detailed staging packaging
+> procedure; it is not production certification. The standalone M4 ZIP is not the
+> current repository M5 deployment artifact.
+
 ## What this is
 
 A single-merchant **staging packaging candidate**, not production certification or
@@ -10,9 +15,12 @@ a second backend process on the initial small VPS. A dedicated worker can be spl
 later after concurrency/deployment verification. Do not scale backend replicas yet.
 
 No blockchain node, BTCPay, Lightning operator or wallet infrastructure is included.
-Crypto processing remains external NOWPayments, which is not implemented yet.
-All external payment credentials are omitted, and Moyasar inbox activation is
-forced off in this stack. No legal invoice or production-payment claim is implied.
+Crypto processing remains external NOWPayments. An unregistered development adapter
+and gated checkout/completion code exist, but both source release gates remain closed
+and runtime/provider acceptance is pending. Eleven ledger migrations remain unapplied.
+All external payment credentials are omitted. NOWPayments inbox/reconciliation/recovery/
+coordination and storefront activation, plus Moyasar inbox activation, are forced off
+in this stack. No legal invoice or production-payment claim is implied.
 
 The old root `compose.yaml` still provides the optional local PostgreSQL-only setup.
 The new full stack is **`deploy/compose.yaml`**. Always use the wrapper below so you
@@ -146,8 +154,9 @@ and investigate unhealthy services.
 The production media guard still requires S3; no local-upload bypass was added.
 When REDIS_URL is supplied, backend config selects Redis cache/events/shared locking.
 Their installed Medusa exports/options were inspected; runtime coordination is still
-unverified. Custom in-memory Blog CMS locks and native-admin writes are not magically
-made transaction-safe by enabling the shared Medusa locking provider. See blog/security
+unverified. Custom in-memory Blog CMS locks and uncoordinated native/internal/background writes
+are not made transaction-safe by enabling the shared Medusa locking provider. The
+source-gated Store/admin cart admission guards are not universal database fencing. See blog/security
 deployment gates. No real email provider is configured; transactional delivery remains
 unfinished rather than silently using a development sink in production mode.
 
