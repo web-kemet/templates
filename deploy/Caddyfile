@@ -1,0 +1,27 @@
+{
+  email {$TLS_EMAIL}
+  admin off
+}
+
+{$STOREFRONT_HOST} {
+  encode zstd gzip
+  reverse_proxy storefront:3000 {
+    header_up X-Forwarded-Host {host}
+    header_up X-Forwarded-Proto https
+  }
+}
+
+{$DASHBOARD_HOST} {
+  encode zstd gzip
+  reverse_proxy dashboard:3001 {
+    header_up X-Forwarded-Host {host}
+    header_up X-Forwarded-Proto https
+  }
+}
+
+{$BACKEND_HOST} {
+  reverse_proxy backend:9000 {
+    header_up X-Forwarded-Host {host}
+    header_up X-Forwarded-Proto https
+  }
+}

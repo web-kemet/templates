@@ -62,3 +62,57 @@ The user now defers **all server-side tests and approvals until deployment**, ex
 4. **Blog CMS — initial implementation checkpoint, acceptance deferred.** Dedicated Medusa blog module/table/migration, bilingual dashboard article editor and saved text preview, draft/published snapshots and explicit publication/unpublication, cover/media URLs and alt text, public journal listing/article routes and homepage recent posts. Plain-text paragraphs only at this stage. No demo articles inserted. See `docs/BLOG-CMS.md` for exact implemented limits and deferred checklist. Typecheck/all three builds passed; additive local migration applied for continuity; read-only empty/listing English/Arabic responsive/axe checks passed. Full editor/populated article checks and all server-side acceptance remain pending, not passed.
 
 Remaining milestone titles: **5 Payment gateway adapters; 6 Order completion; 7 Messaging and bot integrations; 8 Compliance and security; 9 Deployment, onboarding and upgrades.** Exact supported gateway/adaptor selections must be confirmed from the agreed commercial scope, not guessed.
+
+### Open review blocker — Arena embedded-preview login
+
+User elected to continue development without further browser troubleshooting. Credentials were accepted and a session cookie was issued, but subsequent application requests in the observed preview path lacked that cookie. Browser storage showed a merchant cookie; browser-visible redirects used the same arena.site host. Copied fetch snippets do not establish whether Chrome sent the cookie. Suspected embedded-preview/browser/proxy interaction; exact root cause is **unverified**, and application/configuration causes are not ruled out. See `docs/ARENA-PREVIEW-COOKIE-INCIDENT.md`.
+
+Do not bypass authentication, change credentials as a transport workaround, or mark preview login/dashboard review as passed. Resume investigation before deployment acceptance or when preview transport can be inspected. Previously exposed development credentials/session material must be rotated or invalidated before any public deployment; do not assume a password change revokes existing tokens. No secret values are recorded here.
+
+Continue remaining development under the deferred-server-testing policy. Blog editor/populated-content acceptance, payment sandbox acceptance, real S3/CDN and deployment gates remain outstanding. Next milestone is payment gateway adapters: provider-neutral groundwork can proceed, but provider-specific adapters, supported methods and commercial behavior require the previously agreed gateway list (not available in current scope notes); do not invent it or enable live payments.
+
+### Milestone 5 — payment installation inventory checkpoint
+
+The gateway list is now confirmed: Stripe, Moyasar, Tabby, Tamara, iyzico, PayTR; methods Apple Pay, mada, STC Pay subject to provider/account eligibility. Built-in ZATCA and optional 15% VAT remain required. Added read-only admin installation inventory and bilingual Payments & invoicing dashboard, with allowlisted credential-presence booleans only. Existing Stripe registration and all merchant configuration remain unchanged; other adapters, merchant credential editing/activation and compliant ZATCA are not implemented. No payments enabled or provider requests made. Workspace typecheck and backend/dashboard builds passed; runtime/UI and server acceptance remain pending. See PAYMENT-INTEGRATIONS.md for next-stage implementation/security contract and deferred gates. The root ZIP remains the earlier M4 delivery, not this development checkpoint.
+
+Moyasar follow-up: pinned MIT upstream-derived server transport/amount helpers added, intentionally unregistered and disconnected from checkout. Fixed API origin, no redirects, redacted errors, bounded timeout/response/read retries, no blind mutation retry, basic response identity/status checks and exact minor-unit guards. Full Medusa lifecycle adapter, session binding, durable webhooks, callbacks and storefront integration remain pending. No credentials or outbound payments used. Server/runtime verification deferred; see integrations/moyasar/README.md.
+
+Moyasar lifecycle follow-up: added unregistered Medusa provider with session-field HMAC, Medusa-generated session ID, server-verified identity/amount/currency, authorization/status/capture/cancel/refund methods and fail-closed amount updates. All webhook actions explicitly unsupported until durable authenticated reconciliation exists. No activation/configuration/merchant mutation. Runtime/security/concurrency acceptance remains deferred and release-blocking; HMAC is not a durable cross-cart ownership ledger. Next: durable provider/session binding and authenticated webhook event processing, then storefront return/form integration.
+
+Payment ledger/inbox follow-up: registered separate persistence module; generated additive `Migration20261212115533` **not applied**. Ownership/event unique claims and normalized pending-event inbox added. Default-disabled authenticated Moyasar ingress checks owner/account/mode/amount/currency and does not authorize or complete orders. No worker or adapter-ledger wiring yet; no end-to-end replay safety claim. Next: wire ownership and durable intent idempotency, then worker/reconciliation, then gated checkout. No merchant mutations/provider calls; runtime/database/security tests deferred.
+
+### Living requirements register and crypto hosting decision
+
+See [`REQUIREMENTS-AND-ROADMAP.md`](../REQUIREMENTS-AND-ROADMAP.md) for confirmed requirements, remaining steps, user inputs and deployment acceptance. Keep it updated during development. NOWPayments is selected for optional, default-disabled crypto using merchant-owned accounts and the user-specified referral signup link. Launch markets: Qatar, Saudi Arabia, UAE, Bahrain, Oman, Jordan, Türkiye, USA, UK, Canada; eligibility is unverified and Türkiye crypto activation remains blocked pending qualified legal confirmation. **User will not host any crypto operator locally:** no BTCPay, blockchain/Lightning nodes or wallet-processing infrastructure in the deployment. Previous self-hosted crypto suggestions are superseded. NOWPayments is not implemented. Full application Docker packaging is requested; current Compose runs PostgreSQL only. No runtime tests or application changes were made for this documentation checkpoint.
+
+### Docker staging packaging checkpoint
+
+Added full application Dockerfile targets and `deploy/compose.yaml` (root Compose remains PostgreSQL-only), per-merchant env example, Caddy HTTPS ingress, private PostgreSQL/Redis, non-root apps, explicit one-shot migration tool and background operation wrapper. Initial single backend uses shared server/worker; REDIS_URL conditionally selects Medusa Redis cache/events/locking. Frontend /api/health is process liveness only. No crypto operator, payment activation, seeding, actual migrations or credential changes. Full instructions/limits in DOCKER-STAGING.md. Docker is unavailable in the sandbox: image/Compose/Caddy/runtime/HTTPS/recovery/load acceptance is deferred. Existing application code builds/typechecks are not evidence of Docker operation.
+
+Docker checkpoint checks actually completed: workspace typecheck, backend/storefront/dashboard builds, Compose YAML parsing/static assertions (service inventory, only proxy publishes ports, bounded logging, disabled Moyasar inbox, explicit migration profile), wrapper shell syntax and `git diff --check`. These are not Docker/Compose/Caddy runtime checks. Both Next preview processes were restarted with the new builds. Docker is not installed here. No database migration applied or payment enabled. Root ZIP remains the previous M4 delivery.
+
+### NOWPayments onboarding/API groundwork
+
+Added merchant-owned-account guidance, labelled referral signup plus existing-account instructions in Arabic/English, read-only credential presence and unregistered server transport/IPN signature helper. Hosted invoice creation validates server-supplied reference/price/currency and provider checkout destination; no consumer-facing invocation or activation. Official pinned GitHub API sources reviewed; no country/asset/network approval inferred. Deferred mock suite authored, not run. Workspace typecheck passed; build results recorded at checkpoint. No keys, provider calls, local crypto operator or merchant data changes. Next: namespaced durable ownership/creation claims and reconciliation, then full Medusa/storefront integration; minimum/rate/precision and provider eligibility remain open.
+
+### NOWPayments invoice creation reservation checkpoint
+
+Added internal first-writer creation orchestrator and provider/account-aware gateway
+attempt storage. Generated `Migration20261214104529` (not applied), supplementing
+pending payment-ledger migration. Unique creation admission precedes outbound POST;
+ready identical results reuse recorded checkout, changed inputs conflict, unknown
+outcomes require reconciliation rather than blind retries. No public caller,
+provider registration, migration application, provider calls or activation. This is
+not end-to-end payment idempotency/ownership verification. See NOWPayments README
+for failure/concurrency/expiry cases awaiting deployment testing.
+
+### NOWPayments authenticated inbox checkpoint
+
+Added default-disabled IPN route with signature-first validation, existing ready
+invoice/account/reference/price/network matching, durable remote-payment binding and
+pending normalized notifications. Identical semantic updates coalesce; changed amount
+observations remain distinct. Generated `Migration20261214105652` is not applied;
+all payment-ledger migrations remain pending locally. No worker or payment/order
+transitions. Crypto stays disabled, Docker forces inbox off. No keys/API calls or
+merchant records touched. Next: provider-state reconciliation and orphan recovery,
+then gated Medusa checkout integration. Requirements tracker updated accordingly.

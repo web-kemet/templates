@@ -2,6 +2,10 @@
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 
+## Requirements and completion plan
+
+See [Requirements and roadmap](REQUIREMENTS-AND-ROADMAP.md) for the living user-requirement register, completion steps, pending inputs and deployment gates. Crypto uses external NOWPayments only: no locally hosted crypto operators/nodes.
+
 ## Status
 
 **Milestone 4 is underway:** the first bilingual Blog CMS implementation is included. Apply its new additive database migration before use; see [Blog CMS checkpoint and deferred checks](docs/BLOG-CMS.md). Server-side tests/approvals are deferred to deployment unless required for development continuity.
@@ -31,6 +35,10 @@ Node 22, pnpm 10.28.2, PostgreSQL 17 recommended.
 corepack enable
 pnpm install --frozen-lockfile
 ```
+
+## Docker staging (new packaging checkpoint)
+
+Full-stack candidate: [Docker staging guide](docs/DOCKER-STAGING.md), `deploy/compose.yaml` and `Dockerfile`. After staging configuration/provisioning/migrations, use `sh scripts/compose.sh up -d` rather than multiple terminals. Docker runtime acceptance is pending; no crypto operator is included. The root `compose.yaml` below is still PostgreSQL-only.
 
 ## Local backend — embedded database (no Docker required)
 

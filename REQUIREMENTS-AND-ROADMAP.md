@@ -1,0 +1,147 @@
+# Merchant platform — requirements and completion roadmap
+
+Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
+
+**Current position:** platform milestones 1–3 have core implementation/local acceptance; Blog CMS has an implementation checkpoint with acceptance deferred; payment infrastructure/Moyasar are in development. NOWPayments has onboarding/API/signature groundwork only; no functioning checkout adapter. Production deployment is not ready. Current development changes may be ahead of the downloadable ZIP.
+
+## 1. Product and merchant ownership
+
+| ID | Requirement | Steps to complete / acceptance |
+|---|---|---|
+| R01 | Reusable, self-hosted single-merchant ecommerce software sold, installed and configured by the agency. Not multi-tenant SaaS. | Maintain one versioned product. Give each merchant an independent deployment/domain/database/media/credentials. Demonstrate a second-brand clean installation with no source fork or shared merchant data. |
+| R02 | bubbles is the demo/first brand, not permanent platform identity. | Configure supported branding, content and integrations through merchant settings. Audit hardcoded demo assumptions and separate optional demo provisioning from clean installation. |
+| R03 | Preserve merchant content, prices, inventory, publication, configuration and data across development/upgrades. | Use additive migrations, explicit revisions/confirmations and backup/restore. Never destructively reseed a merchant installation or overwrite saved content with demo defaults. Test upgrades on a restored copy before production. |
+| R04 | Monorepo: Medusa backend, Next.js storefront and custom merchant dashboard. | Keep `apps/backend`, `apps/storefront`, `apps/dashboard` with shared packages. Medusa is commerce source of truth; avoid a parallel product/order database. |
+| R05 | Industry-standard merchant dashboard, not a limited demo. | Finish and verify catalog/variants/options/collections/categories/media, inventory, orders/fulfillment/returns/refunds, customers, discounts, live reports, settings and invoices. Enforce permissions server-side; no invented report figures. Existing slices do not establish completion of the whole dashboard. |
+
+## 2. Design, localization and storefront requirements
+
+| ID | Requirement | Steps to complete / acceptance |
+|---|---|---|
+| R06 | Preserve approved Furni storefront and InApp dashboard layout direction. | Use the actual selected layout seeds, shared primitives and approved geometry, hero/cards, motion and cart/full-page behavior. No generic replacement shell. Apply taste-skill and anti-slop during design/development, not only at delivery. |
+| R07 | Unified UI stack. | One Tailwind system, icon library and consistent fetch approach; no conflicting UI runtimes. References include Tailark, Preline, Square UI and shadcn, not additional runtime stacks. CoreBunch/Instatic are optional references, not mandatory CMS services. Never bulk-read `_templates/`; inspect only specific files from 2–4 selected templates as needed. |
+| R08 | Responsive Arabic/English with optimized RTL and system/manual locale selection. | Translate UI/errors/metadata and transactional/invoice surfaces. Manual choice overrides system preference. Verify keyboard/focus, contrast, alt text, small screens, RTL isolation of IDs/prices/emails and no overflow. |
+| R09 | Approved palette and supplied brand/product photography. | Preserve defaults: `#FCFDFD`, `#E6F7F5`, `#0F7D73`, `#664FB2`, `#F3A638`, `#123C42`. Match approved product photos only; keep unmatched products unchanged. Use transparent logo/assets and lifestyle imagery appropriately. No invented organic/pH5.5/product claims. |
+| R10 | Preserve specifically approved storefront refinements. | Retain authorized hero parallax and copy/CTAs; six-real-product full-bleed photographic swiper with 3.5-second autoplay and approved royalbev reference; services section removed; shop 12 items/page with matching hero; approved catalog/checkout appearance; branded preloader only when destination imagery is not loaded. New refinements must not silently revert these decisions. |
+| R11 | Real commerce browsing and customer experience. | Verify search/filter/sort/pagination, product variants/gallery/stock, shared cart, delivery/address/checkout, accounts/profile/addresses/scoped order history and real order confirmation. Do not show fictional successful purchases. |
+
+## 3. Merchant configuration and content
+
+| ID | Requirement | Current state and remaining steps |
+|---|---|---|
+| R12 | Branding/settings without source changes. | Core implementation/local acceptance delivered. Complete production permissions, independent-brand onboarding and deployed persistence checks. See `docs/PLATFORM-PROGRESS.md`. |
+| R13 | Media library, bilingual storefront content/navigation/policies/SEO and supported section controls. | Core implementation/local acceptance delivered. Verify real S3/CDN, permissions and deployed database/media restore. Supported theme slots are not an arbitrary visual page builder. See `docs/MEDIA-LIBRARY.md` and `docs/STOREFRONT-CONTENT.md`. |
+| R14 | Catalog, inventory, publication, shipping/readiness, markets/currencies and optional taxes. | Core slices/local checks exist. Preserve native Medusa workflows and fail-closed availability/delivery. Finish broader merchant operations and deployment acceptance; no implicit currency conversion. See `docs/COMMERCE-CONFIGURATION.md`. |
+| R15 | Bilingual Blog CMS with draft/preview/publish, covers/alt text and real public pages. | Initial implementation exists: separate saved-draft/published snapshots, saved-text preview, explicit publish/unpublish, real journal/article pages. Body is escaped plain-text paragraphs, not rich HTML. Full editor, populated content, API/persistence/security/concurrency acceptance remains deferred. See `docs/BLOG-CMS.md`. |
+
+## 4. Conventional payments and fiscal requirements
+
+| ID | Requirement | Steps to complete / acceptance |
+|---|---|---|
+| R16 | Stripe, Moyasar, Tabby, Tamara, iyzico and PayTR adapters. | Finish provider-specific lifecycle/session integrations, secure per-installation configuration, region/currency eligibility and explicit sandbox/live activation. Stripe currently has conditional native registration; Moyasar has unregistered development transport/adapter and separate ledger/inbox groundwork. Other adapters are not completed. |
+| R17 | Apple Pay, mada and STC Pay. | Map through verified gateway capabilities, merchant contracts, countries/currencies and domain requirements. These are methods, not assumed independent gateways. Do not promise every method with every provider. |
+| R18 | Plugin-like merchant setup without source edits. | Agency installs/upgrades supported versioned adapters. Merchant configures supported options in dashboard. Not an unrestricted executable plugin marketplace. Credential editing/secure storage and activation UX remain to be completed; current inventory is read-only. |
+| R19 | Reliable payment-to-order completion. | Bind server-authoritative amounts/currencies and owned sessions; persist idempotency/ownership; authenticate webhooks; handle duplicates/out-of-order events, unknown write outcomes, retries, failures/3DS/returns, capture/refunds and reconciliation. Coordinate inventory, fulfillment and real confirmation without double orders/charges. |
+| R20 | Built-in ZATCA e-invoicing. | Current implementation is draft persistence only. Complete compliant XML/signing/QR, immutable fiscal snapshots/numbering, certificate onboarding, reporting/clearance, credit/debit notes, retries/audit retention and order wiring. ZATCA sandbox validation and qualified Saudi review are release blockers. Never label the scaffold compliant. |
+| R21 | Optional 15% VAT. | Calculation controls exist. Preserve optional activation and explicit inclusive/exclusive behavior. Verify deployed totals and merchant/accountant approval. VAT calculation is not ZATCA compliance. |
+
+Detailed payment status and release blockers: `docs/PAYMENT-INTEGRATIONS.md`, `apps/backend/src/modules/moyasar/README.md`, `apps/backend/src/modules/payment-ledger/README.md`.
+
+## 5. Crypto — confirmed scope and hosting exclusion
+
+**Latest binding scope decision: the user will NOT host any crypto operator locally.** Do not deploy BTCPay, Bitcoin/Lightning nodes, blockchain indexers, wallet operators or self-hosted stablecoin processing on the user's server. Earlier BTCPay suggestions are superseded. The ecommerce application remains self-hosted; external crypto processing is through NOWPayments.
+
+| ID | Requirement | Steps to complete / acceptance |
+|---|---|---|
+| R22 | NOWPayments is the selected external crypto provider. | Review current API/terms/sandbox and implement a server-side adapter plus checkout integration. Onboarding, unregistered API transport and IPN signature helper now exist; Medusa adapter/checkout/activation and runtime acceptance remain pending. Do not substitute a provider without approval. |
+| R23 | Optional crypto, disabled by default. | Require explicit setup and approved eligibility before activation. Fail closed when unavailable. No crypto checkout enabled merely by entering a key. |
+| R24 | Merchant-owned NOWPayments accounts and payout configuration; not an agency collection account. | Each independent merchant configures their own credentials/payout settings with the provider. Customer money must not route through a shared agency wallet/account. Never request seed phrases/private keys. |
+| R25 | Referral signup during merchant onboarding. | Show `https://account.nowpayments.io/create-account?link_id=4209355099` as a clearly labelled referral link. Existing-account holders can connect without signing up again. Do not attach referral signup URLs to callbacks or payment verification, or send merchant/customer data through them. |
+| R26 | Bitcoin/Lightning plus USDC/USDT where supported. | Verify NOWPayments support for each exact asset/network pair, merchant region and settlement product. Lightning is not verified. Do not advertise unsupported rails. Handle quote expiry, confirmations, under/overpayment, wrong networks, unknown outcomes and refunds explicitly. |
+| R27 | Launch markets: Qatar, Saudi Arabia, UAE, Bahrain, Oman, Jordan, Türkiye, USA, UK, Canada. | Validate each jurisdiction and provider eligibility independently; no blanket Arab-world approval. Record support evidence before activation. Türkiye's identified crypto-payment restriction remains an activation blocker absent qualified legal confirmation; foreign processing/fiat conversion is not an assumed workaround. Conventional-payment software can remain available independently. |
+| R28 | Safe external processing on existing hosting. | Keep private keys and blockchain infrastructure out of this product deployment. Verify provider custody/payout model, fees, account restrictions and supported assets before promising features. Do not ask the user to buy crypto, fund wallets or acquire extra node servers for development. |
+
+No country/provider approval is implied by inclusion in the target list. Public documentation/eligibility research may proceed now; sandbox transactions and production approval follow the user's testing policy.
+
+## 6. Messaging, security, delivery and operations
+
+| ID | Requirement | Steps to complete / acceptance |
+|---|---|---|
+| R29 | Messaging/bot integrations and transactional notifications. | Recover/confirm exact channels/providers/templates before implementation; do not invent the agreed bot list. Replace the development notification sink with tested adapters, delivery/retry controls and privacy/consent handling. |
+| R30 | Production security and independent secrets. | Server-side access control, CSRF/session safety, shared locks, secret storage/redaction, bounded queries/uploads, TLS and safe callback origins. Rotate/invalidate development credentials/session material exposed during troubleshooting; changing passwords does not prove old-token revocation. |
+| R31 | Docker operation rather than 5–6 terminal windows. | Deliver full application Compose stack/images, persistent volumes, environment/secrets configuration, migrations, health checks, background restart policies and useful logs. Include storefront/dashboard/backend, necessary worker, PostgreSQL/Redis and HTTPS ingress appropriate to deployment. Root `compose.yaml` remains PostgreSQL-only. Added full-stack candidate at `deploy/compose.yaml`, `Dockerfile`, wrapper and `docs/DOCKER-STAGING.md`; Docker execution/HTTPS/provisioning/restore/load acceptance is pending. One backend uses shared server/worker mode. |
+| R32 | Target server: 2 CPU cores, 8 GB RAM, 100 GB disk, 8 TB bandwidth. | Validate capacity under representative load; no hosting guarantee from specs. Prefer image builds outside production server; monitor storage/resources and keep backups off-host. No local crypto infrastructure. Clarify capacity separately before hosting multiple independent merchant stacks on one machine. |
+| R33 | Staging first; production only after acceptance. | Stable HTTPS staging enables review/gateway testing outside Arena preview. Before production: successful end-to-end purchase, eligible providers, secure operations, ZATCA where applicable, real S3/CDN, backup/restore, second-brand isolation and upgrade checks. No reliable production date is established yet. |
+| R34 | Standalone root bubbles ZIP and Windows/WSL guide. | Refresh the standalone app archive at delivery checkpoints, preserve START-HERE/Windows setup guidance, include migrations/docs and required licenses. Exclude runtime database, credentials, secrets, dependencies/build outputs and the full template repository. State when ZIP trails development. |
+
+## 7. Development and reporting rules
+
+- Work in the current tracked branch/session; no repo migration or replacement.
+- Follow approved plans; stop for unsafe commercial decisions, unknown scope or necessary access. Ask for exact keys/access only when needed, never passwords/tokens in chat.
+- All server-side tests and approvals are deferred to deployment **unless necessary for development continuity**. Builds/typechecks and useful UI checks can continue. Do not mark deferred checks passed. This postpones verification, not release requirements.
+- Every progress reply includes **Next immediate steps** and **Untested / needs your action**.
+- Maintain this requirements register as work proceeds, with honest implementation versus verification status. Keep linked technical docs consistent; historical milestone names may differ from the current platform roadmap.
+- Arena embedded-preview login remains an open blocker for preview dashboard review. Credentials were accepted; cookies were not received by subsequent observed application requests. Exact browser/application/proxy cause is unverified. User elected to defer troubleshooting and continue development. Never bypass authentication or mark login review passed. See `docs/ARENA-PREVIEW-COOKIE-INCIDENT.md`.
+
+## 8. Completion sequence / execution checklist
+
+These checkboxes mean **completion of the named task**, not merely code present. Documentation tasks do not imply feature acceptance.
+
+- [x] Platform milestones 1–3 core implementation and local acceptance recorded (production gates still apply).
+- [ ] Finish Blog CMS acceptance on deployment; no acceptance claim from empty-list UI/build checks alone.
+- [x] Record NOWPayments/referral/country/no-local-crypto scope in project tracking (documentation only; provider integration still pending).
+- [ ] Deliver full Docker Compose staging packaging and validate clean startup/persistence/recovery.
+- [ ] Wire Moyasar adapter to durable ownership/idempotency; handle orphan intent recovery.
+- [ ] Build authenticated durable reconciliation worker, leasing/retries and provider state verification.
+- [ ] Finish Moyasar storefront form/return flow and eligible merchant activation.
+- [ ] Implement remaining conventional adapters/method mappings and NOWPayments; no false ready indicators.
+- [ ] Complete payment-to-order/stock/confirmation/fulfillment/refund/return workflows.
+- [ ] Finish remaining merchant customer/discount/report/operations surfaces and agreed messaging/bots.
+- [ ] Complete ZATCA and production security/compliance work.
+- [ ] Deployment acceptance: real S3/CDN, gateway sandboxes/webhooks, responsive bilingual UI, access/security/concurrency, invoice/tax approval, backup/restore, second-brand independent install, upgrades and representative load.
+- [ ] Refresh standalone ZIP, installation/operations/upgrade guides and license inventory.
+- [ ] Explicit production handover after applicable gates pass; unverified features remain disabled.
+
+## 9. Inputs needed later — request only at the appropriate stage
+
+| Input | When / secure handling |
+|---|---|
+| NOWPayments test-account registration country and sandbox availability | Before account-specific sandbox setup; share status only, not credentials. |
+| Gateway test keys, webhook verification secrets and provider account approvals | When relevant adapter can be exercised; configure through deployment secrets/environment, not chat/Git/ZIP. |
+| Domain/DNS/TLS and deployment environment | For staging rollout; provide exact changes rather than requesting broad unnecessary access. |
+| S3-compatible bucket/CDN and restricted credentials | For deployed media validation; configure secrets outside repository. |
+| ZATCA taxpayer/onboarding details and certificates | During fiscal integration; use secure storage and qualified review, never chat or order metadata for private signing keys. |
+| Messaging/bot scope and provider account details | Before that milestone; exact providers/channels remain to be confirmed. |
+| Merchant/accountant and production acceptance | Deployment stage under current policy; no premature approval requests. |
+
+## 10. Maintenance rule
+
+On each meaningful checkpoint: update implementation status, next actionable dependencies, migration/application state, tests actually run, deferred checks and archive currency. Requirements are not removed because they are difficult, deferred or blocked. Record new user changes explicitly; the latest no-local-crypto decision overrides earlier hosting suggestions.
+
+### Latest Docker implementation checkpoint
+
+Added full-stack staging Compose candidate, non-root app image targets, private DB/Redis ports, HTTPS proxy, persistent volumes, explicit migration tool, bounded logs, liveness checks and conditional Medusa Redis modules. No Docker daemon/runtime is available in this development sandbox; packaging is not deployment acceptance. Fresh-install wizard, mail delivery, image optimization/scanning and all production gates remain pending. No local crypto infrastructure or payment activation added. See `docs/DOCKER-STAGING.md`.
+
+### Latest NOWPayments checkpoint
+
+Added bilingual referral onboarding (existing-account path described), read-only credential presence, unregistered hosted-invoice/payment/currency transport and pure IPN verifier based on pinned official API sources. No provider registration/activation, network/country approval or webhook route. Mock suite authored but not executed; server acceptance deferred. No secrets, deposits, crypto nodes or payment requests used. See `apps/backend/src/integrations/nowpayments/README.md`.
+
+### Latest invoice-creation checkpoint
+
+NOWPayments now has internal durable creation reservations (`gateway_attempt`) and
+first-writer invoice orchestration. Account/configuration/amount/network conflicts
+and uncertain outcomes fail closed. The generated additive migration
+`Migration20261214104529` is not applied. There is no public/adapter caller yet;
+crypto remains disabled. Reconciliation/orphan recovery, payment/session ownership,
+IPN persistence and checkout/provider-state validation remain incomplete. No runtime
+or database acceptance ran; this does not check off the payment completion gates.
+
+### Latest NOWPayments notification checkpoint
+
+Added signature-verified, default-disabled IPN ingestion linked to ready invoice
+attempts and provider/account-specific payment ownership bindings. Normalized pending
+notifications detect semantic duplicates without storing raw payloads/secrets/wallet
+data. New additive `Migration20261214105652` generated, not applied. Worker/provider
+re-fetch, order transitions, ownership/concurrency acceptance and orphan recovery
+remain pending. No activation, provider calls or merchant-data changes. Payment
+completion is still unchecked; see NOWPayments README for precise limitations.

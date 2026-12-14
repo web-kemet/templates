@@ -203,3 +203,14 @@ This release adds a `blog` module and additive database migration. Unlike the ea
 Dashboard `/en/blog` or `/ar/blog` now supports bilingual article drafts, saved text preview and explicit publication/unpublication. Storefront articles use `/en/blog/{slug}` and `/ar/blog/{slug}`. Homepage recent articles come from published posts; no invented demo stories are inserted. Cover images use the existing media library URLs. This first editor uses plain-text paragraphs, not arbitrary HTML/rich blocks.
 
 See `docs/BLOG-CMS.md`. Typechecks/builds and read-only listing UI checks passed; editor/publication/API/persistence/security and deployed migration acceptance are **deferred to deployment**, unless a check blocks development. Do not infer those checks passed from successful local startup.
+
+## Optional Docker staging packaging (new, runtime verification pending)
+
+A full-stack Compose candidate now exists separately from the old root database-only
+Compose file. Use Docker Desktop with WSL2/Linux containers and follow
+[Docker staging setup](DOCKER-STAGING.md). After configuration, provisioning and explicit
+migrations, `sh scripts/compose.sh up -d` runs services in the background without
+multiple Ubuntu terminals. Existing WSL setup remains supported. The new stack requires
+HTTPS hostnames and external S3 media; it is not yet a validated one-click installer.
+No local crypto operator is included. The downloadable ZIP may lag development; verify
+it contains `deploy/compose.yaml` before following the new guide from an archive.

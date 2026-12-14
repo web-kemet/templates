@@ -1,0 +1,75 @@
+# Payment integrations — Milestone 5 checkpoint
+
+## Agreed scope
+
+Providers: Stripe, Moyasar, Tabby, Tamara, iyzico, PayTR. Methods: Apple Pay, mada, STC Pay, subject to verified provider capabilities and merchant eligibility. Built-in ZATCA e-invoicing is required separately; optional 15% VAT is configured in Markets & tax. Each brand has independent deployment secrets/accounts; no shared platform merchant account.
+
+## Implemented at this checkpoint
+
+- Read-only authenticated `/admin/payment-setup` installation inventory, explicitly private/no-store. It returns only fixed provider metadata and presence booleans for allowlisted environment variables. No secret values, arbitrary environment lookup, credential mutation, provider calls or payment activation.
+- Bilingual dashboard `/en/payments` and `/ar/payments`, existing shell/navigation and styles. Explicit implementation/pending-verification descriptions and failure state; optional VAT link to existing commerce controls.
+- Existing native Stripe registration remains unchanged: registration when STRIPE_API_KEY is supplied, webhook secret required by existing startup configuration. This is not a verified merchant checkout integration. All other adapters remain planned. Initial environment checklists are not full provider onboarding specifications.
+- ZATCA remains draft persistence only, not a compliant invoice issuer. The screen states this limitation.
+
+## Implementation contract for subsequent work
+
+1. Agency installs supported, versioned Medusa provider adapters; merchants configure supported integrations, not executable third-party code. Credentials must stay server-side and outside Git, browser bundles, order metadata and downloadable archives. Environment presence does not determine account environment or validity. Do not infer live/test mode from generic secret names.
+2. Credential editing/secret storage, explicit test/live selection and region activation are **not implemented** by this checkpoint. Select a secure installation-specific secret management approach before introducing dashboard writes. Require explicit confirmation and revisions for commercial configuration changes. Never silently replace working merchant settings.
+3. Map provider-specific hosted/tokenized payment flows into Medusa session/authorize/capture/refund/cancel lifecycle after checking the exact current provider contract. Do not collect raw card numbers/CVV in application forms. Keep amount precision, currency and eligibility server-authoritative; never trust browser success or return-query parameters as payment proof.
+4. Provider webhooks must be authenticated according to provider specifications, replay-safe and idempotent, with durable event processing and retries. Ensure duplicate/out-of-order events cannot double-capture, fulfill twice or regress a terminal state. Logs must exclude secrets and sensitive payloads.
+5. Redirect/3DS/BNPL returns must restore the correct cart/order without placing bearer credentials in URLs. Validate return destinations against installation origin, verify server-side payment state, and coordinate order completion with Milestone 6.
+6. Method mapping is not inferred: verify Apple Pay/domain requirements, mada/STC Pay availability, countries/currencies, account permissions and partial capture/refund behavior per provider. Fail closed for unsupported flows. Manual/internal Medusa providers are not proof that any listed external gateway works.
+7. ZATCA requires separate compliant document generation/signing, certificate onboarding, immutable fiscal snapshots, numbering, QR, reporting/clearance, retries and credit/debit note workflows. Do not issue legal invoices from the draft scaffold. Coordinate with compliance milestone and accountant review; VAT calculation alone is not ZATCA compliance.
+
+## Validation and deferred gates
+
+Workspace typecheck and backend/dashboard production builds passed. No gateway calls, credentials, payment mutations, merchant-data changes or migrations were required. No server-side acceptance tests ran under the user's deferred testing policy. New screen runtime/responsive/RTL/accessibility review remains pending; compilation does not establish UI acceptance.
+
+Before release: authentication/access checks and secret-redaction checks; provider-specific sandbox sessions/3DS/declines/cancellation/capture/refund; verified/replayed/out-of-order webhooks; cart/order reconciliation; currency precision; merchant activation approval; deployment secret rotation, HTTPS/return URLs and webhook delivery; ZATCA sandbox/compliance onboarding. Live payments must not be advertised as ready from this inventory screen.
+
+Arena embedded-preview login remains an open review blocker; see ARENA-PREVIEW-COOKIE-INCIDENT.md. It is not an authorization to bypass staff authentication. Real S3/CDN, blog acceptance and other deployment checks remain pending.
+
+## Moyasar transport follow-up
+
+Added an unregistered server-side transport and exact amount helpers in `apps/backend/src/integrations/moyasar`. Derived from the official MIT-licensed Medusa integration at pinned commit `738e37710c964f262fc3bf8f3c11bf61cf0378c6`; attribution and local hardening notes are included. The npm package was unavailable (404), so no unpinned dependency or archived SDK was added. Supports intent and payment lifecycle requests at the transport level, not a functioning merchant adapter. No secrets, provider calls, checkout activation or merchant data changes. See its README for deferred mock/sandbox checks and remaining adapter/security work. Outbound gateway access is not permitted in the current sandbox network environment; real verification requires an allowed test deployment.
+
+## Moyasar Medusa lifecycle follow-up
+
+An unregistered development adapter now exists at `apps/backend/src/modules/moyasar` with HMAC-signed checkout fields including Medusa's generated session ID, server retrieval and identity/amount/currency checks, lifecycle methods and deliberately disabled webhook actions. The inventory labels it development-only. No config registration or checkout activation was added. This supersedes the earlier statement that no lifecycle adapter exists, but not the release blockers: durable ownership/idempotency/webhook processing, concurrency, storefront and sandbox verification remain incomplete. See the module README; signing session data does not by itself prevent replay across carts or provide a durable provider-payment ledger.
+
+## Durable ledger and webhook inbox checkpoint
+
+Registered `paymentLedger` persistence module with generated additive migration `Migration20261212115533` (not applied locally). Added first-writer ownership claims, fixed allowlisted normalized events, deterministic IDs, unique financial identifiers including full-history indexes, duplicate-content fingerprints and a restrictive ownership foreign key. Added body-size-limited Moyasar webhook inbox route, authenticated by configured shared secret and bound account/mode/payment/amount/currency checks, **disabled by default and not to be enabled yet**. No raw events, payment sources or secret tokens are persisted.
+
+This is storage/ingestion groundwork, not end-to-end replay-safe reconciliation. Adapter ownership invocation, durable creation idempotency, worker leasing/retries/provider re-fetch/monotonic state and cart completion remain pending. Provider verification handshake is not implemented. Migration/runtime/server acceptance deferred; see modules/payment-ledger/README.md. No merchant records or provider requests were made. Generated migration must be applied before using the ledger; no schema use is required while ingestion/adapter remain disabled.
+
+## Confirmed crypto addition — external processing only
+
+NOWPayments selected, not implemented. Optional/disabled by default, independent merchant-owned accounts, labelled referral signup at https://account.nowpayments.io/create-account?link_id=4209355099 with existing-account connection supported. Target Bitcoin/Lightning and USDC/USDT only after exact provider/network/country eligibility verification. Launch-market list and completion steps are in [`REQUIREMENTS-AND-ROADMAP.md`](../REQUIREMENTS-AND-ROADMAP.md). The user explicitly excludes locally hosted crypto operators: no BTCPay, Bitcoin/Lightning nodes, blockchain indexers or wallet operators on their server. Earlier BTCPay options are not approved scope. Keep conventional merchant installations possible independently of crypto eligibility.
+
+## NOWPayments onboarding/API checkpoint
+
+Added bilingual labelled referral onboarding and existing-account guidance, read-only credential-presence inventory, unregistered hosted-invoice/payment/currency transport and HMAC-SHA512 IPN helper using pinned official source references. No SDK, public checkout/webhook route, Medusa registration, activation, provider calls or merchant mutations. Optional crypto remains disabled. Mock suite authored but not executed under deferred runtime-testing policy. Exact country eligibility, asset/network list (including Lightning), sandbox environment, price precision/minimum preflight, namespaced ledger and reconciliation remain pending. See integrations/nowpayments/README.md; Moyasar-only ledger cannot be reused without provider/account namespacing.
+
+## NOWPayments creation reservation follow-up
+
+Added an internal invoice-creation orchestrator and durable `gateway_attempt` model,
+with generated additive `Migration20261214104529` **not applied**. One DB reservation
+is inserted before the provider POST; identical ready results are reused, changed
+account/amount/network/config inputs conflict, and uncertain attempts block blind
+recreation. No automatic timeout takeover or provider-side exactly-once guarantee.
+Full-history provider/session and provider/account/invoice reservations included.
+The helper is not called by any route/provider yet; crypto remains disabled.
+Provider state/expiry revalidation, orphan recovery and namespaced webhook/session
+binding are next; DB/concurrency/runtime tests remain deferred.
+
+## NOWPayments authenticated inbox follow-up
+
+Added default-disabled `/integrations/nowpayments/ipn`, HMAC-verified matched invoice/
+account/price/network admission, provider/account payment-ID binding and normalized
+pending notification rows. Semantic dedup includes optional settlement amount changes;
+no raw payload/secrets/wallet details stored. Generated `Migration20261214105652`
+(not applied) adds bindings/inbox with full-history uniqueness and restrictive foreign
+keys. No worker/state transition/checkout completion. Docker explicitly keeps inbox
+off. Unknown/mismatched owners require reconciliation; full runtime/concurrency/
+provider-retry/security acceptance remains deferred. See NOWPayments README.

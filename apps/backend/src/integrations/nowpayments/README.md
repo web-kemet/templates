@@ -1,0 +1,133 @@
+# NOWPayments API groundwork — not an activated crypto adapter
+
+External provider only. No local Bitcoin/Lightning node, wallet operator, payout
+signing keys, BTCPay, blockchain indexer or shared agency merchant account.
+
+## Implemented at this checkpoint
+
+- Read-only payment inventory and bilingual merchant setup guidance include labelled
+  referral signup: https://account.nowpayments.io/create-account?link_id=4209355099
+  Existing-account users are told no new signup is required. Referral navigation
+  uses no-referrer/noopener/noreferrer and is separate from payment URLs.
+- Unregistered server transport for currency discovery, hosted invoice creation and
+  payment retrieval. Fixed `https://api.nowpayments.io/v1` origin, server-only API key,
+  HTTPS fixed callback destinations, redirect rejection, timeout, bounded streamed
+  response, allowlisted fields, redacted errors and no automatic write retries.
+- Hosted checkout URL restricted to provider payment path + matching invoice ID;
+  invoice reference/price/currency checked. Payment reads return a narrow internal
+  projection, not raw wallet/customer/source data.
+- Pure HMAC-SHA512 notification verifier with recursively sorted object keys,
+  array order preserved, strict signature length and timing-safe comparison.
+  Rejects unsafe integer/non-JSON payloads, excessive nesting/size. Not exposed
+  through any webhook route; signature authenticity is not proof an order is paid.
+- Deferred mock suite: `tests/nowpayments-transport.test.mjs`, not executed under
+  the user's deferred server-runtime testing policy.
+
+## Provider references reviewed
+
+Official source:
+https://github.com/NowPaymentsIO/nowpayments-sdk-nodejs/tree/08e14f901804a08914ff88f4f1da7f1820bf2e08
+(`README.md`, `src/ipn.js`, `src/http.js`), and older API wrapper:
+https://github.com/NowPaymentsIO/nowpayments-api-js/tree/e1ea479aba1e53ae2ec6a6036bffb6db3d936170
+(`README.md`, `src/utils/connect-api.ts`). Endpoint/header and canonical-signature
+contracts are based on those sources, not a live provider test. No upstream SDK
+or payout/TOTP capability was installed. Local IPN implementation follows the
+published algorithm; upstream MIT license retained for attribution.
+
+## Explicitly unfinished
+
+No Medusa NOWPayments provider registration, activation setting, credential-editing
+UI, sandbox-mode implementation, country approval/terms decision, confirmed ticker/
+network list, minimum-amount/rate preflight, exact fiat price conversion policy,
+durable intent/invoice idempotency, provider/account namespaced ownership ledger,
+authenticated durable webhook route/worker, payment-state binding/reconciliation,
+checkout return route, refunds or order completion. Current ownership/inbox tables
+are Moyasar-specific and MUST NOT be reused for NOWPayments without namespacing.
+
+Caller-supplied price/reference/ticker are internal transport inputs only. The future
+adapter must derive them from owned server-side checkout state and an approved asset/
+network allowlist. Currency discovery alone is not eligibility approval. No decimal
+rounding, stablecoin settlement, Lightning or country availability is promised.
+Provider status `confirmed` alone must not become order-paid without a reviewed
+settlement policy. Failed/partial/expired/refunded/unknown payments need explicit
+handling. Browser return parameters never establish payment success.
+
+## Verification pending
+
+Mock tests, provider sandbox API/response shapes, canonical IPN fixtures including
+numeric edge cases, timeouts/size limits/redirects, payment identity/price binding,
+country/account eligibility, asset/network/settlement/custody confirmation, webhook
+replay/out-of-order recovery, checkout/refunds and merchant activation approval.
+No keys, external requests, payment mutations or merchant data changes were used.
+The current sandbox's outbound allowlist does not permit the provider API.
+
+## Durable invoice-creation follow-up
+
+`src/lib/nowpayments-invoices.ts` now provides an **internal, unconnected** creation
+orchestrator backed by `gateway_attempt`. Additive `Migration20261214104529` is
+generated but not applied. This supersedes the earlier absence of creation-record
+storage, not the pending Medusa/checkout/webhook/reconciliation work.
+
+Before calling the provider it inserts one deterministic provider/session
+reservation. Account identity, server minor amount, fiat currency, exact asset ticker
+and trusted callback/mode/policy configuration hash are fingerprinted. Identical
+ready attempts return the recorded checkout; changed inputs or creating/uncertain
+attempts conflict. Full-history unique constraints reserve session/reference and
+provider/account/invoice identity even after soft deletion. No raw payload/API/IPN
+secret is stored. Stable account identity must not be derived from a rotating API
+key. Callers must supply a hash of trusted installation configuration and already
+approved asset/merchant eligibility. This helper does not itself grant eligibility.
+
+Only the successful inserting caller invokes createInvoice. It never takes over an
+abandoned reservation automatically. An API timeout, process crash, lost response or
+DB write failure blocks a second invoice creation pending reconciliation. This is
+fail-closed first-writer admission, **not provider-side exactly-once execution**.
+Crash/orphan reconciliation, safe recovery tooling, SQL concurrency acceptance and
+binding the confirmed invoice/payment to an owned Medusa session are still required.
+The ready result is a recorded creation outcome, not evidence an invoice remains
+payable, unexpired or unpaid; checkout must revalidate provider state before reuse.
+
+Additional deferred acceptance: concurrent identical claims (one POST), changed
+amount/account/network/config conflict (zero extra POSTs), create timeout after
+provider success, DB persistence failure after success, process death before/after
+POST, stale recorded URLs, soft-deleted claim reuse rejection, exact minor-unit
+conversion for supported fiat precision and provider/account collision isolation.
+No runtime/database tests were run for this follow-up.
+
+## Authenticated IPN inbox follow-up
+
+Added default-disabled `POST /integrations/nowpayments/ipn` (64KB body limit) and
+internal ingestion service. It verifies HMAC before DB writes, matches recorded
+ready invoice/reference/account/fiat amount/exact asset ticker, reserves remote
+payment identity and stores a normalized pending notification. A provider payment
+ID cannot be reassigned across invoice attempts in the same account namespace.
+Full-history unique indexes and restrictive foreign keys are included in generated
+`Migration20261214105652`, not applied. No raw payload, signature, wallet details,
+IPN secret or API credential is persisted by this service.
+
+`NOWPAYMENTS_IPN_INBOX_ENABLED` is false by default and explicitly false in Docker
+staging. Do not enable it yet. `NOWPAYMENTS_ACCOUNT_HASH` must be the same stable
+installation account namespace used by invoice creation, never derived from a
+rotating API key. No account approval, live/test environment selection or credential
+editing is implemented by this flag. The provider creation helper has no caller yet.
+
+IPN has no guaranteed unique event ID in this implementation. Semantic fingerprints
+include invoice/payment identity, status, price/currency/network and optional amount
+observations (pay_amount/actually_paid/outcome_amount). Identical observations are
+coalesced; changed settlement amounts trigger a distinct observation even if status
+is unchanged. This is not an immutable full financial-event log or proof of settlement.
+
+Unknown/in-flight/mismatched owners fail closed rather than acknowledging and dropping
+events. A crash between binding/event inserts is recoverable by retrying the same
+valid IPN; database/concurrent behavior is untested. Queued notifications do not
+update payment state, authorize a cart or create an order. There is no worker yet.
+Worker must re-fetch provider state, validate invoice/reference/payment/account/price/
+network again, handle partial/late/refunded/expired/out-of-order updates, then perform
+idempotent Medusa transitions under durable coordination. No promise that provider
+retries alone will recover every event; polling/orphan recovery remain required.
+
+Deferred checks: wrong/missing/malformed signature, excessive/nested input, wrong
+account/invoice/reference/network/price, unknown owner, duplicate concurrent IPNs,
+payment-ID reuse across attempts, changed amount with same status, soft-deleted ID
+reuse, partial binding/event write failure, pending row persistence/recovery and no
+order completion from ingestion. No API calls, keys or merchant changes were made.

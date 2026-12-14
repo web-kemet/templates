@@ -1,0 +1,22 @@
+.git
+**/node_modules
+**/.next
+**/.medusa
+**/.turbo
+**/.cache
+**/.local
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+**/*.zip
+_templates
+assets
+zips
+Unselected files
+.arena
+.venv
+**/static
+coverage
+playwright-report
+test-results

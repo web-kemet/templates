@@ -27,3 +27,9 @@ The app must not bypass staff auth, remove HttpOnly, put bearer credentials in U
 `pnpm test:merchant-native-auth` uses real local HTTPS and a cross-site iframe. Normal cookie transport works; stripping Set-Cookie produces the expected response-cookie failure. Existing local staff CRUD/auth tests work. These control tests do not prove Arena's transport works. Live diagnostics contain no passwords, bearer tokens, Cookie headers or emails; disable `MERCHANT_AUTH_DIAGNOSTICS` after resolution.
 
 The login copy now explains a transport failure and no longer tells the user to find an unavailable standalone-tab control. The application remains inaccessible through the affected live path; this incident is **not resolved** by that copy change.
+
+## Follow-up and development disposition
+
+The user confirmed the affected context is Arena live preview and elected to defer further browser troubleshooting while development continues. Browser cookie-table evidence showed a stored merchant cookie on an arena.site preview host, and browser-visible login/session redirects shared that host. Server-side observations used an e2b.app upstream host; proxy rewriting may explain the difference and is not itself proof of a defect. Copied fetch requests with credentials included do not prove a Cookie header was sent. The exact browser/application/proxy boundary losing the cookie remains unverified; application/configuration causes have not been ruled out.
+
+Keep this issue open, do not mark login or merchant UI acceptance as passed in the affected preview, and do not weaken staff authentication to work around it. Credentials/session material exposed during troubleshooting must be rotated/invalidated before public deployment; no values are retained in this report. Further investigation is deferred at the user's direction.

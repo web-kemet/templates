@@ -7,7 +7,21 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
-    { matcher: "/admin/blog-posts", method: "POST", bodyParser: {sizeLimit: "512kb"} },
+    {
+      matcher: "/integrations/nowpayments/ipn",
+      method: "POST",
+      bodyParser: { sizeLimit: "64kb" },
+    },
+    {
+      matcher: "/integrations/moyasar/webhook",
+      method: "POST",
+      bodyParser: { sizeLimit: "64kb" },
+    },
+    {
+      matcher: "/admin/blog-posts",
+      method: "POST",
+      bodyParser: { sizeLimit: "512kb" },
+    },
     {
       matcher: "/admin/media-library",
       method: "POST",

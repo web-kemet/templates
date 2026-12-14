@@ -1,0 +1,184 @@
+name: ${COMPOSE_PROJECT_NAME:?Set an independent COMPOSE_PROJECT_NAME per merchant}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  NODE_OPTIONS: --max-old-space-size=1536
+  DATABASE_URL: postgres://${POSTGRES_USER:-merchant}:${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-merchant}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set a random hex REDIS_PASSWORD}@redis:6379
+  STORE_CORS: https://${STOREFRONT_HOST:?Set STOREFRONT_HOST}
+  ADMIN_CORS: https://${DASHBOARD_HOST:?Set DASHBOARD_HOST}
+  AUTH_CORS: https://${STOREFRONT_HOST},https://${DASHBOARD_HOST}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
+  MEDIA_STORAGE: s3
+  S3_FILE_URL: ${S3_FILE_URL:?Set public HTTPS S3_FILE_URL}
+  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
+  S3_REGION: ${S3_REGION:?Set S3_REGION}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+  # Payment credentials/activation intentionally omitted. Do not enable an unfinished adapter.
+  MOYASAR_WEBHOOK_INBOX_ENABLED: "false"
+  NOWPAYMENTS_IPN_INBOX_ENABLED: "false"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-merchant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-merchant}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 768m
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: [sh, -c, 'exec redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 320m
+    logging: *logging
+
+  backend:
+    image: ${COMPOSE_PROJECT_NAME}-backend:${APP_IMAGE_TAG:-staging}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: backend
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:9000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      start_period: 90s
+      retries: 8
+    restart: unless-stopped
+    init: true
+    mem_limit: 2g
+    logging: *logging
+
+  # Explicit one-shot tool; no automatic destructive seed or startup migration.
+  migrate:
+    profiles: [tools]
+    image: ${COMPOSE_PROJECT_NAME}-backend:${APP_IMAGE_TAG:-staging}
+    environment: *backend-env
+    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, db:migrate, --skip-scripts, --skip-links, --skip-search]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+    init: true
+    mem_limit: 2g
+    logging: *logging
+
+  storefront:
+    image: ${COMPOSE_PROJECT_NAME}-storefront:${APP_IMAGE_TAG:-staging}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: storefront
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=512
+      MEDUSA_BACKEND_URL: http://backend:9000
+      MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:?Set the installation publishable API key}
+      STOREFRONT_SECURE_COOKIES: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+    init: true
+    mem_limit: 768m
+    logging: *logging
+
+  dashboard:
+    image: ${COMPOSE_PROJECT_NAME}-dashboard:${APP_IMAGE_TAG:-staging}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: dashboard
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=512
+      MEDUSA_BACKEND_URL: http://backend:9000
+      MERCHANT_SECURE_COOKIES: "true"
+      MERCHANT_EMBEDDED_PREVIEW: "false"
+      MERCHANT_AUTH_DIAGNOSTICS: "false"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+    init: true
+    mem_limit: 768m
+    logging: *logging
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      STOREFRONT_HOST: ${STOREFRONT_HOST}
+      DASHBOARD_HOST: ${DASHBOARD_HOST}
+      BACKEND_HOST: ${BACKEND_HOST:?Set BACKEND_HOST}
+      TLS_EMAIL: ${TLS_EMAIL:?Set certificate contact TLS_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      storefront:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

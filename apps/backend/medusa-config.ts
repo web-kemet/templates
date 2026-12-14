@@ -26,6 +26,31 @@ module.exports = defineConfig({
   // A separate custom dashboard is planned; do not bundle Medusa's React admin.
   admin: { disable: true },
   modules: [
+    ...(process.env.REDIS_URL
+      ? [
+          {
+            resolve: "@medusajs/medusa/cache-redis",
+            options: { redisUrl: process.env.REDIS_URL },
+          },
+          {
+            resolve: "@medusajs/medusa/event-bus-redis",
+            options: { redisUrl: process.env.REDIS_URL },
+          },
+          {
+            resolve: "@medusajs/medusa/locking",
+            options: {
+              providers: [
+                {
+                  resolve: "@medusajs/medusa/locking-redis",
+                  id: "redis",
+                  is_default: true,
+                  options: { redisUrl: process.env.REDIS_URL },
+                },
+              ],
+            },
+          },
+        ]
+      : []),
     ...(process.env.MEDIA_STORAGE === "s3"
       ? [
           {
@@ -75,6 +100,7 @@ module.exports = defineConfig({
       : []),
     { resolve: "./src/modules/zatca" },
     { resolve: "./src/modules/blog" },
+    { resolve: "./src/modules/payment-ledger" },
     ...(process.env.NODE_ENV !== "production"
       ? [
           {
@@ -94,6 +120,10 @@ module.exports = defineConfig({
   ],
   projectConfig: {
     databaseUrl: required("DATABASE_URL"),
+    redisUrl: process.env.REDIS_URL,
+    // Single shared server/worker for the initial small installation. Splitting
+    // workers requires separate deployment and concurrency acceptance.
+    workerMode: "shared",
     http: {
       storeCors: required("STORE_CORS"),
       adminCors: required("ADMIN_CORS"),
