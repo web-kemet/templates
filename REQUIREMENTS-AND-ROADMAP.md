@@ -360,3 +360,17 @@ storefront checkout remain incomplete and disabled.
 - [ ] Claims/returns/exchanges/order-change secondary resources, internal/background/
   plugin writers, config/inventory races and actual middleware/workflow acceptance
   remain blockers. No user access needed now; real S3/CDN acceptance outstanding.
+
+### Secondary native order-resource guard checkpoint
+
+- [x] Inspect pinned native claims/returns/exchanges/order-change ID prefixes and
+  graph entities; resolve nested writes through resource -> order -> cart.
+- [x] Re-resolve the full chain after cart admission and check supported top-level
+  body resource/session/collection/order references select the same cart. Missing,
+  ambiguous or malformed identities fail closed; NOW native authorization denied.
+- [x] Add deferred secondary mapping/ownership fixtures and update writer audit.
+  No new schema/migrations, source-gate changes, provider or native order operations.
+- [ ] This is write-path protection, NOT implemented M6 claim/return/refund operations.
+  Nested item/action ownership, native runtime semantics and auth ordering need
+  acceptance; internal/background/plugin/config/inventory writers remain uncontained.
+  Eleven migrations pending; real S3/CDN acceptance outstanding. No user action now.

@@ -285,3 +285,14 @@ Documented remaining secondary-resource/internal/background gaps. No schema/gate
 credentials changes; eleven migrations pending. Deferred fixtures authored, not run.
 Validation: workspace typechecking, backend production build and diff checks passed;
 no native/admin/provider/runtime operations or acceptance tests were performed.
+
+### Secondary order-resource HTTP coverage
+
+Extended the disabled native admin guard to claim/return/exchange/order-change parent
+resolution through native order_cart, with rechecks after admission and supported
+body-reference cart consistency checks. Added deferred mapping/relation fixtures; no
+runtime native operations performed. This does not implement merchant M6 operations
+or universal internal/background fencing. No new migrations; eleven remain pending.
+Source gates stay false and no credentials/access are needed for continued development.
+Validation: workspace typechecking, backend production build and diff checks passed.
+New secondary-resource fixtures remain authored/unrun under runtime-test deferral.

@@ -63,8 +63,8 @@ of which cart is being completed. The adapter's signed ownership/context match r
 
 ## Still outside coverage — release blockers
 
-- Claims, exchanges, returns and order-change resource APIs have independent identities;
-  their money/stock/order side effects are not yet mapped to cart lanes by this patch.
+- Secondary claim/exchange/return/order-change HTTP identities are mapped by the
+  follow-up below; their native operational semantics and runtime behavior remain unaccepted.
 - Generic module services, workflows called by scripts, third-party plugins, workflow
   continuations, native/custom events and direct DB operations can bypass HTTP guards.
 - Catalog/pricing/promotion/tax/shipping configuration and inventory changes can race a
@@ -81,3 +81,41 @@ Next development should cover remaining secondary order resources and explicitly
 review internal/background operation admission, followed by recovery/retention and
 future provider module wiring. No SQL row clearing, automatic retries or new payment
 operations were introduced.
+
+
+## Follow-up: secondary order-resource HTTP mapping
+
+Source inspection confirmed the installed native graph identities/prefixes:
+
+| Admin family | ID prefix | Graph entity -> native parent |
+| --- | --- | --- |
+| claims | claim_ | order_claim.order_id |
+| returns | return_ | return.order_id |
+| exchanges | oexc_ | order_exchange.order_id |
+| order-changes | ordch_ | order_change.order_id |
+
+The source-gated admin guard now maps nested writes in these families to their native
+parent order, then through order_cart to the SAME cart admission lane. Root creation
+uses the validated shape of body order_id; an existing resource never trusts that body
+field as its parent. Missing/ambiguous/invalid native relations fail closed. The full
+chain is resolved again after admission and must still select the original cart.
+Frozen checkout cart checks then reject dispatch. Standalone/bulk/unknown contexts
+remain intentionally unsupported while this development coordination gate is open.
+
+Supported top-level body references (order_id, claim_id, return_id, exchange_id,
+order_change_id, payment_collection_id and payment_session_id) are independently
+resolved and must agree with the primary cart, both before and after waiting for
+admission. NOWPayments sessions remain denied on native authorization paths. This
+closes a source-level URL-only assumption; it is not proof that every nested native
+request field or plugin-owned reference has been validated. Nested item/action IDs
+still rely on native workflow validation and need cross-order fixture acceptance.
+
+This follow-up does NOT enable claims, returns, exchanges, refunds, stock changes or
+M6 merchant operations for crypto orders. No operation was invoked. Existing merchants
+are unchanged because the source gate stays false. The same default /admin authentication
+boundary still applies; route middleware ordering is not considered runtime-verified.
+Deferred mapping/relation fixtures authored, not executed. No schema or migration added.
+
+Internal module calls, native workflow continuations, third-party subscribers/plugins,
+configuration/inventory races and post-response work remain outside universal fencing.
+No decorator, module override or event subscriber was installed to claim otherwise.
