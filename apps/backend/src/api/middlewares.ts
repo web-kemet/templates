@@ -10,6 +10,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/checkout-maintenance",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/admin/*",
       method: ["POST", "PUT", "PATCH", "DELETE"],
       middlewares: [checkoutAdminWriteMiddleware],

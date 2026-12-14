@@ -23,6 +23,8 @@ const flags = [
   "NOWPAYMENTS_RECONCILIATION_ENABLED",
   "NOWPAYMENTS_RECOVERY_ENABLED",
   "NOWPAYMENTS_CHECKOUT_COORDINATION_ENABLED",
+  "CHECKOUT_MAINTENANCE_ENABLED",
+  "CHECKOUT_BARRIER_RETENTION_APPROVED",
 ] as const;
 export function nowpaymentsConfigurationAudit(
   env: NodeJS.ProcessEnv = process.env,

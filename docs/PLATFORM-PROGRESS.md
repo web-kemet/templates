@@ -307,3 +307,26 @@ README, staging and Windows links/current crypto status; marked old M4 ZIP as la
 current M5 source. No archive refresh, deployment, provisioning, migrations or credentials
 used. Checked guide links/package-script references, eleven ledger migration files,
 wrapper shell syntax and whitespace only; Docker/runtime/S3/CDN/restore acceptance deferred.
+
+
+## M5 bounded development closure — supersedes earlier remaining-work snapshots
+
+- [x] Cooperative first-party internal cart admission helper uses the shared Redis lane
+  and persistent DB barrier, rejects frozen carts/reentrancy and revokes settled context.
+  Demo seed/account scripts reject production or configured payment-processing flags.
+- [x] Disabled staff maintenance route provides audited assessment, narrow recorded-success
+  uncertain-barrier release and approved-policy preview/apply retention (100 finished,
+  unoccupied barrier rows maximum). No retry/adoption/unfreeze/payment mutation.
+- [x] Append-only operational audit migration generated, NOT applied; downgrade refuses
+  populated audit evidence. **Current total: twelve unapplied payment-ledger migrations.**
+- [x] Explicit single payment-module descriptor preserves Stripe and conditionally imports
+  ledger + locking for NOW. Both source gates false; NOW remains unregistered.
+- [x] Workspace typechecking and backend build passed; closure pure/mock fixtures authored
+  but NOT run. No migration application, provider/deployment action, keys or ZIP refresh.
+- [ ] M5 release acceptance remains incomplete. Cooperative helpers are NOT universal
+  native/plugin/background/catalog/config/inventory transactional fencing. Such writers
+  require reviewed isolation/coordination and concurrency proof before activation; return
+  any uncovered path for engineering, never replace this blocker with a build result.
+- [ ] Follow the single [M5 staging acceptance handoff](M5-STAGING-ACCEPTANCE.md).
+  Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
+  during development closure. M6–M9 remain future slices; approved demo unchanged.

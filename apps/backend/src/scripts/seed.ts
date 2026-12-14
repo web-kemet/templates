@@ -1,3 +1,4 @@
+import { assertDemoMaintenanceOnly } from "../lib/checkout-internal-write"
 import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import { createApiKeysWorkflow, linkSalesChannelsToApiKeyWorkflow, createInventoryLevelsWorkflow, createShippingOptionsWorkflow, createStockLocationsWorkflow, linkSalesChannelsToStockLocationWorkflow, updateStoresWorkflow, createProductsWorkflow, createRegionsWorkflow, createSalesChannelsWorkflow } from "@medusajs/medusa/core-flows"
@@ -7,6 +8,7 @@ import { createApiKeysWorkflow, linkSalesChannelsToApiKeyWorkflow, createInvento
  * Concurrent seeding is unsupported. Credentials use the separate opt-in dev:accounts command.
  */
 export default async function seed({ container }: ExecArgs) {
+  assertDemoMaintenanceOnly()
   if (process.env.NODE_ENV === "production") {
     throw new Error("Demo seeding is disabled in production")
   }

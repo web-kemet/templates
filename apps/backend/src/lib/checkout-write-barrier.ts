@@ -7,7 +7,8 @@ import { checkoutConflict } from "./checkout-coordination";
 /**
  * Not a lease: occupied database slot NEVER times out. Redis is only a queue.
  * A dispatch that throws or loses its signal retains that cart's slot indefinitely
- * pending operator reconciliation. No takeover/unlock API is deliberately offered.
+ * pending operator reconciliation. No generic takeover/unlock API is offered;
+ * gated maintenance can only release verified, already-recorded finished completion.
  */
 export async function withCheckoutWriteBarrier<T>(
   scope: MedusaContainer,

@@ -2,8 +2,8 @@
 
 Status: **development implementation exists, not accepted end-to-end or production-ready**.
 NOWPayments remains unregistered, both source release gates are false and deployment
-flags are false. Ten ledger migrations are unapplied. No merchant actions/keys are
-needed for the next development work. Existing M4 standalone ZIP is not an M5 release.
+flags are false. Twelve ledger migrations are unapplied. No merchant actions/keys were
+needed for the completed bounded development work. Existing M4 standalone ZIP is not an M5 release.
 
 ## Implemented, with runtime acceptance deferred
 
@@ -37,19 +37,15 @@ constraints, concurrency, checkout security, graph fields or populated UI were t
 3. Details are bounded and projected again at the storefront boundary; no arbitrary
    backend fields/customer information are forwarded to rendering.
 
-## Remaining development (agent side — not awaiting user access)
+## Bounded development closure
 
-| Priority | Work | Why it is not merely a deployment checkbox |
-| --- | --- | --- |
-| 1 | Complete guarded tax/shipping recalculation and invoice-price snapshot boundary | Current quote/revision checks are not a single authoritative transaction with all native mutations |
-| 2 | Audit and coordinate native/admin/background writers and trusted-context call paths | HTTP lane protection is explicitly not universal Medusa DB fencing; context spread order needs caller audit |
-| 3 | Implement reviewed recovery/retention tooling with bounded, audited, non-destructive semantics | Draft runbook/diagnostics are not an approved ambiguous-completion recovery mechanism; finished barrier rows accumulate |
-| 4 | Prepare explicit payment module dependency wiring/registration patch, still gated | Adapter is absent from medusa-config; actual shared locking/ledger imports must not be assumed to resolve automatically |
-
-Do not replace these items with “merchant must test it” or lift gates because builds pass.
-No unsafe automatic refund/cancel/partial-order adoption is an acceptable shortcut.
-PDF/email receipts, stock/notification/fulfillment/refund operational UX remain later
-M6-related work and are not silently included as delivered payment functionality.
+The finite closure is implemented, not runtime accepted: cooperative internal admission
+and seed guards, disabled audited recovery/retention, explicit gated ledger/locking/provider
+wiring. See [the single staging acceptance handoff](M5-STAGING-ACCEPTANCE.md) for exact
+scope, residual writer limitations and pending acceptance. Universal native/plugin/global
+transaction fencing is NOT claimed. If writer isolation cannot be demonstrated in staging,
+keep the gates closed and return the failing path for engineering; do not waive the blocker.
+M6 receipts, fulfillment, notifications, refunds and returns remain outside this slice.
 
 ## Deployment-only acceptance (deferred by instruction)
 
@@ -81,3 +77,5 @@ review without a new invoice. This narrows the gap but does not make native work
 one database transaction or cover uncoordinated admin/background hooks. Runtime pricing/
 tax/shipping fixtures and broader writer coverage remain release blockers. Additive
 Migration20261214130207 is unapplied: eleven ledger migrations now pending.
+
+Closure adds Migration20261214134409 (audit); current total: twelve unapplied.

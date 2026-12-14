@@ -1,9 +1,11 @@
+import { assertDemoMaintenanceOnly } from "../lib/checkout-internal-write"
 import type { ExecArgs } from "@medusajs/framework/types"
 import { createCustomerAccountWorkflow } from "@medusajs/medusa/core-flows"
 import { Modules } from "@medusajs/framework/utils"
 
 /** Explicit local credentials only; never creates or resets production accounts. */
 export default async function seedAccounts({ container }: ExecArgs) {
+  assertDemoMaintenanceOnly()
   if (process.env.NODE_ENV === "production") throw new Error("Demo accounts forbidden in production")
   const email = process.env.SEED_CUSTOMER_EMAIL
   const password = process.env.SEED_CUSTOMER_PASSWORD

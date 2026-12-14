@@ -1,3 +1,4 @@
+import { paymentModuleConfiguration } from "./src/lib/payment-module-configuration";
 import { assertNowpaymentsReleaseConfiguration } from "./src/integrations/nowpayments/configuration";
 import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
@@ -81,25 +82,7 @@ module.exports = defineConfig({
           },
         ]
       : []),
-    ...(process.env.STRIPE_API_KEY
-      ? [
-          {
-            resolve: "@medusajs/medusa/payment",
-            options: {
-              providers: [
-                {
-                  resolve: "@medusajs/payment-stripe",
-                  id: "stripe",
-                  options: {
-                    apiKey: process.env.STRIPE_API_KEY,
-                    webhookSecret: required("STRIPE_WEBHOOK_SECRET"),
-                  },
-                },
-              ],
-            },
-          },
-        ]
-      : []),
+    ...paymentModuleConfiguration(),
     { resolve: "./src/modules/zatca" },
     { resolve: "./src/modules/blog" },
     { resolve: "./src/modules/payment-ledger" },

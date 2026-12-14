@@ -4,7 +4,7 @@ This is the primary deployment entry point for the current repository source.
 
 **Release status:** development candidate, not a production-approved commerce release.
 M5 payment code exists but NOWPayments is unregistered, both source release gates are
-closed, and eleven payment-ledger migrations are unapplied in the development environment.
+closed, and twelve payment-ledger migrations are unapplied in the development environment.
 Blog/payment/runtime acceptance is still deferred. Nothing in this guide authorizes
 payment activation or claims completed security, legal, ZATCA, S3/CDN or restore checks.
 
@@ -302,3 +302,5 @@ retention and explicit future provider dependency wiring, then rehearse deployme
 **Untested / needs your action:** no action now; at a scheduled deployment we will request
 only the specific host/domain/storage/merchant-provider access and approvals required,
 through secure deployment channels—not secrets pasted into chat.
+
+Payment development closure and the single pending acceptance checklist: [M5 staging handoff](M5-STAGING-ACCEPTANCE.md).

@@ -3,9 +3,11 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
 import { ledger } from "./payment-ledger";
 /** Shared server-only contract for future provider registration and fresh verification. */
-export function nowpaymentsProviderOptions() {
+export function nowpaymentsProviderOptions(
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const required = (key: string) => {
-    const value = process.env[key];
+    const value = env[key];
     if (!value) throw Error(`Missing NOWPayments configuration: ${key}`);
     return value;
   };
