@@ -36,6 +36,9 @@ export default async function Page({
       <div className="m-page-heading">
         <div>
           <h1>{t("Payments & invoicing", "المدفوعات والفوترة")}</h1>
+          <Link href={`/${locale}/payments/completions`}>
+            {t("Completion diagnostics", "تشخيص إتمام الطلبات")}
+          </Link>
           <Link href={`/${locale}/payments/activity`}>
             {t("View payment activity", "عرض نشاط المدفوعات")}
           </Link>

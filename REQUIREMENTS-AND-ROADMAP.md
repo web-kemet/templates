@@ -283,3 +283,19 @@ storefront checkout remain incomplete and disabled.
   and populated Arabic/English UI. Runtime semantics are not proven by compilation.
 - [ ] Recovery/retention and broader mutation/guest ownership gates remain; full order
   detail/receipt/notifications/fulfillment/refund UX still outstanding. No keys needed now.
+
+### Completion visibility / order-detail checkpoint
+
+- [x] Read-only bounded admin completion diagnostics with cart filter/pagination,
+  historical-state and occupied-barrier evidence; Arabic/English merchant page linked
+  from Payments. No completion-recovery/unlock/retry/adoption action exposed.
+- [x] Bounded native order-detail projection (100 items + native totals) and bilingual
+  confirmation details, with explicit truncation/unavailable states. Not a fiscal
+  invoice, shipment confirmation, current refund statement or full PDF/email receipt.
+- [x] Draft reconciliation/recovery runbook documents writer quiescence, independent
+  provider/native order/stock checks and prohibited unsafe row edits/retries.
+- [x] Deferred projection/disabled-diagnostic fixtures authored. No new migration;
+  ten ledger migrations still pending. Both source release gates remain false.
+- [ ] Populated UI/authorization/native graph-field/runtime acceptance; audited recovery
+  mechanism, retention, PDF/email receipt and notification workflows remain pending.
+  No merchant keys/actions required now; real S3/CDN acceptance remains outstanding.

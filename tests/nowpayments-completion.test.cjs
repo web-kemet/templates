@@ -18,7 +18,7 @@ test('finished record requires matching cart/session/order linkage',async()=>{
  await assert.rejects(recordedNowpaymentsOrder(fixture(row,[{order_id:'order_other'}]),'cart_test'));
  await assert.rejects(recordedNowpaymentsOrder(fixture({...row,session_id:'payses_other'}),'cart_test'));
  const result=await recordedNowpaymentsOrder(fixture(row),'cart_test');
- assert.deepEqual(Object.keys(result.order).sort(),['currency_code','display_id','total']);
+ assert.deepEqual(Object.keys(result.order).sort(),['currency_code','details','display_id','total']);
 });
 test('completion endpoint remains unavailable before touching dependencies',async()=>{
  const res={setHeader(){},status(code){this.code=code;return this;},json(value){this.body=value;return this;}};

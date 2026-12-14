@@ -1,3 +1,4 @@
+import { orderSummaryDetails } from "./order-summary";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
@@ -45,7 +46,22 @@ export async function recordedNowpaymentsOrder(
     checkoutConflict();
   const { data: orders } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "status", "currency_code", "total"],
+    fields: [
+      "id",
+      "display_id",
+      "status",
+      "currency_code",
+      "total",
+      "subtotal",
+      "shipping_total",
+      "tax_total",
+      "discount_total",
+      "items.title",
+      "items.variant_title",
+      "items.quantity",
+      "items.unit_price",
+      "items.total",
+    ],
     filters: { id: completion.order_id },
   });
   const order = orders[0];
@@ -65,6 +81,7 @@ export async function recordedNowpaymentsOrder(
       display_id: Number(order.display_id),
       total: Number(order.total),
       currency_code: order.currency_code,
+      details: orderSummaryDetails(order),
     },
   };
 }

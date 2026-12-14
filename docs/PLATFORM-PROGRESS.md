@@ -227,3 +227,14 @@ Migration20261214122353 (ten ledger migrations pending). Mocked lookup/gate test
 not run. Both source gates remain false/provider unregistered. Native runtime fields,
 workflow/stock/capture/compensation hooks, crash recovery and UI/provider acceptance
 remain unverified; this is not an activated or production-accepted checkout.
+
+### Completion diagnostics and order details
+
+Added bounded read-only admin completion evidence and a bilingual merchant view linked
+from Payments. Extended recorded-order projection with at most 100 native item rows and
+native totals; missing detail data is unavailable, not invented. Return page explicitly
+labels an order summary rather than tax invoice/shipment/refund evidence. Added draft
+checkout recovery runbook; no unlock/retry/adoption endpoint. Deferred tests authored,
+not run. No new migrations (ten pending), provider calls or source-gate changes.
+Validation: workspace typechecking plus backend, dashboard and storefront production
+builds passed. Populated runtime/UI/provider/security acceptance remains deferred.

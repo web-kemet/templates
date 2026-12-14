@@ -359,3 +359,28 @@ Generated Migration20261214122353 is NOT applied: **ten ledger migrations pendin
 All-history unique cart/session/order indexes retain completion identities across soft
 deletion. Mocked completion lookup/gate fixtures authored, not executed. Both source
 gates stay false; no real provider calls, cart completions or credentials used.
+
+### Read-only completion diagnostics and bounded order details
+
+Added merchant-authenticated GET `/admin/checkout-completions` with bounded 20-row
+pagination, optional validated cart_id filter, allowlisted completion state, historical
+soft-delete visibility and occupied cart-barrier evidence. No provider GET, native
+workflow execution, retry/adoption/unlock or secret/customer payload is returned.
+The false source gate returns disabled without reading unapplied tables. Bilingual
+merchant Payments → Completion diagnostics links the view and explains local-evidence
+limits. No ability to mutate completion state was added. An absent barrier does not
+make a prior completing/review record safe to retry.
+
+Confirmed-order lookup now allowlists up to 100 native item rows and native subtotal,
+shipping/tax/discount values. It never calculates settlement or invents item totals.
+Missing/invalid details yield null while the validated minimal order confirmation
+remains; truncation is visible. The bilingual return page labels this an order summary,
+NOT a fiscal invoice, dispatch confirmation or current refund statement. Customer
+address/email/raw provider data remain excluded. Graph-derived totals/items and
+populated bilingual views remain unverified until runtime acceptance.
+
+Recovery preconditions and prohibited shortcuts are documented in
+`docs/CHECKOUT-RECOVERY-RUNBOOK.md` (draft, not deployment authorization). No schema
+change/migration was added in this checkpoint: ten ledger migrations still pending.
+Tests for bounded display projection and disabled diagnostics were authored, not run.
+Both payment source gates stay false; no provider/recovery/native order operations used.

@@ -40,7 +40,25 @@ export type PaymentReturn = {
     | "review"
     | "unavailable"
     | "order";
-  order?: { display_id: number; total: number; currency_code: string };
+  order?: {
+    display_id: number;
+    total: number;
+    currency_code: string;
+    details?: {
+      items: {
+        title: string;
+        variant: string | null;
+        quantity: number;
+        unit_price: number;
+        total: number;
+      }[];
+      items_truncated: boolean;
+      subtotal: number;
+      shipping_total: number;
+      tax_total: number;
+      discount_total: number;
+    } | null;
+  };
 };
 export async function paymentReturnStatus(): Promise<PaymentReturn> {
   if (!paymentCheckoutEnabled()) return { status: "disabled" };
