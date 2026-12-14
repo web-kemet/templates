@@ -1,3 +1,4 @@
+import { checkoutWriteMiddleware } from "../lib/checkout-write-middleware";
 import { defineMiddlewares } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -7,6 +8,16 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/*",
+      method: ["POST", "PUT", "PATCH", "DELETE"],
+      middlewares: [checkoutWriteMiddleware],
+    },
+    {
+      matcher: "/store/nowpayments/handoff",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     {
       matcher: "/admin/payment-activity/recover",
       method: "POST",

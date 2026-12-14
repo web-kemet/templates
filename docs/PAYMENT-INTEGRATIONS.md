@@ -168,3 +168,48 @@ order-completion/idempotency and paid-order lookup/confirmation flow. The adapte
 is still unregistered. The handoff is development scaffolding, NOT an accepted
 end-to-end checkout. Authored redirect-policy tests remain unexecuted. No environment
 flags changed, no provider calls, no migrations, no live checkout enabled.
+
+### Durable backend handoff coordination checkpoint
+
+The storefront no longer creates payment collections/sessions through separate native
+Store requests. It calls `/store/nowpayments/handoff` with a server-only bridge header,
+current cart ID, expected total/currency and delivery revision. This route is 503 by
+default behind a second **false source release gate** in checkout-coordination.ts.
+Future activation also requires NOWPAYMENTS_CHECKOUT_COORDINATION_ENABLED=true and
+an independent NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET (at least 32 characters, matching
+only backend + storefront server; never NEXT_PUBLIC, never share provider/IPN secrets).
+No secret/flag has been provisioned or changed. Use private networking or HTTPS for
+the backend link and redact the bridge header in deployment proxy/access tracing.
+
+The backend checks provider-region association, allowed non-TR shipping country,
+current cart total/currency, one shipping method, coverage and a recomputed delivery
+revision. A durable `gateway_checkout` reservation freezes the cart before any
+payment workflow runs. It stores only cart/provider/session IDs and a snapshot hash,
+not raw address/email. Creating/needs-review reservations never auto-expire or trigger
+a second creation. Ready replay must match snapshot/provider/exact single session;
+pre-existing sessions are not implicitly adopted. Failures remain blocked for manual
+reconciliation; there is deliberately no unlock/delete/replacement API. Generated
+Migration20261214120227 is **not applied**: now seven ledger migrations pending.
+An additional all-history cart unique index prevents soft-delete/recreate reuse.
+
+A disabled Store-write middleware shares a conservative installation-wide Redis lock
+with handoff, holds normal writes through response finish, checks frozen cart and
+linked payment-collection mutations, and rejects direct native NOWPayments session
+creation. After source acceptance, mutation protection remains active even when the
+handoff environment flag is turned off. All Store writes serialize in this development
+design; this is not a high-throughput final architecture. No normal Store writes are
+intercepted while the source gate remains false. Admin/workflow/background mutations
+are NOT covered by this HTTP middleware and must be audited/coordinated before release.
+
+**Remaining safety boundary:** native downstream workflows do not consume this
+middleware's abort signal or database fencing token. Redis lease loss, the 90-second
+request watchdog, process death, and disconnected requests can leave work in flight;
+response locking alone is NOT transactional exclusion or proven split-brain safety.
+Durable reservation protects against another handoff creation, but does not retroactively
+cancel an already-running cart mutation. Keep BOTH source gates false until mutation
+fencing/transaction boundaries, disconnect/timeout/lease-loss behavior, all nested route
+matching, shared-provider wiring and multi-process races have been accepted. Current
+backend checks do not recalculate shipping quotes/taxes inside a single transaction;
+those remain acceptance work, as do storefront cookie-ownership review and live
+Medusa workflow/response fixtures. Actual paid-order completion remains unimplemented.
+Mocked guard/gate/abort tests authored at tests/checkout-coordination.test.cjs, not run.

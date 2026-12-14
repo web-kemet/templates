@@ -213,3 +213,19 @@ storefront checkout remain incomplete and disabled.
   completion/confirmation are unfinished; keep source release gate false.
 - [ ] Six ledger migrations, merchant/legal/network/settlement approval and S3/CDN
   deployment acceptance remain pending. No keys/actions required for this checkpoint.
+
+### Durable backend checkout coordination checkpoint
+
+- [x] Replace split storefront collection/session writes with server-bridge handoff;
+  gated backend workflow validates current cart, provider/region, delivery revision,
+  country and totals, then persists a cart reservation before session creation.
+- [x] Durable creating/ready/review guard with no automatic expiry/replacement;
+  same-snapshot/session-only replay; Store mutation/collection guard scaffold shares
+  conservative global Redis lock. Both source release gates remain false.
+- [x] Migration20261214120227 generated, NOT applied (seven ledger migrations now
+  pending). Mocked gate/freeze/abort fixtures authored, not executed.
+- [ ] Production safety is NOT complete: native mutation fencing/lease loss,
+  disconnected requests, watchdog/process crashes, admin/background mutation coverage,
+  transactional quote/tax checks, route coverage, Redis/load and workflow acceptance.
+- [ ] Verified settlement -> idempotent order completion and paid-order lookup remain
+  unfinished. Do not enable/register NOWPayments or claim end-to-end checkout ready.

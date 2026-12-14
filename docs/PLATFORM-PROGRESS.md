@@ -179,3 +179,14 @@ restricts redirect origin/path; return page never trusts query claims or complet
 an order. Storefront build passed. Redirect-policy tests authored, not run. Backend
 atomic creation/mutation coordination, live API response acceptance and actual order
 completion remain separate unfinished work; this is not live end-to-end checkout.
+
+### Durable checkout reservation and guarded backend handoff
+
+Replaced split storefront payment writes with an independently source-gated backend
+handoff. Added durable cart snapshot/provider/session reservation before workflow
+creation, strict ready-only replay, no automatic timeout takeover and Store mutation
+protection scaffold under a shared Redis write lock. Generated seventh ledger migration
+20261214120227, unapplied. No credentials, flags, runtime tests or provider calls used.
+The HTTP lock is not database fencing: native workflow lease-loss/disconnect/admin
+mutation safety and transactional quote/tax checks still block activation. Source gates
+remain false. Order-completion workflow and real confirmation remain unfinished.
