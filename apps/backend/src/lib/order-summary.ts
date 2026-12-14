@@ -2,7 +2,7 @@
 function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
-function amount(value: unknown): number | null {
+export function orderDisplayAmount(value: unknown): number | null {
   if (
     typeof value !== "number" &&
     (typeof value !== "string" || !/^[0-9]+(?:\.[0-9]+)?$/.test(value))
@@ -17,10 +17,10 @@ function amount(value: unknown): number | null {
 }
 export function orderSummaryDetails(order: unknown) {
   if (!record(order) || !Array.isArray(order.items)) return null;
-  const subtotal = amount(order.subtotal),
-    shipping = amount(order.shipping_total),
-    tax = amount(order.tax_total),
-    discount = amount(order.discount_total);
+  const subtotal = orderDisplayAmount(order.subtotal),
+    shipping = orderDisplayAmount(order.shipping_total),
+    tax = orderDisplayAmount(order.tax_total),
+    discount = orderDisplayAmount(order.discount_total);
   if (
     subtotal === null ||
     shipping === null ||
@@ -45,8 +45,8 @@ export function orderSummaryDetails(order: unknown) {
       raw.quantity < 1
     )
       return null;
-    const unit = amount(raw.unit_price),
-      total = amount(raw.total);
+    const unit = orderDisplayAmount(raw.unit_price),
+      total = orderDisplayAmount(raw.total);
     if (unit === null || total === null) return null;
     items.push({
       title: raw.title.slice(0, 240),
@@ -68,4 +68,14 @@ export function orderSummaryDetails(order: unknown) {
     tax_total: tax,
     discount_total: discount,
   };
+}
+
+export function orderDisplayId(value: unknown): number | null {
+  if (
+    typeof value !== "number" &&
+    (typeof value !== "string" || !/^[1-9][0-9]*$/.test(value))
+  )
+    return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }

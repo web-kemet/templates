@@ -315,3 +315,16 @@ storefront checkout remain incomplete and disabled.
 - [ ] Deployment-only checks: cross-service bridge/option parity, real Redis/provider,
   legal/settlement/region eligibility, callback delivery, rotation/outstanding invoices,
   runtime/security/merchant isolation and real S3/CDN verification. No user action now.
+
+### Payment-slice review / response-boundary hardening
+
+- [x] Runtime allowlist parser for storefront status/finalization responses; malformed
+  success cannot become confirmation. Invalid optional details are unavailable, not
+  invented or forwarded. Minimal summary remains if independently valid.
+- [x] Native display amount/ID validation rejects null/boolean/empty coercion; unknown
+  order state remains review. Deferred backend/storefront boundary fixtures authored.
+- [x] `docs/PAYMENT-SLICE-REVIEW.md` distinguishes implemented code, agent-side gaps
+  (authoritative pricing boundary, broader writers, recovery/retention, dependency wiring)
+  from deployment-only acceptance. No user access required to continue development.
+- [ ] Overall M5 acceptance is NOT complete. Both gates remain false; ten migrations
+  unapplied. Runtime/security/provider/UI/S3/CDN verification remains deferred.

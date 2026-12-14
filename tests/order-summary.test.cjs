@@ -15,3 +15,11 @@ test('large orders are explicitly truncated and customer text is bounded',()=>{
  const result=orderSummaryDetails({...order(),items:Array.from({length:101},()=>({...order().items[0],title:'x'.repeat(300)}))});
  assert.equal(result.items.length,100);assert.equal(result.items_truncated,true);assert.equal(result.items[0].title.length,240);
 });
+const {orderDisplayAmount,orderDisplayId}=require('../apps/backend/.medusa/server/src/lib/order-summary.js');
+test('summary identity/amount never coerce null/booleans/empty text into evidence',()=>{
+ for(const value of [null,undefined,true,false,'',' ',{},Infinity]) {
+  assert.equal(orderDisplayAmount(value),null);assert.equal(orderDisplayId(value),null);
+ }
+ assert.equal(orderDisplayAmount('0'),0);assert.equal(orderDisplayId('12'),12);
+ assert.equal(orderDisplayId('0'),null);
+});

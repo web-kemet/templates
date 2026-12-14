@@ -252,3 +252,12 @@ Deferred configuration/redaction fixtures authored, not run.
 Validation: workspace typechecking, backend/storefront/dashboard production builds,
 and static Compose syntax/disabled-flag/no-payment-credential wiring checks passed.
 These checks do not establish runtime configuration equality or provider acceptance.
+
+### Payment-slice review and malformed-response hardening
+
+Added pure storefront payment-return schema projection for status/finalization, rejecting
+malformed success and suppressing invalid details. Native display IDs/totals no longer
+coerce null/booleans/empty input into order evidence; unknown order state remains review.
+Deferred boundary fixtures authored, not executed. Added PAYMENT-SLICE-REVIEW.md with
+explicit agent-side remaining work vs deployment acceptance. No gate/credentials/schema
+changes; ten migrations pending. Overall M5 is not accepted or production-ready.

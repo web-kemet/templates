@@ -1,4 +1,5 @@
 "use server";
+import { parsePaymentReturn } from "./payment-return-policy";
 import { redirect } from "next/navigation";
 import { currentCart, currentCartId, store } from "./commerce";
 import {
@@ -88,13 +89,14 @@ export async function finalizeHostedPayment(
     const id = await currentCartId();
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!id || !bridge || bridge.length < 32) return { notice: "unavailable" };
-    const result = await store<{ status: string }>(
+    const response = await store<unknown>(
       "/nowpayments/complete",
       { cart_id: id },
       "POST",
       undefined,
       bridge,
     );
+    const result = parsePaymentReturn(response);
     if (result.status === "order") return { notice: "order" };
     return { notice: result.status === "pending" ? "pending" : "review" };
   } catch {

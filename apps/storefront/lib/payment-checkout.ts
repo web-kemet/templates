@@ -32,34 +32,11 @@ export async function cartPaymentCollection(cartId: string) {
     }>(`/carts/${cartId}?fields=*payment_collection.payment_sessions`)
   ).cart.payment_collection;
 }
-export type PaymentReturn = {
-  status:
-    | "disabled"
-    | "missing"
-    | "pending"
-    | "review"
-    | "unavailable"
-    | "order";
-  order?: {
-    display_id: number;
-    total: number;
-    currency_code: string;
-    details?: {
-      items: {
-        title: string;
-        variant: string | null;
-        quantity: number;
-        unit_price: number;
-        total: number;
-      }[];
-      items_truncated: boolean;
-      subtotal: number;
-      shipping_total: number;
-      tax_total: number;
-      discount_total: number;
-    } | null;
-  };
-};
+export type { PaymentReturn } from "./payment-return-policy";
+import {
+  parsePaymentReturn,
+  type PaymentReturn,
+} from "./payment-return-policy";
 export async function paymentReturnStatus(): Promise<PaymentReturn> {
   if (!paymentCheckoutEnabled()) return { status: "disabled" };
   try {
@@ -67,12 +44,14 @@ export async function paymentReturnStatus(): Promise<PaymentReturn> {
     if (!id) return { status: "missing" };
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { status: "unavailable" };
-    return await store<PaymentReturn>(
-      "/nowpayments/status",
-      { cart_id: id },
-      "POST",
-      undefined,
-      bridge,
+    return parsePaymentReturn(
+      await store<unknown>(
+        "/nowpayments/status",
+        { cart_id: id },
+        "POST",
+        undefined,
+        bridge,
+      ),
     );
   } catch {
     return { status: "unavailable" };

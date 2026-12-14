@@ -1,4 +1,8 @@
-import { orderSummaryDetails } from "./order-summary";
+import {
+  orderSummaryDetails,
+  orderDisplayAmount,
+  orderDisplayId,
+} from "./order-summary";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
@@ -65,21 +69,27 @@ export async function recordedNowpaymentsOrder(
     filters: { id: completion.order_id },
   });
   const order = orders[0];
-  if (orders.length !== 1 || !order || order.status === "canceled")
-    return { status: "review" as const };
   if (
-    !Number.isSafeInteger(Number(order.display_id)) ||
-    Number(order.display_id) <= 0 ||
-    !Number.isFinite(Number(order.total)) ||
-    Number(order.total) < 0 ||
+    orders.length !== 1 ||
+    !order ||
+    !["pending", "completed", "archived", "requires_action"].includes(
+      order.status,
+    )
+  )
+    return { status: "review" as const };
+  const displayId = orderDisplayId(order.display_id),
+    total = orderDisplayAmount(order.total);
+  if (
+    displayId === null ||
+    total === null ||
     !/^[a-z]{3}$/.test(order.currency_code)
   )
     checkoutConflict();
   return {
     status: "order" as const,
     order: {
-      display_id: Number(order.display_id),
-      total: Number(order.total),
+      display_id: displayId,
+      total,
       currency_code: order.currency_code,
       details: orderSummaryDetails(order),
     },

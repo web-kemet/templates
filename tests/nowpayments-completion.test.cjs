@@ -25,3 +25,8 @@ test('completion endpoint remains unavailable before touching dependencies',asyn
  await POST({scope:{resolve(){throw Error('must not resolve');}}},res);
  assert.equal(res.code,503);assert.equal(res.body.status,'disabled');
 });
+test('null native totals cannot be displayed as zero-value confirmation',async()=>{
+ const row={state:'finished',order_id:'order_test',session_id:'payses_test'};
+ await assert.rejects(recordedNowpaymentsOrder(fixture(row,[{order_id:'order_test'}],{id:'order_test',display_id:12,status:'pending',total:null,currency_code:'usd'}),'cart_test'));
+ assert.equal((await recordedNowpaymentsOrder(fixture(row,[{order_id:'order_test'}],{id:'order_test',display_id:12,status:'unknown',total:10,currency_code:'usd'}),'cart_test')).status,'review');
+});
