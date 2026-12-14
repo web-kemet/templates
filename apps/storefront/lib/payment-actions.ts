@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { currentCart, store } from "./commerce";
+import { currentCart, currentCartId, store } from "./commerce";
 import {
   checkoutRevision,
   shippingQuotes,
@@ -74,4 +74,30 @@ export async function startHostedPayment(
   }
   // Outside catch: Next redirects throw. Never accept a client-supplied URL/session/cart.
   redirect(destination);
+}
+
+export type FinalizeState = {
+  notice?: "pending" | "review" | "unavailable" | "order";
+};
+export async function finalizeHostedPayment(
+  _previous: FinalizeState,
+  form: FormData,
+): Promise<FinalizeState> {
+  if (!paymentCheckoutEnabled()) return { notice: "unavailable" };
+  try {
+    const id = await currentCartId();
+    const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+    if (!id || !bridge || bridge.length < 32) return { notice: "unavailable" };
+    const result = await store<{ status: string }>(
+      "/nowpayments/complete",
+      { cart_id: id },
+      "POST",
+      undefined,
+      bridge,
+    );
+    if (result.status === "order") return { notice: "order" };
+    return { notice: result.status === "pending" ? "pending" : "review" };
+  } catch {
+    return { notice: "review" };
+  }
 }

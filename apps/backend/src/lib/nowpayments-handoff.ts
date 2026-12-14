@@ -1,3 +1,4 @@
+import { checkoutSnapshot } from "./checkout-snapshot";
 import { withCheckoutWriteBarrier } from "./checkout-write-barrier";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
@@ -113,43 +114,7 @@ export async function coordinatedNowpaymentsHandoff(
           checkoutConflict();
         // Snapshot excludes collection/session writes and ORM timestamps; includes all
         // financial/address/delivery state. No raw customer data is stored in the guard.
-        const snapshot = (c: typeof cart) =>
-          checkoutHash({
-            total: String(c.total),
-            currency: c.currency_code,
-            region: c.region_id,
-            email: c.email,
-            address: [
-              "first_name",
-              "last_name",
-              "address_1",
-              "address_2",
-              "city",
-              "postal_code",
-              "country_code",
-              "phone",
-            ].map(
-              (k) =>
-                (c.shipping_address as unknown as Record<string, unknown>)?.[
-                  k
-                ] || "",
-            ),
-            items: (c.items || [])
-              .map((i) => [
-                i?.id,
-                i?.variant_id,
-                i?.quantity,
-                String(i?.unit_price),
-                String(i?.total),
-              ])
-              .sort(),
-            shipping: (c.shipping_methods || [])
-              .map((s) => [s?.shipping_option_id, String(s?.amount)])
-              .sort(),
-            promotions: (c.promotions || []).map((p) => p?.id).sort(),
-            revision: c.metadata?.checkout_delivery_revision,
-          });
-        const hash = snapshot(cart);
+        const hash = checkoutSnapshot(cart);
         const service = ledger(scope);
         const id = `gco_${checkoutHash(input.cart_id)}`;
         const existing = await service.listGatewayCheckouts(
@@ -209,7 +174,7 @@ export async function coordinatedNowpaymentsHandoff(
           const fresh = await read();
           const created = fresh.payment_collection?.payment_sessions || [];
           if (
-            snapshot(fresh) !== hash ||
+            checkoutSnapshot(fresh) !== hash ||
             created.length !== 1 ||
             created[0]?.provider_id !== provider ||
             Number(created[0].amount) !== input.amount ||

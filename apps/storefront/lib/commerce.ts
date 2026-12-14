@@ -115,8 +115,8 @@ export const catalog = cache(async function catalog() {
   return products;
 });
 export async function currentCart(): Promise<Cart | null> {
-  const id = (await cookies()).get("bubbles-cart")?.value;
-  if (!id || !/^cart_[a-zA-Z0-9]+$/.test(id)) return null;
+  const id = await currentCartId();
+  if (!id) return null;
   try {
     const cart = (
       await store<{ cart: Cart }>(
@@ -140,4 +140,10 @@ export function mediaUrl(url?: string) {
     if (parsed.protocol === "https:") return url;
   } catch {}
   return null;
+}
+
+/** Also usable after completion; currentCart deliberately hides completed carts. */
+export async function currentCartId() {
+  const id = (await cookies()).get("bubbles-cart")?.value;
+  return id && /^cart_[a-zA-Z0-9]+$/.test(id) ? id : null;
 }

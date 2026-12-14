@@ -1,3 +1,5 @@
+import { FinalizePaymentForm } from "../../../components/finalize-payment-form";
+import { money } from "../../../lib/money";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
 import { paymentReturnStatus } from "../../../lib/payment-checkout";
@@ -10,7 +12,8 @@ export default async function PaymentReturn({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const ar = locale === "ar";
-  const status = await paymentReturnStatus();
+  const result = await paymentReturnStatus();
+  const status = result.status;
   const labels = {
     disabled: ["Payment is not enabled.", "الدفع غير مفعّل."],
     missing: [
@@ -25,10 +28,7 @@ export default async function PaymentReturn({
       "This payment needs review. Contact the store before starting another payment.",
       "تحتاج عملية الدفع إلى مراجعة. تواصل مع المتجر قبل بدء دفع آخر.",
     ],
-    recorded: [
-      "A captured payment is recorded for this checkout. This page is not an order confirmation.",
-      "سُجّل دفع محصّل لعملية الدفع هذه. هذه الصفحة ليست تأكيداً للطلب.",
-    ],
+    order: ["Your order has been placed.", "تم إنشاء طلبك."],
     unavailable: [
       "Payment status is temporarily unavailable. Do not assume payment failed or retry payment.",
       "حالة الدفع غير متاحة مؤقتاً. لا تفترض فشل الدفع ولا تكرره.",
@@ -40,10 +40,17 @@ export default async function PaymentReturn({
         <div className="f-panel" role="status">
           <h1>{ar ? "حالة الدفع" : "Payment status"}</h1>
           <p>{labels[status][ar ? 1 : 0]}</p>
+          {status === "order" && result.order && (
+            <p>
+              {ar ? "رقم الطلب" : "Order number"}: {result.order.display_id} —{" "}
+              {money(result.order.total, result.order.currency_code, locale)}
+            </p>
+          )}
+          {status === "pending" && <FinalizePaymentForm locale={locale} />}
           <p>
             {ar
-              ? "العودة من مزوّد الدفع ليست دليلاً على الدفع أو إتمام الطلب. لا يتم إنشاء طلب من هذه الصفحة."
-              : "A provider redirect is not proof of payment or order completion. This page does not create an order."}
+              ? "العودة من مزوّد الدفع ليست دليلاً على الدفع أو إتمام الطلب. لا يتم إتمام الطلب إلا بعد التحقق من الدفع على الخادم."
+              : "A provider redirect is not proof of payment or order completion. Order finalization requires server-side payment verification."}
           </p>
           <p>
             <a className="f-btn" href={`/${locale}/payment-return`}>

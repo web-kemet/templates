@@ -1,0 +1,201 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
+import { ledger } from "./payment-ledger";
+import {
+  checkoutConflict,
+  checkoutHash,
+  withCheckoutWriteLock,
+} from "./checkout-coordination";
+import { withCheckoutWriteBarrier } from "./checkout-write-barrier";
+import { checkoutSnapshot } from "./checkout-snapshot";
+import { checkoutCartLane } from "./checkout-lane";
+import { freshNowpaymentsVerifier } from "./nowpayments-provider-options";
+
+export async function recordedNowpaymentsOrder(
+  scope: MedusaContainer,
+  cartId: string,
+) {
+  checkoutCartLane(cartId);
+  const rows = await ledger(scope).listGatewayCompletions(
+    { cart_id: cartId },
+    { take: 1 },
+  );
+  const completion = rows[0];
+  if (!completion) return { status: "pending" as const };
+  if (completion.state !== "finished" || !completion.order_id)
+    return { status: "review" as const };
+  const guards = await ledger(scope).listGatewayCheckouts(
+    { cart_id: cartId },
+    { take: 1 },
+  );
+  if (
+    guards.length !== 1 ||
+    guards[0].session_id !== completion.session_id ||
+    guards[0].state !== "ready"
+  )
+    checkoutConflict();
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY);
+  const { data: links } = await query.graph({
+    entity: "order_cart",
+    fields: ["order_id", "cart_id"],
+    filters: { cart_id: cartId },
+  });
+  if (links.length !== 1 || links[0].order_id !== completion.order_id)
+    checkoutConflict();
+  const { data: orders } = await query.graph({
+    entity: "order",
+    fields: ["id", "display_id", "status", "currency_code", "total"],
+    filters: { id: completion.order_id },
+  });
+  const order = orders[0];
+  if (orders.length !== 1 || !order || order.status === "canceled")
+    return { status: "review" as const };
+  if (
+    !Number.isSafeInteger(Number(order.display_id)) ||
+    Number(order.display_id) <= 0 ||
+    !Number.isFinite(Number(order.total)) ||
+    Number(order.total) < 0 ||
+    !/^[a-z]{3}$/.test(order.currency_code)
+  )
+    checkoutConflict();
+  return {
+    status: "order" as const,
+    order: {
+      display_id: Number(order.display_id),
+      total: Number(order.total),
+      currency_code: order.currency_code,
+    },
+  };
+}
+
+export async function completeNowpaymentsCart(
+  scope: MedusaContainer,
+  cartId: string,
+) {
+  return withCheckoutWriteLock(scope, cartId, async (signal) =>
+    withCheckoutWriteBarrier(scope, cartId, signal, async (dispatch) => {
+      const replay = await recordedNowpaymentsOrder(scope, cartId);
+      if (replay.status === "order") return replay;
+      if (replay.status === "review") checkoutConflict();
+      const service = ledger(scope);
+      const guards = await service.listGatewayCheckouts(
+        { cart_id: cartId },
+        { take: 1 },
+      );
+      const guard = guards[0];
+      if (
+        !guard ||
+        guard.state !== "ready" ||
+        !guard.session_id ||
+        guard.provider_id !== process.env.NOWPAYMENTS_PROVIDER_ID
+      )
+        checkoutConflict();
+      const query = scope.resolve(ContainerRegistrationKeys.QUERY);
+      const { data } = await query.graph({
+        entity: "cart",
+        fields: [
+          "id",
+          "completed_at",
+          "email",
+          "total",
+          "currency_code",
+          "region_id",
+          "metadata",
+          "shipping_address.*",
+          "items.*",
+          "shipping_methods.*",
+          "promotions.*",
+          "payment_collection.payment_sessions.*",
+        ],
+        filters: { id: cartId },
+      });
+      const cart = data[0];
+      if (
+        data.length !== 1 ||
+        !cart ||
+        cart.completed_at ||
+        checkoutSnapshot(cart) !== guard.snapshot_hash
+      )
+        checkoutConflict();
+      const sessions = cart.payment_collection?.payment_sessions || [];
+      const session = sessions[0];
+      if (
+        sessions.length !== 1 ||
+        !session ||
+        session.id !== guard.session_id ||
+        session.provider_id !== guard.provider_id ||
+        Number(session.amount) !== Number(cart.total) ||
+        session.currency_code !== cart.currency_code
+      )
+        checkoutConflict();
+      const country = cart.shipping_address?.country_code?.toLowerCase();
+      if (
+        !country ||
+        country === "tr" ||
+        !(process.env.NOWPAYMENTS_APPROVED_SHIPPING_COUNTRIES || "")
+          .split(",")
+          .map((v) => v.trim().toLowerCase())
+          .includes(country)
+      )
+        checkoutConflict();
+      // Calls provider GET via the adapter; never trusts IPN/observations/session status alone.
+      const fresh = await freshNowpaymentsVerifier(scope).authorizePayment({
+        data: session.data || {},
+        context: { idempotency_key: session.id },
+      });
+      signal?.throwIfAborted();
+      if (fresh.status !== "captured")
+        return {
+          status:
+            fresh.status === "requires_more"
+              ? ("pending" as const)
+              : ("review" as const),
+        };
+      const { data: priorOrders } = await query.graph({
+        entity: "order_cart",
+        fields: ["order_id"],
+        filters: { cart_id: cartId },
+      });
+      if (priorOrders.length) checkoutConflict(); // Never adopt an unrecorded native order.
+      const id = `gcm_${checkoutHash(cartId)}`;
+      await service.createGatewayCompletions({
+        id,
+        cart_id: cartId,
+        session_id: session.id,
+        state: "completing",
+      });
+      try {
+        signal?.throwIfAborted();
+        dispatch();
+        // The pinned workflow also authorizes through the registered adapter, then
+        // creates native stock/order/payment links. Never synthesize a local order.
+        const { result, errors, transaction } = await completeCartWorkflow(
+          scope,
+        ).run({ input: { id: cartId }, throwOnError: false });
+        signal?.throwIfAborted();
+        if (errors?.length || !transaction.hasFinished() || !result?.id)
+          checkoutConflict();
+        const { data: links } = await query.graph({
+          entity: "order_cart",
+          fields: ["cart_id", "order_id"],
+          filters: { cart_id: cartId },
+        });
+        if (links.length !== 1 || links[0].order_id !== result.id)
+          checkoutConflict();
+        signal?.throwIfAborted();
+        await service.updateGatewayCompletions({
+          id,
+          state: "finished",
+          order_id: result.id,
+        });
+        return await recordedNowpaymentsOrder(scope, cartId);
+      } catch (error) {
+        try {
+          await service.updateGatewayCompletions({ id, state: "needs_review" });
+        } catch {}
+        throw error;
+      }
+    }),
+  );
+}

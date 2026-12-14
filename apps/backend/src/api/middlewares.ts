@@ -14,7 +14,7 @@ export default defineMiddlewares({
       middlewares: [checkoutWriteMiddleware],
     },
     {
-      matcher: "/store/nowpayments/handoff",
+      matcher: "/store/nowpayments/*",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },
     },

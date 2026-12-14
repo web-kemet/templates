@@ -28,7 +28,14 @@ export function checkoutWriteTarget(
   )
     throw Error("Ambiguous Store write path");
   const normalized = path.replace(/\/$/, "");
-  if (normalized === "/store/nowpayments/handoff") return { kind: "handoff" };
+  if (
+    [
+      "/store/nowpayments/handoff",
+      "/store/nowpayments/complete",
+      "/store/nowpayments/status",
+    ].includes(normalized)
+  )
+    return { kind: "handoff" };
   // New-cart creation has no existing payable invoice. Subsequent writes use its ID.
   if (normalized === "/store/carts") return { kind: "unrelated" };
   if (normalized.startsWith("/store/carts/")) {

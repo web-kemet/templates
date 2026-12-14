@@ -307,3 +307,55 @@ collection ownership resolution, same-cart exclusion and different-cart independ
 including an uncertain/running first cart. Tests authored/updated, not executed.
 Workspace typechecking/backend build are development validation only, not concurrency
 or provider acceptance. No merchant action or credentials needed for this checkpoint.
+
+### Gated verified settlement -> native order completion
+
+Added source-gated server-bridge POST `/store/nowpayments/complete` and read-only POST
+`/store/nowpayments/status` (POST keeps cart identity out of URLs). Both require the
+same independent bridge header as handoff, reject extra body fields, and accept only
+a cart_id supplied by the storefront server from its existing cart cookie. They are
+unavailable while the source gate is false. Store middleware delegates these exact
+coordinator paths; completion itself acquires the same per-cart Redis/DB admission
+lane. Status performs no provider/payment/order mutations. No public GET finalizes
+orders; return URL parameters are never read as evidence or identity.
+
+Completion compares the shared handoff snapshot and exact owned session/amount/
+currency, country eligibility and ready guard, then uses a server-only adapter verifier
+to fetch fresh provider evidence. This is the same signed ownership/exact-finished
+policy, NOT an old inbox observation or a captured session flag. Nonfinal payment
+returns pending without dispatch; blocked/review evidence cannot complete. Future
+registered provider configuration MUST use the same nowpaymentsProviderOptions()
+contract: NOWPAYMENTS_API_KEY/ACCOUNT_HASH/BINDING_SECRET/IPN_URL/SUCCESS_URL/CANCEL_URL/
+PAY_CURRENCY/FIAT_CURRENCIES. No values have been configured and provider registration
+is still absent. Separate verifier construction does not register a provider.
+
+Before dispatch, a unique gateway_completion reservation records cart/session identity.
+The pinned native completeCartWorkflow handles order/inventory/payment links and its
+own adapter authorization; result errors or unfinished workflow transactions fail
+closed. An existing unrecorded order_cart link is never silently adopted. Completion
+is recorded finished only after a successful native result and matching cart/order
+link. Ambiguous failures retain review and the cart write barrier, with no automatic
+workflow retry, compensation refund, invoice replacement or provider payout. This
+provides conservative at-most-once dispatch plus finished-result replay, not a claim
+of distributed exactly-once execution. A crashed process can require manual recovery.
+
+Lookup requires a finished completion record, matching checkout session and native
+order_cart link, a real noncanceled order and valid summary. It returns only display
+number/total/currency, not customer/address/email/raw provider payload. It is not a
+fresh settlement/refund/fulfillment statement. Partial native links or pending records
+never become order confirmation. Existing order/Medusa API response shapes, calculated
+order total/display_id fields, compensation behavior and lifecycle hooks MUST be
+validated on deployment; typechecking cannot establish their runtime semantics.
+
+The bilingual return page reads this lookup using the cart cookie even after the
+cart is completed (no cookie clearing yet). A manual server-action form requests fresh
+verification/finalization; GET/refresh alone never creates orders. Action uncertainty
+shows review without claiming payment failed or suggesting another charge. Success
+refreshes the page to fetch the durable order summary, never a fabricated query-string
+success. The generic thankyou page is unchanged. New cart/session ownership, full order
+detail/receipt, fulfillment/refund messaging and recovery UX remain separate work.
+
+Generated Migration20261214122353 is NOT applied: **ten ledger migrations pending**.
+All-history unique cart/session/order indexes retain completion identities across soft
+deletion. Mocked completion lookup/gate fixtures authored, not executed. Both source
+gates stay false; no real provider calls, cart completions or credentials used.

@@ -215,3 +215,15 @@ Migration20261214121500 refuses occupied-slot upgrade/downgrade (nine ledger mig
 pending). Deferred tests updated/authored; typechecks/backend build passed. No live
 activation. Broader writer coverage, rate limits/recovery/retention and runtime acceptance
 remain; verified-payment order completion/real confirmation is the next separate slice.
+
+### Verified-payment completion and real confirmation development checkpoint
+
+Added gated fresh-provider verification before native Medusa completion, unique
+durable completion dispatch record and conservative replay/review handling. Lookup
+requires finished record and real cart/session/order linkage, returning only minimal
+order summary. Return UI supports manual verification/finalization and cookie-derived
+lookup after completion; query-string redirects never prove success. Generated unapplied
+Migration20261214122353 (ten ledger migrations pending). Mocked lookup/gate tests authored,
+not run. Both source gates remain false/provider unregistered. Native runtime fields,
+workflow/stock/capture/compensation hooks, crash recovery and UI/provider acceptance
+remain unverified; this is not an activated or production-accepted checkout.

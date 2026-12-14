@@ -1,3 +1,4 @@
+import { GatewayCompletion } from "./models/gateway-completion";
 import { GatewayWriteBarrier } from "./models/gateway-write-barrier";
 import { GatewayCheckout } from "./models/gateway-checkout";
 import { MedusaService } from "@medusajs/framework/utils";
@@ -9,6 +10,7 @@ import { GatewayNotification } from "./models/gateway-notification";
 import { GatewayObservation } from "./models/gateway-observation";
 export default class PaymentLedgerService extends MedusaService({
   GatewayWriteBarrier,
+  GatewayCompletion,
   GatewayCheckout,
   GatewayObservation,
   GatewayAttempt,

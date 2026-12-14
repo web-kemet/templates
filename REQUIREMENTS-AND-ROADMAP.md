@@ -265,3 +265,21 @@ storefront checkout remain incomplete and disabled.
   real DB/HTTP/Redis/process-failure acceptance and transactional quote/tax checks.
 - [ ] Next separate development slice: verified-payment idempotent order completion
   and real confirmation lookup/UI. End-to-end checkout is still disabled/incomplete.
+
+### Verified-payment native completion development slice
+
+- [x] Gated bridge completion/status routes; same-cart persistent admission, shared
+  snapshot/session/currency/amount checks, fresh signed provider verification before
+  native completeCartWorkflow dispatch. No browser-query payment claims trusted.
+- [x] Unique durable completion reservation; finished result replay, ambiguous work
+  stays review with no automatic native retry or adoption of partial order links.
+- [x] Lookup real native order via finished record + session/cart/order links; minimal
+  validated display number/total/currency. Bilingual manual finalization/confirmation
+  UI keeps cart cookie for lookup after completion; GET status is read-only.
+- [x] Migration20261214122353 generated, NOT applied (ten ledger migrations pending).
+  Mocked lookup/gate tests authored, NOT executed. No live order/provider activation.
+- [ ] Deployment acceptance: pinned native workflow/graph fields, both provider/verifier
+  configurations, capture/compensation/stock/hooks, replay/crash/concurrency/security
+  and populated Arabic/English UI. Runtime semantics are not proven by compilation.
+- [ ] Recovery/retention and broader mutation/guest ownership gates remain; full order
+  detail/receipt/notifications/fulfillment/refund UX still outstanding. No keys needed now.

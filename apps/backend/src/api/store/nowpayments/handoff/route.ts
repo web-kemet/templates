@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { checkoutBridgeAuthenticated } from "../../../../lib/checkout-bridge";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { checkoutCoordinationEnabled } from "../../../../lib/checkout-coordination";
 import { coordinatedNowpaymentsHandoff } from "../../../../lib/nowpayments-handoff";
@@ -6,15 +6,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (!checkoutCoordinationEnabled())
     return res.status(503).json({ code: "payment_unavailable" });
-  const secret = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
-  const supplied = req.headers["x-checkout-bridge"];
-  if (
-    !secret ||
-    secret.length < 32 ||
-    typeof supplied !== "string" ||
-    Buffer.byteLength(secret) !== Buffer.byteLength(supplied) ||
-    !timingSafeEqual(Buffer.from(secret), Buffer.from(supplied))
-  )
+  if (!checkoutBridgeAuthenticated(req.headers["x-checkout-bridge"]))
     return res.status(403).json({ code: "payment_unavailable" });
   const body = req.body as Record<string, unknown>;
   if (
