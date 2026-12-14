@@ -116,3 +116,14 @@ all payment-ledger migrations remain pending locally. No worker or payment/order
 transitions. Crypto stays disabled, Docker forces inbox off. No keys/API calls or
 merchant records touched. Next: provider-state reconciliation and orphan recovery,
 then gated Medusa checkout integration. Requirements tracker updated accordingly.
+
+### NOWPayments evidence reconciliation checkpoint
+
+Added disabled-by-default scheduled worker and provider-state re-fetch processor:
+bounded due batch, shared locks, persisted six-attempt transient retry/cooldown,
+fixed safe diagnostic codes and immutable binding-checked observations. New migration
+`Migration20261214110212` generated, not applied. No provider calls or DB migration
+performed. `verified` notifications are evidence, not paid orders. Docker forces
+worker off. Settlement policy, orphan recovery, full Medusa/storefront integration
+and runtime/concurrency acceptance remain pending. Build/typecheck results belong
+to this implementation checkpoint, not provider verification.

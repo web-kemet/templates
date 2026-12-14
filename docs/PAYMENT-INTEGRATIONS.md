@@ -73,3 +73,14 @@ no raw payload/secrets/wallet details stored. Generated `Migration20261214105652
 keys. No worker/state transition/checkout completion. Docker explicitly keeps inbox
 off. Unknown/mismatched owners require reconciliation; full runtime/concurrency/
 provider-retry/security acceptance remains deferred. See NOWPayments README.
+
+## NOWPayments evidence reconciliation checkpoint
+
+Added default-disabled one-minute scheduled worker with bounded due batch, per-event
+shared lock, persisted retry count/cooldown and safe failure codes. Re-fetches payment
+identity/invoice/reference/fiat amount/currency/network and stores immutable verified
+observations. Six-attempt transient retry policy; mismatches need review. No order
+or payment state transitions. Generated `Migration20261214110212` not applied;
+all four payment-ledger migrations remain pending. Docker explicitly disables the
+worker. Runtime/concurrency/lease/recovery/provider tests remain deferred. Orphan
+recovery and Medusa checkout wiring are not implemented by this checkpoint.

@@ -1,4 +1,16 @@
 /** Server-only, unregistered transport. Never import into storefront/dashboard. */
+export class NowpaymentsApiError extends Error {
+  constructor(readonly status: number) {
+    super(`NOWPayments API HTTP ${status}`);
+  }
+}
+export class NowpaymentsTransportError extends Error {
+  constructor() {
+    super(
+      "NOWPayments request failed; reconcile any uncertain write before retrying",
+    );
+  }
+}
 type Options = {
   apiKey: string;
   ipnCallbackUrl: string;
@@ -169,13 +181,11 @@ export class NowpaymentsClient {
         signal: AbortSignal.timeout(15000),
       });
     } catch {
-      throw new Error(
-        "NOWPayments request failed; reconcile any uncertain write before retrying",
-      );
+      throw new NowpaymentsTransportError();
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`NOWPayments API HTTP ${response.status}`);
+      throw new NowpaymentsApiError(response.status);
     }
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Empty NOWPayments response");

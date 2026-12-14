@@ -131,3 +131,45 @@ account/invoice/reference/network/price, unknown owner, duplicate concurrent IPN
 payment-ID reuse across attempts, changed amount with same status, soft-deleted ID
 reuse, partial binding/event write failure, pending row persistence/recovery and no
 order completion from ingestion. No API calls, keys or merchant changes were made.
+
+## Evidence reconciliation worker follow-up
+
+Added `src/jobs/nowpayments-reconcile.ts` and an internal reconciliation processor.
+It is scheduled once per minute but immediately returns without DB/API work unless
+`NOWPAYMENTS_RECONCILIATION_ENABLED=true`. Docker explicitly forces it false. Do not
+enable until runtime/deployment acceptance. Enabled configuration requires Redis,
+API key, fixed HTTPS IPN/success/cancel URLs and the stable account namespace.
+
+The processor selects at most 20 due pending notifications, serializes each with
+Medusa shared locking, persists attempt count/backoff before I/O, and re-fetches
+payment state from the provider. It checks remote payment/invoice/reference/fiat
+amount/currency/asset against the stored binding/creation attempt before writing an
+immutable allowlisted observation and marking the notification `verified`.
+`verified` means **identity/price binding checked**, not a paid order or legal invoice.
+Neither IPN order nor browser status transitions a payment. Provider statuses such as
+partial, expired, failed or refunded can produce verified observations too.
+
+Transport failure/HTTP 429/5xx retry with cooldown (up to six attempts). Binding,
+account, schema and other failures need review with a fixed safe diagnostic code.
+Pending state/cooldown survives a process crash; duplicate observation inserts are
+checked against deterministic identity. Wrong-account rows are marked needs_review
+rather than starving due rows in this single-account-per-installation worker.
+No arbitrary provider error message/raw response is logged/persisted. A lock abort
+is checked before post-fetch mutations; transactional/fencing failure modes still
+require concurrency acceptance. No exactly-once or complete crash-recovery claim.
+
+Generated additive `Migration20261214110212` adds retry metadata and
+`gateway_observation`, full-history observation uniqueness, foreign keys and pending
+lookup index. Not applied. All four ledger migrations remain pending locally.
+Review constraints when generating future migrations.
+
+Still no Medusa authorization/order transition, terminal-state policy, authoritative
+settlement/underpayment decision, partial-amount aggregation, orphan-invoice lookup,
+manual recovery/requeue UI, checkout route, sandbox selection or full provider
+adapter. Recorded status evidence is not a safe substitute for a fresh check at
+order authorization. No provider requests occurred during development.
+
+Deferred worker checks: six-attempt bound, cooldown/time comparisons, Redis lease
+loss, overlapping schedulers, API 429/5xx/auth/timeout, process death after read or
+observation insert, changed remote binding, old IPN/new remote state, partial/refunded
+statuses, wrong-account backlog, duplicate evidence and no order completion.

@@ -90,3 +90,13 @@ default-disabled and returns 202 only after authenticated matched persistence wh
 enabled by later deployment work. No processing worker or paid-state transition
 exists. Identical semantic updates coalesce; settlement-amount changes are distinct.
 No proof of exactly-once processing, authoritative settlement or order completion.
+
+## Evidence reconciliation (later checkpoint)
+
+Generated `Migration20261214110212` (not applied) adds bounded retry metadata on
+notifications and immutable `gateway_observation` records with full-history unique
+keys, restrictive foreign keys and due-pending lookup index. Default-disabled job
+fetches current provider state under shared locking. A notification's `verified`
+state indicates checked identity/price binding, never successful payment/order.
+No payment/order transitions occur. See NOWPayments README for retry policy, fixed
+safe error codes, crash/concurrency limits and remaining settlement/recovery work.

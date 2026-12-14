@@ -145,3 +145,12 @@ data. New additive `Migration20261214105652` generated, not applied. Worker/prov
 re-fetch, order transitions, ownership/concurrency acceptance and orphan recovery
 remain pending. No activation, provider calls or merchant-data changes. Payment
 completion is still unchecked; see NOWPayments README for precise limitations.
+
+### Latest reconciliation checkpoint
+
+NOWPayments has a default-disabled evidence reconciler with provider-state re-fetch,
+shared per-notification locking, bounded attempts/cooldown and immutable binding-
+checked observations. `Migration20261214110212` generated, not applied; all four
+ledger migrations pending. No order/payment transitions, API calls or activation.
+Orphan recovery, settlement decisions, manual recovery, Medusa/storefront wiring and
+runtime/security/concurrency acceptance remain incomplete. Docker keeps worker off.

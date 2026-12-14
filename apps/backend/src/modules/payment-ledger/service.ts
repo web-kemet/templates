@@ -4,7 +4,9 @@ import { PaymentWebhookEvent } from "./models/payment-webhook-event";
 import { GatewayAttempt } from "./models/gateway-attempt";
 import { GatewayPaymentBinding } from "./models/gateway-payment-binding";
 import { GatewayNotification } from "./models/gateway-notification";
+import { GatewayObservation } from "./models/gateway-observation";
 export default class PaymentLedgerService extends MedusaService({
+  GatewayObservation,
   GatewayAttempt,
   GatewayPaymentBinding,
   GatewayNotification,
