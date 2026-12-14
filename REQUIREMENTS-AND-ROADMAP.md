@@ -229,3 +229,20 @@ storefront checkout remain incomplete and disabled.
   transactional quote/tax checks, route coverage, Redis/load and workflow acceptance.
 - [ ] Verified settlement -> idempotent order completion and paid-order lookup remain
   unfinished. Do not enable/register NOWPayments or claim end-to-end checkout ready.
+
+### Persistent write-barrier checkpoint
+
+- [x] Add database-unique occupied barrier before guarded Store/handoff dispatch;
+  retain occupied state after ambiguous dispatch/abort/timeout rather than admit a
+  replacement on Redis expiry. Safe pre-dispatch validation can release its own row.
+- [x] All-history slot uniqueness + SQL state/slot consistency; no timeout takeover,
+  automatic unlock or destructive recovery API. Read-only admin diagnostics added.
+- [x] Migration20261214120801 generated, NOT applied: eight ledger migrations pending.
+  Mocked uniqueness/abort/prevalidation cases authored, not run. Workspace typecheck
+  and backend build passed; payment source gates remain false.
+- [ ] Broader safety/availability: installation-wide barrier can halt all Store writes
+  on disconnect/crash (public admission/DoS risk). Need bounded lane/fencing design,
+  authenticated/rate-limited admission, recovery/retention, background/admin coverage
+  and real DB/HTTP/Redis/workflow lifecycle acceptance before lifting gates.
+- [ ] Verified settlement -> idempotent order completion and real order lookup/UI
+  remain unfinished. No merchant actions/keys needed for continued development.

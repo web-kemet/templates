@@ -213,3 +213,46 @@ backend checks do not recalculate shipping quotes/taxes inside a single transact
 those remain acceptance work, as do storefront cookie-ownership review and live
 Medusa workflow/response fixtures. Actual paid-order completion remains unimplemented.
 Mocked guard/gate/abort tests authored at tests/checkout-coordination.test.cjs, not run.
+
+### Persistent write barrier (supersedes Redis-only exclusion)
+
+Added `gateway_write_barrier` around both the guarded handoff and the disabled Store
+write middleware. A database-unique occupied singleton slot is acquired BEFORE
+validation/dispatch. Redis remains a queue, not the authority to admit a replacement
+writer. Dispatch is explicitly marked immediately before native work begins. Normal
+completion releases only that owner's row; a pre-dispatch validation error can also
+release it. Exceptions/abort/watchdog after dispatch retain the occupied slot as
+uncertain. A crash or uncertain insert/update acknowledgement likewise cannot cause
+a timed takeover. Soft-deleting an occupied row cannot free its slot: an all-history
+unique index also covers deleted rows. SQL constrains finished rows to a null slot
+and active/uncertain rows to the fixed singleton slot.
+
+This closes the *automatic replacement admission* gap for cooperating Store writes:
+a late native mutation cannot overlap another admitted handoff merely because Redis
+expired. It is deliberately NOT a database fencing token injected into every Medusa
+write, and does NOT prove all background work ends at response finish. An occupied
+barrier is never automatically cleared on timeout, disconnect, lease reacquisition,
+process restart, or health recovery. It has no unlock/retry/recovery API. Operator
+recovery requires proving all original writers/workflow continuations have stopped,
+reconciling provider/cart state and an audited deployment recovery procedure first;
+never delete a row, clear its slot or rerun an ambiguous request merely to restore service.
+
+Trade-off / release blockers: the current slot is installation-wide. A hung or
+disconnected request can stop ALL coordinated Store writes until reconciliation;
+that is also a denial-of-service/availability risk on public Store routes. Completed
+barrier rows accumulate (no retention/deletion job added). Before activation, decide
+and implement bounded per-cart/collection lanes or a suitable transaction/fencing
+boundary, authenticated/rate-limited admission, audited recovery, retention and load
+acceptance. Admin/scripts/background mutations remain outside this boundary. Tests
+must exercise real database uniqueness, HTTP lifecycle, Redis lease loss, disconnects,
+crash/restart and workflow continuation behavior. The mocked suite is authored at
+`tests/checkout-write-barrier.test.cjs`, NOT executed.
+
+Read-only Medusa admin endpoint GET `/admin/checkout-coordination` reports source-gate
+disabled, clear/occupied, or unavailable with bounded barrier ID/state/timestamps only;
+no cart/address/secrets and no mutation operation. It does not query the new table
+while the source gate is false. "Occupied" alone does not mean the writer is orphaned.
+Generated Migration20261214120801 is NOT applied: **eight ledger migrations pending**.
+Workspace typechecking and backend build passed; no provider/runtime calls or source
+gate/credential changes occurred. Verified settlement -> order completion is still
+unfinished, and both payment source gates stay false.

@@ -190,3 +190,15 @@ protection scaffold under a shared Redis write lock. Generated seventh ledger mi
 The HTTP lock is not database fencing: native workflow lease-loss/disconnect/admin
 mutation safety and transactional quote/tax checks still block activation. Source gates
 remain false. Order-completion workflow and real confirmation remain unfinished.
+
+### Persistent Store-write admission barrier
+
+Guarded handoff and Store middleware now acquire a DB-unique singleton barrier in
+addition to Redis queuing. Post-dispatch uncertainty retains occupancy with no timed
+takeover; a Redis replacement cannot alone admit overlapping cooperating writes.
+Added bounded read-only admin diagnostics and unapplied Migration20261214120801
+(eight ledger migrations pending). Workspace typecheck/backend build passed. Mocked
+barrier tests authored, NOT run. Source gates remain false; no deployment changes.
+This is conservative admission exclusion, not universal Medusa DB fencing. Global
+outage/DoS risk after disconnect/crash, recovery/retention, per-cart scope and admin/
+background work still require development and acceptance. Order completion unfinished.
