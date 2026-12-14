@@ -124,3 +124,11 @@ labels it explicitly as a candidate, not completed order. Nullable observation f
 via generated Migration20261214113057 (not applied). Six ledger migrations pending.
 Pure-policy tests authored, not run. Provider fee/amount/multiple-payment semantics
 and deployment/merchant acceptance remain release blockers. License retained.
+
+NOWPayments now has an **unregistered development lifecycle adapter** under
+`src/modules/nowpayments`, in addition to durable inbox/reconciliation/recovery.
+Fresh owned exact settlement gates authorization/capture; signed public references
+alone cannot authorize a different session. See the integration README for required
+shared dependency wiring and Medusa trusted-context constraints. Unsupported refunds,
+cancellations and deletion fail closed. No checkout/return flow or activation is
+included; six migrations and runtime/provider/security acceptance remain pending.

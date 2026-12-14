@@ -3,7 +3,7 @@ const providers = [
   {
     id: "nowpayments",
     name: "NOWPayments",
-    implementation: "transport_scaffold",
+    implementation: "development_adapter",
     required: ["NOWPAYMENTS_API_KEY", "NOWPAYMENTS_IPN_SECRET"],
   },
   {

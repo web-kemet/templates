@@ -160,3 +160,12 @@ Migration20261214113057 not applied; all six ledger migrations pending. Policy s
 authored but runtime execution deferred. No keys, provider calls, merchant mutation,
 crypto activation or Medusa paid transition. Provider semantics/fees and production
 commercial policy still require validation. Requirements register updated.
+
+### Unregistered NOWPayments lifecycle adapter
+
+Adapter source now covers initiation, signed ownership, fresh single-payment exact
+settlement checks and Medusa lifecycle methods. Unsafe cancel/delete/refund operations
+fail explicitly. Dependency/secret/trusted-context contracts are recorded in the
+integration README. Mocked lifecycle tests authored but not run. No registration,
+provider calls, migrations or storefront/order activation occurred. Next development
+slice is gated storefront checkout/return flow; deployment acceptance remains separate.

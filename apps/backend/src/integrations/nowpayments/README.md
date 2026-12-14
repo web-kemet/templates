@@ -243,3 +243,48 @@ not executed under the deferred runtime-testing policy. Sandbox/status/amount fi
 precision/concurrency/UI/access acceptance remains pending. Dependency installation
 reported an existing Medusa-dashboard/cva TypeScript peer warning and ignored sharp
 build-script notice; no broad dependency upgrades or script approvals were made.
+
+## Unregistered Medusa lifecycle adapter (development slice complete)
+
+`src/modules/nowpayments` implements invoice initiation/replay, signed durable
+session references, fresh owned-payment retrieval, authorization/status/capture,
+and same-price update handling. Only a single matching finished/exact payment can
+return CAPTURED; this is not enabled in this installation. No binding remains
+requires-more; ambiguous/multiple/under/over payments cannot be captured. Capture
+records external settlement eligibility, never sends a second provider debit.
+Cancel/delete/refund explicitly throw rather than pretend an external payable
+invoice was canceled/refunded. Native webhook returns not_supported: use the
+separately gated authenticated durable inbox. Price changes require reconciliation,
+not silent invoice replacement. Public session data is not a secret: HMAC protects
+integrity, and authorization also compares the framework session context.
+
+### Integration contract — not activation instructions
+
+The provider identifier is `nowpayments`; its module is intentionally absent from
+medusa-config. Required server-only options: apiKey, accountHash (installation's
+stable 64-hex account namespace), independent bindingSecret (at least 32 characters;
+rotate only with an explicit outstanding-session migration plan), fixed HTTPS
+ipnCallbackUrl/successUrl/cancelUrl (no query/fragment), payCurrency (one approved
+exact asset/network ticker), fiatCurrencies (explicit supported lowercase list).
+Never expose API/IPN/binding secrets to store clients. Constructor validates these
+and requires paymentLedger and locking dependencies plus REDIS_URL. A future payment
+module registration must explicitly import/share those module services into its
+provider container and configure the actual shared Redis locking provider; an
+environment URL alone is NOT proof of distributed locking. No auto-registration or
+fallback in-memory lock is provided. Dependency wiring needs deployment acceptance.
+
+Pinned Medusa 2.23.2 injects `data.session_id` and `context.idempotency_key` during
+initiation and the latter during authorization. The framework merges caller context
+after its default key: server workflow callers MUST NOT permit storefront/client
+context to override this key. Audit those call paths before enabling checkout. The
+adapter rejects missing/mismatching trusted context; its HMAC cannot by itself
+establish which cart a caller is completing. Return URLs are fixed destinations;
+no return page, store route, browser redirect or order completion workflow is added
+by this slice. Provider IPN binding must arrive before a payment can be assessed.
+
+Deferred mocked lifecycle fixtures: `tests/nowpayments-adapter.test.cjs` (build first,
+then node --test). They were authored, NOT executed. Live provider, framework workflow,
+concurrency, key rotation, replay, late-payment and cancellation UX acceptance remain
+mandatory, as do settlement terms/legal/network eligibility. Six ledger migrations
+remain unapplied. Existing-account support and merchant-owned processing remain the
+plan; no local crypto operator, storefront activation or Türkiye availability is added.

@@ -186,3 +186,16 @@ not applied (six ledger migrations pending). Pure-policy tests authored, not run
 Actual provider fee/amount/late/multiple-payment rules and merchant approval remain
 pending; no commercial tolerance/refund terms silently chosen. Medusa lifecycle and
 storefront checkout remain incomplete and disabled.
+
+### NOWPayments lifecycle-adapter slice
+
+- [x] Unregistered Medusa adapter: durable invoice initiation/replay, signed session
+  ownership, trusted-context authorization guard, fresh provider identity/amount/
+  settlement checks and explicit unsupported cancel/delete/refund handling.
+- [x] Document dependency wiring, exact ticker/currency/secret/URL contract and
+  Medusa caller-context override risk. Mocked lifecycle fixtures authored, not run.
+- [ ] Deployment acceptance: shared Redis/module dependencies, all six unapplied
+  migrations, workflow/replay/security/provider tests and approved settlement terms.
+- [ ] Separate next slice: gated storefront checkout/return and order lifecycle UX.
+  Provider registration and payments stay disabled until acceptance; this is not
+  a working live checkout or a refreshed M5 standalone ZIP.
