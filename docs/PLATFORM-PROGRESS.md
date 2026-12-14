@@ -202,3 +202,16 @@ barrier tests authored, NOT run. Source gates remain false; no deployment change
 This is conservative admission exclusion, not universal Medusa DB fencing. Global
 outage/DoS risk after disconnect/crash, recovery/retention, per-cart scope and admin/
 background work still require development and acceptance. Order completion unfinished.
+
+### Per-cart write-admission slice
+
+Replaced global coordination with deterministic per-cart Redis/DB lanes. A stranded
+cart no longer occupies an application-wide slot. Nested cart and linked collection
+routes share that lane; collection relation is rechecked after admission. Ambiguous
+paths fail closed; unrelated Store writes/new carts bypass existing-cart coordination.
+Premature response close retains uncertain occupancy. Admin diagnostics v2 are bounded,
+include soft-deleted occupancy and support optional cart filtering. Authored unapplied
+Migration20261214121500 refuses occupied-slot upgrade/downgrade (nine ledger migrations
+pending). Deferred tests updated/authored; typechecks/backend build passed. No live
+activation. Broader writer coverage, rate limits/recovery/retention and runtime acceptance
+remain; verified-payment order completion/real confirmation is the next separate slice.

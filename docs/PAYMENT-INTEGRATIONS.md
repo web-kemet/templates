@@ -256,3 +256,54 @@ Generated Migration20261214120801 is NOT applied: **eight ledger migrations pend
 Workspace typechecking and backend build passed; no provider/runtime calls or source
 gate/credential changes occurred. Verified settlement -> order completion is still
 unfinished, and both payment source gates stay false.
+
+### Current coordination slice: per-cart admission lanes
+
+**Supersedes the installation-wide barrier/lock described above.** Redis queues and
+persistent DB barriers now share one deterministic `cart-write-v1:<sha256(cart_id)>`
+lane per cart. A hung/uncertain cart retains only its own occupied slot; unrelated
+carts do not contend on a global application lock or occupied singleton. This is
+still cooperating-write admission exclusion, not universal Medusa database fencing.
+Both source release gates remain false; no environment changes or payment activation.
+
+The Store middleware routes all nested `/store/carts/:id/...` writes to that cart.
+Collection creation takes its cart identity from the native cart_id body; writes to
+`/store/payment-collections/:id/...` resolve the cart from the backend relation, reject
+missing/ambiguous relations, and recheck that relation after lane admission. Handoff
+acquires its server-derived cart lane itself (no double acquisition). Direct native
+NOWPayments session creation is still rejected. Encoded/ambiguous write paths, dot
+segments, malformed IDs and missing collection-creation identities fail closed.
+New-cart creation and unrelated Store writes have no existing-cart lane and are not
+serialized by this guard. This mapping is intentionally explicit: new/custom routes
+that mutate existing carts/collections must be added and audited, not assumed covered.
+Admin/scripts/subscribers and relation reassignment remain outside this HTTP boundary.
+
+Response finish releases only the admitted owner; close without writableFinished,
+watchdog expiry or lease-loss after dispatch records uncertainty and retains that
+cart's slot. No automatic expiry/takeover/unlock/retry has been added. This removes
+the previous global denial-of-service blast radius, not every availability risk:
+a caller able to write to a particular guest cart can still strand that cart's lane.
+Guest ownership, rate limits, recovery/retention, downstream post-response/background
+work, real DB uniqueness and disconnect/Redis/process-failure acceptance remain gates.
+Quote/tax transaction checks and actual paid-order completion are still unfinished.
+
+Additive **authored, unapplied** Migration20261214121500 changes the SQL state/slot
+constraint to hashed cart lanes; the all-history unique slot index is retained. Upgrade
+AND downgrade refuse to run with ANY occupied slot, including soft-deleted rows.
+Deploy with all writers stopped: never mix old singleton code with lane code, clear
+an occupied row to get a migration through, or assume source/env flags stop a running
+workflow. No schema/data migration was executed. **Nine ledger migrations pending.**
+
+Admin GET `/admin/checkout-coordination` now returns schema_version 2, up to 20 oldest
+occupied barriers and has_more, not a singleton `barrier` field. It includes soft-deleted
+occupied rows so accidental soft deletion is not mistaken for a free lane. Optional
+validated `cart_id` filter selects a single hashed lane without echoing cart identity;
+responses expose only barrier ID/state/timestamps/deleted marker, never slot/hash or
+customer data. Clear means no occupied rows in that query scope, NOT payment readiness.
+The false source gate still returns disabled without accessing unapplied tables.
+
+Deferred fixtures cover lane identity, nested route mapping, ambiguous-path rejection,
+collection ownership resolution, same-cart exclusion and different-cart independence,
+including an uncertain/running first cart. Tests authored/updated, not executed.
+Workspace typechecking/backend build are development validation only, not concurrency
+or provider acceptance. No merchant action or credentials needed for this checkpoint.

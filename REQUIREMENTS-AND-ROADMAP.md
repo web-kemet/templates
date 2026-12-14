@@ -246,3 +246,22 @@ storefront checkout remain incomplete and disabled.
   and real DB/HTTP/Redis/workflow lifecycle acceptance before lifting gates.
 - [ ] Verified settlement -> idempotent order completion and real order lookup/UI
   remain unfinished. No merchant actions/keys needed for continued development.
+
+### Per-cart coordination slice — code complete, runtime acceptance deferred
+
+- [x] Replace singleton Redis lock/DB barrier with matching hashed cart lanes;
+  same-cart uncertainty remains blocking without stopping unrelated carts.
+- [x] Explicit cart/nested-route/collection-create mapping; resolve linked collection
+  cart server-side and recheck after admission. Reject ambiguous paths/identities.
+  Skip new-cart creation and unrelated Store writes; keep native NOW session guard.
+- [x] Treat premature response close as uncertainty; no timeout takeover or unlock.
+  Bounded admin diagnostics v2 include soft-deleted occupancy and optional cart filter.
+- [x] Author additive Migration20261214121500, NOT applied (nine ledger migrations
+  pending). Upgrade/downgrade refuse occupied slots; all writers must be stopped.
+- [x] Update deferred lane/barrier/routing fixtures. Typechecks/build passed; no
+  runtime tests executed, provider calls, migrations, keys or release-gate changes.
+- [ ] Remaining deployment/development gates: audited Store route coverage plus
+  admin/background work, per-cart abuse/ownership/rate limits, recovery/retention,
+  real DB/HTTP/Redis/process-failure acceptance and transactional quote/tax checks.
+- [ ] Next separate development slice: verified-payment idempotent order completion
+  and real confirmation lookup/UI. End-to-end checkout is still disabled/incomplete.

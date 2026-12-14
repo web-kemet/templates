@@ -1,3 +1,4 @@
+import { checkoutCartLane } from "./checkout-lane";
 import { randomUUID } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ledger } from "./payment-ledger";
@@ -5,14 +6,16 @@ import { checkoutConflict } from "./checkout-coordination";
 
 /**
  * Not a lease: occupied database slot NEVER times out. Redis is only a queue.
- * A dispatch that throws or loses its signal retains the singleton slot forever
+ * A dispatch that throws or loses its signal retains that cart's slot indefinitely
  * pending operator reconciliation. No takeover/unlock API is deliberately offered.
  */
 export async function withCheckoutWriteBarrier<T>(
   scope: MedusaContainer,
+  cartId: string,
   signal: AbortSignal | undefined,
   work: (dispatched: () => void) => Promise<T>,
 ): Promise<T> {
+  const slot = checkoutCartLane(cartId);
   const service = ledger(scope);
   const id = `gwb_${randomUUID().replace(/-/g, "")}`;
   signal?.throwIfAborted();
@@ -20,7 +23,7 @@ export async function withCheckoutWriteBarrier<T>(
   try {
     await service.createGatewayWriteBarriers({
       id,
-      slot: "store-write-v1",
+      slot,
       state: "active",
     });
   } catch {

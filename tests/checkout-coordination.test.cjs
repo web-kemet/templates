@@ -26,10 +26,10 @@ test('lock loss is checked before work and after completion',async()=>{
   try {
     let calls=0;
     const controller=new AbortController();controller.abort();
-    await assert.rejects(withCheckoutWriteLock({resolve:()=>({execute:async(_key,fn)=>fn(controller.signal)})},async()=>{calls++;}));
+    await assert.rejects(withCheckoutWriteLock({resolve:()=>({execute:async(_key,fn)=>fn(controller.signal)})},'cart_test',async()=>{calls++;}));
     assert.equal(calls,0);
     const live=new AbortController();
-    await assert.rejects(withCheckoutWriteLock({resolve:()=>({execute:async(_key,fn)=>fn(live.signal)})},async()=>{calls++;live.abort();return 'not-success';}));
+    await assert.rejects(withCheckoutWriteLock({resolve:()=>({execute:async(_key,fn)=>fn(live.signal)})},'cart_test',async()=>{calls++;live.abort();return 'not-success';}));
     assert.equal(calls,1);
   } finally {if(previous===undefined)delete process.env.REDIS_URL;else process.env.REDIS_URL=previous;}
 });
