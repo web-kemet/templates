@@ -199,3 +199,17 @@ storefront checkout remain incomplete and disabled.
 - [ ] Separate next slice: gated storefront checkout/return and order lifecycle UX.
   Provider registration and payments stay disabled until acceptance; this is not
   a working live checkout or a refreshed M5 standalone ZIP.
+
+### Storefront payment handoff / return checkpoint
+
+- [x] Bilingual checkout handoff component retaining disabled default and geometry;
+  server-derived cart, address/delivery checks, session/amount/provider checks and
+  strict hosted invoice redirect policy. Environment alone cannot lift source gate.
+- [x] Bilingual dynamic payment-return page ignores URL payment claims; stored-state
+  notices only, no fictional order success, automatic retry, or cart completion.
+- [x] Redirect-policy tests authored (not executed); storefront production build passed.
+- [ ] Backend atomic handoff/single-session coordination, cart mutation races,
+  pinned Store API/runtime/security/provider acceptance, and actual paid-order
+  completion/confirmation are unfinished; keep source release gate false.
+- [ ] Six ledger migrations, merchant/legal/network/settlement approval and S3/CDN
+  deployment acceptance remain pending. No keys/actions required for this checkpoint.

@@ -132,3 +132,39 @@ alone cannot authorize a different session. See the integration README for requi
 shared dependency wiring and Medusa trusted-context constraints. Unsupported refunds,
 cancellations and deletion fail closed. No checkout/return flow or activation is
 included; six migrations and runtime/provider/security acceptance remain pending.
+
+### Gated storefront handoff / return development checkpoint
+
+The existing checkout now includes a bilingual server-action handoff component;
+its disabled appearance remains the default. `payment-checkout.ts` has an explicit
+**false source release gate**, so environment variables alone cannot enable payment.
+The future contract additionally requires NOWPAYMENTS_STOREFRONT_ENABLED=true,
+NOWPAYMENTS_PROVIDER_ID (exact registered Medusa pp_nowpayments_* ID), and an explicit
+NOWPAYMENTS_APPROVED_SHIPPING_COUNTRIES allowlist. These are not deployment approval
+or legal detection; Türkiye shipping is blocked regardless of that allowlist.
+
+The action derives cart only from the existing HTTP-only cart cookie, revalidates
+address/country, delivery revision and current shipping quote, checks region provider
+availability, creates/reuses a collection/session, rejects competing providers or
+ambiguous/terminal sessions, compares session amount/currency and rereads cart before
+handoff. No client URL, price, provider/session ID, or context is forwarded. Redirect
+policy permits only a single numeric iid at https://nowpayments.io/payment/.
+It never deletes/cancels/replaces an earlier invoice or silently chooses another
+payment. The fixed provider success/cancel URLs can eventually target the deployed
+locale's `/en/payment-return` or `/ar/payment-return` (no query correlation needed).
+
+The dynamic return page ignores provider query parameters, reads only this browser's
+cart/session, and describes stored Medusa state as pending/review/recorded, never as
+an order confirmation. It does not poll the provider, authorize, complete a cart,
+clear its cookie or create an order. A missing cookie/completed cart is deliberately
+not guessed from a query string. It contains a manual refresh and checkout link.
+
+Before lifting the source gate: validate the pinned Medusa Store API response shapes,
+add backend atomic cart/session ownership + single-flight creation and mutation
+coordination (the pre-redirect reread is NOT a transaction), audit guest cart-cookie
+ownership and trusted context paths, test cart/session changes across tabs, price/
+tax/shipping changes, ambiguous failures/retries and safe resume; implement the actual
+order-completion/idempotency and paid-order lookup/confirmation flow. The adapter
+is still unregistered. The handoff is development scaffolding, NOT an accepted
+end-to-end checkout. Authored redirect-policy tests remain unexecuted. No environment
+flags changed, no provider calls, no migrations, no live checkout enabled.

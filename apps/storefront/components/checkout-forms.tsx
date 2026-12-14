@@ -1,4 +1,5 @@
 "use client";
+import { startHostedPayment } from "../lib/payment-actions";
 import {
   createContext,
   useContext,
@@ -311,6 +312,59 @@ export function CheckoutShippingForm({
           : ar
             ? "تأكيد التوصيل"
             : "Confirm delivery"}
+      </button>
+    </form>
+  );
+}
+
+export function CheckoutPaymentForm({
+  locale,
+  revision,
+  enabled,
+  confirmed,
+}: {
+  locale: "ar" | "en";
+  revision: string;
+  enabled: boolean;
+  confirmed: boolean;
+}) {
+  const ar = locale === "ar";
+  const { dirty } = useContext(CheckoutFormsContext);
+  const [state, action, pending] = useActionState(startHostedPayment, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="revision" value={revision} />
+      <p>
+        {!enabled
+          ? ar
+            ? "لم تُفعّل بوابة الدفع بعد. لا تُدخل بيانات بطاقتك؛ لن يتم إنشاء طلب أو خصم مبلغ."
+            : "Payment is not enabled yet. Do not enter card details; no order will be placed and no money charged."
+          : ar
+            ? "المتابعة إلى صفحة NOWPayments المستضافة. العودة إلى المتجر لا تعني تأكيد الدفع أو الطلب."
+            : "Continue to NOWPayments hosted checkout. Returning to the store does not confirm payment or an order."}
+      </p>
+      {state.notice && (
+        <p role="alert">
+          {ar
+            ? "تعذّر بدء الدفع. راجع العنوان والتوصيل أو تواصل معنا قبل إعادة المحاولة. لا تفترض أن الفاتورة السابقة أُلغيت."
+            : "Payment could not be started. Check delivery or contact us before retrying. Do not assume an earlier invoice was canceled."}
+        </p>
+      )}
+      <button
+        className="f-btn"
+        disabled={!enabled || !confirmed || dirty || pending}
+      >
+        {!enabled
+          ? ar
+            ? "إتمام الطلب — غير متاح"
+            : "Place order — unavailable"
+          : pending
+            ? ar
+              ? "جارٍ التحقق…"
+              : "Checking…"
+            : ar
+              ? "المتابعة إلى الدفع"
+              : "Continue to payment"}
       </button>
     </form>
   );

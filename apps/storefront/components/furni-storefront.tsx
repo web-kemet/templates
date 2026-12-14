@@ -1,3 +1,4 @@
+import { paymentCheckoutEnabled } from "../lib/payment-checkout";
 import { BlogJournal } from "./blog-journal";
 import { blogPost } from "../lib/blog";
 import { storefrontContent } from "../lib/content";
@@ -35,6 +36,7 @@ import {
 } from "../lib/commerce";
 import { cartAction } from "../lib/actions";
 import {
+  CheckoutPaymentForm,
   CheckoutFormsProvider,
   CheckoutAddressForm,
   CheckoutShippingForm,
@@ -762,14 +764,12 @@ async function Checkout({
                 </p>
               )}
               <h3>{ar ? "الدفع" : "Payment"}</h3>
-              <p>
-                {ar
-                  ? "لم تُفعّل بوابة الدفع بعد. لا تُدخل بيانات بطاقتك؛ لن يتم إنشاء طلب أو خصم مبلغ."
-                  : "Payment is not enabled yet. Do not enter card details; no order will be placed and no money charged."}
-              </p>
-              <button className="f-btn" disabled>
-                {ar ? "إتمام الطلب — غير متاح" : "Place order — unavailable"}
-              </button>
+              <CheckoutPaymentForm
+                locale={locale}
+                revision={revision}
+                confirmed={confirmed}
+                enabled={paymentCheckoutEnabled()}
+              />
             </div>
           </div>
         </div>

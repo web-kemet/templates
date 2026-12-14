@@ -169,3 +169,13 @@ fail explicitly. Dependency/secret/trusted-context contracts are recorded in the
 integration README. Mocked lifecycle tests authored but not run. No registration,
 provider calls, migrations or storefront/order activation occurred. Next development
 slice is gated storefront checkout/return flow; deployment acceptance remains separate.
+
+### Gated storefront payment handoff / return
+
+Added checkout server-action handoff and read-only bilingual payment-return route.
+Checkout geometry/default-disabled state preserved; source release gate is false,
+not merely an environment toggle. Handoff validates cart delivery/session/amount and
+restricts redirect origin/path; return page never trusts query claims or completes
+an order. Storefront build passed. Redirect-policy tests authored, not run. Backend
+atomic creation/mutation coordination, live API response acceptance and actual order
+completion remain separate unfinished work; this is not live end-to-end checkout.
