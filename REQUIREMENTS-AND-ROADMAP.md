@@ -414,3 +414,26 @@ storefront checkout remain incomplete and disabled.
 - [ ] Follow the single [M5 staging acceptance handoff](docs/M5-STAGING-ACCEPTANCE.md).
   Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
   during development closure. M6–M9 remain future slices; approved demo unchanged.
+
+
+## M5 scope correction — merchant activation and checkout integrity
+
+Overall M5 is **reopened and incomplete**, not merely awaiting merchant testing. The
+previous bounded closure covered a subset only. Engineering owns the secure merchant
+connection/enable/disable experience and enforceable native/admin/background safety.
+
+Target markets: Saudi Arabia, UAE, Jordan, Turkey, Oman, Bahrain, USA, UK and Canada.
+Store-market coverage is separate from gateway eligibility; Turkey crypto activation
+remains blocked pending qualified approval, not removed from the project's market list.
+
+- [x] Record [M5 completion architecture](docs/M5-MERCHANT-ACTIVATION-ARCHITECTURE.md).
+- [ ] Prove pinned Medusa persistence/completion/stock enforcement boundary.
+- [ ] Implement encrypted versioned merchant credentials, permissioned setup, validation,
+  enable/disable/draining and bilingual dashboard without source edits per merchant.
+- [ ] Implement immutable financial authority, DB-enforced writer/order identity
+  protections and version-aware settlement/recovery; no universal-fencing claim yet.
+- [ ] Demonstrate isolated simulator full journey/race failures and separately a real
+  configured provider journey. Report unavailable credentials/provider environments as
+  blocked, never passed; merchant supplies secrets only through secure setup.
+- [ ] Complete deployment/upgrade/restore and activation acceptance. Twelve unapplied
+  migrations, closed source gates, unchanged M4 ZIP and outstanding real S3/CDN remain.

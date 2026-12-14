@@ -1,5 +1,10 @@
 # Payment slice completion review
 
+> Scope correction: overall M5 is **reopened/incomplete**. Merchant self-service
+> activation and enforceable native/background checkout integrity remain engineering
+> deliverables. See [completion architecture](M5-MERCHANT-ACTIVATION-ARCHITECTURE.md).
+> Earlier bounded closure describes only the previously committed subset.
+
 Status: **development implementation exists, not accepted end-to-end or production-ready**.
 NOWPayments remains unregistered, both source release gates are false and deployment
 flags are false. Twelve ledger migrations are unapplied. No merchant actions/keys were

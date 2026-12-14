@@ -1,5 +1,10 @@
 # M5 bounded development closure → staging acceptance
 
+> Scope correction: overall M5 is **reopened/incomplete**. Merchant self-service
+> activation and enforceable native/background checkout integrity remain engineering
+> deliverables. See [completion architecture](M5-MERCHANT-ACTIVATION-ARCHITECTURE.md).
+> Earlier bounded closure describes only the previously committed subset.
+
 Status: **bounded source implementation closed; payment release NOT accepted**.
 This is the single acceptance handoff for this slice. Nothing here authorizes changing
 source gates. Both gates remain false; NOWPayments is unregistered. All twelve ledger
