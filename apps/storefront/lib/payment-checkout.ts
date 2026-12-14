@@ -2,7 +2,7 @@ import "server-only";
 export { hostedCheckoutUrl } from "./payment-policy";
 import { currentCartId, store } from "./commerce";
 // Release gate: source review + deployment acceptance required; env alone cannot activate.
-const storefrontPaymentReleaseAccepted: boolean = false;
+import { storefrontPaymentReleaseAccepted } from "./payment-release";
 export type CheckoutSession = {
   amount: number;
   currency_code: string;

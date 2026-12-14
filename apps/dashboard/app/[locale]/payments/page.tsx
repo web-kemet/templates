@@ -5,6 +5,12 @@ import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 
 type Setup = {
+  nowpayments_configuration?: {
+    activation_allowed: boolean;
+    verification: string;
+    configuration: { name: string; present: boolean }[];
+    issues: { code: string; field?: string }[];
+  };
   providers: {
     id: string;
     name: string;
@@ -68,6 +74,90 @@ export default async function Page({
         </p>
       ) : (
         <>
+          {data.nowpayments_configuration && (
+            <section className="m-panel">
+              <h2>
+                {t(
+                  "NOWPayments configuration audit",
+                  "تدقيق إعداد NOWPayments",
+                )}
+              </h2>
+              <p>
+                {t(
+                  "Read-only syntax/presence checks, not launch approval. Blank optional configuration is expected while payments are disabled. No keys are needed now.",
+                  "فحص صياغة ووجود للقراءة فقط، وليس موافقة تشغيل. يُتوقع ترك الإعداد الاختياري فارغاً ما دام الدفع معطلاً. لا نحتاج مفاتيح الآن.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Activation blocked by this release; runtime verification pending.",
+                  "التفعيل محظور في هذا الإصدار؛ التحقق التشغيلي معلّق.",
+                )}
+              </p>
+              <ul>
+                {data.nowpayments_configuration.configuration.map((field) => (
+                  <li key={field.name}>
+                    <code>{field.name}</code> —{" "}
+                    {field.present
+                      ? t("Present (unverified)", "موجود (غير متحقق منه)")
+                      : t("Not configured", "غير مُعدّ")}
+                  </li>
+                ))}
+              </ul>
+              <h3>{t("Configuration findings", "ملاحظات الإعداد")}</h3>
+              <ul>
+                {data.nowpayments_configuration.issues.map((issue, index) => (
+                  <li key={index}>
+                    {{
+                      missing: t("Not configured", "غير مُعدّ"),
+                      invalid_boolean: t(
+                        "Invalid boolean flag",
+                        "قيمة تفعيل غير صالحة",
+                      ),
+                      secrets_not_independent: t(
+                        "Secrets must be independent",
+                        "يجب فصل الأسرار",
+                      ),
+                      secret_too_short: t(
+                        "Secret length insufficient",
+                        "طول السر غير كافٍ",
+                      ),
+                      blocked_shipping_country: t(
+                        "Blocked shipping country",
+                        "بلد شحن محظور",
+                      ),
+                      invalid_fixed_destination: t(
+                        "Invalid fixed HTTPS destination",
+                        "وجهة HTTPS الثابتة غير صالحة",
+                      ),
+                      source_release_gate_closed: t(
+                        "Source release gate closed",
+                        "بوابة الإصدار البرمجية مغلقة",
+                      ),
+                      unsupported_fiat_precision: t(
+                        "Unsupported fiat precision",
+                        "دقة العملة غير مدعومة",
+                      ),
+                      public_payment_configuration: t(
+                        "Public payment configuration prohibited",
+                        "إعداد الدفع العام محظور",
+                      ),
+                    }[issue.code] ||
+                      t(
+                        "Invalid configuration — deployment review required",
+                        "إعداد غير صالح — مراجعة النشر مطلوبة",
+                      )}
+                    {issue.field && (
+                      <>
+                        {" "}
+                        — <code>{issue.field}</code>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {data.providers.map((provider) => (
             <section className="m-panel" key={provider.id}>
               <h2 dir="ltr">{provider.name}</h2>
@@ -79,8 +169,8 @@ export default async function Page({
                     )
                   : provider.implementation === "development_adapter"
                     ? t(
-                        "Development adapter — not registered; webhooks and checkout pending.",
-                        "محوّل قيد التطوير — غير مسجل؛ الإشعارات وإتمام الشراء قيد التنفيذ.",
+                        "Development adapter — not registered; checkout remains disabled pending deployment acceptance.",
+                        "محوّل قيد التطوير — غير مسجل؛ الدفع معطل بانتظار قبول النشر.",
                       )
                     : provider.implementation === "transport_scaffold"
                       ? t(

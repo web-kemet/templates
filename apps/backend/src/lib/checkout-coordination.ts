@@ -5,7 +5,8 @@ import { Modules, MedusaError } from "@medusajs/framework/utils";
 import { ledger } from "./payment-ledger";
 
 // Deliberately false: no environment variable alone can activate this release.
-export const checkoutCoordinationReleaseAccepted: boolean = false;
+export { checkoutCoordinationReleaseAccepted } from "../integrations/nowpayments/configuration";
+import { checkoutCoordinationReleaseAccepted } from "../integrations/nowpayments/configuration";
 export function checkoutCoordinationEnabled() {
   return (
     checkoutCoordinationReleaseAccepted &&

@@ -1,4 +1,6 @@
+import { assertStorefrontPaymentRelease } from "./lib/payment-release";
 import type { NextConfig } from "next";
+assertStorefrontPaymentRelease();
 const config: NextConfig = {
   transpilePackages: ["@bubbles/ui", "@bubbles/locale"],
   allowedDevOrigins: ["*.e2b.app", "127.0.0.1", "localhost"],

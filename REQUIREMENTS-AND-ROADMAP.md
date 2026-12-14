@@ -299,3 +299,19 @@ storefront checkout remain incomplete and disabled.
 - [ ] Populated UI/authorization/native graph-field/runtime acceptance; audited recovery
   mechanism, retention, PDF/email receipt and notification workflows remain pending.
   No merchant keys/actions required now; real S3/CDN acceptance remains outstanding.
+
+### Payment configuration / deployment guard checkpoint
+
+- [x] Redacted configuration audit in admin payment-setup v2 and bilingual Payments
+  UI: presence/shape, independent secrets, fixed destinations, fiat/ticker/country/
+  provider identities and boolean flags. Always unverified; never an activation claim.
+- [x] Shared source gates for backend runtime/startup and storefront build/runtime;
+  attempted gated activation or malformed flags fail early. Block public NOWPayments
+  env configuration and provider API/IPN/binding secrets in the storefront environment.
+- [x] Complete blank-secret backend/storefront examples; deployment Compose explicitly
+  pins all crypto activation flags false and passes no crypto credentials.
+- [x] Deferred pure configuration/redaction fixtures authored, not run. No migrations
+  added (ten remain pending), registration, secret provisioning or source-gate changes.
+- [ ] Deployment-only checks: cross-service bridge/option parity, real Redis/provider,
+  legal/settlement/region eligibility, callback delivery, rotation/outstanding invoices,
+  runtime/security/merchant isolation and real S3/CDN verification. No user action now.

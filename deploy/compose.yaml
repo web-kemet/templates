@@ -29,6 +29,7 @@ x-backend-env: &backend-env
   NOWPAYMENTS_IPN_INBOX_ENABLED: "false"
   NOWPAYMENTS_RECONCILIATION_ENABLED: "false"
   NOWPAYMENTS_RECOVERY_ENABLED: "false"
+  NOWPAYMENTS_CHECKOUT_COORDINATION_ENABLED: "false"
 
 services:
   postgres:
@@ -114,6 +115,7 @@ services:
       NODE_OPTIONS: --max-old-space-size=512
       MEDUSA_BACKEND_URL: http://backend:9000
       MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:?Set the installation publishable API key}
+      NOWPAYMENTS_STOREFRONT_ENABLED: "false"
       STOREFRONT_SECURE_COOKIES: "true"
     depends_on:
       backend:

@@ -1,0 +1,26 @@
+/** Shared by Next startup/build and server-only checkout code. Never an env-only switch. */
+export const storefrontPaymentReleaseAccepted: boolean = false;
+export function assertStorefrontPaymentRelease(
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  if (
+    Object.keys(env).some(
+      (k) => k.startsWith("NEXT_PUBLIC_NOWPAYMENTS_") && env[k],
+    ) ||
+    [
+      "NOWPAYMENTS_API_KEY",
+      "NOWPAYMENTS_IPN_SECRET",
+      "NOWPAYMENTS_BINDING_SECRET",
+    ].some((k) => env[k])
+  )
+    throw Error(
+      "Provider secrets/public payment configuration are not allowed in the storefront environment",
+    );
+  const value = env.NOWPAYMENTS_STOREFRONT_ENABLED;
+  if (value !== undefined && value !== "" && !["true", "false"].includes(value))
+    throw Error("Invalid NOWPayments storefront flag");
+  if (value === "true" && !storefrontPaymentReleaseAccepted)
+    throw Error(
+      "NOWPayments storefront activation is blocked by the source release gate",
+    );
+}

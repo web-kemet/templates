@@ -1,6 +1,8 @@
+import { assertNowpaymentsReleaseConfiguration } from "./src/integrations/nowpayments/configuration";
 import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
+assertNowpaymentsReleaseConfiguration();
 
 function required(name: string): string {
   const value = process.env[name];

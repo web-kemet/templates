@@ -238,3 +238,17 @@ checkout recovery runbook; no unlock/retry/adoption endpoint. Deferred tests aut
 not run. No new migrations (ten pending), provider calls or source-gate changes.
 Validation: workspace typechecking plus backend, dashboard and storefront production
 builds passed. Populated runtime/UI/provider/security acceptance remains deferred.
+
+### Configuration consistency and deployment safeguards
+
+Added pure redacted payment configuration audit and bilingual merchant findings; no
+readiness assertion or values/fingerprints returned. Backend/storefront startup now
+reject attempted source-gated activation; shared source-gate constants prevent startup/
+runtime drift. Public crypto env configuration/provider secrets in storefront rejected.
+Expanded blank-secret examples and explicitly disabled coordination/storefront in Compose.
+No credential/flag activation, provider calls or migrations; ten migrations remain pending.
+Cross-service option/bridge parity and real provider/Redis/S3 acceptance remain unverified.
+Deferred configuration/redaction fixtures authored, not run.
+Validation: workspace typechecking, backend/storefront/dashboard production builds,
+and static Compose syntax/disabled-flag/no-payment-credential wiring checks passed.
+These checks do not establish runtime configuration equality or provider acceptance.

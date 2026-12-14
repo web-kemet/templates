@@ -384,3 +384,44 @@ Recovery preconditions and prohibited shortcuts are documented in
 change/migration was added in this checkpoint: ten ledger migrations still pending.
 Tests for bounded display projection and disabled diagnostics were authored, not run.
 Both payment source gates stay false; no provider/recovery/native order operations used.
+
+### Configuration audit and deployment activation safeguards
+
+Admin payment-setup schema v2 now includes a pure redacted NOWPayments configuration
+audit, shown bilingually in Payments. It checks presence/shape, shared supported fiat
+precision, fixed HTTPS IPN/locale-return destinations, distinct secrets, allowlists
+(including the TR shipping block), provider/account/ticker identity and flag syntax.
+It returns only constant field names, booleans and allowlisted finding codes: never
+values, callback URLs, secret hashes/fingerprints or raw parser errors. It always says
+activation_allowed=false and verification=pending, even if all syntax checks pass.
+Presence is not API validity, legal eligibility or a real shared Redis connection.
+Cross-process bridge equality and provider registration parity cannot be established
+by this backend-only audit and remain explicit deployment acceptance checks.
+
+Backend startup now rejects malformed NOWPayments boolean flags or a requested
+checkout-coordination activation while its shared source gate is closed. The gate is
+centralized in the pure configuration module; runtime helpers import that same gate.
+Storefront Next startup/build and checkout use a shared storefront source gate. A true
+storefront flag while closed fails early instead of silently implying activation.
+Both apps reject populated NEXT_PUBLIC_NOWPAYMENTS_* configuration; storefront also
+rejects backend API/IPN/binding secrets in its environment. Secret values never appear
+in errors. Missing optional crypto configuration does not prevent normal disabled
+commerce startup. Independent inbox/reconciliation/recovery flags are not commercial
+approval and remain false in the deployment manifest.
+
+Examples now document the full future backend lifecycle contract and the smaller
+storefront-only bridge/provider/country contract. All sample secrets are blank. Compose
+explicitly pins coordination and storefront flags false in addition to existing crypto
+inbox/worker/recovery flags; it passes no crypto credentials. Source gates are still
+false, provider registration absent, ten migrations unapplied. Do not add provider
+secrets to storefront/Docker build args or NEXT_PUBLIC_ variables. The bridge alone
+belongs in both server environments over private networking/HTTPS with header redaction.
+
+Deployment acceptance must compare registered provider/verifier options, stable account
+namespace, exact provider ID and ticker/network, fiat/country lists, fixed callback
+hosts/paths, independent secrets and matching server bridge configuration. Verify each
+merchant installation's domains/database/media/secrets remain separate. Any option/
+secret/account rotation with outstanding invoices requires a reviewed migration and
+reconciliation plan; this audit does not automatically rotate or rewrite records.
+Deferred configuration fixtures authored, not run. No secrets/configured flags changed,
+no database/provider calls made. Real S3/CDN acceptance is still outstanding.
