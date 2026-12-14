@@ -421,6 +421,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "pricing_snapshot_hash": {
+          "name": "pricing_snapshot_hash",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "provider_id": {
           "name": "provider_id",
           "type": "text",

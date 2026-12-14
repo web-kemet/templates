@@ -320,11 +320,13 @@ export function CheckoutShippingForm({
 export function CheckoutPaymentForm({
   locale,
   revision,
+  priceRevision,
   enabled,
   confirmed,
 }: {
   locale: "ar" | "en";
   revision: string;
+  priceRevision: string;
   enabled: boolean;
   confirmed: boolean;
 }) {
@@ -333,7 +335,9 @@ export function CheckoutPaymentForm({
   const [state, action, pending] = useActionState(startHostedPayment, {});
   return (
     <form action={action}>
+      <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="revision" value={revision} />
+      <input type="hidden" name="price_revision" value={priceRevision} />
       <p>
         {!enabled
           ? ar
@@ -343,6 +347,13 @@ export function CheckoutPaymentForm({
             ? "المتابعة إلى صفحة NOWPayments المستضافة. العودة إلى المتجر لا تعني تأكيد الدفع أو الطلب."
             : "Continue to NOWPayments hosted checkout. Returning to the store does not confirm payment or an order."}
       </p>
+      {state.notice === "delivery" && (
+        <p role="alert">
+          {ar
+            ? "راجع الأسعار والضرائب والتوصيل بعد تحديث السلّة، ثم أكّد التوصيل مجدداً عند الحاجة. لم تُنشأ فاتورة جديدة."
+            : "Review the refreshed prices, taxes and delivery, then reconfirm delivery if needed. No new invoice was created."}
+        </p>
+      )}
       {state.notice && (
         <p role="alert">
           {ar

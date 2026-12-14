@@ -72,3 +72,12 @@ Workspace typechecking and backend/storefront production builds are development 
 Pure/mock response-boundary fixtures are authored, **not run**. No runtime test suite,
 provider request, real cart completion, migration application, activation or credential
 provisioning was performed. The dashboard was not changed by this response review.
+
+## Follow-up: native pricing refresh boundary implemented (unaccepted)
+
+Priority 1 now has a concrete pre-invoice item/shipping/forced-tax native refresh path,
+rendered-price revision checks and stored financial evidence. Repricing requires customer
+review without a new invoice. This narrows the gap but does not make native workflows
+one database transaction or cover uncoordinated admin/background hooks. Runtime pricing/
+tax/shipping fixtures and broader writer coverage remain release blockers. Additive
+Migration20261214130207 is unapplied: eleven ledger migrations now pending.

@@ -12,12 +12,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   if (
     !body ||
     Object.keys(body).sort().join(",") !==
-      "amount,cart_id,currency,delivery_revision" ||
+      "amount,cart_id,currency,delivery_revision,price_revision" ||
     typeof body.cart_id !== "string" ||
     !/^cart_[A-Za-z0-9]+$/.test(body.cart_id) ||
     typeof body.amount !== "number" ||
     !Number.isFinite(body.amount) ||
     body.amount <= 0 ||
+    typeof body.price_revision !== "string" ||
+    !/^[a-f0-9]{64}$/.test(body.price_revision) ||
     typeof body.delivery_revision !== "string" ||
     !/^[a-f0-9]{64}$/.test(body.delivery_revision) ||
     typeof body.currency !== "string" ||
@@ -31,6 +33,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         amount: body.amount,
         currency: body.currency,
         delivery_revision: body.delivery_revision,
+        price_revision: body.price_revision,
       }),
     );
   } catch {

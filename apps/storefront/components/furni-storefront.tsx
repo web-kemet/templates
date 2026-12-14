@@ -43,6 +43,7 @@ import {
 } from "./checkout-forms";
 import {
   checkoutCountries,
+  checkoutDisplayedPriceRevision,
   checkoutRevision,
   shippingQuotes,
   type CheckoutCountry,
@@ -767,6 +768,7 @@ async function Checkout({
               <CheckoutPaymentForm
                 locale={locale}
                 revision={revision}
+                priceRevision={checkoutDisplayedPriceRevision(cart)}
                 confirmed={confirmed}
                 enabled={paymentCheckoutEnabled()}
               />

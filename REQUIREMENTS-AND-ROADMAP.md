@@ -328,3 +328,20 @@ storefront checkout remain incomplete and disabled.
   from deployment-only acceptance. No user access required to continue development.
 - [ ] Overall M5 acceptance is NOT complete. Both gates remain false; ten migrations
   unapplied. Runtime/security/provider/UI/S3/CDN verification remains deferred.
+
+### Pre-invoice native pricing refresh checkpoint
+
+- [x] Rendered-price revision checked by storefront action and backend, in addition
+  to delivery revision; stale totals/tax/shipping breakdown cannot silently proceed.
+- [x] Before any payable invoice/guard/session exists, await native item-price,
+  shipping-method and forced-tax/payment-collection refresh under cart admission.
+  Successful changed prices return for review with no invoice; workflow uncertainty
+  retains the cart barrier. Existing payable invoices are never mutated/replaced.
+- [x] Store a separate financial fingerprint for replay/post-session/completion checks.
+  Migration20261214130207 generated, NOT applied (eleven ledger migrations pending).
+  Missing legacy evidence requires reconciliation, not automatic backfill/recreation.
+- [x] Deferred fingerprint/displayed-revision parity fixtures authored. Both source
+  release gates remain false; no native refresh/provider calls were performed.
+- [ ] Universal transaction/fencing and admin/background/hook race coverage are NOT
+  solved by awaited native workflows. Real provider/tax/shipping/concurrency acceptance
+  remains deferred; no user credentials/action required now, real S3/CDN outstanding.

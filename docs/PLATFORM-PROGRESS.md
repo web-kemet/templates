@@ -261,3 +261,15 @@ coerce null/booleans/empty input into order evidence; unknown order state remain
 Deferred boundary fixtures authored, not executed. Added PAYMENT-SLICE-REVIEW.md with
 explicit agent-side remaining work vs deployment acceptance. No gate/credentials/schema
 changes; ten migrations pending. Overall M5 is not accepted or production-ready.
+
+### Pre-invoice pricing boundary
+
+Added rendered-price revision checks, guarded awaited native item/shipping/tax refresh
+before first invoice, and review-on-reprice without invoice creation. New financial
+fingerprint persisted for replay/post-session/completion; missing legacy evidence is
+blocked. Generated unapplied Migration20261214130207 (eleven ledger migrations pending).
+Deferred pricing/parity fixtures authored, not run. Both source gates remain false.
+This is not universal transaction/fencing; admin/background/hook race acceptance remains.
+Validation: workspace typechecking, backend/storefront builds and diff checks passed.
+Missing native computed amounts fail closed rather than comparing undefined fields.
+No runtime/provider/refresh workflow tests were executed.

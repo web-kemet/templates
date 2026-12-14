@@ -1,4 +1,8 @@
 import {
+  checkoutPricingFingerprint,
+  checkoutPricingEvidenceValid,
+} from "./checkout-pricing";
+import {
   orderSummaryDetails,
   orderDisplayAmount,
   orderDisplayId,
@@ -126,12 +130,20 @@ export async function completeNowpaymentsCart(
           "completed_at",
           "email",
           "total",
+          "subtotal",
+          "tax_total",
+          "shipping_total",
+          "discount_total",
           "currency_code",
           "region_id",
           "metadata",
           "shipping_address.*",
           "items.*",
+          "items.tax_lines.*",
+          "items.adjustments.*",
           "shipping_methods.*",
+          "shipping_methods.tax_lines.*",
+          "shipping_methods.adjustments.*",
           "promotions.*",
           "payment_collection.payment_sessions.*",
         ],
@@ -142,7 +154,9 @@ export async function completeNowpaymentsCart(
         data.length !== 1 ||
         !cart ||
         cart.completed_at ||
-        checkoutSnapshot(cart) !== guard.snapshot_hash
+        !checkoutPricingEvidenceValid(cart) ||
+        checkoutSnapshot(cart) !== guard.snapshot_hash ||
+        checkoutPricingFingerprint(cart) !== guard.pricing_snapshot_hash
       )
         checkoutConflict();
       const sessions = cart.payment_collection?.payment_sessions || [];

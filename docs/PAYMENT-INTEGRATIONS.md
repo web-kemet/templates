@@ -425,3 +425,37 @@ secret/account rotation with outstanding invoices requires a reviewed migration 
 reconciliation plan; this audit does not automatically rotate or rewrite records.
 Deferred configuration fixtures authored, not run. No secrets/configured flags changed,
 no database/provider calls made. Real S3/CDN acceptance is still outstanding.
+
+### Pre-invoice native price/shipping/tax refresh
+
+Handoff now requires the displayed-price revision from the rendered checkout as well
+as the delivery revision. The storefront action compares that revision against its
+fresh server cart; the bridge sends it for an independent backend comparison. This
+revision is a stale-view guard, never a client-authoritative price or payment proof.
+It includes native totals/item prices/shipping amounts so tax-only or equal-grand-total
+breakdown changes are not silently accepted from an old browser tab.
+
+Only when there is NO prior checkout guard or payment session, handoff marks dispatch
+and awaits pinned native refreshCartItemsWorkflow(force_refresh), shipping-method
+refresh and forced tax calculation/payment-collection refresh under its persistent
+cart admission barrier. Each native transaction must finish. It rereads the cart,
+compares full financial fingerprint and coverage, and returns checkout_changed on a
+successful reprice rather than creating an invoice or guard. That normal return
+releases admission; the storefront refreshes checkout and asks the customer to review.
+An interrupted/failed native refresh is uncertainty and retains its barrier, not a
+blind retry. Existing payable invoices are never repriced or replaced by this path.
+
+New guards store pricing_snapshot_hash covering native total breakdown, item/shipping
+prices, tax rates/codes, inclusive flags and adjustments (no raw customer details).
+Post-session reread, replay and completion compare this evidence. Tax-row regenerated
+IDs/timestamps are not price changes. Null legacy evidence fails closed on replay/
+completion rather than being backfilled from unverified present-day prices. Generated
+additive Migration20261214130207 is NOT applied: **eleven ledger migrations pending**.
+
+This is a coordinated native-workflow refresh boundary, NOT one PostgreSQL transaction
+or universal database fencing. Admin/background/native hooks outside the cart lane can
+still race; pricing/tax provider semantics, calculated shipping, promotion hooks, native
+refresh side effects and asynchronous continuations require runtime acceptance. Source
+gates remain false. No refresh workflow/provider call was executed during development;
+only compilation/build validation. Pure fingerprint/stale-view/parity fixtures authored,
+not run. Invoice/account/settlement commercial terms were not changed.

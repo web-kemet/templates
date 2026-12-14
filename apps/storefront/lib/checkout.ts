@@ -73,3 +73,5 @@ export async function shippingQuotes(cart: Cart) {
   }
   return { options, unavailable };
 }
+
+export { checkoutDisplayedPriceRevision } from "./checkout-price-policy";

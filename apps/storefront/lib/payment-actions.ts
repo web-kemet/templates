@@ -1,8 +1,10 @@
 "use server";
 import { parsePaymentReturn } from "./payment-return-policy";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentCart, currentCartId, store } from "./commerce";
 import {
+  checkoutDisplayedPriceRevision,
   checkoutRevision,
   shippingQuotes,
   checkoutCountries,
@@ -42,6 +44,7 @@ export async function startHostedPayment(
     if (
       Object.keys(address.errors).length ||
       form.get("revision") !== revision ||
+      form.get("price_revision") !== checkoutDisplayedPriceRevision(cart) ||
       cart.metadata?.checkout_delivery_revision !== revision
     )
       return { notice: "delivery" };
@@ -57,18 +60,24 @@ export async function startHostedPayment(
       return { notice: "delivery" };
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { notice: "disabled" };
-    const result = await store<{ checkout_url: string }>(
+    const result = await store<{ checkout_url?: string; status?: string }>(
       "/nowpayments/handoff",
       {
         cart_id: cart.id,
         amount: cart.total,
         currency: cart.currency_code,
         delivery_revision: revision,
+        price_revision: checkoutDisplayedPriceRevision(cart),
       },
       "POST",
       undefined,
       bridge,
     );
+    if (result.status === "checkout_changed") {
+      const locale = form.get("locale") === "ar" ? "ar" : "en";
+      revalidatePath(`/${locale}/checkout`);
+      return { notice: "delivery" };
+    }
     destination = hostedCheckoutUrl(result.checkout_url);
   } catch {
     return { notice: "connection" };

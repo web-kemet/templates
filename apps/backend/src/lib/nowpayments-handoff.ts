@@ -1,3 +1,9 @@
+import {
+  checkoutDisplayedPriceRevision,
+  checkoutPricingChanged,
+  checkoutPricingFingerprint,
+  checkoutPricingEvidenceValid,
+} from "./checkout-pricing";
 import { checkoutSnapshot } from "./checkout-snapshot";
 import { withCheckoutWriteBarrier } from "./checkout-write-barrier";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -5,6 +11,9 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
   createPaymentCollectionForCartWorkflow,
   createPaymentSessionsWorkflow,
+  refreshCartItemsWorkflow,
+  refreshCartShippingMethodsWorkflow,
+  updateTaxLinesWorkflow,
 } from "@medusajs/medusa/core-flows";
 import {
   checkoutConflict,
@@ -19,6 +28,7 @@ type Handoff = {
   amount: number;
   currency: string;
   delivery_revision: string;
+  price_revision: string;
 };
 export async function coordinatedNowpaymentsHandoff(
   scope: MedusaContainer,
@@ -42,12 +52,20 @@ export async function coordinatedNowpaymentsHandoff(
               "completed_at",
               "email",
               "total",
+              "subtotal",
+              "tax_total",
+              "shipping_total",
+              "discount_total",
               "currency_code",
               "region_id",
               "metadata",
               "shipping_address.*",
               "items.*",
+              "items.tax_lines.*",
+              "items.adjustments.*",
               "shipping_methods.*",
+              "shipping_methods.tax_lines.*",
+              "shipping_methods.adjustments.*",
               "promotions.*",
               "payment_collection.id",
               "payment_collection.payment_sessions.*",
@@ -57,7 +75,8 @@ export async function coordinatedNowpaymentsHandoff(
           if (data.length !== 1) checkoutConflict();
           return data[0];
         };
-        const cart = await read();
+        let cart = await read();
+        if (!checkoutPricingEvidenceValid(cart)) checkoutConflict();
         const country = cart.shipping_address?.country_code?.toLowerCase();
         const approved = (
           process.env.NOWPAYMENTS_APPROVED_SHIPPING_COUNTRIES || ""
@@ -98,6 +117,7 @@ export async function coordinatedNowpaymentsHandoff(
           codes: (cart.promotions || []).map((p) => p?.code || p?.id).sort(),
         });
         if (
+          input.price_revision !== checkoutDisplayedPriceRevision(cart) ||
           input.delivery_revision !== deliveryRevision ||
           cart.metadata?.checkout_delivery_revision !== deliveryRevision
         )
@@ -127,6 +147,7 @@ export async function coordinatedNowpaymentsHandoff(
           if (
             guard.state !== "ready" ||
             guard.snapshot_hash !== hash ||
+            guard.pricing_snapshot_hash !== checkoutPricingFingerprint(cart) ||
             guard.provider_id !== provider ||
             sessions.length !== 1 ||
             sessions[0]?.id !== guard.session_id
@@ -145,11 +166,48 @@ export async function coordinatedNowpaymentsHandoff(
         // A pre-existing session is never adopted/replaced implicitly.
         if (sessions.length) checkoutConflict();
         signal?.throwIfAborted();
+        // Refresh only BEFORE a payable invoice/guard exists. Native workflows are
+        // awaited under persistent admission; failures retain uncertainty, not retry.
+        markDispatched();
+        const itemRefresh = await refreshCartItemsWorkflow(scope).run({
+          input: { cart_id: cart.id, force_refresh: true },
+        });
+        if (!itemRefresh.transaction.hasFinished()) checkoutConflict();
+        signal?.throwIfAborted();
+        const shippingRefresh = await refreshCartShippingMethodsWorkflow(
+          scope,
+        ).run({ input: { cart_id: cart.id } });
+        if (!shippingRefresh.transaction.hasFinished()) checkoutConflict();
+        signal?.throwIfAborted();
+        const taxes = await updateTaxLinesWorkflow(scope).run({
+          input: {
+            cart_id: cart.id,
+            force_tax_calculation: true,
+            force_refresh_payment_collection: true,
+          },
+        });
+        if (!taxes.transaction.hasFinished()) checkoutConflict();
+        signal?.throwIfAborted();
+        const repriced = await read();
+        if (!checkoutPricingEvidenceValid(repriced)) checkoutConflict();
+        if (repriced.payment_collection?.payment_sessions?.length)
+          checkoutConflict();
+        if (
+          checkoutPricingChanged(cart, repriced) ||
+          repriced.shipping_methods?.length !== 1 ||
+          !(await deliveryCoverage(scope, cart.id)).supported
+        ) {
+          // Successful refresh with changed prices is NOT an uncertain workflow:
+          // return normally so admission releases, but create no invoice or guard.
+          return { status: "checkout_changed" as const };
+        }
+        cart = repriced;
         // Unique durable cart key blocks second creation even after lock loss/crash.
         await service.createGatewayCheckouts({
           id,
           cart_id: cart.id,
           snapshot_hash: hash,
+          pricing_snapshot_hash: checkoutPricingFingerprint(cart),
           provider_id: provider,
           state: "creating",
         });
@@ -175,6 +233,8 @@ export async function coordinatedNowpaymentsHandoff(
           const created = fresh.payment_collection?.payment_sessions || [];
           if (
             checkoutSnapshot(fresh) !== hash ||
+            checkoutPricingFingerprint(fresh) !==
+              checkoutPricingFingerprint(cart) ||
             created.length !== 1 ||
             created[0]?.provider_id !== provider ||
             Number(created[0].amount) !== input.amount ||
