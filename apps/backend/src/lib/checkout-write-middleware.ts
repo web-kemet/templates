@@ -1,5 +1,5 @@
+import { guardedCartHttpWrite } from "./checkout-http-write";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { withCheckoutWriteBarrier } from "./checkout-write-barrier";
 import { checkoutWriteTarget } from "./checkout-lane";
 import type {
   MedusaRequest,
@@ -8,10 +8,8 @@ import type {
 } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
-  assertCartNotFrozen,
   checkoutConflict,
   checkoutCoordinationReleaseAccepted,
-  withCheckoutWriteLock,
 } from "./checkout-coordination";
 
 export async function checkoutWriteMiddleware(
@@ -34,55 +32,14 @@ export async function checkoutWriteMiddleware(
       target.kind === "cart"
         ? target.cartId
         : await checkoutCollectionCart(req.scope, target.collectionId);
-    await withCheckoutWriteLock(req.scope, cartId, async (signal) =>
-      withCheckoutWriteBarrier(
-        req.scope,
-        cartId,
-        signal,
-        async (markDispatched) => {
-          // Collection ownership must still be the same after waiting for admission.
-          if (
-            target.kind === "collection" &&
-            (await checkoutCollectionCart(req.scope, target.collectionId)) !==
-              cartId
-          )
-            checkoutConflict();
-          await assertCartNotFrozen(req.scope, cartId);
-          signal?.throwIfAborted();
-          await new Promise<void>((resolve, reject) => {
-            const done = () => {
-              cleanup();
-              resolve();
-            };
-            const aborted = () => {
-              cleanup();
-              reject(new Error("Cart write became uncertain"));
-            };
-            const cleanup = () => {
-              clearTimeout(timer);
-              res.off("finish", done);
-              res.off("close", closed);
-              signal?.removeEventListener("abort", aborted);
-            };
-            // close without finish is uncertainty, never successful completion.
-            const closed = () => {
-              if (!res.writableFinished) aborted();
-            };
-            const timer = setTimeout(aborted, 90000);
-            res.once("finish", done);
-            res.once("close", closed);
-            signal?.addEventListener("abort", aborted, { once: true });
-            try {
-              markDispatched();
-              next();
-            } catch (error) {
-              cleanup();
-              reject(error);
-            }
-          });
-        },
-      ),
-    );
+    await guardedCartHttpWrite(req, res, next, cartId, async () => {
+      if (
+        target.kind === "collection" &&
+        (await checkoutCollectionCart(req.scope, target.collectionId)) !==
+          cartId
+      )
+        checkoutConflict();
+    });
   } catch (error) {
     if (!res.headersSent && !res.destroyed) next(error);
   }

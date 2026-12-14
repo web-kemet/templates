@@ -345,3 +345,18 @@ storefront checkout remain incomplete and disabled.
 - [ ] Universal transaction/fencing and admin/background/hook race coverage are NOT
   solved by awaited native workflows. Real provider/tax/shipping/concurrency acceptance
   remains deferred; no user credentials/action required now, real S3/CDN outstanding.
+
+### Native/admin writer audit checkpoint
+
+- [x] Inspect installed Medusa 2.23.2 Store/admin payment/order routes and trusted
+  authorization context injection; document findings in CHECKOUT-WRITER-AUDIT.md.
+- [x] Add inert/source-gated native admin payment/order guard; resolve/recheck native
+  identities and reject NOW manual-money/session or frozen-cart bypasses. Supported
+  mapped writes share Store's cart admission/lifecycle helper, not an unrelated lock.
+- [x] Explicitly document restrictive unsupported standalone/bulk/frozen-order behavior
+  pending M6 paths. No merchant operations changed while source gate remains false.
+- [x] Deferred classification/disabled-guard fixtures authored, not run. No new schema,
+  migration, credentials, provider registration or source-gate changes (eleven pending).
+- [ ] Claims/returns/exchanges/order-change secondary resources, internal/background/
+  plugin writers, config/inventory races and actual middleware/workflow acceptance
+  remain blockers. No user access needed now; real S3/CDN acceptance outstanding.

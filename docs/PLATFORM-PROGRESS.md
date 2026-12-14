@@ -273,3 +273,15 @@ This is not universal transaction/fencing; admin/background/hook race acceptance
 Validation: workspace typechecking, backend/storefront builds and diff checks passed.
 Missing native computed amounts fail closed rather than comparing undefined fields.
 No runtime/provider/refresh workflow tests were executed.
+
+### Native/admin writer audit
+
+Reviewed installed native payment/order routes and framework authorization context
+spread order. Added disabled/source-gated admin guard for mapped order/draft/edit,
+payment and collection mutations, sharing cart admission and HTTP lifecycle helper
+with Store. Blocks native NOW/manual-money and frozen-cart bypasses. Standalone/bulk
+and frozen-order operations are intentionally restrictive, unaccepted M6 behavior.
+Documented remaining secondary-resource/internal/background gaps. No schema/gate/
+credentials changes; eleven migrations pending. Deferred fixtures authored, not run.
+Validation: workspace typechecking, backend production build and diff checks passed;
+no native/admin/provider/runtime operations or acceptance tests were performed.

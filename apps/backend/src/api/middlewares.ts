@@ -1,3 +1,4 @@
+import { checkoutAdminWriteMiddleware } from "../lib/checkout-admin-write";
 import { checkoutWriteMiddleware } from "../lib/checkout-write-middleware";
 import { defineMiddlewares } from "@medusajs/framework/http";
 import {
@@ -8,6 +9,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/*",
+      method: ["POST", "PUT", "PATCH", "DELETE"],
+      middlewares: [checkoutAdminWriteMiddleware],
+    },
     {
       matcher: "/store/*",
       method: ["POST", "PUT", "PATCH", "DELETE"],
