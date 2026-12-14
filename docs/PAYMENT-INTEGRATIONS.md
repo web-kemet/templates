@@ -112,3 +112,15 @@ ownership. Stores recovered_by/recovered_at via generated `Migration202612141125
 Invoices without discoverable payment IDs still require provider/operator investigation.
 Shared creation now requires Redis locking; Compose forces recovery off. No live
 requests; all runtime/access/lock/recovery checks deferred. Details in NOWPayments README.
+
+## Exact settlement classification checkpoint
+
+Added pinned MIT lossless-json 4.3.4 for provider-response number-token preservation
+and pure exact decimal/BigInt policy. Finished + exact positive quote/paid match is
+candidate only; under/overpayment, partial or ambiguous values require review;
+failed/expired/refunded block; earlier statuses wait. No commercial tolerance or
+paid/order transition. Worker records versioned decision/amount evidence; activity
+labels it explicitly as a candidate, not completed order. Nullable observation fields
+via generated Migration20261214113057 (not applied). Six ledger migrations pending.
+Pure-policy tests authored, not run. Provider fee/amount/multiple-payment semantics
+and deployment/merchant acceptance remain release blockers. License retained.

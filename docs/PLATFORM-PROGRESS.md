@@ -148,3 +148,15 @@ pending. No replacement invoice, refund, activation or order-paid transition. Do
 not discover invoices without known payment IDs; automatic orphan search pending.
 No provider calls/merchant mutation. Runtime/security/concurrency/UI acceptance
 remains deferred; compile/build checks reported separately.
+
+### Exact crypto settlement classification checkpoint
+
+Added pinned MIT lossless-json for provider JSON decimal precision and conservative
+pure settlement policy: exact finished full quote/paid match yields candidate only;
+partial/under/over/missing amounts require review, failed/expired/refunded block,
+nonfinal waits. Worker persists versioned immutable decision/amount evidence; activity
+displays translated reason and no-order-completion warning. Generated additive
+Migration20261214113057 not applied; all six ledger migrations pending. Policy suite
+authored but runtime execution deferred. No keys, provider calls, merchant mutation,
+crypto activation or Medusa paid transition. Provider semantics/fees and production
+commercial policy still require validation. Requirements register updated.

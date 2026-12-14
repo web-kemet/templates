@@ -39,6 +39,8 @@ type Activity = {
     notification_id: string;
     payment_status: string;
     verified_at: string;
+    settlement_decision: string | null;
+    settlement_reason: string | null;
   }[];
 };
 export default async function Page({
@@ -107,6 +109,51 @@ export default async function Page({
         "المطابقة تتطلب مراجعة",
       ),
     })[value || ""] || t("No diagnostic recorded", "لا يوجد تشخيص مسجل");
+  const settlementLabel = (value: string | null) =>
+    ({
+      pending: t("Settlement pending", "التسوية معلقة"),
+      candidate: t(
+        "Settlement candidate only — order not completed",
+        "مرشح للتسوية فقط — لم يكتمل الطلب",
+      ),
+      blocked: t("Not eligible for settlement", "غير مؤهل للتسوية"),
+      needs_review: t("Settlement needs review", "التسوية تتطلب مراجعة"),
+    })[value || ""] || t("Settlement not assessed", "لم تُقيّم التسوية");
+  const settlementReason = (value: string | null) =>
+    ({
+      payment_refunded: t("Provider reports refund", "المزود يبلغ عن استرداد"),
+      payment_failed: t("Provider reports failure", "المزود يبلغ عن فشل"),
+      payment_expired: t(
+        "Provider reports expiry",
+        "المزود يبلغ عن انتهاء المهلة",
+      ),
+      partial_payment: t(
+        "Partial payment requires review",
+        "الدفعة الجزئية تتطلب مراجعة",
+      ),
+      awaiting_finished: t(
+        "Awaiting provider finished status",
+        "بانتظار اكتمال الدفع لدى المزود",
+      ),
+      unsupported_status: t("Unknown provider status", "حالة مزود غير معروفة"),
+      invalid_or_missing_amount: t(
+        "Missing or invalid exact amounts",
+        "مبالغ دقيقة مفقودة أو غير صالحة",
+      ),
+      underpayment: t(
+        "Received amount below quote",
+        "المبلغ المستلم أقل من المبلغ المطلوب",
+      ),
+      overpayment: t(
+        "Overpayment requires review",
+        "المبلغ الزائد يتطلب مراجعة",
+      ),
+      exact_amount_finished: t(
+        "Exact amount matches; provider reports finished",
+        "المبلغ مطابق تمامًا؛ المزود يبلغ عن الاكتمال",
+      ),
+    })[value || ""] ||
+    t("No settlement decision recorded", "لا يوجد قرار تسوية مسجل");
   const date = (value: string) => {
     const d = new Date(value);
     return Number.isFinite(d.getTime())
@@ -351,6 +398,16 @@ export default async function Page({
                                     {status(observation.payment_status)}
                                     <br />
                                     {date(observation.verified_at)}
+                                    <br />
+                                    <strong>
+                                      {settlementLabel(
+                                        observation.settlement_decision,
+                                      )}
+                                    </strong>
+                                    <br />
+                                    {settlementReason(
+                                      observation.settlement_reason,
+                                    )}
                                   </>
                                 ) : (
                                   t(

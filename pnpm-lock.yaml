@@ -40,6 +40,9 @@ importers:
       '@medusajs/payment-stripe':
         specifier: 2.23.2
         version: 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@22.19.7))(@opentelemetry/api@1.10.0)(@types/node@22.19.7)(vite@8.4.2(@types/node@22.19.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7))(@types/node@22.19.7)
+      lossless-json:
+        specifier: 4.3.4
+        version: 4.3.4
       sharp:
         specifier: 0.34.5
         version: 0.34.5
@@ -4975,6 +4978,9 @@ packages:
   loose-envify@1.4.0:
     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
     hasBin: true
+
+  lossless-json@4.3.4:
+    resolution: {integrity: sha512-zfmBtt+IgL7aiem9qNhAmW8/kZOVzA0Y219UNj/FN7p21hQ4ZOghT4y9FzxQAm/64e4wi4jR7lBXUXy2IrjaMA==}
 
   lru-cache@11.5.4:
     resolution: {integrity: sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==}
@@ -11460,6 +11466,8 @@ snapshots:
   loose-envify@1.4.0:
     dependencies:
       js-tokens: 4.0.0
+
+  lossless-json@4.3.4: {}
 
   lru-cache@11.5.4: {}
 

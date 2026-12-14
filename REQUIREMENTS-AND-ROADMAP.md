@@ -174,3 +174,15 @@ recovery/provider call occurred. Does not create invoices or pay orders; no auto
 orphan search without a known payment ID. Settlement and Medusa/storefront integration
 remain next; runtime/security/concurrency/UI acceptance and all five ledger migrations
 are pending. Lightweight attribution is not the complete production audit requirement.
+
+### Latest settlement-policy checkpoint
+
+Provider API parsing now uses pinned MIT lossless-json 4.3.4 to preserve decimal
+number tokens. Pure exact policy classifies finished/exactly paid as candidate only;
+under/over/partial/ambiguous payments require review; failure/expiry/refund block.
+Worker records policy/version/amount evidence and bilingual activity explains the
+decision without marking orders paid. Additive Migration20261214113057 generated,
+not applied (six ledger migrations pending). Pure-policy tests authored, not run.
+Actual provider fee/amount/late/multiple-payment rules and merchant approval remain
+pending; no commercial tolerance/refund terms silently chosen. Medusa lifecycle and
+storefront checkout remain incomplete and disabled.

@@ -86,6 +86,28 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       id: o.id,
       notification_id: o.notification_id,
       payment_status: o.payment_status,
+      settlement_decision: [
+        "pending",
+        "candidate",
+        "blocked",
+        "needs_review",
+      ].includes(o.settlement_decision || "")
+        ? o.settlement_decision
+        : null,
+      settlement_reason: [
+        "payment_refunded",
+        "payment_failed",
+        "payment_expired",
+        "partial_payment",
+        "awaiting_finished",
+        "unsupported_status",
+        "invalid_or_missing_amount",
+        "underpayment",
+        "overpayment",
+        "exact_amount_finished",
+      ].includes(o.settlement_reason || "")
+        ? o.settlement_reason
+        : null,
       verified_at: o.verified_at,
     })),
   });

@@ -1,3 +1,5 @@
+import { parse as parseLossless } from "lossless-json";
+import { canonicalCryptoAmount, compareCryptoAmounts } from "./settlement";
 /** Server-only, unregistered transport. Never import into storefront/dashboard. */
 export class NowpaymentsApiError extends Error {
   constructor(readonly status: number) {
@@ -105,7 +107,7 @@ export class NowpaymentsClient {
     const id = identifier(data.id);
     if (
       data.order_id !== input.reference ||
-      Number(data.price_amount) !== input.amount ||
+      compareCryptoAmounts(data.price_amount, String(input.amount)) !== 0 ||
       data.price_currency !== input.currency ||
       typeof data.invoice_url !== "string"
     )
@@ -160,6 +162,8 @@ export class NowpaymentsClient {
       price_amount: String(data.price_amount),
       pay_currency: data.pay_currency,
       invoice_id: data.invoice_id == null ? null : identifier(data.invoice_id),
+      pay_amount: canonicalCryptoAmount(data.pay_amount),
+      actually_paid: canonicalCryptoAmount(data.actually_paid),
     };
   }
   private async request(
@@ -209,7 +213,11 @@ export class NowpaymentsClient {
     }
     let data: unknown;
     try {
-      data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      data = parseLossless(
+        Buffer.concat(chunks).toString("utf8"),
+        undefined,
+        (value) => value,
+      );
     } catch {
       throw new Error("Invalid NOWPayments JSON response");
     }

@@ -1,3 +1,4 @@
+import { nowpaymentsSettlement } from "../integrations/nowpayments/settlement";
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { BigNumber, MathBN, Modules } from "@medusajs/framework/utils";
@@ -117,9 +118,19 @@ export async function reconcileNowpaymentsInbox(
             throw new BindingMismatch();
           // Content-addressed immutable evidence: do not regress a shared payment
           // state using delayed IPN order. Every event fetches current provider state.
+          const settlement = nowpaymentsSettlement(
+            remote.status,
+            remote.pay_amount,
+            remote.actually_paid,
+          );
           const key = createHash("sha256")
             .update(
-              JSON.stringify([notification.id, binding.id, remote.status]),
+              JSON.stringify([
+                notification.id,
+                binding.id,
+                remote.status,
+                settlement,
+              ]),
             )
             .digest("hex");
           const id = `gobs_${key}`;
@@ -130,6 +141,11 @@ export async function reconcileNowpaymentsInbox(
               notification_id: notification.id,
               binding_id: binding.id,
               payment_status: remote.status,
+              settlement_policy: settlement.policy,
+              settlement_decision: settlement.decision,
+              settlement_reason: settlement.reason,
+              quoted_amount: settlement.quoted_amount,
+              paid_amount: settlement.paid_amount,
               verified_at: new Date(),
             });
           } catch (error) {

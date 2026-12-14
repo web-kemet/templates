@@ -210,3 +210,36 @@ unauthorized actor, confirmation/revision/age guards, wrong account/reference/pr
 network, duplicate remote identity, concurrent creation/recovery, API timeout,
 partial binding/persistence failures and no order transition. Full immutable audit,
 requeue UX, automatic orphan discovery and settlement/Medusa checkout remain pending.
+
+## Conservative exact settlement classification
+
+Added pure `settlement.ts` policy `exact-finished-v1` and pinned MIT dependency
+`lossless-json@4.3.4` (license in docs/licenses). Server API JSON numeric tokens are
+now parsed as strings instead of lossy JS doubles. Exact nonnegative decimal/BigInt
+comparison supports bounded exponent notation and up to 36 fractional digits, with
+no floating tolerance. Fractional JS-number inputs to the pure policy are rejected;
+only source decimal strings or safe integers are accepted. Scope is provider-fetched
+API data; IPN verification canonicalization is unchanged and has separate numeric
+fixture acceptance pending. No upstream SDK/payout/TOTP functions were installed.
+
+Policy: waiting/confirming/confirmed/sending stay pending; partial payments require
+review; failed/expired/refunded are blocked. Only finished + valid positive quoted
+amount + exactly equal actually_paid becomes a **candidate**. Underpayment and
+overpayment require review; missing/invalid amounts and unknown states fail closed.
+There is no automatic fee tolerance, overpayment acceptance, refund or order capture.
+This is a conservative development policy, not approved commercial settlement terms.
+Provider amount/fee/multi-payment semantics and merchant approval must be verified
+before using it to authorize anything. Outcome/fiat payout fees are not inferred.
+
+Reconciliation writes policy/version/decision/reason and normalized quote/paid values
+on immutable observations; fingerprint includes decision/amounts. Activity view shows
+safe decision/reason labels, with legacy rows explicitly unassessed. No Medusa paid
+transition exists yet; an old observation must not authorize a later order without a
+fresh ownership/amount/status check. No cross-payment aggregation or late-payment
+policy is implemented. Model additions are nullable for historical compatibility.
+Generated additive `Migration20261214113057` is not applied (six ledger migrations
+pending). Pure-policy suite authored at tests/nowpayments-settlement.test.mjs but
+not executed under the deferred runtime-testing policy. Sandbox/status/amount fixture,
+precision/concurrency/UI/access acceptance remains pending. Dependency installation
+reported an existing Medusa-dashboard/cva TypeScript peer warning and ignored sharp
+build-script notice; no broad dependency upgrades or script approvals were made.
