@@ -173,3 +173,40 @@ Deferred worker checks: six-attempt bound, cooldown/time comparisons, Redis leas
 loss, overlapping schedulers, API 429/5xx/auth/timeout, process death after read or
 observation insert, changed remote binding, old IPN/new remote state, partial/refunded
 statuses, wrong-account backlog, duplicate evidence and no order completion.
+
+## Guarded manual identity recovery follow-up
+
+Added authenticated `POST /admin/payment-activity/recover` and a bilingual activity
+form. Default `NOWPAYMENTS_RECOVERY_ENABLED=false`; Compose explicitly forces false.
+Requires shared Redis, stable configured account identity, API access, fixed HTTPS
+callback configuration, a staff actor, explicit confirmation and a stale-edit revision.
+The operator supplies a **payment ID**, not an invoice URL/ID or wallet secret.
+
+The server locks the same provider/session reservation used by creation, requires
+an uncertain attempt with no recorded invoice ID, and enforces a ten-minute quiet
+period. It re-fetches the payment through the configured account API key, checks
+reference/price/currency/network and claims the remote payment's unique binding.
+Only then does it attach the invoice ID and canonical provider checkout URL, set
+creation state ready, and record recovered_by/recovered_at. This is lightweight
+actor/timestamp attribution, not a complete immutable audit log. Revision includes
+updated_at/request hash/state/invoice identity and is rechecked under the lock.
+
+This recovery is not a refund, replacement invoice, settlement decision or order-
+paid transition. It can link an expired/refunded payment's invoice identity; ready
+still means recorded creation, not payable or paid. It cannot recover an invoice
+with no discoverable payment ID; provider dashboard/support reconciliation remains
+necessary. It does not automatically search all provider payments or enable crypto.
+Provider errors yield a generic failed action; no raw upstream data is returned.
+
+Creation now also requires the shared attempt lock and checks lease-abort signals
+before provider calls/record updates. Final database fencing, lock-loss and crash
+behavior require runtime acceptance; locks/signals do not imply exactly-once writes.
+Shared binding logic is reused by IPN and recovery, preventing payment reassignment.
+
+Generated additive `Migration20261214112521` stores recovery actor/timestamp; not
+applied. All five payment-ledger migrations are pending locally. No keys, provider
+requests or merchant-data changes were used. Deferred checks: disabled endpoint,
+unauthorized actor, confirmation/revision/age guards, wrong account/reference/price/
+network, duplicate remote identity, concurrent creation/recovery, API timeout,
+partial binding/persistence failures and no order transition. Full immutable audit,
+requeue UX, automatic orphan discovery and settlement/Medusa checkout remain pending.

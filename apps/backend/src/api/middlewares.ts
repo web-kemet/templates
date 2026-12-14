@@ -8,6 +8,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/payment-activity/recover",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/integrations/nowpayments/ipn",
       method: "POST",
       bodyParser: { sizeLimit: "64kb" },

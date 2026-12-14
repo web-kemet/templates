@@ -28,6 +28,7 @@ x-backend-env: &backend-env
   MOYASAR_WEBHOOK_INBOX_ENABLED: "false"
   NOWPAYMENTS_IPN_INBOX_ENABLED: "false"
   NOWPAYMENTS_RECONCILIATION_ENABLED: "false"
+  NOWPAYMENTS_RECOVERY_ENABLED: "false"
 
 services:
   postgres:

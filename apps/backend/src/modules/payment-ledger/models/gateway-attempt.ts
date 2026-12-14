@@ -16,4 +16,6 @@ export const GatewayAttempt = model.define("gateway_attempt", {
   invoice_key: model.text().unique().nullable(),
   invoice_id: model.text().nullable(),
   checkout_url: model.text().nullable(),
+  recovered_by: model.text().nullable(),
+  recovered_at: model.dateTime().nullable(),
 });

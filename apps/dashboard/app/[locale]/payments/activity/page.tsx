@@ -4,12 +4,18 @@ import { isLocale } from "@bubbles/locale";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
 
+import { recoverPaymentInvoice } from "../../../../lib/payment-actions";
+import { MerchantSubmit } from "../../../../components/merchant-submit";
+
 type Activity = {
+  recovery_available: boolean;
   count: number;
   notifications_truncated: boolean;
   observations_truncated: boolean;
   attempts: {
     id: string;
+    revision: string;
+    recovered_at: string | null;
     provider: string;
     reference: string;
     amount_minor: string;
@@ -40,13 +46,14 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; notice?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
   const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
-  const requested = (await searchParams).page;
+  const query = await searchParams;
+  const requested = query.page;
   const page =
     requested && /^[0-9]{1,4}$/.test(requested)
       ? Math.min(5001, Math.max(1, Number(requested)))
@@ -137,6 +144,19 @@ export default async function Page({
           )}
         </p>
       </section>
+      {query.notice && (
+        <p role="status">
+          {query.notice === "recovered"
+            ? t(
+                "Invoice identity recovered. No order was marked paid. Reload before any further action.",
+                "تم استرداد هوية الفاتورة. لم يُؤكد دفع أي طلب. أعد التحميل قبل أي إجراء آخر.",
+              )
+            : t(
+                "Recovery was not completed. Reload and verify the payment ID, invoice reference, minimum ten-minute age and deployment configuration. Do not create a replacement invoice.",
+                "لم يكتمل الاسترداد. أعد التحميل وتحقق من معرف الدفع ومرجع الفاتورة ومرور عشر دقائق على الأقل وإعدادات النشر. لا تنشئ فاتورة بديلة.",
+              )}
+        </p>
+      )}
       {!data ? (
         <p role="alert">
           {t(
@@ -194,6 +214,81 @@ export default async function Page({
                 )}
                 : <bdi>{attempt.pay_currency}</bdi>
               </p>
+              {attempt.recovered_at && (
+                <p>
+                  {t(
+                    "Invoice identity recovered at",
+                    "تم استرداد هوية الفاتورة في",
+                  )}
+                  : {date(attempt.recovered_at)}
+                </p>
+              )}
+              {["creating", "needs_review"].includes(attempt.state) && (
+                <details>
+                  <summary>
+                    {t(
+                      "Recover an existing provider invoice",
+                      "استرداد فاتورة موجودة لدى المزود",
+                    )}
+                  </summary>
+                  <p>
+                    {t(
+                      "For an uncertain creation only: wait ten minutes after the last update, find the payment in your own NOWPayments dashboard and check its order reference. This action verifies that payment server-side; it does not create a replacement, refund money or mark an order paid.",
+                      "لإنشاء غير مؤكد فقط: انتظر عشر دقائق بعد آخر تحديث، وابحث عن الدفعة في لوحة NOWPayments الخاصة بك وتحقق من مرجع طلبها. يتحقق هذا الإجراء من الدفعة على الخادم؛ ولا ينشئ فاتورة بديلة أو يعيد أموالًا أو يؤكد دفع طلب.",
+                    )}
+                  </p>
+                  {!data.recovery_available ? (
+                    <p>
+                      {t(
+                        "Recovery is disabled until the agency configures and verifies the deployment integration.",
+                        "الاسترداد معطل حتى تضبط الوكالة تكامل النشر وتتحقق منه.",
+                      )}
+                    </p>
+                  ) : (
+                    <form action={recoverPaymentInvoice}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input
+                        type="hidden"
+                        name="attempt_id"
+                        value={attempt.id}
+                      />
+                      <input
+                        type="hidden"
+                        name="revision"
+                        value={attempt.revision}
+                      />
+                      <label>
+                        {t(
+                          "NOWPayments payment ID (not invoice ID)",
+                          "معرف دفعة NOWPayments (وليس معرف الفاتورة)",
+                        )}
+                        <input
+                          name="payment_id"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[1-9][0-9]{0,39}"
+                          maxLength={40}
+                          required
+                          dir="ltr"
+                        />
+                      </label>
+                      <label className="m-check">
+                        <input type="checkbox" name="confirm" required />
+                        {t(
+                          "I checked the provider reference and confirm recovery of this existing invoice only.",
+                          "تحققت من مرجع المزود وأؤكد استرداد هذه الفاتورة الموجودة فقط.",
+                        )}
+                      </label>
+                      <MerchantSubmit>
+                        {t(
+                          "Verify and recover invoice",
+                          "التحقق من الفاتورة واستردادها",
+                        )}
+                      </MerchantSubmit>
+                    </form>
+                  )}
+                </details>
+              )}
               {!data.notifications.some((n) => n.attempt_id === attempt.id) ? (
                 <p>
                   {t(

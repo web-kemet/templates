@@ -100,3 +100,15 @@ empty-success state. Pending migrations must be applied before runtime use; none
 were applied in this checkpoint. Access/runtime/pagination/redaction, populated/empty
 UI, RTL/responsive/accessibility checks remain deferred/not passed. Builds and types
 are compilation checks only. Arena embedded-preview auth blocker remains open.
+
+## Guarded invoice identity recovery
+
+Added default-disabled staff recovery action and bilingual Payment activity form.
+Explicit confirmation, revision, ten-minute quiet period and shared creation/recovery
+lock protect attaching a provider-fetched payment/invoice to an uncertain reservation.
+Checks configured account, reference, amount/currency/network and unique payment
+ownership. Stores recovered_by/recovered_at via generated `Migration20261214112521`
+(not applied). This does not create an invoice, refund, settle or complete an order.
+Invoices without discoverable payment IDs still require provider/operator investigation.
+Shared creation now requires Redis locking; Compose forces recovery off. No live
+requests; all runtime/access/lock/recovery checks deferred. Details in NOWPayments README.

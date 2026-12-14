@@ -137,3 +137,14 @@ warning and honest schema/backend-unavailable state. No new migration, payment
 activation or merchant mutation. Existing pending ledger migrations are required for
 records to load; UI/runtime/access/redaction acceptance remains pending. Workspace
 typecheck passed; backend/dashboard build results reported at checkpoint.
+
+### Guarded NOWPayments recovery checkpoint
+
+Added default-disabled staff recovery API/form for an uncertain existing invoice,
+with confirmation/revision/age guards, configured-account API verification and shared
+creation/recovery locking. Reuses unique payment binding logic; records actor/time.
+Generated additive `Migration20261214112521` not applied; five ledger migrations
+pending. No replacement invoice, refund, activation or order-paid transition. Does
+not discover invoices without known payment IDs; automatic orphan search pending.
+No provider calls/merchant mutation. Runtime/security/concurrency/UI acceptance
+remains deferred; compile/build checks reported separately.

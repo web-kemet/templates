@@ -163,3 +163,14 @@ binding observations, not an order-paid claim. No activation/retry/refund mutati
 controls. Missing pending ledger schema is reported unavailable rather than empty.
 No new migration applied; UI/runtime/security/accessibility acceptance remains pending.
 The complete operational payments milestone remains unchecked.
+
+### Latest manual recovery checkpoint
+
+Added guarded existing-invoice identity recovery (API and bilingual activity form),
+disabled by default and in Compose. Requires staff confirmation, matching revision,
+ten-minute quiet period, shared creation lock and provider-fetched identity/price/
+network match. Stores actor/time via pending `Migration20261214112521`. No actual
+recovery/provider call occurred. Does not create invoices or pay orders; no automatic
+orphan search without a known payment ID. Settlement and Medusa/storefront integration
+remain next; runtime/security/concurrency/UI acceptance and all five ledger migrations
+are pending. Lightweight attribution is not the complete production audit requirement.

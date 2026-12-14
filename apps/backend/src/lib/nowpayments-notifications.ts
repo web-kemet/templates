@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { MedusaError, BigNumber, MathBN } from "@medusajs/framework/utils";
 import { ledger } from "./payment-ledger";
+import { claimNowpaymentsBinding } from "./nowpayments-bindings";
 import { nowpaymentsFiatPrecision } from "./nowpayments-invoices";
 import { verifyNowpaymentsIpn } from "../integrations/nowpayments/ipn";
 const statuses = new Set([
@@ -109,29 +110,12 @@ export async function ingestNowpaymentsNotification(
   const normalizedPrice = new BigNumber(
     MathBN.div(attempt.amount_minor, 10 ** digits),
   ).toString();
-  const paymentKey = hash(["nowpayments", input.account_hash, paymentId]);
-  const bindingId = `gpb_${paymentKey}`;
-  try {
-    await service.createGatewayPaymentBindings({
-      id: bindingId,
-      payment_key: paymentKey,
-      attempt_id: attempt.id,
-      payment_id: paymentId,
-      account_hash: input.account_hash,
-    });
-  } catch (error) {
-    const [binding] = await service.listGatewayPaymentBindings(
-      { id: bindingId },
-      { take: 1 },
-    );
-    if (!binding) throw error;
-    if (
-      binding.attempt_id !== attempt.id ||
-      binding.payment_id !== paymentId ||
-      binding.account_hash !== input.account_hash
-    )
-      reject("Provider payment already belongs to a different invoice");
-  }
+  const bindingId = await claimNowpaymentsBinding(
+    scope,
+    attempt.id,
+    input.account_hash,
+    paymentId,
+  );
   // Content-addressed semantic event because IPN does not promise a distinct event ID.
   // Status/price/network changes create new observations; order is not inferred.
   const observationAmounts = [

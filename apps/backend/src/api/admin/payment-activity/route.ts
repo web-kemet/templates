@@ -1,4 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { invoiceRecoveryRevision } from "../../../lib/nowpayments-recovery";
 import { ledger } from "../../../lib/payment-ledger";
 
 /** Read-only Medusa admin route. Projections exclude checkout URLs/account hashes/secrets. */
@@ -33,6 +34,16 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       )
     : [];
   res.json({
+    recovery_available:
+      process.env.NOWPAYMENTS_RECOVERY_ENABLED === "true" &&
+      Boolean(
+        process.env.REDIS_URL &&
+        process.env.NOWPAYMENTS_ACCOUNT_HASH &&
+        process.env.NOWPAYMENTS_API_KEY &&
+        process.env.NOWPAYMENTS_IPN_URL &&
+        process.env.NOWPAYMENTS_SUCCESS_URL &&
+        process.env.NOWPAYMENTS_CANCEL_URL,
+      ),
     count,
     offset,
     limit: 20,
@@ -40,6 +51,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     observations_truncated: observations.length > 100,
     attempts: attempts.map((a) => ({
       id: a.id,
+      revision: invoiceRecoveryRevision(a),
+      recovered_at: a.recovered_at,
       provider: a.provider,
       reference: a.reference,
       amount_minor: a.amount_minor,
@@ -69,13 +82,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       next_attempt_at: n.next_attempt_at,
       created_at: n.created_at,
     })),
-    observations: observations
-      .slice(0, 100)
-      .map((o) => ({
-        id: o.id,
-        notification_id: o.notification_id,
-        payment_status: o.payment_status,
-        verified_at: o.verified_at,
-      })),
+    observations: observations.slice(0, 100).map((o) => ({
+      id: o.id,
+      notification_id: o.notification_id,
+      payment_status: o.payment_status,
+      verified_at: o.verified_at,
+    })),
   });
 }

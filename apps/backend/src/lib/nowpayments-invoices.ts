@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { MedusaError, BigNumber, MathBN } from "@medusajs/framework/utils";
+import {
+  MedusaError,
+  BigNumber,
+  MathBN,
+  Modules,
+} from "@medusajs/framework/utils";
 import { ledger } from "./payment-ledger";
 import type {
   NowpaymentsClient,
@@ -57,10 +62,11 @@ function checkoutUrl(value: string, id: string): string {
  * DB uniqueness admits one creation caller. There is NO automatic lease takeover:
  * a crashed/uncertain attempt requires reconciliation, never a blind second POST.
  */
-export async function createOwnedNowpaymentsInvoice(
+async function createReservedInvoice(
   scope: MedusaContainer,
   input: Creation,
   client: Pick<NowpaymentsClient, "createInvoice">,
+  signal?: AbortSignal,
 ): Promise<HostedInvoice> {
   const digits = nowpaymentsFiatPrecision[input.currency];
   if (
@@ -139,6 +145,7 @@ export async function createOwnedNowpaymentsInvoice(
     );
   }
   try {
+    signal?.throwIfAborted();
     const invoice = await client.createInvoice({
       amount,
       currency: input.currency,
@@ -151,6 +158,7 @@ export async function createOwnedNowpaymentsInvoice(
     )
       conflict("Invoice creation result binding mismatch");
     const url = checkoutUrl(invoice.checkout_url, invoice.id);
+    signal?.throwIfAborted();
     await service.updateGatewayAttempts({
       id,
       state: "ready",
@@ -163,8 +171,30 @@ export async function createOwnedNowpaymentsInvoice(
     // No raw errors/response/request snapshots persisted. Even if this write fails,
     // the original creating reservation still blocks a second invoice creation.
     try {
+      signal?.throwIfAborted();
       await service.updateGatewayAttempts({ id, state: "needs_review" });
     } catch {}
     throw error;
   }
+}
+
+/** Shared with manual recovery; never run creation with process-local locks. */
+export async function createOwnedNowpaymentsInvoice(
+  scope: MedusaContainer,
+  input: Creation,
+  client: Pick<NowpaymentsClient, "createInvoice">,
+): Promise<HostedInvoice> {
+  if (!process.env.REDIS_URL)
+    throw new Error("Invoice creation requires shared Redis locking");
+  const key = `nowpayments:attempt:${hash(["nowpayments", input.session_id])}`;
+  return scope.resolve(Modules.LOCKING).execute(
+    key,
+    async (signal?: AbortSignal) => {
+      signal?.throwIfAborted();
+      const result = await createReservedInvoice(scope, input, client, signal);
+      signal?.throwIfAborted();
+      return result;
+    },
+    { timeout: 5, expire: 60 },
+  );
 }
