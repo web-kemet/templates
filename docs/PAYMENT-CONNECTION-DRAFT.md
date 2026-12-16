@@ -38,8 +38,9 @@ disposable PostgreSQL test cluster; existing merchant/demo databases were not ch
   Saving credential version, pointer/revision and nonsecret audit is one DB transaction;
   audit failure rolls back the save. Disposable PostgreSQL tests now exercise these properties.
 - Only disabled/configured draft states accept replacement; ready/enabled/draining reject.
-  Saving always yields configured/unverified, activation_allowed=false. There is no
-  connection validation, enable action, provider request or change to existing env wiring.
+  Saving always yields configured/unverified, activation_allowed=false. A separately gated
+  [merchant read check](NOWPAYMENTS-MERCHANT-READ-CHECK.md) now exists, but does not verify
+  IPN, write permissions or eligibility. No enable action or existing env-wiring change.
 - Configured drafts can be disabled with an explicit confirmation and fresh password/TOTP.
   `POST /admin/payment-connection/disable` has the same bearer owner checks and persistent
   step-up throttle as saves, a 4 KiB body limit, and a strict confirmation/password/revision
@@ -80,7 +81,7 @@ and safe credential retirement remain implementation work; there is no delete en
 Never change actual provider-side IPN/API secrets just to test this draft form.
 
 Enabled misconfiguration fails backend startup. Draft feature is independently disabled;
-no payment source gate was opened. The two unapplied gatewaySettings migrations are separate from the
+no payment source gate was opened. The three unapplied gatewaySettings migrations are separate from the
 13 unapplied payment-ledger and two merchantSecurity migrations. Review the full migration
 plan with stopped writers/backups; a generic db:migrate may include all modules.
 
@@ -88,9 +89,10 @@ plan with stopped writers/backups; a generic db:migrate may include all modules.
 
 1. Native MFA acceptance and final owner permission/onboarding UX, authentication abuse
    controls and audit/monitoring policy for denied/failed attempts (current audit records
-   successful draft saves/disables only; failed step-up is counted, not a detailed audit trail).
-2. Documented authenticated provider validation and configuration screens/capability policy;
-   no invented API-key validation endpoint or sandbox claim.
+   successful draft saves/disables and completed read-check outcomes only; failed step-up is
+   counted, not a detailed audit trail).
+2. Complete provider validation and configuration screens/capability policy. The documented
+   read-only merchant-currency probe is not IPN/invoice-write/eligibility proof or a sandbox.
 3. Validated-revision activation, runtime version-pinned credential resolution, protected
    callbacks/reconciliation, disabling/draining and outstanding-invoice/rotation semantics.
 4. Native quote/order/inventory/coordinator enforcement and isolated fault/race/full journey.
@@ -100,14 +102,14 @@ plan with stopped writers/backups; a generic db:migrate may include all modules.
 ## Checks executed
 
 Workspace typecheck and backend/dashboard production builds passed. The focused suite
-reported **32 passing tests**, including nine disposable PostgreSQL cases (plus their
-parent test) and the prior 22 pure/mock tests. Run
+reported **44 passing tests**, including 15 disposable PostgreSQL cases (plus their
+parent test) and 28 pure/mock tests. Run
 `pnpm test:payment-connection` for the focused backend build plus crypto/policy, mock TOTP/
 login transport, amount/persistence contract, and disposable PostgreSQL repository tests.
 The PostgreSQL test uses the existing embedded-postgres development dependency, binds a
 fresh loopback port, creates a unique ignored `.local/payment-connection-test-*` directory,
 generates synthetic secrets and never reads `.env` or `DATABASE_URL`. It stops/removes the
-scratch cluster afterwards. It applies **only** the two gatewaySettings migrations there.
+scratch cluster afterwards. It applies **only** the three gatewaySettings migrations there.
 No additional testing dependency was required.
 
 Covered SQL paths: simultaneous first saves, save-versus-disable races (one winner per
@@ -133,5 +135,12 @@ unfinished. Existing login throttling is process-local; draft-save throttling is
 `Migration20261216120942` extends the audit operation constraint with `draft_disabled`;
 it does not rewrite/delete existing evidence. Its downgrade locks the audit table and
 refuses when disable evidence exists. It remains unapplied to merchant/demo databases,
-as do the initial gatewaySettings migration, 13 paymentLedger and two merchantSecurity
+as do the initial gatewaySettings migration and merchant-read migration, 13 paymentLedger and two merchantSecurity
 migrations. The scratch test application is not permission to run a general db:migrate.
+
+## Merchant-read checkpoint
+
+See [provider evidence, implementation and acceptance limits](NOWPAYMENTS-MERCHANT-READ-CHECK.md).
+`GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED=false` is a separate backend-only flag forwarded
+by Compose. No real provider request was made; simulated read outcomes are revision/version
+bound and expire after 15 minutes. Checks never produce ready/enabled or verified IPN.

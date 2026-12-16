@@ -181,6 +181,10 @@ this is planned, not translated. No storefront Turkish scope was added.
 ### Encrypted draft setup progress
 
 [Owner-only encrypted draft storage/UI](PAYMENT-CONNECTION-DRAFT.md) is now implemented,
-not a completed provider connection. Missing provider validation, full settings/options,
-MFA-capable step-up, runtime pinned versions, activation/draining and native boundary/full
-journey are explicit blockers. New separate gatewaySettings migration is unapplied.
+not a completed provider connection. Fresh password/TOTP step-up and draft withdrawal
+are implemented; native auth/browser acceptance is pending. A separately gated
+[merchant read check](NOWPAYMENTS-MERCHANT-READ-CHECK.md) is documented and tested with
+simulated provider responses, not live provider acceptance or full credential verification.
+Missing IPN/write/eligibility proof, full settings/options, runtime pinned versions,
+activation/live draining and native boundary/full journey remain blockers. Three separate
+gatewaySettings migrations remain unapplied to merchant/demo databases.

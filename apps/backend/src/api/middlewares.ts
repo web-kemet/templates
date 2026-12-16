@@ -17,6 +17,11 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "4kb" },
     },
     {
+      matcher: "/admin/payment-connection/check",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/admin/payment-connection/disable",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },

@@ -19,8 +19,13 @@ const {
   saveConnectionDraft,
   disableConnectionDraft,
   admitConnectionStepup,
+  checkConnectionMerchantRead,
 } = requireBackend("./.medusa/server/src/lib/payment-connection/repository.js");
-const migrations = ["Migration20261216112528", "Migration20261216120942"];
+const migrations = [
+  "Migration20261216112528",
+  "Migration20261216120942",
+  "Migration20261216122713",
+];
 const classes = migrations.map(
   (name) =>
     requireBackend(
@@ -68,6 +73,7 @@ test(
     });
     let db;
     const env = {
+      GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED: "true",
       PAYMENT_INSTALLATION_ID: "disposable-test",
       PAYMENT_CREDENTIAL_ACTIVE_KEY_ID: "testkey",
       PAYMENT_CREDENTIAL_KEYS: JSON.stringify({
@@ -114,7 +120,7 @@ test(
           ),
         );
       await t.test(
-        "both gateway migrations apply only to scratch cluster",
+        "all gateway migrations apply only to scratch cluster",
         async () => {
           for (const Class of classes) await migrate(db, Class, "up");
           assert.equal((await readConnectionDraft(scope)).revision, 0);
@@ -251,6 +257,223 @@ test(
         },
       );
       await t.test(
+        "read check binds current version/revision and never enables",
+        async () => {
+          const before = await readConnectionDraft(scope),
+            original = await db("gateway_connection").first();
+          const result = await checkConnectionMerchantRead(
+            scope,
+            "user_owner",
+            before.revision,
+            async () =>
+              new Response('{"currencies":["btc"]}', {
+                headers: { "content-type": "application/json" },
+              }),
+          );
+          assert.equal(result.api_key_check, "merchant_read_confirmed");
+          assert.equal(result.revision, before.revision + 1);
+          assert.equal(result.activation_allowed, false);
+          assert.equal(result.state, "configured");
+          assert.equal(result.verification, "not_verified");
+          assert.equal(
+            (await db("gateway_connection").first()).credential_version_id,
+            original.credential_version_id,
+          );
+          assert.equal(
+            (await readConnectionDraft(scope)).api_key_check,
+            "merchant_read_confirmed",
+          );
+          let calls = 0;
+          await assert.rejects(
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              async () => {
+                calls++;
+                throw Error("must not fetch stale version");
+              },
+            ),
+          );
+          assert.equal(calls, 0);
+          const realNow = Date.now;
+          Date.now = () => realNow() + 900001;
+          try {
+            assert.equal(
+              (await readConnectionDraft(scope)).api_key_check,
+              "expired",
+            );
+          } finally {
+            Date.now = realNow;
+          }
+          await save(result.revision);
+          assert.equal(
+            (await readConnectionDraft(scope)).api_key_check,
+            "not_checked",
+          );
+        },
+      );
+      await t.test(
+        "replacement during probe proceeds; stale result cannot attach",
+        async () => {
+          const before = await readConnectionDraft(scope),
+            beforeCount = Number(
+              (
+                await db("gateway_connection_audit")
+                  .where("operation", "like", "merchant_read_%")
+                  .count("* as n")
+                  .first()
+              ).n,
+            );
+          await assert.rejects(
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              async () => {
+                await save(before.revision);
+                return new Response('{"currencies":[]}', {
+                  headers: { "content-type": "application/json" },
+                });
+              },
+            ),
+            /Draft changed/,
+          );
+          assert.equal(
+            (await readConnectionDraft(scope)).api_key_check,
+            "not_checked",
+          );
+          assert.equal(
+            Number(
+              (
+                await db("gateway_connection_audit")
+                  .where("operation", "like", "merchant_read_%")
+                  .count("* as n")
+                  .first()
+              ).n,
+            ),
+            beforeCount,
+          );
+        },
+      );
+      await t.test(
+        "rejected read check is persisted without granting activation",
+        async () => {
+          const before = await readConnectionDraft(scope);
+          const result = await checkConnectionMerchantRead(
+            scope,
+            "user_owner",
+            before.revision,
+            async () => new Response("sensitive text", { status: 401 }),
+          );
+          assert.equal(result.api_key_check, "merchant_read_rejected");
+          assert.equal(result.activation_allowed, false);
+          assert.equal(
+            (await readConnectionDraft(scope)).api_key_check,
+            "merchant_read_rejected",
+          );
+        },
+      );
+      await t.test(
+        "concurrent probes commit only one revision-bound result",
+        async () => {
+          const before = await readConnectionDraft(scope);
+          let arrived = 0,
+            release;
+          const both = new Promise((resolve) => {
+            release = resolve;
+          });
+          const transport = async () => {
+            if (++arrived === 2) release();
+            await both;
+            return new Response('{"currencies":[]}', {
+              headers: { "content-type": "application/json" },
+            });
+          };
+          const results = await Promise.allSettled([
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              transport,
+            ),
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              transport,
+            ),
+          ]);
+          assert.equal(
+            results.filter((r) => r.status === "fulfilled").length,
+            1,
+          );
+          assert.equal(
+            (await readConnectionDraft(scope)).revision,
+            before.revision + 1,
+          );
+        },
+      );
+      await t.test(
+        "probe audit fault rolls back revision and preserves preceding evidence",
+        async () => {
+          const before = await readConnectionDraft(scope);
+          await db.raw(
+            `create function reject_probe_test() returns trigger language plpgsql as $$ begin if new.operation like 'merchant_read_%' then raise exception 'injected probe fault'; end if; return new; end $$;`,
+          );
+          await db.raw(
+            `create trigger reject_probe_test before insert on gateway_connection_audit for each row execute function reject_probe_test();`,
+          );
+          await assert.rejects(
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              async () => new Response("private", { status: 401 }),
+            ),
+          );
+          assert.deepEqual(await readConnectionDraft(scope), before);
+          await db.raw(
+            "drop trigger reject_probe_test on gateway_connection_audit; drop function reject_probe_test();",
+          );
+        },
+      );
+      await t.test(
+        "probe flag and vault binding fail before transport",
+        async () => {
+          const before = await readConnectionDraft(scope);
+          let calls = 0;
+          const transport = async () => {
+            calls++;
+            throw Error("must not call");
+          };
+          process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED = "false";
+          await assert.rejects(
+            checkConnectionMerchantRead(
+              scope,
+              "user_owner",
+              before.revision,
+              transport,
+            ),
+          );
+          process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED = "true";
+          process.env.PAYMENT_INSTALLATION_ID = "other-installation";
+          try {
+            await assert.rejects(
+              checkConnectionMerchantRead(
+                scope,
+                "user_owner",
+                before.revision,
+                transport,
+              ),
+            );
+          } finally {
+            process.env.PAYMENT_INSTALLATION_ID = env.PAYMENT_INSTALLATION_ID;
+          }
+          assert.equal(calls, 0);
+        },
+      );
+      await t.test(
         "credential/audit evidence cannot update, delete, truncate or detach through FK deletion",
         async () => {
           for (const table of [
@@ -272,6 +495,10 @@ test(
               credential_version_id: "gcv_missing",
             }),
             /foreign key/,
+          );
+          await assert.rejects(
+            migrate(db, classes[2], "down"),
+            /merchant read evidence/,
           );
           await assert.rejects(
             migrate(db, classes[1], "down"),

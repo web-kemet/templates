@@ -377,3 +377,15 @@ exercise competing saves/disable, rollback, evidence protection and persisted th
 See [connection draft scope and remaining acceptance](PAYMENT-CONNECTION-DRAFT.md).
 Both gatewaySettings migrations remain unapplied to the existing merchant/demo database;
 only a fresh synthetic scratch cluster received them. No real credentials/provider calls.
+
+
+### M5 authenticated merchant-read probe checkpoint
+
+A documented API-key merchant-currency read check is now implemented separately from
+activation, behind `GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED=false`. It never validates
+IPN/write permissions/eligibility or transitions to ready/enabled. Evidence is version/
+revision bound, expires, and cannot survive replacement; external I/O holds no DB lock.
+Provider-source references and limits: [merchant read check](NOWPAYMENTS-MERCHANT-READ-CHECK.md).
+The focused suite reports 44 passing tests, including 15 disposable PostgreSQL cases plus
+their parent and 28 pure/mock cases. Three gatewaySettings migrations remain unapplied to
+existing merchant/demo databases. No real provider API/credential/invoice/funds used.

@@ -243,7 +243,14 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["draft_saved", "draft_disabled"],
+          "enumItems": [
+            "draft_saved",
+            "draft_disabled",
+            "merchant_read_confirmed",
+            "merchant_read_rejected",
+            "merchant_read_unavailable",
+            "merchant_read_invalid_response"
+          ],
           "mappedType": "enum"
         },
         "revision": {

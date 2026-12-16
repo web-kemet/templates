@@ -12,6 +12,18 @@ if (
   !["true", "false"].includes(process.env.GATEWAY_SETTINGS_DRAFT_ENABLED)
 )
   throw Error("Invalid gateway draft flag");
+if (
+  process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED &&
+  !["true", "false"].includes(
+    process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED,
+  )
+)
+  throw Error("Invalid gateway probe flag");
+if (
+  process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED === "true" &&
+  process.env.GATEWAY_SETTINGS_DRAFT_ENABLED !== "true"
+)
+  throw Error("Gateway probe requires draft setup");
 if (process.env.GATEWAY_SETTINGS_DRAFT_ENABLED === "true") {
   vaultConfiguration();
   connectionOwnerIds();

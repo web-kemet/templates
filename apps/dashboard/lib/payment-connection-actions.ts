@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 export type ConnectionDraftState = {
   revision: number;
   attempt: number;
-  notice?: "saved" | "disabled" | "error";
+  notice?: "saved" | "disabled" | "checked" | "error";
+  apiKeyCheck?: string;
   connectionState?: "configured" | "disabled";
 };
 export async function saveConnectionDraftAction(
@@ -20,6 +21,7 @@ export async function saveConnectionDraftAction(
   const mfaCode = form.get("mfa_code") ?? "";
   const operation = form.get("operation") ?? "save";
   const disabling = operation === "disable";
+  const checking = operation === "check";
   const attempt =
     Number.isSafeInteger(previous.attempt) && previous.attempt < 100000
       ? previous.attempt + 1
@@ -31,9 +33,10 @@ export async function saveConnectionDraftAction(
   };
   if (
     !/^[0-9]{1,15}$/.test(revision) ||
-    !["save", "disable"].includes(String(operation)) ||
+    !["save", "disable", "check"].includes(String(operation)) ||
     (disabling && form.get("confirm_disable") !== "yes") ||
     (!disabling &&
+      !checking &&
       (typeof api !== "string" ||
         api.length > 256 ||
         typeof ipn !== "string" ||
@@ -47,17 +50,27 @@ export async function saveConnectionDraftAction(
   try {
     const result = await admin<{
       revision: number;
+      api_key_check?: string;
       state: "configured" | "disabled";
       activation_allowed: false;
       draft_only: true;
-    }>(disabling ? "/payment-connection/disable" : "/payment-connection", {
-      revision: Number(revision),
-      password,
-      mfa_code: mfaCode,
-      ...(disabling
-        ? { confirmation: "disable_draft" }
-        : { api_key: api, ipn_secret: ipn }),
-    });
+    }>(
+      disabling
+        ? "/payment-connection/disable"
+        : checking
+          ? "/payment-connection/check"
+          : "/payment-connection",
+      {
+        revision: Number(revision),
+        password,
+        mfa_code: mfaCode,
+        ...(disabling
+          ? { confirmation: "disable_draft" }
+          : checking
+            ? { confirmation: "check_merchant_read" }
+            : { api_key: api, ipn_secret: ipn }),
+      },
+    );
     if (
       !Number.isSafeInteger(result.revision) ||
       result.revision !== Number(revision) + 1 ||
@@ -71,7 +84,8 @@ export async function saveConnectionDraftAction(
       revision: result.revision,
       attempt,
       connectionState: result.state,
-      notice: disabling ? "disabled" : "saved",
+      apiKeyCheck: checking ? result.api_key_check : "not_checked",
+      notice: disabling ? "disabled" : checking ? "checked" : "saved",
     };
   } catch {
     return fallback;

@@ -5,10 +5,12 @@ export function MerchantPaymentConnection({
   revision,
   locale,
   connectionState,
+  probeAvailable,
 }: {
   revision: number;
   locale: string;
   connectionState: string;
+  probeAvailable: boolean;
 }) {
   const ar = locale === "ar";
   const [state, action, pending] = useActionState(saveConnectionDraftAction, {
@@ -93,6 +95,28 @@ export function MerchantPaymentConnection({
         <hr />
         <p>
           {ar
+            ? "فحص وصول قراءة فقط إلى NOWPayments باستخدام مفتاح API المحفوظ. لا يتحقق من سر IPN أو صلاحيات إنشاء الدفع أو أهلية الحساب ولا يفعّل الدفع."
+            : "Read-only NOWPayments check using the stored API key. Does not verify the IPN secret, payment-write permissions or eligibility, and does not activate payments."}
+        </p>
+        <button
+          className="m-button"
+          type="submit"
+          name="operation"
+          value="check"
+          formNoValidate
+          disabled={
+            !probeAvailable ||
+            pending ||
+            (state.connectionState ?? connectionState) !== "configured"
+          }
+        >
+          {ar
+            ? "فحص وصول القراءة — دون إنشاء دفع"
+            : "Check read access — no payment creation"}
+        </button>
+        <hr />
+        <p>
+          {ar
             ? "إيقاف المسودة فقط: يحتفظ بسجل البيانات المشفّرة ولا يوقف بوابة دفع نشطة أو فواتير قائمة. كلمة المرور ورمز MFA مطلوبان مجدداً؛ لا حاجة لإدخال أسرار البوابة."
             : "Disable draft only: retains encrypted credential history. This does not stop an active gateway or outstanding invoices. Re-enter your password and MFA code; gateway secrets are not needed."}
         </p>
@@ -123,6 +147,17 @@ export function MerchantPaymentConnection({
           {ar
             ? "تم حفظ المسودة المشفّرة. لم يُفعّل الدفع ولم يتم التحقق من بيانات الربط."
             : "Encrypted draft saved. Payments remain disabled and credentials are not verified."}
+        </p>
+      )}
+      {state.notice === "checked" && (
+        <p role="status">
+          {state.apiKeyCheck === "merchant_read_confirmed"
+            ? ar
+              ? "تم تأكيد وصول القراءة فقط. لم يُفعّل الدفع؛ IPN وصلاحيات الإنشاء غير متحقق منها."
+              : "Merchant read access confirmed only. Payments remain inactive; IPN and write permissions are unverified."
+            : ar
+              ? "لم يتم تأكيد وصول القراءة. راجع الإعدادات أو أعد المحاولة لاحقاً. لم يُفعّل الدفع."
+              : "Merchant read access was not confirmed. Review setup or retry later. Payments remain inactive."}
         </p>
       )}
       {state.notice === "disabled" && (

@@ -14,6 +14,8 @@ export default async function Page({
   let draft:
     | {
         revision: number;
+        api_key_check?: string;
+        provider_probe_available?: boolean;
         credential_present: boolean;
         state: string;
         draft_only: boolean;
@@ -62,11 +64,21 @@ export default async function Page({
                 ? "لم تُحفظ بيانات ربط بعد."
                 : "No credential version saved yet."}
           </p>
+          <p>
+            {draft.api_key_check === "merchant_read_confirmed"
+              ? ar
+                ? "تم تأكيد وصول القراءة مؤخراً فقط؛ لا يُعد تحققاً من IPN أو إذناً بالتفعيل."
+                : "Recent merchant read access confirmed only; this is not IPN verification or activation approval."
+              : ar
+                ? "لا يوجد تأكيد حديث لوصول القراءة باستخدام المفتاح."
+                : "No current confirmed API-key merchant read check."}
+          </p>
           {["configured", "disabled"].includes(draft.state) ? (
             <MerchantPaymentConnection
               locale={locale}
               revision={draft.revision}
               connectionState={draft.state}
+              probeAvailable={draft.provider_probe_available === true}
             />
           ) : (
             <p role="status">
