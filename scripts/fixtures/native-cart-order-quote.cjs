@@ -1,5 +1,5 @@
 // Scratch-only: derive quote evidence from a frozen native cart, NOT a reference order.
-// Comparing after create is diagnostic, not a production atomic admission boundary.
+// Scratch deferred constraints enforce content/total before commit; no production activation.
 const assert = require("node:assert/strict");
 module.exports = async function cartOrderQuote({
   db,
@@ -196,44 +196,188 @@ module.exports = async function cartOrderQuote({
     ),
   };
   const expected = checkoutOrderQuote(frozen);
-  const order = JSON.parse(
-    JSON.stringify(await orderService.createOrders(input)),
-  );
-  // Persist scratch diagnostics on failure only; no merchant/provider data exists here.
+  const guard = await require("./native-cart-order-admission.cjs")({
+    db,
+    cartId: cart.id,
+    expected,
+    input,
+    orderService,
+  });
   try {
-    assertCheckoutOrderQuoteMatches(frozen, order);
-  } catch (error) {
-    require("node:fs").writeFileSync(
-      require("node:path").resolve(process.cwd(), "quote-difference.json"),
-      JSON.stringify({ expected, actual: checkoutOrderQuote(order) }, null, 2),
+    const guardedTables = [
+      "order",
+      "order_address",
+      "order_summary",
+      "order_item",
+      "order_line_item",
+      "order_line_item_tax_line",
+      "order_line_item_adjustment",
+      "order_shipping",
+      "order_shipping_method",
+      "order_shipping_method_tax_line",
+      "order_shipping_method_adjustment",
+      "order_credit_line",
+    ];
+    const counts = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          guardedTables.map(async (t) => [
+            t,
+            Number((await db(t).count("* as n").first()).n),
+          ]),
+        ),
+      );
+    const baseline = await counts();
+    for (const change of [
+      { items: input.items.map((i) => ({ ...i, quantity: 3 })) },
+      {
+        items: input.items.map((i) => ({ ...i, variant_id: "variant_wrong" })),
+      },
+      { email: "other@example.test" },
+      {
+        shipping_methods: input.shipping_methods.map((s) => ({
+          ...s,
+          amount: 3,
+        })),
+      },
+      { credit_lines: [] },
+      { items: input.items.map((i) => ({ ...i, tax_lines: [] })) },
+      { items: input.items.map((i) => ({ ...i, adjustments: [] })) },
+    ]) {
+      await assert.rejects(guard.create(change), /Cart-derived quote mismatch/);
+      assert.deepEqual(await counts(), baseline);
+      assert.equal(
+        (
+          await db("probe_cq_admission")
+            .where({ id: "cart_quote_admission" })
+            .first()
+        ).order_id,
+        null,
+      );
+    }
+    const outcomes = await Promise.allSettled([guard.create(), guard.create()]);
+    assert.equal(outcomes.filter((o) => o.status === "fulfilled").length, 1);
+    assert.equal(
+      outcomes.filter(
+        (o) =>
+          o.status === "rejected" &&
+          /Cart-derived admission unavailable/.test(String(o.reason)),
+      ).length,
+      1,
     );
-    throw error;
+    const order = JSON.parse(
+      JSON.stringify(outcomes.find((o) => o.status === "fulfilled").value),
+    );
+    await assert.rejects(
+      db("order_line_item")
+        .where({ id: order.items[0].id })
+        .update({ variant_id: "variant_wrong" }),
+      /Cart-derived quote mismatch/,
+    );
+    const association = await db("order_item")
+      .where({ order_id: order.id })
+      .first();
+    const shippingAssociation = await db("order_shipping")
+      .where({ order_id: order.id })
+      .first();
+    for (const mutate of [
+      () =>
+        db("order_item").where({ id: association.id }).update({ quantity: 4 }),
+      () =>
+        db("order_line_item_tax_line")
+          .where({ item_id: order.items[0].id })
+          .update({ rate: 11 }),
+      () =>
+        db("order_line_item_adjustment")
+          .where({ item_id: order.items[0].id })
+          .delete(),
+      () =>
+        db("order_shipping_method")
+          .where({ id: shippingAssociation.shipping_method_id })
+          .update({ amount: 3 }),
+      () =>
+        db("order_shipping_method_tax_line")
+          .where({ shipping_method_id: shippingAssociation.shipping_method_id })
+          .delete(),
+      () =>
+        db("order_shipping_method_adjustment")
+          .where({ shipping_method_id: shippingAssociation.shipping_method_id })
+          .delete(),
+      () => db("order_credit_line").where({ order_id: order.id }).delete(),
+    ])
+      await assert.rejects(
+        mutate(),
+        /Cart-derived (quote|raw amount) mismatch/,
+      );
+    await assert.rejects(
+      db("order_line_item")
+        .where({ id: order.items[0].id })
+        .update({
+          raw_unit_price: JSON.stringify({ value: "99", precision: 20 }),
+        }),
+      /Cart-derived raw amount mismatch/,
+    );
+    await assert.rejects(
+      db("order_summary")
+        .where({ order_id: order.id })
+        .update({
+          totals: db.raw(
+            `jsonb_set(totals,'{current_order_total}','999'::jsonb)`,
+          ),
+        }),
+      /Cart-derived (raw amount|summary) mismatch/,
+    );
+    await assert.rejects(
+      db("probe_cq_admission")
+        .where({ id: "cart_quote_admission" })
+        .update({ expected: {} }),
+      /evidence immutable/,
+    );
+    // Persist scratch diagnostics on failure only; no merchant/provider data exists here.
+    try {
+      assertCheckoutOrderQuoteMatches(frozen, order);
+    } catch (error) {
+      require("node:fs").writeFileSync(
+        require("node:path").resolve(process.cwd(), "quote-difference.json"),
+        JSON.stringify(
+          { expected, actual: checkoutOrderQuote(order) },
+          null,
+          2,
+        ),
+      );
+      throw error;
+    }
+    assert.equal(checkoutOrderQuoteHash(frozen), checkoutOrderQuoteHash(order));
+    assert.notEqual(frozen.items[0].id, order.items[0].id);
+    assert.equal(frozen.items[0].tax_lines.length, 1);
+    assert.equal(frozen.items[0].adjustments.length, 1);
+    assert.equal(frozen.shipping_methods[0].tax_lines.length, 1);
+    assert.equal(frozen.shipping_methods[0].adjustments.length, 1);
+    assert.equal(frozen.credit_lines.length, 1);
+    const changed = JSON.parse(JSON.stringify(order));
+    changed.items[0].variant_id = "variant_wrong";
+    assert.throws(
+      () => assertCheckoutOrderQuoteMatches(frozen, changed),
+      /quote mismatch/,
+    );
+    await assert.rejects(
+      cartService.updateLineItems(line.id, { quantity: 3 }),
+      /Frozen cart changed/,
+    );
+    return {
+      expected_quote_origin: "frozen_native_cart_not_reference_order",
+      nonempty_cart_to_native_order_quote_matches: true,
+      regenerated_ids_do_not_change_quote: true,
+      changed_variant_rejects: true,
+      source_cart_remains_frozen: true,
+      atomic_admission_enforced: true,
+      mismatch_rolls_back_native_rows_and_binding: true,
+      concurrent_creates_one_bound_order: true,
+      cart_derived_expected_evidence_immutable: true,
+      ownership_and_provider_authenticated: false,
+      production_accepted: false,
+    };
+  } finally {
+    await guard.cleanup();
   }
-  assert.equal(checkoutOrderQuoteHash(frozen), checkoutOrderQuoteHash(order));
-  assert.notEqual(frozen.items[0].id, order.items[0].id);
-  assert.equal(frozen.items[0].tax_lines.length, 1);
-  assert.equal(frozen.items[0].adjustments.length, 1);
-  assert.equal(frozen.shipping_methods[0].tax_lines.length, 1);
-  assert.equal(frozen.shipping_methods[0].adjustments.length, 1);
-  assert.equal(frozen.credit_lines.length, 1);
-  const changed = JSON.parse(JSON.stringify(order));
-  changed.items[0].variant_id = "variant_wrong";
-  assert.throws(
-    () => assertCheckoutOrderQuoteMatches(frozen, changed),
-    /quote mismatch/,
-  );
-  await assert.rejects(
-    cartService.updateLineItems(line.id, { quantity: 3 }),
-    /Frozen cart changed/,
-  );
-  return {
-    expected_quote_origin: "frozen_native_cart_not_reference_order",
-    nonempty_cart_to_native_order_quote_matches: true,
-    regenerated_ids_do_not_change_quote: true,
-    changed_variant_rejects: true,
-    source_cart_remains_frozen: true,
-    atomic_admission_enforced: false,
-    ownership_and_provider_authenticated: false,
-    production_accepted: false,
-  };
 };

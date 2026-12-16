@@ -431,3 +431,45 @@ Six pure tests additionally cover representation/key/row order invariance, dupli
 multiplicity, changed ownership/delivery/financial fields, missing evidence, raw disagreement,
 malformed/unsafe values, cycles/resource bounds and redacted failures. These run as part of
 `pnpm test:payment-connection`. No native schema migration or runtime route was activated.
+
+## Cart-derived admission enforced at commit — disposable extension
+
+The cart-derived fixture no longer relies solely on its post-create diagnostic. A new
+`scripts/fixtures/native-cart-order-admission.cjs` installs a **test-only** admission table,
+parent INSERT binder, immutable-evidence guard and deferred native relational constraint
+checks. Expected content comes from the frozen cart's calculated DTO before native create;
+no earlier native order is consulted. A deferred FK allows generated order identity to be
+bound during parent INSERT while still rolling back if any later native operation fails.
+
+The SQL comparison mirrors the semantic quote's header/address/item/product/variant/flags/
+tax/adjustment/shipping/credit content. JSONB key ordering and multiset normalization are
+explicit; metadata arrays retain their own order. Numeric text is canonicalized without
+rounding and supplied raw/scalar disagreement rejects. Native shipping adjustments do not
+store `is_tax_inclusive`; the missing flag normalizes to false, matching the DTO comparator.
+The commit guard compares original summary total with the cart's accepted total and
+requires surviving current/original summary totals to retain that value. It does **not**
+independently derive the other four computed DTO totals in SQL; the full JS DTO comparator
+still checks those after the successful native call. Thus the SQL and JS projections are
+related but intentionally not claimed to be identical full pricing calculations.
+
+Executed real native service/SQL tests:
+
+- Different quantity, variant, email, shipping amount, removed credit, item tax or discount
+  cause **Cart-derived quote mismatch** at commit. Counts across all twelve native order/
+  address/summary/item/tax/discount/shipping/credit tables return to baseline, and admission
+  remains unbound after each rejected creation.
+- Two concurrent matching native creates produce exactly one successful bound order;
+  the second fails **Cart-derived admission unavailable** without replaying committed work.
+- The admitted native order still matches the full cart DTO semantic comparator.
+- Tested later item/variant/quantity, tax/discount, shipping/tax/discount, credit deletion,
+  raw-price or summary changes reject. Expected admission evidence cannot be rewritten.
+
+This supersedes only the earlier **post-create-only nature of this disposable case**.
+The production comparator remains a pure source primitive with no transaction/migration
+integration. The test guards use full admission scans, test-owned DDL and synthetic evidence;
+there is no least-privilege or authenticated admission writer acceptance. Evidence insertion
+is performed by the fixture; a FK to a frozen cart does not authenticate quote provenance.
+Optional marker possession is still not authorization. Complete-cart compensation, native
+cart/order-link policy, inventory, event outbox, verified provider settlement/configuration,
+live drain/disable and full journey are not implemented by this extension. No production
+migration, existing database change or source-release gate opening occurred. **M5 remains open.**

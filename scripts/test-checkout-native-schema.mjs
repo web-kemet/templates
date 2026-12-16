@@ -196,6 +196,10 @@ try {
     resolve(root, "scripts/fixtures/native-cart-order-quote.cjs"),
     resolve(project, "native-cart-order-quote.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-cart-order-admission.cjs"),
+    resolve(project, "native-cart-order-admission.cjs"),
+  );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

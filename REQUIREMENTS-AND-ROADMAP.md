@@ -670,3 +670,13 @@ incomplete; actual provider acceptance still follows engineering completion and 
   order creation; match nonempty taxes/discounts/shipping/credit/variant content.
 - [ ] Enforce authenticated cart-derived quote consumption **inside** production admission
   before commit. Current native comparison is post-create diagnostic only; no activation.
+
+### Frozen-cart commit-boundary extension (isolated only)
+
+- [x] Bind generated native order identity and enforce frozen-cart-derived content/total
+  before native transaction commit, without using a reference order, in disposable tests.
+- [x] Prove seven mismatched native creates restore all checked order child rows/binding;
+  concurrent matching creates yield exactly one order; tested later financial edits reject.
+- [ ] Production authenticated quote/admission writer, schema/least-privilege integration,
+  complete native writer/compensation policy, inventory/outbox/recovery, live transition/
+  drain and full simulated journey acceptance. **M5 is not complete.**

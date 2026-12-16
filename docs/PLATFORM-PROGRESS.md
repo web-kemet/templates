@@ -492,3 +492,14 @@ discounts, shipping, credit and variant content, and matches a real native order
 Comparison is currently **post-create diagnostic only**, not an atomic commit guard or
 authenticated cart/provider admission. Earlier deferred reference-order tests remain
 separate; neither is a production coordinator. No migration, route activation or demo change.
+
+### M5 cart-derived commit boundary (disposable extension)
+
+Moved the frozen-cart native quote case beyond post-create diagnostics: test-only native
+parent binding/deferred constraints now compare cart-derived content plus original/current
+summary total before commit. Seven mismatched create cases roll back all twelve checked
+native tables and the binding; concurrent matching creates produce one winner. Tested
+subsequent financial/raw/summary edits and expected-evidence tampering reject. Full DTO
+computed-total comparison remains post-create; SQL does not independently calculate every
+computed subtotal. Runtime integration, authenticated admission, least privilege, inventory/
+outbox, live transition/drain and full journey remain incomplete. No activation/demo change.
