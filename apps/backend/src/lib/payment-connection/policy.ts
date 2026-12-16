@@ -25,3 +25,17 @@ export function draftProjection(row?: {
     draft_only: true,
   };
 }
+/** Draft-only withdrawal, not a live-payment stop/drain coordinator. */
+export function draftDisableAllowed(
+  state: unknown,
+  revision: unknown,
+  expected: unknown,
+  credential: unknown,
+) {
+  return (
+    state === "configured" &&
+    draftSaveAllowed(state, revision, expected) &&
+    typeof credential === "string" &&
+    /^gcv_[A-Za-z0-9]+$/.test(credential)
+  );
+}

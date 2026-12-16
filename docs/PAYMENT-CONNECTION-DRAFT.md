@@ -2,12 +2,14 @@
 
 Status: source implementation, off by default; **NOT a complete connection/activation flow**.
 This advances M5 merchant setup while native checkout safety work remains unfinished.
-No credential was requested, saved or used; no provider call/migration application occurred.
+No real merchant credential or provider call was used. Migrations ran only in a fresh,
+disposable PostgreSQL test cluster; existing merchant/demo databases were not changed.
 
 ## What exists
 
 - Payments -> Merchant connection draft (`/{locale}/payments/connection`), Arabic/English;
-  Turkish remains planned with the dashboard localization work. No enable/disable button.
+  Turkish remains planned with the dashboard localization work. A draft-only disable button
+  is available; no enable or live-payment stop/drain control exists.
 - API key and IPN secret are password inputs; current staff password confirms a save.
   Inputs clear after each submitted attempt. Server action returns only revision/notice,
   never a password, credential fragment, ciphertext or version identity to the browser.
@@ -34,11 +36,20 @@ No credential was requested, saved or used; no provider call/migration applicati
   API/IPN ciphertext or restoring against the wrong installation/key fails closed.
 - Database singleton row lock and exact revision check/CAS prevent stale draft overwrite.
   Saving credential version, pointer/revision and nonsecret audit is one DB transaction;
-  audit failure rolls back the save. These SQL/transaction properties await real DB tests.
+  audit failure rolls back the save. Disposable PostgreSQL tests now exercise these properties.
 - Only disabled/configured draft states accept replacement; ready/enabled/draining reject.
   Saving always yields configured/unverified, activation_allowed=false. There is no
   connection validation, enable action, provider request or change to existing env wiring.
-- Credential versions and successful-save audit are append-only via DB update/delete/
+- Configured drafts can be disabled with an explicit confirmation and fresh password/TOTP.
+  `POST /admin/payment-connection/disable` has the same bearer owner checks and persistent
+  step-up throttle as saves, a 4 KiB body limit, and a strict confirmation/password/revision
+  body (optional `mfa_code`). It locks the singleton, checks exact revision, retains the
+  credential pointer/version, increments revision and appends `draft_disabled` atomically.
+  Disabled/empty/stale/ready/enabled/draining/deleted/exhausted rows reject the operation.
+  **This only withdraws a draft; it does not stop legacy env-wired payments or cancel invoices.**
+  Re-saving a disabled draft requires entering both gateway secrets again and creates a new
+  unverified version; the old version is retained, never silently re-enabled or deleted.
+- Credential versions and successful-change audit are append-only via DB update/delete/
   truncate triggers. References use restrict-delete FKs. Downgrade refuses any credential
   or audit evidence. Owners/superusers can bypass DB protection: use least privilege.
 
@@ -69,29 +80,42 @@ and safe credential retirement remain implementation work; there is no delete en
 Never change actual provider-side IPN/API secrets just to test this draft form.
 
 Enabled misconfiguration fails backend startup. Draft feature is independently disabled;
-no payment source gate was opened. New gatewaySettings migration is separate from the
+no payment source gate was opened. The two unapplied gatewaySettings migrations are separate from the
 13 unapplied payment-ledger and two merchantSecurity migrations. Review the full migration
 plan with stopped writers/backups; a generic db:migrate may include all modules.
 
 ## Explicit remaining work
 
-1. Recent MFA-capable step-up and final owner permission/onboarding UX, authentication abuse
+1. Native MFA acceptance and final owner permission/onboarding UX, authentication abuse
    controls and audit/monitoring policy for denied/failed attempts (current audit records
-   successful draft saves only; failed step-up is counted, not a detailed audit trail).
+   successful draft saves/disables only; failed step-up is counted, not a detailed audit trail).
 2. Documented authenticated provider validation and configuration screens/capability policy;
    no invented API-key validation endpoint or sandbox claim.
 3. Validated-revision activation, runtime version-pinned credential resolution, protected
    callbacks/reconciliation, disabling/draining and outstanding-invoice/rotation semantics.
 4. Native quote/order/inventory/coordinator enforcement and isolated fault/race/full journey.
-5. Real DB FK/immutability/CAS/audit rollback/authorization/middleware/MFA/HTTP body/CSRF tests,
+5. Full server DB-role/authorization/middleware/MFA/HTTP body/CSRF tests,
    populated browser AR/EN (then planned TR), secret/log/network redaction and restore drills.
 
 ## Checks executed
 
-Workspace typecheck and backend/dashboard production builds passed. Six new isolated pure
-vault/policy tests passed, plus seven prior pure amount/persistence tests (13/13 total).
-Tests use synthetic in-memory keys only. They do NOT test real DB transactions, native
-password/MFA, API authorization, browser forms, provider calls or the full payment journey.
+Workspace typecheck and backend/dashboard production builds passed. The focused suite
+reported **32 passing tests**, including nine disposable PostgreSQL cases (plus their
+parent test) and the prior 22 pure/mock tests. Run
+`pnpm test:payment-connection` for the focused backend build plus crypto/policy, mock TOTP/
+login transport, amount/persistence contract, and disposable PostgreSQL repository tests.
+The PostgreSQL test uses the existing embedded-postgres development dependency, binds a
+fresh loopback port, creates a unique ignored `.local/payment-connection-test-*` directory,
+generates synthetic secrets and never reads `.env` or `DATABASE_URL`. It stops/removes the
+scratch cluster afterwards. It applies **only** the two gatewaySettings migrations there.
+No additional testing dependency was required.
+
+Covered SQL paths: simultaneous first saves, save-versus-disable races (one winner per
+revision), retained version/pointer, stale/repeated disable rejection, injected audit faults
+rolling back both save and disable, non-draft/deleted/revision-exhausted rejection, immutable
+evidence update/delete/truncate protections, FK checks, guarded downgrades and shared
+step-up throttle. Native authentication, HTTP middleware/body limits, browser submission,
+least-privilege deployed roles, provider calls and full checkout remain untested.
 M5 remains incomplete; no activation/deployment/merchant credential action needed now.
 
 ## Fresh TOTP implementation checkpoint
@@ -103,3 +127,11 @@ responses and ensures partial-token failure stays closed. These are not live nat
 DB concurrency or browser acceptance. Enrollment/recovery UX, shared login throttling,
 provider credential validation/activation and the full isolated payment journey remain
 unfinished. Existing login throttling is process-local; draft-save throttling is persistent.
+
+## Draft disable migration
+
+`Migration20261216120942` extends the audit operation constraint with `draft_disabled`;
+it does not rewrite/delete existing evidence. Its downgrade locks the audit table and
+refuses when disable evidence exists. It remains unapplied to merchant/demo databases,
+as do the initial gatewaySettings migration, 13 paymentLedger and two merchantSecurity
+migrations. The scratch test application is not permission to run a general db:migrate.

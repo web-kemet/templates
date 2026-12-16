@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 export type ConnectionDraftState = {
   revision: number;
   attempt: number;
-  notice?: "saved" | "error";
+  notice?: "saved" | "disabled" | "error";
+  connectionState?: "configured" | "disabled";
 };
 export async function saveConnectionDraftAction(
   previous: ConnectionDraftState,
@@ -17,6 +18,8 @@ export async function saveConnectionDraftAction(
     ipn = form.get("ipn_secret"),
     password = form.get("password");
   const mfaCode = form.get("mfa_code") ?? "";
+  const operation = form.get("operation") ?? "save";
+  const disabling = operation === "disable";
   const attempt =
     Number.isSafeInteger(previous.attempt) && previous.attempt < 100000
       ? previous.attempt + 1
@@ -28,10 +31,13 @@ export async function saveConnectionDraftAction(
   };
   if (
     !/^[0-9]{1,15}$/.test(revision) ||
-    typeof api !== "string" ||
-    api.length > 256 ||
-    typeof ipn !== "string" ||
-    ipn.length > 512 ||
+    !["save", "disable"].includes(String(operation)) ||
+    (disabling && form.get("confirm_disable") !== "yes") ||
+    (!disabling &&
+      (typeof api !== "string" ||
+        api.length > 256 ||
+        typeof ipn !== "string" ||
+        ipn.length > 512)) ||
     typeof password !== "string" ||
     password.length > 128 ||
     typeof mfaCode !== "string" ||
@@ -41,24 +47,32 @@ export async function saveConnectionDraftAction(
   try {
     const result = await admin<{
       revision: number;
+      state: "configured" | "disabled";
       activation_allowed: false;
       draft_only: true;
-    }>("/payment-connection", {
+    }>(disabling ? "/payment-connection/disable" : "/payment-connection", {
       revision: Number(revision),
-      api_key: api,
-      ipn_secret: ipn,
       password,
       mfa_code: mfaCode,
+      ...(disabling
+        ? { confirmation: "disable_draft" }
+        : { api_key: api, ipn_secret: ipn }),
     });
     if (
       !Number.isSafeInteger(result.revision) ||
       result.revision !== Number(revision) + 1 ||
       result.activation_allowed !== false ||
-      result.draft_only !== true
+      result.draft_only !== true ||
+      result.state !== (disabling ? "disabled" : "configured")
     )
       return fallback;
     revalidatePath(`/${locale}/payments/connection`);
-    return { revision: result.revision, attempt, notice: "saved" };
+    return {
+      revision: result.revision,
+      attempt,
+      connectionState: result.state,
+      notice: disabling ? "disabled" : "saved",
+    };
   } catch {
     return fallback;
   }

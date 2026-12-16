@@ -6,7 +6,11 @@ import {
   validateGatewaySecrets,
   vaultConfiguration,
 } from "./vault";
-import { draftProjection, draftSaveAllowed } from "./policy";
+import {
+  draftDisableAllowed,
+  draftProjection,
+  draftSaveAllowed,
+} from "./policy";
 const singleton = "nowpayments";
 async function ensure(trx: any) {
   await trx("gateway_connection")
@@ -121,6 +125,56 @@ export async function saveConnectionDraft(
       operation: "draft_saved",
       revision: expected + 1,
       credential_version_id: version,
+    });
+    return draftProjection(rows[0]);
+  });
+}
+
+/** Retain immutable credentials/audit history; never turn a live connection off without draining. */
+export async function disableConnectionDraft(
+  scope: MedusaContainer,
+  actor: string,
+  expected: number,
+) {
+  if (
+    !/^user_[A-Za-z0-9]+$/.test(actor) ||
+    !Number.isSafeInteger(expected) ||
+    expected < 0
+  )
+    throw Error("Invalid draft");
+  const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  return db.transaction(async (trx) => {
+    const row = await ensure(trx);
+    if (
+      !draftDisableAllowed(
+        row.state,
+        row.revision,
+        expected,
+        row.credential_version_id,
+      )
+    )
+      throw Error("Draft changed or not configured");
+    const rows = await trx("gateway_connection")
+      .where({
+        id: singleton,
+        revision: expected,
+        state: "configured",
+        credential_version_id: row.credential_version_id,
+      })
+      .whereNull("deleted_at")
+      .update({
+        revision: expected + 1,
+        state: "disabled",
+        updated_at: trx.fn.now(),
+      })
+      .returning(["revision", "state", "credential_version_id"]);
+    if (rows.length !== 1) throw Error("Draft changed");
+    await trx("gateway_connection_audit").insert({
+      id: `gca_${randomUUID().replace(/-/g, "")}`,
+      actor_id: actor,
+      operation: "draft_disabled",
+      revision: expected + 1,
+      credential_version_id: row.credential_version_id,
     });
     return draftProjection(rows[0]);
   });

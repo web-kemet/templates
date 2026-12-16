@@ -243,7 +243,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["draft_saved"],
+          "enumItems": ["draft_saved", "draft_disabled"],
           "mappedType": "enum"
         },
         "revision": {

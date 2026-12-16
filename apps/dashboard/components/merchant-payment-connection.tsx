@@ -4,9 +4,11 @@ import { saveConnectionDraftAction } from "../lib/payment-connection-actions";
 export function MerchantPaymentConnection({
   revision,
   locale,
+  connectionState,
 }: {
   revision: number;
   locale: string;
+  connectionState: string;
 }) {
   const ar = locale === "ar";
   const [state, action, pending] = useActionState(saveConnectionDraftAction, {
@@ -88,6 +90,33 @@ export function MerchantPaymentConnection({
               ? "حفظ مسودة مشفّرة — دون تفعيل"
               : "Save encrypted draft — do not activate"}
         </button>
+        <hr />
+        <p>
+          {ar
+            ? "إيقاف المسودة فقط: يحتفظ بسجل البيانات المشفّرة ولا يوقف بوابة دفع نشطة أو فواتير قائمة. كلمة المرور ورمز MFA مطلوبان مجدداً؛ لا حاجة لإدخال أسرار البوابة."
+            : "Disable draft only: retains encrypted credential history. This does not stop an active gateway or outstanding invoices. Re-enter your password and MFA code; gateway secrets are not needed."}
+        </p>
+        <label>
+          <input type="checkbox" name="confirm_disable" value="yes" />
+          {ar
+            ? "أؤكد إيقاف المسودة مع الاحتفاظ بالسجل."
+            : "I confirm disabling the draft while retaining its history."}
+        </label>
+        <button
+          className="m-button"
+          type="submit"
+          name="operation"
+          value="disable"
+          formNoValidate
+          disabled={
+            pending ||
+            (state.connectionState ?? connectionState) !== "configured"
+          }
+        >
+          {ar
+            ? "إيقاف المسودة — دون حذف البيانات"
+            : "Disable draft — retain credentials"}
+        </button>
       </form>
       {state.notice === "saved" && (
         <p role="status">
@@ -96,11 +125,18 @@ export function MerchantPaymentConnection({
             : "Encrypted draft saved. Payments remain disabled and credentials are not verified."}
         </p>
       )}
+      {state.notice === "disabled" && (
+        <p role="status">
+          {ar
+            ? "تم إيقاف المسودة. احتُفظ بالسجل المشفّر؛ لم يتغير أي دفع نشط."
+            : "Draft disabled. Encrypted history retained; no live payment was changed."}
+        </p>
+      )}
       {state.notice === "error" && (
         <p role="alert">
           {ar
-            ? "تعذّر الحفظ. أعد تحميل الصفحة وتحقق من الصلاحية وكلمة المرور، أو انتظر قبل إعادة المحاولة. لا ترسل الأسرار للدعم."
-            : "Could not save. Reload and check owner access/password, or wait before retrying. Do not send secrets to support."}
+            ? "تعذّر تغيير المسودة. أعد تحميل الصفحة وتحقق من الصلاحية وكلمة المرور، أو انتظر قبل إعادة المحاولة. لا ترسل الأسرار للدعم."
+            : "Could not change draft. Reload and check owner access/password, or wait before retrying. Do not send secrets to support."}
         </p>
       )}
       <p>

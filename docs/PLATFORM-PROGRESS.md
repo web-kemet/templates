@@ -366,3 +366,14 @@ See [connection draft limits](PAYMENT-CONNECTION-DRAFT.md). One gatewaySettings 
 generated, not applied (13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings pending).
 Workspace typecheck/backend+dashboard builds and 13/13 isolated pure tests passed; no
 DB/native auth/provider/browser/full-journey acceptance. No user credentials needed now.
+
+### M5 connection draft disable and isolated SQL checkpoint
+
+Owner-authenticated draft withdrawal now retains credentials and atomically records a
+revisioned `draft_disabled` audit event. It is **not** a live-payment disable/drain control;
+activation/provider validation and native checkout safety remain unfinished. Fresh
+password/TOTP protects both save and disable. Disposable PostgreSQL repository tests
+exercise competing saves/disable, rollback, evidence protection and persisted throttling.
+See [connection draft scope and remaining acceptance](PAYMENT-CONNECTION-DRAFT.md).
+Both gatewaySettings migrations remain unapplied to the existing merchant/demo database;
+only a fresh synthetic scratch cluster received them. No real credentials/provider calls.

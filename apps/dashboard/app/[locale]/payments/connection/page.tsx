@@ -66,6 +66,7 @@ export default async function Page({
             <MerchantPaymentConnection
               locale={locale}
               revision={draft.revision}
+              connectionState={draft.state}
             />
           ) : (
             <p role="status">

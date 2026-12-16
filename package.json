@@ -52,7 +52,8 @@
     "test:shipping-setup": "node scripts/test-shipping-setup.mjs",
     "test:commerce-settings": "node scripts/test-commerce-settings.mjs",
     "test:milestone-three": "node scripts/test-milestone-three.mjs",
-    "test:blog-ui": "node scripts/test-blog-ui.mjs"
+    "test:blog-ui": "node scripts/test-blog-ui.mjs",
+    "test:payment-connection": "pnpm --filter @bubbles/backend build && node --test tests/payment-connection-*.test.cjs tests/payment-connection-postgres.test.mjs tests/merchant-login-flow.test.cjs tests/checkout-fiat-amount.test.cjs tests/checkout-persistence-contract.test.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",
