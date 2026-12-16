@@ -177,3 +177,10 @@ actual native persistence enforcement remains incomplete. See
 [boundary evidence and outstanding work](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 Merchant UI now also requires [Turkish localization](MERCHANT-TURKISH-LOCALIZATION.md);
 this is planned, not translated. No storefront Turkish scope was added.
+
+### Encrypted draft setup progress
+
+[Owner-only encrypted draft storage/UI](PAYMENT-CONNECTION-DRAFT.md) is now implemented,
+not a completed provider connection. Missing provider validation, full settings/options,
+MFA-capable step-up, runtime pinned versions, activation/draining and native boundary/full
+journey are explicit blockers. New separate gatewaySettings migration is unapplied.

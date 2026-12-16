@@ -315,3 +315,11 @@ Off by default; includes two separate unapplied merchantSecurity migrations in a
 to the thirteen payment-ledger migrations already noted. A general migration command may
 include both: review the entire plan before any execution. No actual DNS/email acceptance
 is implied by the Compose configuration.
+
+## Payment connection draft vault (development only)
+
+[Connection draft setup/limitations](PAYMENT-CONNECTION-DRAFT.md) describes optional,
+owner-only encrypted draft storage. Off by default; not consumed by checkout and never
+activates NOWPayments. One separate gatewaySettings migration is unapplied in addition to
+13 payment-ledger and 2 merchantSecurity migrations. Master keys stay outside DB/Git/chat;
+no current user provisioning/deployment action is requested for this unfinished M5 slice.

@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Current inventory: **13 payment-ledger + 2 merchantSecurity migrations unapplied**.
+> Current inventory: **13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings migrations unapplied**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -355,3 +355,14 @@ amount comparisons now use exact currency minor units instead of Number equality
 Workspace typecheck/backend build passed and 7/7 isolated pure amount/contract tests passed.
 No database/provider/full journey test, migration application or payment activation occurred.
 M5 remains incomplete; 13 payment-ledger + 2 merchantSecurity migrations still unapplied.
+
+## Encrypted merchant payment connection draft
+
+Owner-only AR/EN draft form and backend save now exist, disabled by default. Per-field
+context-bound encryption, immutable version/audit evidence and transactional revision
+checks implemented; native password step-up rejects incomplete MFA rather than bypassing.
+Not provider validation or activation; checkout still uses earlier disabled env scaffold.
+See [connection draft limits](PAYMENT-CONNECTION-DRAFT.md). One gatewaySettings migration
+generated, not applied (13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings pending).
+Workspace typecheck/backend+dashboard builds and 13/13 isolated pure tests passed; no
+DB/native auth/provider/browser/full-journey acceptance. No user credentials needed now.

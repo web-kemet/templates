@@ -1,6 +1,6 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **13 payment-ledger + 2 merchantSecurity migrations unapplied**.
+> Current inventory: **13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings migrations unapplied**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 

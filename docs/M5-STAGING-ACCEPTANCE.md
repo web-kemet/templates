@@ -87,3 +87,8 @@ Workspace `pnpm typecheck` and backend `pnpm --filter @bubbles/backend build` pa
 Pure/mock and live server tests were **not run**, per deployment deferral. No migrations
 applied, provider requests, payment activation, credentials, deployment, reseed or ZIP
 refresh were performed. Docker/runtime acceptance is outstanding.
+
+
+Owner-only encrypted connection drafts now have a [separate source checkpoint](PAYMENT-CONNECTION-DRAFT.md),
+not completed merchant activation. Migration inventory: 13 payment-ledger + 2 merchantSecurity
++ 1 gatewaySettings unapplied. No staging/user credentials requested for ongoing development.

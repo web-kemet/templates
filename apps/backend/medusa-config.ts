@@ -1,3 +1,5 @@
+import { vaultConfiguration } from "./src/lib/payment-connection/vault";
+import { connectionOwnerIds } from "./src/lib/payment-connection/access";
 import { merchantEmailConfiguration } from "./src/lib/merchant-email/configuration";
 import { paymentModuleConfiguration } from "./src/lib/payment-module-configuration";
 import { assertNowpaymentsReleaseConfiguration } from "./src/integrations/nowpayments/configuration";
@@ -5,6 +7,16 @@ import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 assertNowpaymentsReleaseConfiguration();
+if (
+  process.env.GATEWAY_SETTINGS_DRAFT_ENABLED &&
+  !["true", "false"].includes(process.env.GATEWAY_SETTINGS_DRAFT_ENABLED)
+)
+  throw Error("Invalid gateway draft flag");
+if (process.env.GATEWAY_SETTINGS_DRAFT_ENABLED === "true") {
+  vaultConfiguration();
+  connectionOwnerIds();
+}
+
 if (
   process.env.MERCHANT_AUTH_EMAIL_ENABLED &&
   !["true", "false"].includes(process.env.MERCHANT_AUTH_EMAIL_ENABLED)
@@ -99,6 +111,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/zatca" },
     { resolve: "./src/modules/blog" },
     { resolve: "./src/modules/merchant-security" },
+    { resolve: "./src/modules/gateway-settings" },
     { resolve: "./src/modules/payment-ledger" },
     ...(process.env.NODE_ENV !== "production"
       ? [

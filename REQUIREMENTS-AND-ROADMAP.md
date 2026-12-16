@@ -551,3 +551,26 @@ M5 native payment boundary, merchant setup/activation or isolated full-journey w
 - [ ] Enforceable persistence/quote/inventory/coordinator work, merchant setup/activation
   and simulated full payment journey remain incomplete; source gates remain closed.
   Migration inventory unchanged: 13 payment-ledger + 2 merchantSecurity unapplied.
+
+## Payment merchant connection draft implementation
+
+- [x] Add owner-only AR/EN dashboard connection draft, server action and redacted backend
+  GET/save endpoints. Credentials/password never echoed. Draft access defaults off and
+  requires explicit owner IDs and current-password confirmation, plus existing admin auth.
+- [x] AES-256-GCM per-field credential vault bound to installation/provider/version/field;
+  independent server master keyring, immutable encrypted versions, nonsecret save audit.
+- [x] DB row-lock/throttled step-up and exact revision/CAS draft save; no live/ready/draining
+  replacement, no automatic connection validation or activation. MFA challenge rejects
+  until proper recent MFA step-up exists; never disable MFA to use this development screen.
+- [x] Generate one separate gatewaySettings migration, NOT applied. Inventory now **13
+  payment-ledger + 2 merchantSecurity + 1 gatewaySettings migrations unapplied**.
+- [x] Workspace typecheck/backend+dashboard builds and **13/13 isolated pure tests** passed
+  (six new vault/policy, seven existing amount/persistence). No DB/native auth/API/browser/
+  provider/queue/full-journey evidence is implied. No secrets, migrations or demo writes.
+- [ ] Provider validation, settings/options, activation/disable/draining, invoice-pinned
+  runtime credentials, MFA-capable recent step-up, native safety enforcement and full
+  simulated journey remain incomplete. Current checkout does NOT consume draft credentials.
+  See [draft implementation and limits](docs/PAYMENT-CONNECTION-DRAFT.md).
+
+Turkish dashboard, bulk spreadsheet imports and dated/all-time performance spreadsheet
+exports remain confirmed planned requirements, not delivered by this connection draft.

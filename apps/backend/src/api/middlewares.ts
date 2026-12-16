@@ -11,6 +11,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/payment-connection",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     { matcher: "/admin/*", middlewares: [merchantSessionFence] },
     {
       matcher: "/auth/token/refresh",

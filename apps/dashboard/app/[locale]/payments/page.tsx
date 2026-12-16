@@ -42,6 +42,9 @@ export default async function Page({
       <div className="m-page-heading">
         <div>
           <h1>{t("Payments & invoicing", "المدفوعات والفوترة")}</h1>
+          <Link href={`/${locale}/payments/connection`}>
+            {t("Merchant connection draft", "مسودة ربط حساب التاجر")}
+          </Link>
           <Link href={`/${locale}/payments/completions`}>
             {t("Completion diagnostics", "تشخيص إتمام الطلبات")}
           </Link>
@@ -50,8 +53,8 @@ export default async function Page({
           </Link>
           <p>
             {t(
-              "Integration inventory — no payment activation or credential editing yet.",
-              "حالة التكاملات — تفعيل الدفع وتعديل بيانات الربط غير متاحين بعد.",
+              "Integration inventory — payment activation is unavailable; owner-only encrypted connection drafts are a separate development feature.",
+              "حالة التكاملات — تفعيل الدفع غير متاح؛ حفظ مسودة ربط مشفّرة للمالك ميزة تطوير منفصلة.",
             )}
           </p>
         </div>
@@ -60,8 +63,8 @@ export default async function Page({
         <h2>{t("Implementation checkpoint", "مرحلة التنفيذ")}</h2>
         <p>
           {t(
-            "This screen does not enable checkout methods. Credentials are managed in deployment secrets; their presence does not prove validity, account approval, sandbox mode, webhook delivery or region assignment.",
-            "هذه الشاشة لا تفعّل طرق الدفع. تُدار بيانات الربط في أسرار النشر؛ وجودها لا يثبت صحتها أو اعتماد الحساب أو وضع الاختبار أو وصول الإشعارات أو ربط المناطق.",
+            "This inventory does not enable checkout methods. It describes legacy deployment configuration; the separate encrypted merchant draft is not consumed by checkout yet. Neither presence nor saving proves validity, account approval, webhook delivery or region assignment.",
+            "هذا الجرد لا يفعّل طرق الدفع ويعرض إعداد النشر الحالي. مسودة التاجر المشفّرة منفصلة ولا يستخدمها إتمام الدفع بعد؛ وجود البيانات أو حفظها لا يثبت صحتها أو اعتماد الحساب أو وصول الإشعارات أو ربط المناطق.",
           )}
         </p>
       </section>
