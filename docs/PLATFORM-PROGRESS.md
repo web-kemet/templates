@@ -516,3 +516,28 @@ remain supported without sub-cent rounding. Twelve adapter tests plus completion
 run in the payment-connection suite (88 total). This is not durable admission: settings/
 credential-version binding and transactionally locked evidence consumption remain open.
 Source gates/demo/existing databases unchanged; no real provider calls. M5 remains incomplete.
+
+### M5 admission connection-version locking groundwork
+
+Added a source-level caller-transaction metadata lock/compare primitive for the NOWPayments
+connection and immutable credential version. It reads no ciphertext/secrets, accepts only
+enabled same-installation rows and refuses changed revision/credential, soft-delete, inactive/
+draining state or unsupported transaction isolation. Disposable tests use the real settings
+migrations and prove a competing disable UPDATE times out while the caller retains its lock;
+after commit, disable succeeds and stale metadata refuses. Payment suite now 89 tests.
+No activation API, credential-aware provider resolver or runtime coordinator integration was
+added; attaching this metadata alone to existing settlement evidence would not authenticate
+which key performed the provider read. Existing DBs and preview build assets unchanged.
+
+
+### M5 version-aware vault/provider read follow-up
+
+Added internal `readVersionedAdmissionSettlement`: lock enabled connection/credential
+metadata, decrypt that immutable version's API key with vault AAD, release locks for the
+provider GET, then re-lock/revalidate before returning a versioned read-evidence envelope.
+There is no environment/caller API-key fallback or retry. A disposable real-migration/vault/
+adapter/client-parser test with mocked GET verifies exact key selection and rejects failed
+decryption, inactive states and disable/revision change during the GET. Suite now 90 tests.
+This closes read-path key provenance, not final atomic admission; no coordinator/route calls
+the helper, rotation/drain and immutable per-invoice settings remain open, and all gates stay
+closed. No frontend rebuild or existing-database migration was performed.

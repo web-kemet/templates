@@ -689,3 +689,22 @@ incomplete; actual provider acceptance still follows engineering completion and 
   data; retain exact framework BigNumber/raw input compatibility. Mock suite 88/88 passed.
 - [ ] Bind immutable cart provenance, merchant settings/credential version and fresh evidence
   inside production admission locks. Read evidence alone is not authorization or completion.
+
+### Admission connection-version metadata locking groundwork
+
+- [x] Lock/compare installation, connection revision and immutable credential metadata in
+  the caller's READ COMMITTED transaction without selecting ciphertext or secrets.
+- [x] Disposable real-migration tests prove stale/changed/inactive/deleted metadata refuses
+  and a competing disable cannot update the row before caller commit (payment suite 89 tests).
+- [ ] Resolve the actual provider key by that immutable version and bind its fresh read to
+  production admission. Metadata comparison alone is not credential-version authentication.
+
+
+### Version-aware settlement read resolver
+
+- [x] Resolve the actual API key from locked immutable vault version, perform GET outside
+  locks, revalidate enabled revision/version, and return internal versioned read evidence.
+- [x] Real disposable migrations/vault/adapter/parser plus mocked transport prove selected
+  key use, no fallback and disable-during-read rejection (combined payment suite 90 tests).
+- [ ] Consume this evidence under final production admission locks; persist per-invoice
+  settings versions and complete rotation/drain, stock/outbox/recovery and full journey.

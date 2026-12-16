@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, createHmac } from "node:crypto";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import EmbeddedPostgres from "embedded-postgres";
@@ -21,6 +21,12 @@ const {
   admitConnectionStepup,
   checkConnectionMerchantRead,
 } = requireBackend("./.medusa/server/src/lib/payment-connection/repository.js");
+const { lockAdmissionConnectionVersion } = requireBackend(
+  "./.medusa/server/src/lib/checkout-persistence/connection-version.js",
+);
+const { readVersionedAdmissionSettlement } = requireBackend(
+  "./.medusa/server/src/lib/checkout-persistence/versioned-settlement.js",
+);
 const migrations = [
   "Migration20261216112528",
   "Migration20261216120942",
@@ -541,6 +547,383 @@ test(
             (await db("gateway_connection").first()).stepup_attempts,
             5,
           );
+        },
+      );
+      await t.test(
+        "admission credential metadata locks are version-aware without reading secrets",
+        async () => {
+          const prior = await db("gateway_connection")
+            .where({ id: "nowpayments" })
+            .first();
+          // Synthetic state setup ONLY in this already disposable DB. No activation API runs.
+          await db("gateway_connection")
+            .where({ id: "nowpayments" })
+            .update({ state: "enabled" });
+          const read = (expected) =>
+            db.transaction(async (trx) => {
+              await trx.raw("set local lock_timeout='500ms'");
+              return lockAdmissionConnectionVersion(
+                trx,
+                env.PAYMENT_INSTALLATION_ID,
+                expected,
+              );
+            });
+          try {
+            const version = await read();
+            assert.equal(version.schema, "admission-connection-v1");
+            assert.equal(version.state, "enabled");
+            assert.equal(version.revision, prior.revision);
+            assert.equal(
+              version.credential_version_id,
+              prior.credential_version_id,
+            );
+            assert.ok(Object.isFrozen(version));
+            assert.deepEqual(
+              Object.keys(version).sort(),
+              [
+                "schema",
+                "connection_id",
+                "installation_id",
+                "revision",
+                "credential_version_id",
+                "vault_key_id",
+                "state",
+              ].sort(),
+            );
+            assert.deepEqual(await read(version), version);
+            const alternative = await db("gateway_credential_version")
+              .whereNot({ id: version.credential_version_id })
+              .first();
+            assert.ok(
+              alternative,
+              "prior immutable draft credential exists in this synthetic test",
+            );
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ credential_version_id: alternative.id });
+            await assert.rejects(read(version), /unavailable or changed/);
+            await db("gateway_connection").where({ id: "nowpayments" }).update({
+              credential_version_id: version.credential_version_id,
+              deleted_at: db.fn.now(),
+            });
+            await assert.rejects(read(version), /unavailable or changed/);
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ deleted_at: null });
+            await assert.rejects(
+              lockAdmissionConnectionVersion(db, env.PAYMENT_INSTALLATION_ID),
+              /unavailable or changed/,
+            );
+            await assert.rejects(
+              db.transaction((trx) =>
+                lockAdmissionConnectionVersion(trx, "another-installation"),
+              ),
+              /unavailable or changed/,
+            );
+            await assert.rejects(
+              db.transaction(async (trx) => {
+                await trx.raw(
+                  "set transaction isolation level repeatable read",
+                );
+                return lockAdmissionConnectionVersion(
+                  trx,
+                  env.PAYMENT_INSTALLATION_ID,
+                );
+              }),
+              /unavailable or changed/,
+            );
+            for (const changed of [
+              { revision: version.revision + 1 },
+              { credential_version_id: "gcv_other" },
+              { vault_key_id: "other-key" },
+              { installation_id: "other" },
+              { state: "draining" },
+            ])
+              await assert.rejects(
+                read({ ...version, ...changed }),
+                /^Error: Admission connection version unavailable or changed$/,
+              );
+            for (const state of [
+              "configured",
+              "ready",
+              "disabled",
+              "draining",
+            ]) {
+              await db("gateway_connection")
+                .where({ id: "nowpayments" })
+                .update({ state });
+              await assert.rejects(read(version), /unavailable or changed/);
+            }
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ state: "enabled", revision: version.revision + 1 });
+            await assert.rejects(read(version), /unavailable or changed/);
+            const current = await read();
+            assert.equal(current.revision, version.revision + 1);
+            const holder = await db.transaction();
+            try {
+              await lockAdmissionConnectionVersion(
+                holder,
+                env.PAYMENT_INSTALLATION_ID,
+                current,
+              );
+              await assert.rejects(
+                db.transaction(async (trx) => {
+                  await trx.raw("set local lock_timeout='100ms'");
+                  await trx("gateway_connection")
+                    .where({ id: "nowpayments" })
+                    .update({ state: "disabled" });
+                }),
+                (error) => error.code === "55P03",
+              );
+              assert.equal(
+                (await db("gateway_connection").first()).state,
+                "enabled",
+              );
+              await holder.commit();
+            } finally {
+              if (!holder.isCompleted()) await holder.rollback();
+            }
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ state: "disabled" });
+            await assert.rejects(read(current), /unavailable or changed/);
+          } finally {
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({
+                state: prior.state,
+                revision: prior.revision,
+                credential_version_id: prior.credential_version_id,
+                deleted_at: prior.deleted_at,
+              });
+          }
+        },
+      );
+      await t.test(
+        "version-aware read uses the selected vault key and refuses changes during GET",
+        async () => {
+          const prior = await db("gateway_connection")
+            .where({ id: "nowpayments" })
+            .first();
+          const originalFetch = globalThis.fetch,
+            originalRedis = process.env.REDIS_URL;
+          const hash = (v) =>
+            createHash("sha256").update(JSON.stringify(v)).digest("hex");
+          const options = {
+            accountHash: "a".repeat(64),
+            bindingSecret: "synthetic-independent-binding-secret-000000",
+            ipnCallbackUrl: "https://api.example.test/ipn",
+            successUrl: "https://store.example.test/return",
+            cancelUrl: "https://store.example.test/cancel",
+            payCurrency: "btc",
+            fiatCurrencies: ["usd"],
+          };
+          const session = "payses_versiontest",
+            sessionKey = hash(["nowpayments", session]);
+          const configurationHash = hash([
+            options.ipnCallbackUrl,
+            options.successUrl,
+            options.cancelUrl,
+            options.payCurrency,
+            options.fiatCurrencies,
+            "exact-finished-v1",
+          ]);
+          const attempt = {
+            id: `gat_${sessionKey}`,
+            provider: "nowpayments",
+            session_key: sessionKey,
+            session_id: session,
+            reference: `np_${sessionKey}`,
+            amount_minor: "1000",
+            currency: "usd",
+            pay_currency: "btc",
+            account_hash: options.accountHash,
+            state: "ready",
+            invoice_id: "1001",
+            request_hash: hash([
+              options.accountHash,
+              session,
+              "1000",
+              "usd",
+              "btc",
+              configurationHash,
+            ]),
+          };
+          const paymentKey = hash(["nowpayments", options.accountHash, "2001"]);
+          const binding = {
+            id: `gpb_${paymentKey}`,
+            payment_key: paymentKey,
+            attempt_id: attempt.id,
+            account_hash: options.accountHash,
+            payment_id: "2001",
+          };
+          const input = {
+            data: {
+              attempt_id: attempt.id,
+              session_id: session,
+              account_hash: options.accountHash,
+              signature: createHmac("sha256", options.bindingSecret)
+                .update(
+                  JSON.stringify([attempt.id, session, options.accountHash]),
+                )
+                .digest("hex"),
+            },
+            session_id: session,
+            amount: "10",
+            currency_code: "usd",
+            quote_hash: "b".repeat(64),
+          };
+          const ledger = {
+            retrieveGatewayAttempt: async () => ({ ...attempt }),
+            listGatewayPaymentBindings: async () => [{ ...binding }],
+          };
+          const nativeScope = {
+            resolve(key) {
+              if (key === ContainerRegistrationKeys.PG_CONNECTION) return db;
+              if (key === "paymentLedger") return ledger;
+              if (key === "locking")
+                return {
+                  execute: async () => {
+                    throw Error("Read must not dispatch invoice creation");
+                  },
+                };
+              throw Error("Unexpected dependency");
+            },
+          };
+          let calls = 0,
+            duringRead;
+          globalThis.fetch = async (url, request) => {
+            calls++;
+            assert.equal(url, "https://api.nowpayments.io/v1/payment/2001");
+            assert.equal(request.method, "GET");
+            assert.equal(
+              request.headers["x-api-key"],
+              "synthetic-api-key-not-live",
+            );
+            if (duringRead) await duringRead();
+            return new Response(
+              JSON.stringify({
+                payment_id: "2001",
+                payment_status: "finished",
+                invoice_id: "1001",
+                order_id: attempt.reference,
+                price_amount: "10",
+                price_currency: "usd",
+                pay_currency: "btc",
+                pay_amount: "0.00001",
+                actually_paid: "0.00001",
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          };
+          process.env.REDIS_URL = "redis://synthetic-never-connected:6379";
+          try {
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ state: "enabled" });
+            // Even an extra caller key cannot override the selected encrypted version.
+            const result = await readVersionedAdmissionSettlement(
+              nativeScope,
+              { ...options, apiKey: "synthetic-wrong-caller-key" },
+              input,
+              env,
+            );
+            assert.equal(calls, 1);
+            assert.equal(result.status, "verified");
+            assert.equal(
+              result.evidence.connection.credential_version_id,
+              prior.credential_version_id,
+            );
+            assert.equal(result.evidence.connection.revision, prior.revision);
+            assert.equal(
+              result.evidence.settlement.quote_hash,
+              input.quote_hash,
+            );
+            assert.ok(Object.isFrozen(result.evidence));
+            assert.ok(
+              !JSON.stringify(result).includes("synthetic-api-key-not-live"),
+            );
+            const fail = /^Error: Versioned settlement read unavailable$/;
+            await assert.rejects(
+              readVersionedAdmissionSettlement(nativeScope, options, input, {
+                ...env,
+                PAYMENT_CREDENTIAL_KEYS: JSON.stringify({
+                  testkey: randomBytes(32).toString("base64"),
+                }),
+              }),
+              fail,
+            );
+            assert.equal(calls, 1); // no stale/environment API key fallback
+            for (const state of ["configured", "disabled", "draining"]) {
+              await db("gateway_connection")
+                .where({ id: "nowpayments" })
+                .update({ state });
+              await assert.rejects(
+                readVersionedAdmissionSettlement(
+                  nativeScope,
+                  options,
+                  input,
+                  env,
+                ),
+                fail,
+              );
+            }
+            assert.equal(calls, 1);
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ state: "enabled" });
+            duringRead = () =>
+              db.transaction(async (trx) => {
+                await trx.raw("set local lock_timeout='250ms'");
+                await trx("gateway_connection")
+                  .where({ id: "nowpayments" })
+                  .update({ state: "disabled", revision: prior.revision + 1 });
+              });
+            await assert.rejects(
+              readVersionedAdmissionSettlement(
+                nativeScope,
+                options,
+                input,
+                env,
+              ),
+              fail,
+            );
+            assert.equal(calls, 2); // GET runs outside connection locks; final version recheck refuses
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ state: "enabled", revision: prior.revision });
+            const alternative = await db("gateway_credential_version")
+              .whereNot({ id: prior.credential_version_id })
+              .first();
+            assert.ok(alternative);
+            duringRead = () =>
+              db("gateway_connection")
+                .where({ id: "nowpayments" })
+                .update({ credential_version_id: alternative.id });
+            await assert.rejects(
+              readVersionedAdmissionSettlement(
+                nativeScope,
+                options,
+                input,
+                env,
+              ),
+              fail,
+            );
+            assert.equal(calls, 3); // credential reassignment alone also refuses, even without revision increment
+          } finally {
+            globalThis.fetch = originalFetch;
+            if (originalRedis === undefined) delete process.env.REDIS_URL;
+            else process.env.REDIS_URL = originalRedis;
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({
+                state: prior.state,
+                revision: prior.revision,
+                credential_version_id: prior.credential_version_id,
+                deleted_at: prior.deleted_at,
+              });
+          }
         },
       );
     } finally {

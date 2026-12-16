@@ -1,0 +1,109 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
+import type { Knex } from "@medusajs/framework/mikro-orm/knex";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import NowpaymentsProvider from "../../modules/nowpayments/service";
+import { ledger } from "../payment-ledger";
+import {
+  openCredential,
+  vaultConfiguration,
+} from "../payment-connection/vault";
+import {
+  lockAdmissionConnectionVersion,
+  type AdmissionConnectionVersion,
+} from "./connection-version";
+import type { FreshNowpaymentsSettlement } from "./settlement-evidence";
+
+type InstallationOptions = Omit<
+  ConstructorParameters<typeof NowpaymentsProvider>[1],
+  "apiKey"
+>;
+type Input = Parameters<NowpaymentsProvider["verifySettlementForAdmission"]>[0];
+export type VersionedAdmissionSettlementResult =
+  | {
+      status: "verified";
+      evidence: Readonly<{
+        schema: "nowpayments-versioned-settlement-read-v1";
+        connection: AdmissionConnectionVersion;
+        settlement: FreshNowpaymentsSettlement;
+      }>;
+    }
+  | { status: "pending" | "review"; evidence: null };
+
+/**
+ * Internal, read-only coordinator groundwork, not an HTTP command or activation path.
+ * Resolves the actual API key from the locked immutable vault version (never env API key),
+ * releases DB locks before provider GET, then re-locks/rechecks the same enabled version.
+ * No invoice/order/payment writes, automatic retries or stale-key fallback are permitted.
+ *
+ * Installation options are trusted server config, not request data. Their per-invoice
+ * persistence and draining/rotation policy are still separate unfinished requirements.
+ * The final coordinator MUST retain/revalidate these identities under its commit locks:
+ * the final recheck here alone cannot close the post-read/pre-admission race.
+ */
+export async function readVersionedAdmissionSettlement(
+  scope: MedusaContainer,
+  installationOptions: InstallationOptions,
+  input: Input,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<VersionedAdmissionSettlementResult> {
+  try {
+    const vault = vaultConfiguration(env);
+    const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
+    const captured = await db.transaction(async (trx) => {
+      await trx.raw("set local lock_timeout='5s'");
+      const connection = await lockAdmissionConnectionVersion(
+        trx,
+        vault.installation,
+      );
+      // Metadata function deliberately cannot see ciphertext; only this server-side
+      // resolver selects the one field needed, while that same immutable row is locked.
+      const credential = await trx("gateway_credential_version")
+        .select("sealed_api_key")
+        .where({ id: connection.credential_version_id })
+        .first();
+      if (
+        !credential ||
+        credential.sealed_api_key?.key_id !== connection.vault_key_id
+      )
+        throw Error("Credential version unavailable");
+      const apiKey = openCredential(
+        credential.sealed_api_key,
+        {
+          installation: connection.installation_id,
+          version: connection.credential_version_id,
+          field: "api_key",
+        },
+        env,
+      );
+      return { connection, apiKey };
+    });
+    const provider = new NowpaymentsProvider(
+      {
+        paymentLedger: ledger(scope),
+        locking: scope.resolve(Modules.LOCKING),
+      },
+      { ...installationOptions, apiKey: captured.apiKey },
+    );
+    const result = await provider.verifySettlementForAdmission(input);
+    await db.transaction(async (trx) => {
+      await trx.raw("set local lock_timeout='5s'");
+      await lockAdmissionConnectionVersion(
+        trx,
+        vault.installation,
+        captured.connection,
+      );
+    });
+    if (result.status !== "verified") return result;
+    return {
+      status: "verified",
+      evidence: Object.freeze({
+        schema: "nowpayments-versioned-settlement-read-v1",
+        connection: captured.connection,
+        settlement: result.evidence,
+      }),
+    };
+  } catch {
+    // No provider payload, credentials, ciphertext or configuration detail in failures.
+    throw Error("Versioned settlement read unavailable");
+  }
+}

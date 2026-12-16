@@ -520,3 +520,79 @@ completion tests, in `pnpm test:payment-connection` (88 total passing tests at t
 Tests use a fake provider client/ledger/lock, not authenticated live provider traffic, native
 full checkout startup, settings-backed credential selection or production concurrency proof.
 The disposable native-schema suite remains separate. No existing migrations were applied.
+
+## Connection/credential metadata locking primitive
+
+`src/lib/checkout-persistence/connection-version.ts` adds internal
+`lockAdmissionConnectionVersion(trx, installationId, expected?)`. It requires an actual
+caller-owned READ COMMITTED Knex transaction and locks the NOWPayments singleton with
+`FOR UPDATE`, followed by selected immutable credential metadata with `FOR SHARE`. Locks
+remain owned by the caller until that transaction commits/rolls back. There is no nested
+transaction, auto-retry, network I/O, environment loader, ciphertext/decryption access or
+schema/state mutation. The caller is responsible for bounded lock timeout and for keeping
+provider I/O outside the critical section.
+
+The returned frozen metadata includes installation, revision, credential-version ID and
+vault-key ID. An expected snapshot must match all fields. Missing/deleted/malformed rows,
+wrong installation/gateway, missing credentials, invalid revision or unsupported isolation
+reject with a fixed, redacted error. Only `enabled` is accepted. `configured`, `ready`,
+`disabled` and `draining` refuse; safe completion of pre-existing payable obligations during
+drain requires durable per-invoice configuration binding and is deliberately not invented
+by this primitive. A matching snapshot is not a bearer token or permission to create orders.
+
+Executed on the existing three real gateway-settings migrations in a fresh isolated cluster:
+
+- Same enabled snapshot can be revalidated; output contains metadata only.
+- Revision drift, credential reassignment, wrong installation/expected vault key, soft-delete,
+  non-enabled states, repeatable-read and nontransaction handles refuse.
+- A competing disable UPDATE with 100ms lock timeout fails with PostgreSQL `55P03` while the
+  caller holds the validated connection lock. After caller commit, disable succeeds and
+  the previous snapshot refuses. This is a real row-lock test, not mocked lock behavior.
+- Synthetic `enabled` setup exists only in the already disposable repository test. No
+  production activation endpoint was added and no existing database rows were changed.
+
+**Integration limit of the metadata primitive alone:** no runtime coordinator invokes it yet. It does not prove
+that the provider GET used the indicated encrypted credential: that requires a version-aware
+credential resolver and binding the actual provider instance/read to the same immutable
+version. The base settlement evidence remains v1 and does not contain this metadata. Merely
+attaching this snapshot to that result would not be accepted as credential-version proof.
+Atomic quote/evidence consumption, settings revision transition policy, native writer fences,
+least privilege, stock/outbox recovery and full journey remain engineering work. All gates
+remain closed. No new migration is required/installed by this change.
+
+
+## Version-aware credential resolution for fresh settlement reads
+
+The follow-up `versioned-settlement.ts` closes the **read-path** credential provenance gap
+identified above, without claiming production admission integration. Internal
+`readVersionedAdmissionSettlement` snapshots/locks enabled connection metadata, selects only
+that immutable row's sealed API key, checks vault-key identity and decrypts with installation/
+version/field-bound AAD. It constructs the real provider adapter with this key (overriding
+any extra caller-supplied API-key property); there is no environment API-key fallback.
+Trusted installation callbacks/account/asset policy remain server-supplied and must match
+the durable attempt's creation request hash through the adapter checks.
+
+The capture transaction ends **before** the provider GET. On completion, a second transaction
+re-locks/revalidates the exact enabled connection/credential revision. Verified evidence is
+returned only if unchanged, as an internal frozen envelope containing the connection version
+and the adapter's fresh settlement record. Pending/review remain evidence-free. Wrong vault
+keys, decryption errors, disabled/configured/draining state, provider failure or revision/
+credential drift throw a fixed redacted error. There are no financial writes, invoice/order
+creation, automatic retries, registration or activation in this function.
+
+A disposable real-migration PostgreSQL test uses real vault decryption, real adapter and
+real client response parsing, with an intercepted global fetch (no outbound traffic) and
+synthetic ledger rows. It verifies the actual GET header contains the key selected from
+the vault, not an extra caller key; output excludes the key. A different vault key cannot
+fall back or issue a GET. Inactive/draining connections refuse before GET. A disable/revision
+UPDATE commits from within the fake transport while a short lock timeout is set, proving
+network I/O runs outside the connection lock; final revalidation then refuses the result.
+The combined suite now has 90 passing tests at this checkpoint.
+
+**Still not final authorization:** a change after the final recheck remains possible until
+an admission transaction revalidates/retains all identities under its locks. No coordinator
+or HTTP route consumes this new function. It does not persist immutable per-invoice settings
+versions, implement rotation/drain for pre-existing invoices, select an approved live asset,
+prove merchant eligibility, bind cart ownership, fence stock/writers, or create an outbox.
+The test ledger/transport are synthetic; full native checkout/startup and real provider
+acceptance remain unperformed. Production source gates and existing DBs remain unchanged.
