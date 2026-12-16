@@ -1,5 +1,9 @@
 # Payment slice completion review
 
+> Current inventory: **13 payment-ledger + 2 merchantSecurity migrations unapplied**.
+> M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
+> Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
+
 > Scope correction: overall M5 is **reopened/incomplete**. Merchant self-service
 > activation and enforceable native/background checkout integrity remain engineering
 > deliverables. See [completion architecture](M5-MERCHANT-ACTIVATION-ARCHITECTURE.md).

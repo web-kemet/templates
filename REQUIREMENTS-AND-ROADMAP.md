@@ -480,3 +480,45 @@ Cloudflare troubleshooting: https://help.brevo.com/hc/en-us/articles/16045394674
 - [x] Workspace typecheck plus backend and dashboard production builds passed for this
   source checkpoint. Fixture syntax checked only; server/provider/security tests remain
   deferred and are not represented as passed.
+
+
+## Latest continuation — native payment boundary and Turkish merchant UI
+
+### Confirmed language requirement
+
+- [x] Add **Turkish (tr / Türkçe)** to the required merchant/admin/dashboard language scope,
+  alongside Arabic and English. **Planned, not delivered.** Storefront remains ar/en.
+- [ ] Implement dashboard-only locale capabilities, complete typed translations, selector,
+  browser/manual preference, tr-TR formats, all merchant auth emails/pages and error states.
+- [ ] Verify Turkish/mobile/accessibility and regression-test existing Arabic RTL/English.
+  See [Turkish implementation checklist](docs/MERCHANT-TURKISH-LOCALIZATION.md). Do not
+  globally add tr to the shared locale array and accidentally expose untranslated storefront.
+
+### Payment boundary engineering continued
+
+- [x] Inspect installed native cart/payment models, order-cart links and complete-cart
+  step/compensation ordering. Native order/link/stock effects precede late authorization;
+  refund/replacement compensation is not an approved NOWPayments coordinator policy.
+- [x] Persist stable native workflow identity before new completion dispatch and bind
+  native run context; mismatched returned identity fails closed. No retry/adoption added.
+- [x] Generate additive identity/history migration, NOT applied. Current inventory:
+  **13 payment-ledger migrations + 2 merchantSecurity migrations unapplied**. No backfill
+  of unknown legacy workflow identities and no mixed-version live migration permitted.
+- [x] Add catalog-only read-only schema audit command and conservative schema/index
+  classifier. Command not executed against DB; no native fencing installed by this audit.
+- [ ] Persistence enforcement, immutable quote/native completion boundary, inventory and
+  failure policy, encrypted merchant setup/activation UI and simulated full journey remain
+  engineering deliverables, NOT a requirement for the merchant to isolate writers manually.
+  See [boundary findings](docs/CHECKOUT-PERSISTENCE-BOUNDARY.md). Both gates remain false.
+
+### User-reported email preparation (not independently checked)
+
+Brevo key created privately; webkmt.com authenticated and no-reply sender verified.
+No mailbox/deployment exists or is needed for development. No key was shared/installed,
+DNS edited by agent, migrations applied or email sent. Runtime auth/email acceptance,
+real provider acceptance and real S3/CDN verification remain outstanding.
+
+- [x] Continuation checks: workspace typecheck/backend build passed; **4/4 new isolated pure
+  persistence-contract tests passed** (no DB/Redis/network/native workflow/demo mutations).
+  This is not the simulated full journey; schema audit/DB triggers/concurrency, prior
+  deferred fixtures and provider/security/email/S3/CDN acceptance remain unrun/pending.

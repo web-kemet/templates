@@ -4,7 +4,7 @@ This is the primary deployment entry point for the current repository source.
 
 **Release status:** development candidate, not a production-approved commerce release.
 M5 payment code exists but NOWPayments is unregistered, both source release gates are
-closed, and twelve payment-ledger migrations are unapplied in the development environment.
+closed, and thirteen payment-ledger migrations are unapplied in the development environment.
 Blog/payment/runtime acceptance is still deferred. Nothing in this guide authorizes
 payment activation or claims completed security, legal, ZATCA, S3/CDN or restore checks.
 
@@ -297,8 +297,10 @@ restore drill or production acceptance was performed while writing this guide. S
 tests/approvals remain deferred to deployment unless needed for development continuity.
 The earlier Arena embedded-login issue remains deferred, not solved by this document.
 
-**Next immediate steps:** finish internal/background writer admission, reviewed recovery/
-retention and explicit future provider dependency wiring, then rehearse deployment.
+**Next immediate steps:** finish the enforceable native payment/quote/inventory boundary,
+merchant-owned connection/activation controls and isolated simulated journey. Do not
+request staging as a substitute for incomplete engineering. Turkish merchant UI is now
+a planned requirement; see [localization checklist](MERCHANT-TURKISH-LOCALIZATION.md).
 **Untested / needs your action:** no action now; at a scheduled deployment we will request
 only the specific host/domain/storage/merchant-provider access and approvals required,
 through secure deployment channels—not secrets pasted into chat.
@@ -310,6 +312,6 @@ Payment development closure and the single pending acceptance checklist: [M5 sta
 
 Brevo + Cloudflare setup and acceptance: [merchant auth email](MERCHANT-AUTH-EMAIL.md).
 Off by default; includes two separate unapplied merchantSecurity migrations in addition
-to the twelve payment-ledger migrations already noted. A general migration command may
+to the thirteen payment-ledger migrations already noted. A general migration command may
 include both: review the entire plan before any execution. No actual DNS/email acceptance
 is implied by the Compose configuration.

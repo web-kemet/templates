@@ -5,9 +5,9 @@
 > deliverables. See [completion architecture](M5-MERCHANT-ACTIVATION-ARCHITECTURE.md).
 > Earlier bounded closure describes only the previously committed subset.
 
-Status: **bounded source implementation closed; payment release NOT accepted**.
+Status: **overall M5 reopened/incomplete; engineering precedes staging**.
 This is the single acceptance handoff for this slice. Nothing here authorizes changing
-source gates. Both gates remain false; NOWPayments is unregistered. All twelve ledger
+source gates. Both gates remain false; NOWPayments is unregistered. All thirteen ledger
 migrations remain unapplied. The standalone ZIP remains the older M4 deliverable.
 
 ## Source scope completed
@@ -53,7 +53,7 @@ in tickets/chat. Use [deployment guide](DEPLOYMENT.md) and
       Approve fee, amount, partial/late/multiple-payment and outstanding-invoice policies.
 - [ ] Provision independent DB/Redis/domains/secrets; real S3/CDN and transactional mail;
       HTTPS callback allowlists, secret redaction/rotation and authenticated admin access.
-- [ ] Verify restorable backup, stopped writers, twelve migration upgrade constraints,
+- [ ] Verify restorable backup, stopped writers, thirteen migration upgrade constraints,
       audit immutability and downgrade refusal; rehearse clean provisioning separately.
       Never run a destructive demo seed against merchant data.
 - [ ] Review explicit module imports and prove payment provider resolves the *same*

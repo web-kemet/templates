@@ -8,4 +8,5 @@ export const GatewayCompletion = model.define("gateway_completion", {
     .enum(["completing", "finished", "needs_review"])
     .default("completing"),
   order_id: model.text().unique().nullable(),
+  workflow_id: model.text().unique().nullable(),
 });

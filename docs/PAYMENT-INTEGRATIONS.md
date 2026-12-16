@@ -1,5 +1,9 @@
 # Payment integrations — Milestone 5 checkpoint
 
+> Current inventory: **13 payment-ledger + 2 merchantSecurity migrations unapplied**.
+> M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
+> Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
+
 ## Agreed scope
 
 Providers: Stripe, Moyasar, Tabby, Tamara, iyzico, PayTR. Methods: Apple Pay, mada, STC Pay, subject to verified provider capabilities and merchant eligibility. Built-in ZATCA e-invoicing is required separately; optional 15% VAT is configured in Markets & tax. Each brand has independent deployment secrets/accounts; no shared platform merchant account.

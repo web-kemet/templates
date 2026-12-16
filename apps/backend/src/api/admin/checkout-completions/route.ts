@@ -53,6 +53,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
           : "unknown",
         session_id: row.session_id,
         order_recorded: Boolean(row.order_id),
+        workflow_recorded: Boolean(row.workflow_id),
         created_at: row.created_at,
         updated_at: row.updated_at,
         deleted: Boolean(row.deleted_at),

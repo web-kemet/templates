@@ -1,5 +1,9 @@
 # Self-hosted platform conversion
 
+> Current inventory: **13 payment-ledger + 2 merchantSecurity migrations unapplied**.
+> M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
+> Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
+
 ## Approved product model
 
 One versioned software product, separate self-hosted deployment/database/media/credentials per merchant. Agency installs and configures it; merchant dashboard supports daily operation. Not multi-tenant SaaS. bubbles is the first configured client. No client-specific source forks should be necessary for supported configuration.

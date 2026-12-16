@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "medusa db:migrate",
     "seed": "medusa exec ./src/scripts/seed.ts",
-    "test:seed": "medusa exec ./src/scripts/verify-seed.ts"
+    "test:seed": "medusa exec ./src/scripts/verify-seed.ts",
+    "audit:checkout-persistence": "medusa exec ./src/scripts/audit-checkout-persistence.ts"
   },
   "dependencies": {
     "@medusajs/cli": "2.23.2",

@@ -1,0 +1,99 @@
+# Native checkout persistence boundary — inspected, not yet enforced
+
+Status: engineering spike in progress; M5 incomplete and both payment gates closed.
+No native DB triggers or replacement completion coordinator are installed by this work.
+
+## Installed source findings
+
+Inspected installed Medusa 2.23.2 cart/payment models, order-cart link definition,
+`cart/workflows/complete-cart`, `compensate-payment-if-needed`, and workflow-export helper.
+These are source observations, not evidence that a deployment's schema/runtime matches.
+
+1. Cart totals are computed fields, not one authoritative `cart.total` DB column. Item
+   `unit_price`/`raw_unit_price`, tax and adjustment rows, shipping methods and credit lines
+   jointly determine financial evidence. Protecting only the cart row misses direct writes.
+2. Child ownership paths: item -> cart; item adjustment/tax -> item -> cart; shipping method
+   -> cart; shipping adjustment/tax -> method -> cart; credit_line -> cart. Address ownership
+   is reversed: cart holds billing/shipping address IDs. A trigger on address must find
+   every referencing frozen cart, not assume the address has a cart_id column.
+3. Collection/session ownership crosses `cart_payment_collection`, `payment_collection`,
+   `payment_session` and `payment`. Graph aliases do not establish physical FKs or uniqueness;
+   installed schema must be inspected before generating cross-module enforcement.
+4. Native complete-cart queries cart and existing link, registers compensation, runs validate,
+   creates an order, then performs linking/cart completion/inventory reservations/promotion
+   usage/events before late payment authorization. It subsequently records transactions and
+   runs the orderCreated hook. These are distributed steps, NOT one DB transaction. Comments
+   in our adapter were corrected so they no longer imply authorization precedes all effects.
+5. The captured-payment compensation can invoke refund-and-recreate-session when no matching
+   order link is found. Our NOW adapter rejects automatic refunds/replacement. Therefore the
+   native workflow is NOT accepted as a safe external-settlement coordinator simply because
+   its happy path returns an order. Failure/compensation needs a dedicated reviewed boundary.
+6. Native workflow definition stores executions, is `idempotent: false`, and retains them for
+   three days. Helper accepts transaction identity through `run({context:{transactionId}})`.
+   Workflow storage expiry is NOT evidence that no order/payment/stock effects remain.
+
+## Concrete source change in this checkpoint
+
+New completion reservations store a cart-specific `workflow_id` BEFORE dispatch and pass
+that exact ID to native run context. A mismatching returned transaction ID fails closed.
+This is reconciliation linkage, NOT automatic retry/resume or exactly-once execution.
+Existing ambiguous records keep null workflow identity; no guessed historical backfill.
+
+Additive payment-ledger migration adds workflow identity, all-history uniqueness and
+identity/delete/truncate protection. New reservations require a correctly shaped workflow
+identity; cart/session/workflow identities cannot be rebound. Down refuses recorded workflow
+identity evidence. Old/new writers must not overlap during migration. Existing state/order
+transitions are not newly certified by this limited trigger. DB owners can bypass triggers.
+**Thirteen payment-ledger migrations remain unapplied**, plus two merchantSecurity migrations.
+
+## Executable deployment-schema observation
+
+After migration review, an operator can explicitly run:
+
+```sh
+pnpm --filter @bubbles/backend audit:checkout-persistence
+```
+
+This command has NOT been run against a DB. It boots Medusa and uses an explicit read-only
+transaction, catalog queries and five-second statement timeout. It does not scan merchant
+rows, create links, call provider APIs or install enforcement. Use an isolated/stopped-worker
+inspection deployment with payment/email processing disabled: application boot can otherwise
+start unrelated workers. Schema inspected is PostgreSQL `current_schema()` only; split/custom
+schemas report missing expectations rather than silently assuming a default.
+
+Report distinguishes expected columns from valid immediate unpredicated single-column
+uniqueness. A composite/soft-delete-partial/invalid/expression index cannot prove one order
+per cart across history. Even a perfect schema report always returns activation_allowed=false:
+it does not inspect row consistency, trigger logic, privileges, native compensation or races.
+A zero command exit means schema column compatibility only, never payment acceptance.
+
+## Remaining implementation/proof boundary
+
+- Database guard for all ownership paths, INSERT/UPDATE/DELETE/reassignment/soft-delete and
+  cascades, with enforced coordinator capabilities rather than caller metadata flags.
+- Immutable accepted financial quote consumed by order creation; global catalog/tax/config
+  changes must not silently reprice a payable invoice. Native hooks cannot solve this alone.
+- Order identity reservation BEFORE distributed order side effects, including native/internal
+  paths. A unique link inserted AFTER order creation is not sufficient duplicate-order proof.
+- Inventory reservation/late-payment exception policy and coordinator failure handling that
+  never automatically refunds or recreates an external payment obligation.
+- Immutable/versioned merchant settings and secure setup/enable/disable/draining UI.
+- Isolated PostgreSQL/Redis/provider-simulator crash/race/full-journey demonstration, followed
+  separately by approved real provider acceptance. No credential or staging request needed now.
+
+New pure contract tests cover ID derivation and conservative schema/index classification;
+those are not DB trigger, native workflow, concurrency or full-journey tests.
+
+
+## Checks actually executed in this checkpoint
+
+- Workspace typecheck: passed.
+- Backend production build: passed.
+- `node --test tests/checkout-persistence-contract.test.cjs`: **4/4 passed**, isolated
+  pure functions only. No database, Redis, native workflow or network was exercised.
+- New migration generated, NOT applied; catalog audit command not run. No provider
+  simulator/full journey or database race/trigger test passed by implication.
+
+The manifest covers the listed financial/cart/payment ownership observations only; it is
+not a complete inventory/order/promotion/event table enforcement map. Broader mapping and
+native compensation/coordinator implementation remain open engineering work.

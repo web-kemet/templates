@@ -1,3 +1,4 @@
+import { checkoutCompletionWorkflowId } from "./checkout-persistence/workflow-identity";
 import {
   checkoutPricingFingerprint,
   checkoutPricingEvidenceValid,
@@ -200,22 +201,34 @@ export async function completeNowpaymentsCart(
       });
       if (priorOrders.length) checkoutConflict(); // Never adopt an unrecorded native order.
       const id = `gcm_${checkoutHash(cartId)}`;
+      const workflowId = checkoutCompletionWorkflowId(cartId);
       await service.createGatewayCompletions({
         id,
         cart_id: cartId,
         session_id: session.id,
         state: "completing",
+        workflow_id: workflowId,
       });
       try {
         signal?.throwIfAborted();
         dispatch();
-        // The pinned workflow also authorizes through the registered adapter, then
-        // creates native stock/order/payment links. Never synthesize a local order.
+        // The pinned workflow creates order/link/stock effects BEFORE late authorization.
+        // Bind its durable transaction identity before dispatch; this is NOT a retry key
+        // or permission to adopt partial work. Failure remains blocked for reconciliation.
         const { result, errors, transaction } = await completeCartWorkflow(
           scope,
-        ).run({ input: { id: cartId }, throwOnError: false });
+        ).run({
+          input: { id: cartId },
+          context: { transactionId: workflowId },
+          throwOnError: false,
+        });
         signal?.throwIfAborted();
-        if (errors?.length || !transaction.hasFinished() || !result?.id)
+        if (
+          errors?.length ||
+          transaction.transactionId !== workflowId ||
+          !transaction.hasFinished() ||
+          !result?.id
+        )
           checkoutConflict();
         const { data: links } = await query.graph({
           entity: "order_cart",

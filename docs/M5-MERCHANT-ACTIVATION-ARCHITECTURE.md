@@ -165,6 +165,15 @@ credentials/environment or spending authorization is available in this session.
 - [ ] F. Deployment/upgrade/restore/rotation instructions and merchant acceptance. Only
       then separately approve software release gates; normal merchant toggles thereafter.
 
-M5 remains incomplete until this sequence is implemented and evidenced. Existing twelve
-unapplied migrations, source gates and older M4 ZIP are unchanged by this design.
+M5 remains incomplete until this sequence is implemented and evidenced. Existing thirteen
+unapplied payment-ledger migrations, source gates and older M4 ZIP are unchanged by this design.
 Real S3/CDN acceptance remains outstanding; M6–M9 are not included in this architecture.
+
+
+### Native boundary spike progress
+
+Source ordering/schema inspection and stable native workflow identity are implemented;
+actual native persistence enforcement remains incomplete. See
+[boundary evidence and outstanding work](CHECKOUT-PERSISTENCE-BOUNDARY.md).
+Merchant UI now also requires [Turkish localization](MERCHANT-TURKISH-LOCALIZATION.md);
+this is planned, not translated. No storefront Turkish scope was added.
