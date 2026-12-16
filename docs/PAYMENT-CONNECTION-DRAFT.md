@@ -104,8 +104,8 @@ plan with stopped writers/backups; a generic db:migrate may include all modules.
 ## Checks executed
 
 Workspace typecheck and backend/dashboard production builds passed. The focused suite
-reported **57 passing tests**, including 15 disposable PostgreSQL cases, seven direct
-route cases, their two parent tests, and 33 other pure/mock cases. Run
+reported **65 passing tests**, including 15 disposable PostgreSQL cases, seven direct
+route cases, seven loopback HTTP cases, their three parent tests, and 33 other pure/mock cases. Run
 `pnpm test:payment-connection` for the focused backend build plus crypto/policy, mock TOTP/
 login transport, amount/persistence contract, and disposable PostgreSQL repository tests.
 The PostgreSQL test uses the existing embedded-postgres development dependency, binds a
@@ -181,3 +181,24 @@ services and repository writes are mocked. They do **not** run a Medusa HTTP ser
 verify global middleware ordering/reset-revocation behavior, body-parser limits, live MFA,
 proxy deployment, or browser CSRF behavior. These remain scoped acceptance work.
 No new migration or provider request was introduced by this security checkpoint.
+
+## Native-auth HTTP harness checkpoint
+
+`tests/payment-connection-http.test.cjs` mounts actual compiled route handlers behind
+installed Express/native Medusa `authenticate` on an ephemeral **127.0.0.1-only** listener,
+then uses real Node fetch requests. It reads/asserts the configured 4 KiB body-limit values
+from compiled application middleware definitions and mounts the installed JSON parser.
+Native authentication handles synthetic signed JWTs; a test-only session fixture exercises
+native session precedence, proving independent owner-Bearer checks reject invalid headers.
+No fixture header or session bypass was added to production application code.
+
+Seven HTTP cases cover server-to-server compatibility, expired/absent/customer/incomplete
+MFA tokens, session fallback attacks, origin/fetch metadata, 413 and malformed-JSON rejection,
+form media types/password failure, and owner/private GET behavior. Synthetic native
+user/auth services and repository are mocked; existing separate PostgreSQL tests exercise
+real repository SQL. The harness itself closes after the test and does not run a preview.
+
+This is not full Medusa startup/router discovery/body-parser ordering, a persisted native
+password/TOTP lifecycle, reset/session-revocation acceptance, browser/Next form behavior,
+CORS/proxy production deployment, or a combined checkout/order/provider demonstration.
+No existing merchant/demo DB, provider API, credentials or funds were used.

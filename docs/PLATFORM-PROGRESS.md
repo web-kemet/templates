@@ -404,3 +404,14 @@ The focused suite reports 57 passing tests, including seven direct route cases w
 JWT verification; user/auth modules and repository calls in those route tests are mocked.
 Full Medusa HTTP/middleware/browser/native-MFA acceptance remains pending. Payment gates,
 provider probe defaults, unapplied migrations and existing merchant/demo data are unchanged.
+
+
+### iyzico plan and shared settings HTTP test checkpoint
+
+Recorded [iyzico merchant-option implementation responsibilities](IYZICO-MERCHANT-INTEGRATION.md)
+without adding an adapter, SDK, credentials or activation. Continued shared M5 security
+acceptance with seven loopback HTTP harness cases using real native Medusa auth, Express
+JSON parsing and compiled route handlers/configured body limits. Synthetic user/auth services
+and repository writes remain mocked; full Medusa startup/browser/native-MFA and combined
+journey are still pending. Focused suite now reports 65 passing tests (including parent
+cases). Existing databases, payment gates and provider probe defaults are unchanged.

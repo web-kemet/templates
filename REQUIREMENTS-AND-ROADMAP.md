@@ -574,3 +574,25 @@ M5 native payment boundary, merchant setup/activation or isolated full-journey w
 
 Turkish dashboard, bulk spreadsheet imports and dated/all-time performance spreadsheet
 exports remain confirmed planned requirements, not delivered by this connection draft.
+
+
+## iyzico optional merchant activation plan and settings HTTP checkpoint
+
+- [x] Expand the existing iyzico requirement into an [implementation and merchant-responsibility plan](docs/IYZICO-MERCHANT-INTEGRATION.md).
+  Target provider-hosted Checkout Form, separate sandbox/live merchant-owned credentials,
+  additive provider-namespaced vault/schema work, Medusa lifecycle/verified callbacks,
+  exact amount/identity binding, guarded runtime enable/disable and shared native safety.
+- [ ] Implement and accept the iyzico adapter/settings/validation/activation. No iyzico
+  SDK, credentials, provider requests, checkout enablement or marketplace/submerchant
+  functionality were added by this plan. Do not confuse Turkey crypto review with card
+  eligibility; iyzico approval/currencies/settlement still require provider confirmation.
+- [x] Continue shared M5 settings security testing with a loopback HTTP harness using real
+  Express/native Medusa authentication, actual compiled route handlers and configured
+  4 KiB limit values, synthetic signed JWTs, mocked user/auth services and repository.
+  Full Medusa boot/router discovery/reset revocation/browser/native MFA remain unaccepted.
+- Current unapplied schema inventory is **13 paymentLedger + 2 merchantSecurity + 3
+  gatewaySettings migrations** in existing merchant/demo databases. Earlier counts above
+  are historical. Scratch tests do not authorize general migration or deployment.
+
+No merchant action is required yet. Finish implementation/isolated journey before deployment
+instructions, merchant staging/secure connection and explicitly approved live acceptance.

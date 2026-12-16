@@ -1,6 +1,6 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings migrations unapplied**.
+> Current inventory: **13 payment-ledger + 2 merchantSecurity + 3 gatewaySettings migrations unapplied**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -486,3 +486,13 @@ not run. Invoice/account/settlement commercial terms were not changed.
 - [ ] Follow the single [M5 staging acceptance handoff](M5-STAGING-ACCEPTANCE.md).
   Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
   during development closure. M6–M9 remain future slices; approved demo unchanged.
+
+
+## iyzico optional-activation plan
+
+The existing iyzico scope now has a [dedicated integration plan](IYZICO-MERCHANT-INTEGRATION.md),
+with pinned official SDK observations and explicit agency/merchant responsibilities.
+This is planning, not an adapter or working merchant toggle. Hosted Checkout Form is the
+preferred direction; raw card collection and marketplace/submerchant flows are not scope.
+Sandbox/live keys, encrypted provider-specific versions, validation and verified callbacks,
+native checkout safety, guarded activation/live drain and approved acceptance remain work.
