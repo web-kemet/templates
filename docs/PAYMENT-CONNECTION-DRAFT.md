@@ -16,9 +16,16 @@ No credential was requested, saved or used; no provider call/migration applicati
   requests cannot manage drafts. Allowlist provisioning is installation/agency work,
   not another merchant credential. Full permission-administration UX is still pending.
 - Save checks the owner's native emailpass password and matching auth identity. A native
-  MFA challenge is rejected, not bypassed; fresh MFA step-up support is still pending.
-  **Do not disable MFA to use this draft screen.** Keep draft feature off for such accounts
-  until the proper step-up path is implemented/accepted.
+  MFA challenge requires a fresh authenticator-app TOTP in the same attempt. The server
+  verifies only the newly issued challenge, bound to that owner identity; no client-selected
+  challenge IDs, reusable step-up token or recovery-code fallback. Enabled factors without
+  a native challenge fail closed. Completion must be fresh and within two minutes.
+  Dashboard login now handles native password/TOTP before issuing a session cookie; its
+  partial token stays server-side. Recovery-code login is not supported in this interface.
+  **Do not disable MFA.** Keep the draft feature off until database/browser acceptance.
+  Native TOTP replay controls apply: a login code may not be reusable immediately for save;
+  wait for a new authenticator code. A successful challenge may be consumed even if the
+  later revision/DB save fails; retry with fresh credentials/code after the save throttle.
 - Persistent PostgreSQL throttle shared by installation: at most five step-up attempts per
   15-minute window, at least 60 seconds between attempts, using DB time and row locking.
   Counts persist after bad password; unknown/non-owner callers cannot consume this budget.
@@ -86,3 +93,13 @@ vault/policy tests passed, plus seven prior pure amount/persistence tests (13/13
 Tests use synthetic in-memory keys only. They do NOT test real DB transactions, native
 password/MFA, API authorization, browser forms, provider calls or the full payment journey.
 M5 remains incomplete; no activation/deployment/merchant credential action needed now.
+
+## Fresh TOTP implementation checkpoint
+
+Backend and dashboard typechecking/builds and isolated mock tests cover the new path.
+`tests/payment-connection-stepup.test.cjs` checks identity/provider/expiry/completion binding
+and no password downgrade; `tests/merchant-login-flow.test.cjs` simulates native HTTP
+responses and ensures partial-token failure stays closed. These are not live native MFA,
+DB concurrency or browser acceptance. Enrollment/recovery UX, shared login throttling,
+provider credential validation/activation and the full isolated payment journey remain
+unfinished. Existing login throttling is process-local; draft-save throttling is persistent.

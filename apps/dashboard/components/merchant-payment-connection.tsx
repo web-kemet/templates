@@ -65,6 +65,20 @@ export function MerchantPaymentConnection({
             dir="ltr"
           />
         </label>
+        <label>
+          {ar
+            ? "رمز تطبيق المصادقة — إذا كان MFA مفعّلاً"
+            : "Authenticator code — if MFA is enabled"}
+          <input
+            type="password"
+            name="mfa_code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            pattern="[0-9]{6,8}"
+            maxLength={8}
+            dir="ltr"
+          />
+        </label>
         <button className="m-button" type="submit" disabled={pending}>
           {pending
             ? ar
@@ -91,8 +105,8 @@ export function MerchantPaymentConnection({
       )}
       <p>
         {ar
-          ? "يتطلب الحساب المفعّل عليه MFA مسار تأكيد حديثاً لم يُنفّذ بعد؛ لن نتجاوز هذا الشرط لحفظ المسودة."
-          : "Accounts with MFA require a fresh step-up flow which is not implemented yet; this draft screen does not bypass it."}
+          ? "إذا كان MFA مفعّلاً، أدخل رمزاً حديثاً من تطبيق المصادقة مع كلمة المرور في كل محاولة. رموز الاسترداد والطرق الأخرى غير مدعومة هنا."
+          : "If MFA is enabled, enter a fresh authenticator-app code with your password for each attempt. Recovery codes and other methods are not supported here."}
       </p>
     </section>
   );

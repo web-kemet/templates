@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
     const form = new FormData();
     form.set("email", input.get("email") || "");
     form.set("password", input.get("password") || "");
+    form.set("mfa_code", input.get("mfa_code") || "");
     const token = await authenticateMerchant(form);
     const policy = await merchantCookieOptions();
     const response = redirect(`/api/merchant/session?locale=${locale}`);

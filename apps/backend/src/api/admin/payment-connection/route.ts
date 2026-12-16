@@ -35,7 +35,10 @@ export async function POST(
     const b = req.body as Record<string, unknown>;
     if (
       !b ||
-      Object.keys(b).sort().join() !== "api_key,ipn_secret,password,revision" ||
+      ![
+        "api_key,ipn_secret,password,revision",
+        "api_key,ipn_secret,mfa_code,password,revision",
+      ].includes(Object.keys(b).sort().join()) ||
       typeof b.revision !== "number" ||
       !Number.isSafeInteger(b.revision) ||
       b.revision < 0 ||
@@ -44,7 +47,11 @@ export async function POST(
     )
       throw Error();
     await admitConnectionStepup(req.scope);
-    const actor = await confirmConnectionPassword(req, b.password);
+    const actor = await confirmConnectionPassword(
+      req,
+      b.password,
+      b.mfa_code ?? "",
+    );
     return res.json(
       await saveConnectionDraft(
         req.scope,

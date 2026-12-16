@@ -16,6 +16,7 @@ export async function saveConnectionDraftAction(
   const api = form.get("api_key"),
     ipn = form.get("ipn_secret"),
     password = form.get("password");
+  const mfaCode = form.get("mfa_code") ?? "";
   const attempt =
     Number.isSafeInteger(previous.attempt) && previous.attempt < 100000
       ? previous.attempt + 1
@@ -32,7 +33,9 @@ export async function saveConnectionDraftAction(
     typeof ipn !== "string" ||
     ipn.length > 512 ||
     typeof password !== "string" ||
-    password.length > 128
+    password.length > 128 ||
+    typeof mfaCode !== "string" ||
+    (mfaCode !== "" && !/^[0-9]{6,8}$/.test(mfaCode))
   )
     return fallback;
   try {
@@ -45,6 +48,7 @@ export async function saveConnectionDraftAction(
       api_key: api,
       ipn_secret: ipn,
       password,
+      mfa_code: mfaCode,
     });
     if (
       !Number.isSafeInteger(result.revision) ||

@@ -86,6 +86,25 @@ export default async function Page({
               dir="ltr"
             />
           </label>
+          <label>
+            {ar
+              ? "رمز تطبيق المصادقة — إذا كان MFA مفعّلاً"
+              : "Authenticator code — if MFA is enabled"}
+            <input
+              name="mfa_code"
+              type="password"
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              pattern="[0-9]{6,8}"
+              maxLength={8}
+              dir="ltr"
+            />
+          </label>
+          <p>
+            {ar
+              ? "اترك الرمز فارغاً إذا لم تفعّل MFA. رموز الاسترداد غير مدعومة في هذه الواجهة بعد."
+              : "Leave the code blank if MFA is not enabled. Recovery-code login is not supported in this interface yet."}
+          </p>
           <MerchantSubmit>{ar ? "تسجيل الدخول" : "Sign in"}</MerchantSubmit>
         </form>
         <p className="m-help">

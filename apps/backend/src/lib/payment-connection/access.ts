@@ -1,3 +1,4 @@
+import { confirmFreshConnectionStepup } from "./stepup";
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http";
 import { Modules } from "@medusajs/framework/utils";
 import { vaultConfiguration } from "./vault";
@@ -37,19 +38,15 @@ export async function connectionOwner(req: AuthenticatedMedusaRequest) {
 export async function confirmConnectionPassword(
   req: AuthenticatedMedusaRequest,
   password: unknown,
+  code: unknown = "",
 ) {
-  if (typeof password !== "string" || !password || password.length > 128)
-    throw Error("Reauthentication required");
   const { auth, user, identity } = await connectionOwner(req);
-  const result = await auth.authenticate("emailpass", {
-    body: { email: user.email, password },
-  });
-  // Fresh MFA step-up is not implemented here: never accept an incomplete MFA challenge.
-  if (
-    !result.success ||
-    result.authIdentity?.id !== identity.id ||
-    result.mfaChallenge
-  )
-    throw Error("Reauthentication required");
+  await confirmFreshConnectionStepup(
+    auth,
+    identity.id,
+    user.email,
+    password,
+    code,
+  );
   return user.id;
 }
