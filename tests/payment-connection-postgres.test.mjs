@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, readdir } from "node:fs/promises";
 import { randomBytes, createHash, createHmac } from "node:crypto";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
@@ -26,6 +26,12 @@ const { lockAdmissionConnectionVersion } = requireBackend(
 );
 const { readVersionedAdmissionSettlement } = requireBackend(
   "./.medusa/server/src/lib/checkout-persistence/versioned-settlement.js",
+);
+const { lockSettlementReadForAdmission } = requireBackend(
+  "./.medusa/server/src/lib/checkout-persistence/lock-settlement-read.js",
+);
+const probeLockedRead = requireBackend(
+  "../../tests/fixtures/locked-settlement-read.cjs",
 );
 const migrations = [
   "Migration20261216112528",
@@ -689,14 +695,12 @@ test(
               .update({ state: "disabled" });
             await assert.rejects(read(current), /unavailable or changed/);
           } finally {
-            await db("gateway_connection")
-              .where({ id: "nowpayments" })
-              .update({
-                state: prior.state,
-                revision: prior.revision,
-                credential_version_id: prior.credential_version_id,
-                deleted_at: prior.deleted_at,
-              });
+            await db("gateway_connection").where({ id: "nowpayments" }).update({
+              state: prior.state,
+              revision: prior.revision,
+              credential_version_id: prior.credential_version_id,
+              deleted_at: prior.deleted_at,
+            });
           }
         },
       );
@@ -750,6 +754,22 @@ test(
               configurationHash,
             ]),
           };
+          const ledgerMigrationDir = resolve(
+            "apps/backend/.medusa/server/src/modules/payment-ledger/migrations",
+          );
+          const ledgerFiles = (await readdir(ledgerMigrationDir))
+            .filter((name) => /^Migration[0-9]+\.js$/.test(name))
+            .sort();
+          assert.equal(ledgerFiles.length, 13);
+          for (const file of ledgerFiles) {
+            const name = file.slice(0, -3);
+            await migrate(
+              db,
+              requireBackend(resolve(ledgerMigrationDir, file))[name],
+              "up",
+            );
+          }
+          await db("gateway_attempt").insert(attempt);
           const paymentKey = hash(["nowpayments", options.accountHash, "2001"]);
           const binding = {
             id: `gpb_${paymentKey}`,
@@ -774,9 +794,39 @@ test(
             currency_code: "usd",
             quote_hash: "b".repeat(64),
           };
+          await db("gateway_payment_binding").insert(binding);
+          const context = {
+            installation_id: env.PAYMENT_INSTALLATION_ID,
+            cart_id: "cart_versiontest",
+            session_id: session,
+            provider_id: "pp_nowpayments_synthetic",
+            quote_hash: input.quote_hash,
+            snapshot_hash: "c".repeat(64),
+            pricing_snapshot_hash: "d".repeat(64),
+            account_hash: options.accountHash,
+            amount: "10",
+            currency: "usd",
+          };
+          await db("gateway_checkout").insert({
+            id: "gco_versiontest",
+            cart_id: context.cart_id,
+            session_id: session,
+            provider_id: context.provider_id,
+            snapshot_hash: context.snapshot_hash,
+            pricing_snapshot_hash: context.pricing_snapshot_hash,
+            state: "ready",
+          });
           const ledger = {
-            retrieveGatewayAttempt: async () => ({ ...attempt }),
-            listGatewayPaymentBindings: async () => [{ ...binding }],
+            retrieveGatewayAttempt: async (id) => {
+              const row = await db("gateway_attempt").where({ id }).first();
+              if (!row) throw Error("Missing attempt");
+              return row;
+            },
+            listGatewayPaymentBindings: async (filter) =>
+              db("gateway_payment_binding")
+                .where(filter)
+                .whereNull("deleted_at")
+                .limit(2),
           };
           const nativeScope = {
             resolve(key) {
@@ -825,7 +875,15 @@ test(
             // Even an extra caller key cannot override the selected encrypted version.
             const result = await readVersionedAdmissionSettlement(
               nativeScope,
-              { ...options, apiKey: "synthetic-wrong-caller-key" },
+              {
+                ...options,
+                apiKey: "synthetic-wrong-caller-key",
+                fetch: () => {
+                  throw Error(
+                    "Extra caller transport must not reach the provider client",
+                  );
+                },
+              },
               input,
               env,
             );
@@ -911,18 +969,32 @@ test(
               fail,
             );
             assert.equal(calls, 3); // credential reassignment alone also refuses, even without revision increment
+            await db("gateway_connection")
+              .where({ id: "nowpayments" })
+              .update({ credential_version_id: prior.credential_version_id });
+            duringRead = undefined;
+            await probeLockedRead({
+              db,
+              lock: lockSettlementReadForAdmission,
+              context,
+              mint: () =>
+                readVersionedAdmissionSettlement(
+                  nativeScope,
+                  options,
+                  input,
+                  env,
+                ),
+            });
           } finally {
             globalThis.fetch = originalFetch;
             if (originalRedis === undefined) delete process.env.REDIS_URL;
             else process.env.REDIS_URL = originalRedis;
-            await db("gateway_connection")
-              .where({ id: "nowpayments" })
-              .update({
-                state: prior.state,
-                revision: prior.revision,
-                credential_version_id: prior.credential_version_id,
-                deleted_at: prior.deleted_at,
-              });
+            await db("gateway_connection").where({ id: "nowpayments" }).update({
+              state: prior.state,
+              revision: prior.revision,
+              credential_version_id: prior.credential_version_id,
+              deleted_at: prior.deleted_at,
+            });
           }
         },
       );

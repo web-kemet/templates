@@ -541,3 +541,17 @@ decryption, inactive states and disable/revision change during the GET. Suite no
 This closes read-path key provenance, not final atomic admission; no coordinator/route calls
 the helper, rotation/drain and immutable per-invoice settings remain open, and all gates stay
 closed. No frontend rebuild or existing-database migration was performed.
+
+### M5 locked settlement-read revalidation groundwork
+
+Added process-local provenance checking (JSON/spread/fabricated evidence refuses) and a
+caller-owned transaction validator for versioned connection, checkout snapshots, attempt,
+all-history payment binding and exact/fresh settlement evidence. The DB clock is checked
+after lock acquisition; soft-deleted extra bindings are not ignored. The expanded disposable
+repository test now applies all thirteen real ledger migrations and reads real synthetic
+ledger rows; competing state updates and a different-attempt binding INSERT time out until
+caller commit. The latter uses a conservative global binding-table SHARE lock whose
+production contention/compatibility is not accepted. Vault resolver options are allowlisted.
+Payment suite remains 90 tests with expanded assertions. No coordinator integration, durable
+admission journal, native cart/stock/outbox/compensation or activation acceptance is claimed.
+No existing DB or frontend build changes; M5 remains incomplete.

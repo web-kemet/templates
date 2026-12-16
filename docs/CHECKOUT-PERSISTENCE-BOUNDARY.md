@@ -596,3 +596,59 @@ versions, implement rotation/drain for pre-existing invoices, select an approved
 prove merchant eligibility, bind cart ownership, fence stock/writers, or create an outbox.
 The test ledger/transport are synthetic; full native checkout/startup and real provider
 acceptance remain unperformed. Production source gates and existing DBs remain unchanged.
+
+## Locked settlement-read revalidation primitive
+
+`lock-settlement-read.ts` adds an internal caller-transaction validator. Versioned read
+results are now registered in a module-private process-local WeakSet. A serialized copy,
+spread copy or fabricated object cannot pass provenance validation; the envelope and its
+nested connection/settlement records are frozen. Restart requires a new provider read for
+settlement validation, **not** permission to replay a dispatched native order. This registry
+is neither durable authorization nor a one-time dispatch/consumption journal.
+
+Given trusted frozen-cart context, the validator checks exact session/fiat/account/quote
+and crypto settlement content, re-locks the same enabled vault version, checks the ready
+checkout guard/snapshot/pricing/provider, and locks/revalidates the recorded attempt and
+payment binding. Bindings are checked across all history: a soft-deleted second binding is
+not ignored as if it removed a potentially payable remote obligation. The query requires
+exactly one undeleted historical binding, with matching deterministic payment ID/key and
+account. Freshness is checked against PostgreSQL `clock_timestamp()` **after** waiting for
+locks: evidence older than 30 seconds from read start, reversed or future-dated refuses.
+No caller-provided clock can extend its lifetime.
+
+Lock order is connection, credential metadata, checkout guard, binding-table SHARE lock,
+attempt row, binding rows. Locks remain with the caller until commit/rollback. The table
+lock prevents INSERT/UPDATE/DELETE/TRUNCATE from introducing changed or extra bindings,
+including resurrection of soft-deleted rows, from noncooperating SQL writers while the
+caller works. It intentionally blocks **unrelated** binding writers too. Contention,
+lock-order compatibility, deadlocks/timeout handling and throughput are not production
+accepted; no retry/takeover mechanism is included. Caller must set a bounded lock timeout.
+There is no provider I/O, secret selection/decryption or DML in the validator.
+
+The existing disposable PostgreSQL repository test now additionally applies all thirteen
+real ledger migrations, inserts synthetic attempt/binding/guard rows and uses actual SQL
+reads instead of its earlier fake ledger object. Real vault/adapter/client-parser calls
+still use an intercepted fake provider GET. Added executed cases:
+
+- Genuine in-process evidence validates; copied/fabricated evidence refuses.
+- Wrong cart/session/provider/quote/snapshot/pricing/account/fiat context refuses.
+- In-transaction changes to checkout state/deletion, attempt state/invoice, payment identity/
+  deletion and extra active or soft-deleted bindings refuse and roll back.
+- Provider-read records minted with a past or future application clock refuse against the
+  real DB clock without sleeping or accepting a request-supplied freshness override.
+- Concurrent disable, checkout-state and attempt-state updates time out with `55P03` while
+  caller locks are retained. An INSERT for a **different valid attempt** also times out,
+  proving the binding-table protection is not merely the original parent's FK row lock.
+  After caller commit the INSERT succeeds; the lock is demonstrably released.
+- The vault resolver now allowlists adapter construction fields rather than forwarding
+  arbitrary options: extra caller API-key or transport properties cannot override selection.
+
+**Integration limits:** no runtime coordinator or route invokes this validator. It does not
+prove authenticated frozen-cart context, native cart/payment graph immutability, approved
+merchant/asset eligibility, stock, order/cart link integrity, durable unique admission,
+immutable per-invoice settings, outbox or safe compensation. A later admission transaction
+must actually persist/dispatch the accepted work exactly once while retaining the required
+boundaries. Revalidating this record alone cannot create/recover an order. Existing source
+gates, merchant data, demo and previews remain unchanged; no new migration was installed.
+The combined payment suite remains 90 tests, with these assertions inside the expanded
+real-PostgreSQL subtest; native-schema characterization remains a separate suite.

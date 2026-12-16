@@ -13,6 +13,15 @@ import {
 } from "./connection-version";
 import type { FreshNowpaymentsSettlement } from "./settlement-evidence";
 
+// Process-local provenance, not a durable token. After restart a new provider read is
+// required to validate settlement, NOT permission to replay dispatched order creation.
+// Never reconstruct authorization by deserializing an old evidence record.
+const internalReads = new WeakSet<object>();
+export function assertInternalVersionedSettlementRead(value: unknown): void {
+  if (!value || typeof value !== "object" || !internalReads.has(value))
+    throw Error("Settlement evidence is not an internal fresh read");
+}
+
 type InstallationOptions = Omit<
   ConstructorParameters<typeof NowpaymentsProvider>[1],
   "apiKey"
@@ -82,7 +91,16 @@ export async function readVersionedAdmissionSettlement(
         paymentLedger: ledger(scope),
         locking: scope.resolve(Modules.LOCKING),
       },
-      { ...installationOptions, apiKey: captured.apiKey },
+      {
+        apiKey: captured.apiKey,
+        accountHash: installationOptions.accountHash,
+        bindingSecret: installationOptions.bindingSecret,
+        ipnCallbackUrl: installationOptions.ipnCallbackUrl,
+        successUrl: installationOptions.successUrl,
+        cancelUrl: installationOptions.cancelUrl,
+        payCurrency: installationOptions.payCurrency,
+        fiatCurrencies: [...installationOptions.fiatCurrencies],
+      },
     );
     const result = await provider.verifySettlementForAdmission(input);
     await db.transaction(async (trx) => {
@@ -94,14 +112,13 @@ export async function readVersionedAdmissionSettlement(
       );
     });
     if (result.status !== "verified") return result;
-    return {
-      status: "verified",
-      evidence: Object.freeze({
-        schema: "nowpayments-versioned-settlement-read-v1",
-        connection: captured.connection,
-        settlement: result.evidence,
-      }),
-    };
+    const evidence = Object.freeze({
+      schema: "nowpayments-versioned-settlement-read-v1" as const,
+      connection: captured.connection,
+      settlement: result.evidence,
+    });
+    internalReads.add(evidence);
+    return { status: "verified", evidence };
   } catch {
     // No provider payload, credentials, ciphertext or configuration detail in failures.
     throw Error("Versioned settlement read unavailable");

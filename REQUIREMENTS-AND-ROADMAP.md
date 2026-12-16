@@ -708,3 +708,13 @@ incomplete; actual provider acceptance still follows engineering completion and 
   key use, no fallback and disable-during-read rejection (combined payment suite 90 tests).
 - [ ] Consume this evidence under final production admission locks; persist per-invoice
   settings versions and complete rotation/drain, stock/outbox/recovery and full journey.
+
+### Locked settlement evidence revalidation groundwork
+
+- [x] Reject copied/fabricated versioned read evidence; revalidate live connection, checkout,
+  invoice/binding and DB-clock freshness in a caller-owned transaction.
+- [x] Exercise real settings + thirteen ledger migrations; reject extra binding history and
+  prove retained locks block competing updates/inserts until commit (expanded 90-test suite).
+- [ ] Replace/accept conservative global binding-lock performance and compatibility; integrate
+  trusted native cart provenance, unique durable admission, inventory/outbox/compensation and
+  full isolated journey. A validation helper alone is not final order admission.
