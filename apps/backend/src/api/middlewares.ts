@@ -1,3 +1,5 @@
+import { merchantSessionFence } from "../lib/merchant-email/session-fence";
+import { merchantNativeResetGuard } from "../lib/merchant-email/native-guard";
 import { checkoutAdminWriteMiddleware } from "../lib/checkout-admin-write";
 import { checkoutWriteMiddleware } from "../lib/checkout-write-middleware";
 import { defineMiddlewares } from "@medusajs/framework/http";
@@ -9,6 +11,34 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    { matcher: "/admin/*", middlewares: [merchantSessionFence] },
+    {
+      matcher: "/auth/token/refresh",
+      method: "POST",
+      middlewares: [merchantSessionFence],
+    },
+    {
+      matcher: "/auth/user/emailpass/reset-password",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [merchantNativeResetGuard],
+    },
+    {
+      matcher: "/auth/user/emailpass/update",
+      method: "POST",
+      bodyParser: { sizeLimit: "6kb" },
+      middlewares: [merchantNativeResetGuard],
+    },
+    {
+      matcher: "/integrations/merchant-auth/*",
+      method: "POST",
+      bodyParser: { sizeLimit: "6kb" },
+    },
+    {
+      matcher: "/admin/merchant-security",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     {
       matcher: "/admin/checkout-maintenance",
       method: "POST",

@@ -89,9 +89,15 @@ export default async function Page({
           <MerchantSubmit>{ar ? "تسجيل الدخول" : "Sign in"}</MerchantSubmit>
         </form>
         <p className="m-help">
-          {ar
-            ? "إنشاء حسابات الموظفين واستعادة كلمة المرور غير متاحين من هذه الواجهة بعد."
-            : "Staff provisioning and password recovery are not available from this interface yet."}
+          {process.env.MERCHANT_AUTH_EMAIL_ENABLED === "true" ? (
+            <a href={`/${locale}/forgot-password`}>
+              {ar ? "نسيت كلمة المرور؟" : "Forgot your password?"}
+            </a>
+          ) : ar ? (
+            "استعادة كلمة المرور متاحة بعد إعداد إرسال البريد."
+          ) : (
+            "Password recovery becomes available when email delivery is configured."
+          )}
         </p>
       </div>
     </main>

@@ -2,7 +2,7 @@
 
 Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
 
-**Current position:** platform milestones 1–3 have core implementation/local acceptance; Blog CMS has an implementation checkpoint with acceptance deferred; payment infrastructure/Moyasar are in development. NOWPayments has onboarding/API/signature groundwork only; no functioning checkout adapter. Production deployment is not ready. Current development changes may be ahead of the downloadable ZIP.
+**Current position:** platform milestones 1–3 have core implementation/local acceptance; Blog CMS has an implementation checkpoint with acceptance deferred. M5 payments is reopened/incomplete: gated NOWPayments code exists, but merchant activation and enforceable checkout safety still need implementation/acceptance. Merchant/dashboard Brevo recovery and verification now has a source implementation, disabled pending schema/DNS/runtime acceptance. Production deployment is not ready; source may be ahead of the older M4 ZIP.
 
 ## 1. Product and merchant ownership
 
@@ -437,3 +437,46 @@ remains blocked pending qualified approval, not removed from the project's marke
   blocked, never passed; merchant supplies secrets only through secure setup.
 - [ ] Complete deployment/upgrade/restore and activation acceptance. Twelve unapplied
   migrations, closed source gates, unchanged M4 ZIP and outstanding real S3/CDN remain.
+
+## Merchant authentication email — selected provider
+
+- [x] User selected Brevo for merchant/dashboard password reset and email verification;
+  sender `no-reply@webkmt.com`. Customer/storefront auth is outside this slice.
+- [x] Architecture: Medusa backend sends via Brevo HTTPS transactional API; Next.js
+  dashboard never receives the API key. Existing Cloudflare DNS/inbound email stays.
+- [ ] Implement expiring single-use reset/verification flows, account-enumeration-safe
+  responses, resend/abuse limits, AR/EN pages/emails and delivery-failure handling.
+- [ ] Integrate a production notification transport; current dev sink is NOT delivery.
+- [ ] Verify domain using exact account-issued Brevo DNS values. Preserve existing MX,
+  SPF and DMARC; review existing records before any change. DKIM CNAMEs DNS-only, no
+  flattening for those records. Do not invent DNS values or replace inbound routing.
+- [ ] Validate SPF/DKIM/DMARC alignment and real reset/verification delivery before enable.
+  Brevo selection is compatible in architecture, not proof of the domain's current
+  configuration or actual delivery. No DNS/account/API key changes performed.
+
+Provider reference: https://help.brevo.com/hc/en-us/articles/35337929909778-Set-up-your-domain-in-Brevo
+Cloudflare troubleshooting: https://help.brevo.com/hc/en-us/articles/16045394674066-Troubleshooting-issues-with-domain-authentication-Brevo-code-DKIM-DMARC
+
+
+### Merchant authentication email implementation checkpoint
+
+- [x] Backend-only fixed Brevo HTTPS transport for `no-reply@webkmt.com`, independent
+  of dev notification sink. No new auth identity provider/UI runtime dependency.
+- [x] AR/EN forgot/reset/verify pages and Account security under Settings. No storefront
+  customer changes or staff provisioning; verification does not block recovery/login.
+- [x] Staff-bound native hashed/single-use tokens, reset-purpose JWT expiry, explicit
+  confirmation, CSRF/body bounds, fragment links, shared DB request/confirmation budgets,
+  encrypted private event queue and expired-message rejection.
+- [x] Persist pre-reset staff session/JWT admission fence and native credential update;
+  no automatic login or machine API-key revocation. In-flight/refresh races still need
+  acceptance; do not claim instantaneous universal revocation.
+- [x] Two merchantSecurity migrations generated, NOT applied. Twelve payment-ledger
+  migrations remain separately unapplied. Feature false in all examples; no keys/DNS/mail.
+- [x] Add [Brevo + Cloudflare deployment/acceptance guide](docs/MERCHANT-AUTH-EMAIL.md),
+  server-only configuration and Compose forwarding. Preserve existing MX/SPF/DMARC/routing.
+- [ ] Deferred auth-email pure/mock fixtures authored, not run. Actual Brevo delivery,
+  native schema/replay/concurrency/session/MFA/browser/restore acceptance outstanding.
+  No activation, migration application, reseed, payment changes or ZIP regeneration.
+- [x] Workspace typecheck plus backend and dashboard production builds passed for this
+  source checkpoint. Fixture syntax checked only; server/provider/security tests remain
+  deferred and are not represented as passed.

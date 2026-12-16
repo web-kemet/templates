@@ -1,0 +1,18 @@
+import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
+import { sendMerchantMail } from "../lib/merchant-email/delivery";
+import {
+  merchantEmailEvent,
+  openMerchantMail,
+  type MailEnvelope,
+} from "../lib/merchant-email/queue";
+export default async function merchantAuthEmail({
+  event,
+}: SubscriberArgs<MailEnvelope>) {
+  const mail = openMerchantMail(event.data);
+  if (mail.expires <= Date.now()) return; // Never deliver an already-expired challenge.
+  await sendMerchantMail(mail.email, mail.kind, mail.token, mail.locale);
+}
+export const config: SubscriberConfig = {
+  event: merchantEmailEvent,
+  context: { subscriberId: "merchant-auth-brevo" },
+};

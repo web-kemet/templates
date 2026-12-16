@@ -1,0 +1,29 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+/** Rate counters only. Never delete session fences, tokens, users or verification evidence. */
+export default async function cleanupMerchantEmailLimits(
+  scope: MedusaContainer,
+) {
+  if (process.env.MERCHANT_AUTH_EMAIL_ENABLED !== "true") return;
+  const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  await db.transaction(async (trx) => {
+    const rows = await trx("merchant_email_limit")
+      .where("expires_at", "<", trx.fn.now())
+      .select("id")
+      .limit(1000)
+      .forUpdate()
+      .skipLocked();
+    if (rows.length)
+      await trx("merchant_email_limit")
+        .whereIn(
+          "id",
+          rows.map((r) => r.id),
+        )
+        .where("expires_at", "<", trx.fn.now())
+        .delete();
+  });
+}
+export const config = {
+  name: "merchant-email-limit-cleanup",
+  schedule: "17 * * * *",
+};

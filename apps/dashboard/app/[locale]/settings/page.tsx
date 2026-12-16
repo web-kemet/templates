@@ -18,6 +18,13 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="settings">
       <h1>{locale === "ar" ? "هوية المتجر" : "Store branding"}</h1>
+      <p>
+        <a href={`/${locale}/security`}>
+          {locale === "ar"
+            ? "أمان الحساب وتأكيد البريد"
+            : "Account security & email verification"}
+        </a>
+      </p>
       <MerchantBrand
         initial={{ ...settings, _revision: revision }}
         locale={locale}

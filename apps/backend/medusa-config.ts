@@ -1,9 +1,22 @@
+import { merchantEmailConfiguration } from "./src/lib/merchant-email/configuration";
 import { paymentModuleConfiguration } from "./src/lib/payment-module-configuration";
 import { assertNowpaymentsReleaseConfiguration } from "./src/integrations/nowpayments/configuration";
 import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 assertNowpaymentsReleaseConfiguration();
+if (
+  process.env.MERCHANT_AUTH_EMAIL_ENABLED &&
+  !["true", "false"].includes(process.env.MERCHANT_AUTH_EMAIL_ENABLED)
+)
+  throw Error("Invalid merchant email activation flag");
+if (
+  process.env.MERCHANT_AUTH_SECURITY_ENABLED &&
+  !["true", "false"].includes(process.env.MERCHANT_AUTH_SECURITY_ENABLED)
+)
+  throw Error("Invalid merchant auth security flag");
+if (process.env.MERCHANT_AUTH_EMAIL_ENABLED === "true")
+  merchantEmailConfiguration();
 
 function required(name: string): string {
   const value = process.env[name];
@@ -85,6 +98,7 @@ module.exports = defineConfig({
     ...paymentModuleConfiguration(),
     { resolve: "./src/modules/zatca" },
     { resolve: "./src/modules/blog" },
+    { resolve: "./src/modules/merchant-security" },
     { resolve: "./src/modules/payment-ledger" },
     ...(process.env.NODE_ENV !== "production"
       ? [

@@ -330,3 +330,14 @@ wrapper shell syntax and whitespace only; Docker/runtime/S3/CDN/restore acceptan
 - [ ] Follow the single [M5 staging acceptance handoff](M5-STAGING-ACCEPTANCE.md).
   Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
   during development closure. M6–M9 remain future slices; approved demo unchanged.
+
+
+## Merchant auth email — Brevo source checkpoint
+
+Merchant/dashboard-only AR/EN password recovery and mailbox verification implemented
+behind disabled environment configuration. Native Medusa tokens, encrypted event delivery,
+server-side Brevo transport, rate budgets, staff session fences and Cloudflare-preserving
+setup guide added. Two merchantSecurity migrations generated, NOT applied; twelve pending
+payment-ledger migrations unchanged. See [setup and pending acceptance](MERCHANT-AUTH-EMAIL.md).
+No real delivery/DNS/credentials/migrations or server tests performed; no payment activation
+or standalone ZIP update. M5 remains incomplete and real S3/CDN outstanding.

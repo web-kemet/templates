@@ -304,3 +304,12 @@ only the specific host/domain/storage/merchant-provider access and approvals req
 through secure deployment channels—not secrets pasted into chat.
 
 Payment development closure and the single pending acceptance checklist: [M5 staging handoff](M5-STAGING-ACCEPTANCE.md).
+
+
+## Optional merchant password reset and verification email
+
+Brevo + Cloudflare setup and acceptance: [merchant auth email](MERCHANT-AUTH-EMAIL.md).
+Off by default; includes two separate unapplied merchantSecurity migrations in addition
+to the twelve payment-ledger migrations already noted. A general migration command may
+include both: review the entire plan before any execution. No actual DNS/email acceptance
+is implied by the Compose configuration.
