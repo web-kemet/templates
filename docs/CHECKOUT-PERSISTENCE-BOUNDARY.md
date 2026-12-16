@@ -213,3 +213,103 @@ lease, workflow ID or late native-link unique index does not establish this by i
 The source-gated completion helper is unchanged and unaccepted for release. The next
 engineering step is transaction/admission integration proof; no merchant deployment or
 manual operational writer isolation is being substituted for implementation.
+
+## Atomic admission-to-native-order prototype — isolated, not production accepted
+
+The disposable native-order fixture now tests a candidate **database transactional binding**
+boundary. It does not pass an unsupported order ID or access a private Medusa manager.
+A scratch-only admission table contains unique cart/admission/order identities and an
+explicit authorized/bound state. A native `order` BEFORE INSERT trigger locks the admission,
+requires unconsumed authorized state and matching currency, and binds Medusa's generated
+order ID. A deferred FK allows this binding to occur before the parent order INSERT
+finishes, within the **same native transaction**. Losing concurrent writers raise rather
+than updating/replacing/adopting the first order. Separate scratch native-link guards reject
+links from a protected cart to a different order, link history changes, order marker/
+currency/identity changes and deletion of a bound order.
+
+The guards live only in `scripts/fixtures/native-order-admission.cjs`, copied to the new
+scratch project by `test:checkout-native-schema`. They are **not** backend runtime code,
+a migration, an active production enforcement layer or provider authorization. The helper
+runs only after the outer fixture's disposable-path/loopback/database-user checks. Test
+admissions use synthetic authorization, not authenticated settlement or a customer API.
+
+### Passed with actual native createOrders calls
+
+- Two concurrent calls for one admission produce one bound native order; the losing
+  transaction leaves no extra order/line-item/association rows.
+- Persisted admission resolves the committed generated order ID after the caller ignores
+  its result. A repeated create is rejected, not dispatched/adopted again. This simulates
+  lost application acknowledgement; it is not a process-kill/DB-disconnect test.
+- Unknown admission, wrong currency, rebinding, marker removal, native order deletion and
+  protected cart link reassignment/deletion reject. An admission cannot be attached to a
+  pre-existing unrelated order. Unrelated ordinary native order creation still succeeds.
+- A late injected item-association failure after admission binding rolls back **both**
+  admission and native order rows. The known-aborted admission has no order ID; a subsequent
+  explicit test retry succeeds. This is **not** permission to retry an unknown outcome.
+
+Test tables/functions/triggers and failure sequences are removed; successful synthetic
+orders disappear on cluster teardown. Neither an application migration nor existing
+merchant/demo database was changed. Native compensation intentionally cannot delete a
+bound order in this experiment, reinforcing why default complete-cart compensation cannot
+be accepted unchanged.
+
+### What this does not prove or protect
+
+The first prototype revision checked identity/currency only; the quote follow-up below
+adds deferred native order quote/financial-child checks to the same scratch experiment.
+**Neither version proves authoritative cart quote admission, provider settlement, native
+cart/payment writer fencing, stock reservation, event outbox or safe refund/compensation.**
+SQL roles and authenticated admission creation are not production-hardened here. Marker
+secrecy is not an authorization mechanism. The prototype also does not run full native
+complete-cart, multiple process replicas, lease loss or crash recovery. No production
+deployment may use this prototype as a completed coordinator.
+
+This establishes a concrete atomic-binding mechanism to harden, replacing the unsupported
+caller-ID approach. Next: bind admission to immutable quote and authenticated configuration/
+settlement evidence; enforce creation-time financial equality in the native transaction,
+protect the mapped native writers and order/link history, then implement the dedicated
+coordinator/stock/outbox/reconciliation path and run full journey/fault acceptance.
+M5 remains unfinished; this is engineering work, not a merchant deployment prerequisite.
+
+## Deferred native quote/financial-child prototype extension
+
+The scratch admission fixture now installs deferred constraint triggers on native order,
+address, summary, item/association/tax/adjustment, shipping/association/tax/adjustment and
+credit-line tables. At transaction commit, they compare a deterministic relational JSONB
+projection against immutable expected-quote evidence. Native row IDs/timestamps are not
+prices; regenerated IDs are omitted, rows are sorted deterministically, exact stored numeric
+and raw numeric fields are retained. Customer/header/address, summary current/original
+pricing, quantities, unit-price overrides, tax/discount/shipping/credit content are included.
+The admission is bound during parent INSERT; quote constraints run after native flush of
+its related rows, before successful commit. Mismatch rolls back both native rows and binding.
+
+Executed fixture acceptance:
+
+- Native creates with differing unit price, quantity, tax, discount, shipping, credit or
+  email reject as **Admitted quote mismatch**, not an incidental malformed-input error.
+  Counts and authorized/unbound admission state are restored after every rejected create.
+- A nonempty matching quote with item and shipping taxes/adjustments, credit and address
+  succeeds despite regenerated native row IDs.
+- Raw SQL changes to order quantity/unit price, item soft-delete, taxes, adjustments,
+  shipping, shipping taxes/adjustments, credit, address or summary pricing reject. Removing
+  an order-item association rejects. Checks cover affected old/new order identities for
+  association events rather than trusting only the new owner.
+- Expected-quote/admission identity evidence cannot be rewritten or deleted; financial
+  table TRUNCATE is blocked while a bound admission exists. These are test guards, not
+  least-privilege role acceptance or protection against a database owner disabling them.
+- A fulfillment-counter update preserves the quote projection and succeeds. This is only
+  a compatibility check on those columns, not native fulfillment workflow acceptance.
+
+**Quote provenance limitation:** the expected quote in this experiment comes from an earlier
+synthetic native reference order with controlled input. It is not yet generated atomically
+from an authenticated shopper cart, immutable reservation or verified provider obligation.
+The experiment proves commit-time relational equality and transaction rollback mechanics,
+not that the trusted expected evidence was correct. It is not sufficient for activation.
+Only selected summary pricing fields are frozen; payment/refund/accounting transitions need
+separate verified invariants, and order amendments require an explicit accepted policy.
+
+No native-cart/payment/inventory protections, production migration, dedicated checkout
+coordinator, runtime integration or gateway activation were installed. All experimental
+DDL is scoped to the newly created test cluster and removed during fixture cleanup/teardown.
+The source runtime remains unchanged. Full M5 engineering and isolated journey acceptance
+remain outstanding; no merchant deployment task is being substituted for them.

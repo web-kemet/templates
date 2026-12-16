@@ -164,6 +164,18 @@ try {
     resolve(root, "scripts/fixtures/native-order-boundary.cjs"),
     resolve(project, "native-order-boundary.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-order-admission.cjs"),
+    resolve(project, "native-order-admission.cjs"),
+  );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-order-quote.cjs"),
+    resolve(project, "native-order-quote.cjs"),
+  );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-order-quote-cases.cjs"),
+    resolve(project, "native-order-quote-cases.cjs"),
+  );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

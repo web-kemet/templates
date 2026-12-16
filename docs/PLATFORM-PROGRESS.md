@@ -440,3 +440,25 @@ caller-reserved order ID. The easy reserved-ID/metadata-retry approaches are the
 not accepted solutions. No undocumented cast/private API, production trigger or cutover.
 See [native boundary evidence](CHECKOUT-PERSISTENCE-BOUNDARY.md#native-order-module-transaction-and-identity-follow-up).
 Existing data/schema, payment gates and provider integration status are unchanged.
+
+### M5 atomic native admission proof (scratch-only)
+
+The actual native order fixture now demonstrates transactional reservation binding via a
+scratch BEFORE INSERT guard and deferred FK, without unsupported caller IDs/private managers.
+Concurrent native creates bind one order; a late native failure rolls back admission and
+order together; committed identity can be read without replay. Protected link/identity
+reassignment rejects and unrelated order creation works. No runtime migration/guard/cutover
+was installed. This prototype checks identity/currency only; quote/settlement authorization,
+writer fencing, inventory, outbox, least-privilege deployment and full crash/journey acceptance
+remain incomplete. [Exact proof and explicit gaps](CHECKOUT-PERSISTENCE-BOUNDARY.md#atomic-admission-to-native-order-prototype--isolated-not-production-accepted).
+
+### M5 deferred relational quote prototype follow-up
+
+Extended the same scratch admission/native-service proof with commit-time relational
+quote comparison across native order/header/address/selected summary pricing, item/quantity/
+tax/adjustment, shipping/tax/adjustment and credit rows. Mismatched native creates and tested
+raw financial mutations reject; quote/admission evidence and financial truncate are guarded;
+matching nonempty quotes and a fulfillment-counter update pass. Expected evidence is still
+a synthetic reference-order projection, **not** an authenticated cart/provider quote.
+All DDL remains test-only; no source runtime/migration/cutover or full-journey acceptance.
+See [scope and executed cases](CHECKOUT-PERSISTENCE-BOUNDARY.md#deferred-native-quotefinancial-child-prototype-extension).

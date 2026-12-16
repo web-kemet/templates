@@ -625,3 +625,29 @@ See [actual isolated findings](docs/CHECKOUT-PERSISTENCE-BOUNDARY.md#disposable-
 
 These tests create synthetic native orders only in a new scratch database. No existing
 merchant/demo records or live provider requests, and no activation or production guard.
+
+### Atomic native order binding prototype
+
+- [x] Prove a candidate DB admission/native-order atomic boundary in the disposable native
+  service fixture using an INSERT guard and deferred FK, not an unsupported caller ID.
+- [x] Verify concurrent one-winner creation, rollback of both admission/order after a late
+  fault, committed identity lookup/no replay, protected-link rejection and normal unrelated
+  order creation. All test guards are removed; no production migration or cutover.
+- [ ] Harden/implement quote- and settlement-bound admission, native financial writer fences,
+  stock/outbox/dedicated coordinator/recovery, activation/drain and full isolated journey.
+
+The identity/currency prototype is not a secure payment coordinator by itself. M5 remains
+incomplete and no merchant action or live credentials are requested at this checkpoint.
+
+### Deferred native quote boundary prototype
+
+- [x] Prove commit-time native relational quote equality and financial mutation rejection
+  alongside atomic admission binding, using only the disposable native-service fixture.
+- [x] Match nonempty tax/discount/shipping/credit/address evidence; reject mismatched native
+  creates, tested direct financial edits, evidence tampering and financial TRUNCATE.
+- [ ] Replace synthetic reference-order quote provenance with authenticated immutable cart/
+  provider evidence, implement native cart/payment/inventory fencing, least-privilege
+  production persistence/coordinator/outbox/recovery, activation/drain, and full journey.
+
+No experimental DDL is a production migration. Runtime remains source-gated and M5 remains
+incomplete; actual provider acceptance still follows engineering completion and user staging.

@@ -56,6 +56,13 @@ exports.default = async function probe({ container }) {
           "order_summary",
           "order_line_item",
           "order_item",
+          "order_line_item_tax_line",
+          "order_line_item_adjustment",
+          "order_shipping",
+          "order_shipping_method",
+          "order_shipping_method_tax_line",
+          "order_shipping_method_adjustment",
+          "order_credit_line",
         ].map(async (table) => [
           table,
           Number((await db(table).count("* as n").first()).n),
@@ -124,11 +131,19 @@ exports.default = async function probe({ container }) {
     ).length,
     0,
   );
+  const admissionPrototype = await require("./native-order-admission.cjs")({
+    db,
+    service,
+    input,
+    counts,
+    referenceOrderId: one.id,
+  });
   await writeFile(
     resolve(process.cwd(), "native-order-result.json"),
     JSON.stringify(
       {
         real_order_module_invoked: true,
+        admission_prototype: admissionPrototype,
         repeated_correlation_metadata_created_distinct_orders: true,
         failed_batch_left_no_order_address_summary_or_item_rows: true,
         late_fault_after_two_order_insert_attempts: true,
