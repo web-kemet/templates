@@ -661,3 +661,12 @@ incomplete; actual provider acceptance still follows engineering completion and 
   before retry and resolve surviving bound order without recreation.
 - [ ] Replace global test lock/scans and over-frozen payment/completion fields with accepted
   production ownership, transition, inventory and recovery boundaries; full journey remains.
+
+### Cart-derived quote comparison groundwork
+
+- [x] Version a semantic cart/order quote comparator with exact decimal/raw evidence,
+  loaded-relation requirements, deterministic multiset comparison and resource bounds.
+- [x] Derive expected comparison content from an actually frozen native cart before native
+  order creation; match nonempty taxes/discounts/shipping/credit/variant content.
+- [ ] Enforce authenticated cart-derived quote consumption **inside** production admission
+  before commit. Current native comparison is post-create diagnostic only; no activation.

@@ -1,0 +1,239 @@
+// Scratch-only: derive quote evidence from a frozen native cart, NOT a reference order.
+// Comparing after create is diagnostic, not a production atomic admission boundary.
+const assert = require("node:assert/strict");
+module.exports = async function cartOrderQuote({
+  db,
+  cartService,
+  orderService,
+}) {
+  const {
+    checkoutOrderQuote,
+    checkoutOrderQuoteHash,
+    assertCheckoutOrderQuoteMatches,
+  } = require(process.env.CHECKOUT_ORDER_QUOTE_MODULE);
+  const cart = await cartService.createCarts({
+    currency_code: "usd",
+    email: "cart-quote-synthetic@example.test",
+    locale: "en",
+    shipping_address: {
+      first_name: "Synthetic",
+      last_name: "Quote",
+      address_1: "Test only",
+      country_code: "us",
+    },
+    items: [
+      {
+        title: "Frozen quote item",
+        quantity: 2,
+        unit_price: "10",
+        variant_id: "variant_synthetic",
+        product_id: "prod_synthetic",
+        variant_option_values: { Size: "Fixture" },
+        metadata: { fixture: true },
+      },
+    ],
+  });
+  const line = await db("cart_line_item").where({ cart_id: cart.id }).first();
+  const raw = (value) => JSON.stringify({ value, precision: 20 });
+  await db("cart_line_item_tax_line").insert({
+    id: "cart_quote_tax",
+    item_id: line.id,
+    code: "fixture-tax",
+    rate: 10,
+  });
+  await db("cart_line_item_adjustment").insert({
+    id: "cart_quote_discount",
+    item_id: line.id,
+    code: "fixture-discount",
+    amount: "2",
+    raw_amount: raw("2"),
+  });
+  await db("cart_shipping_method").insert({
+    id: "cart_quote_shipping",
+    cart_id: cart.id,
+    name: "Fixture shipping",
+    amount: "2",
+    raw_amount: raw("2"),
+  });
+  await db("cart_shipping_method_tax_line").insert({
+    id: "cart_quote_shipping_tax",
+    shipping_method_id: "cart_quote_shipping",
+    code: "fixture-shipping-tax",
+    rate: 10,
+  });
+  await db("cart_shipping_method_adjustment").insert({
+    id: "cart_quote_shipping_discount",
+    shipping_method_id: "cart_quote_shipping",
+    code: "fixture-shipping-discount",
+    amount: "1",
+    raw_amount: raw("1"),
+  });
+  await db("credit_line").insert({
+    id: "cart_quote_credit",
+    cart_id: cart.id,
+    amount: "0.1",
+    raw_amount: raw("0.1"),
+    reference: "fixture-credit",
+  });
+  await db.raw(
+    "insert into probe_cart_freeze select id,probe_cart_projection(id) from cart where id=?",
+    [cart.id],
+  );
+  const relations = [
+    "shipping_address",
+    "billing_address",
+    "items",
+    "items.tax_lines",
+    "items.adjustments",
+    "shipping_methods",
+    "shipping_methods.tax_lines",
+    "shipping_methods.adjustments",
+    "credit_lines",
+  ];
+  const frozen = JSON.parse(
+    JSON.stringify(await cartService.retrieveCart(cart.id, { relations })),
+  );
+  // Explicit DTO allowlist: no catalog re-pricing, live relation enrichment, client totals,
+  // native row identity forwarding or native private manager calls.
+  const pick = (r, keys) => Object.fromEntries(keys.map((k) => [k, r[k]]));
+  const taxes = (rows) =>
+    rows.map((r) =>
+      pick(r, [
+        "description",
+        "tax_rate_id",
+        "code",
+        "rate",
+        "provider_id",
+        "metadata",
+        "data",
+      ]),
+    );
+  const adjustments = (rows) =>
+    rows.map((r) =>
+      pick(r, [
+        "code",
+        "amount",
+        "description",
+        "promotion_id",
+        "provider_id",
+        "is_tax_inclusive",
+      ]),
+    );
+  const address = (r) =>
+    r
+      ? pick(r, [
+          "first_name",
+          "last_name",
+          "company",
+          "address_1",
+          "address_2",
+          "city",
+          "province",
+          "postal_code",
+          "country_code",
+          "phone",
+          "metadata",
+        ])
+      : null;
+  const input = {
+    ...pick(frozen, [
+      "region_id",
+      "customer_id",
+      "sales_channel_id",
+      "email",
+      "currency_code",
+      "locale",
+    ]),
+    no_notification: true,
+    shipping_address: address(frozen.shipping_address),
+    billing_address: address(frozen.billing_address),
+    items: frozen.items.map((i) => ({
+      ...pick(i, [
+        "title",
+        "subtitle",
+        "thumbnail",
+        "quantity",
+        "unit_price",
+        "compare_at_unit_price",
+        "product_id",
+        "product_title",
+        "product_description",
+        "product_subtitle",
+        "product_type",
+        "product_type_id",
+        "product_collection",
+        "product_handle",
+        "variant_id",
+        "variant_sku",
+        "variant_barcode",
+        "variant_title",
+        "variant_option_values",
+        "requires_shipping",
+        "is_discountable",
+        "is_giftcard",
+        "is_tax_inclusive",
+        "is_custom_price",
+        "metadata",
+      ]),
+      tax_lines: taxes(i.tax_lines),
+      adjustments: adjustments(i.adjustments),
+    })),
+    shipping_methods: frozen.shipping_methods.map((s) => ({
+      ...pick(s, [
+        "name",
+        "description",
+        "amount",
+        "is_tax_inclusive",
+        "shipping_option_id",
+        "data",
+        "metadata",
+      ]),
+      tax_lines: taxes(s.tax_lines),
+      adjustments: adjustments(s.adjustments),
+    })),
+    credit_lines: frozen.credit_lines.map((c) =>
+      pick(c, ["amount", "reference", "reference_id", "metadata"]),
+    ),
+  };
+  const expected = checkoutOrderQuote(frozen);
+  const order = JSON.parse(
+    JSON.stringify(await orderService.createOrders(input)),
+  );
+  // Persist scratch diagnostics on failure only; no merchant/provider data exists here.
+  try {
+    assertCheckoutOrderQuoteMatches(frozen, order);
+  } catch (error) {
+    require("node:fs").writeFileSync(
+      require("node:path").resolve(process.cwd(), "quote-difference.json"),
+      JSON.stringify({ expected, actual: checkoutOrderQuote(order) }, null, 2),
+    );
+    throw error;
+  }
+  assert.equal(checkoutOrderQuoteHash(frozen), checkoutOrderQuoteHash(order));
+  assert.notEqual(frozen.items[0].id, order.items[0].id);
+  assert.equal(frozen.items[0].tax_lines.length, 1);
+  assert.equal(frozen.items[0].adjustments.length, 1);
+  assert.equal(frozen.shipping_methods[0].tax_lines.length, 1);
+  assert.equal(frozen.shipping_methods[0].adjustments.length, 1);
+  assert.equal(frozen.credit_lines.length, 1);
+  const changed = JSON.parse(JSON.stringify(order));
+  changed.items[0].variant_id = "variant_wrong";
+  assert.throws(
+    () => assertCheckoutOrderQuoteMatches(frozen, changed),
+    /quote mismatch/,
+  );
+  await assert.rejects(
+    cartService.updateLineItems(line.id, { quantity: 3 }),
+    /Frozen cart changed/,
+  );
+  return {
+    expected_quote_origin: "frozen_native_cart_not_reference_order",
+    nonempty_cart_to_native_order_quote_matches: true,
+    regenerated_ids_do_not_change_quote: true,
+    changed_variant_rejects: true,
+    source_cart_remains_frozen: true,
+    atomic_admission_enforced: false,
+    ownership_and_provider_authenticated: false,
+    production_accepted: false,
+  };
+};

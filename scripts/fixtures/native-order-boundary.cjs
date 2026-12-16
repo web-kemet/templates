@@ -142,6 +142,7 @@ exports.default = async function probe({ container }) {
     db,
     service: container.resolve(Modules.CART),
     payment: container.resolve(Modules.PAYMENT),
+    orderService: service,
   });
   await writeFile(
     resolve(process.cwd(), "native-order-result.json"),

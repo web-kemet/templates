@@ -118,6 +118,10 @@ try {
             JWT_SECRET: randomBytes(32).toString("hex"),
             COOKIE_SECRET: randomBytes(32).toString("hex"),
             CHECKOUT_NATIVE_PROBE_DIR: project,
+            CHECKOUT_ORDER_QUOTE_MODULE: resolve(
+              root,
+              "apps/backend/.medusa/server/src/lib/checkout-persistence/order-quote.js",
+            ),
           },
           stdio: ["ignore", "pipe", "pipe"],
           detached: process.platform !== "win32",
@@ -188,6 +192,10 @@ try {
       resolve(root, "scripts/fixtures", name),
       resolve(project, name),
     );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-cart-order-quote.cjs"),
+    resolve(project, "native-cart-order-quote.cjs"),
+  );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

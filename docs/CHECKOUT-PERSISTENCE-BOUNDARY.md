@@ -389,3 +389,45 @@ optional metadata marker cannot classify every unrelated native create as protec
 The production boundary needs an explicit trusted admission writer/permission model and
 verified native workflow rejection/compensation policy, not marker secrecy or hook timing
 assumptions. These requirements remain engineering work, with activation closed.
+
+## Cart-derived semantic quote comparison primitive
+
+`src/lib/checkout-persistence/order-quote.ts` now defines `cart-order-quote-v1` for
+fully loaded, **serialized server-side** cart/order DTOs. It canonicalizes exact decimal
+representations without rounding, compares raw amount/quantity evidence against its scalar
+when supplied, sorts child rows as multisets, and excludes regenerated row IDs/timestamps.
+It includes explicit customer/region/sales-channel/email/currency/locale headers, address
+content, totals, item/variant/product content, quantity/prices/flags, taxes, discounts,
+shipping and credits. Metadata key order is canonicalized; metadata values remain evidence.
+Required header loads, addresses, relation arrays and positive fiat-representable totals
+must be present. Missing relations never compare equal merely because both were unloaded.
+Source traversal and normalized evidence sizes/depths are bounded, executable accessors
+reject without execution, and errors do not echo source evidence. Hash equality is
+comparison only: neither the hash nor a TypeScript value authenticates its provenance.
+
+The native freeze fixture now creates a new native cart, adds nonempty item/shipping taxes
+and discounts plus a credit, freezes its relational graph, retrieves the full calculated
+native cart DTO and derives expected quote content **before creating any order**. A test-only
+explicit allowlist maps its stored content to public `createOrders`. The resulting real
+native order matches the cart-derived semantic quote despite new IDs. Variant tampering
+rejects and a subsequent native cart mutation still rejects through the freeze fixture.
+
+This is a new comparison proof alongside, **not a replacement for**, the earlier deferred
+reference-order projection experiments. The new semantic comparator currently executes
+**after** native create returns, for diagnostic acceptance in a disposable DB. It is not
+a production commit guard, does not undo an already committed mismatched order, and must
+not be wired into checkout as if it provided atomic admission. Its source cart/fixture is
+synthetic, not an authenticated shopper/provider settlement. The test allowlist is not the
+production order coordinator, catalog validator, inventory mapper or a supported substitute
+for the native full checkout workflow. No reference order is used by this new case, but
+production immutable-quote consumption and authenticated provenance remain open.
+
+One executed fixture initially produced a USD total with sub-cent precision after tax and
+discount calculation. The comparator correctly refused it instead of rounding it to fit.
+The matching fixture uses exactly fiat-representable pricing. A production pricing/rounding
+policy must be accepted upstream; quote comparison must not silently invent that policy.
+
+Six pure tests additionally cover representation/key/row order invariance, duplicate-row
+multiplicity, changed ownership/delivery/financial fields, missing evidence, raw disagreement,
+malformed/unsafe values, cycles/resource bounds and redacted failures. These run as part of
+`pnpm test:payment-connection`. No native schema migration or runtime route was activated.

@@ -482,3 +482,13 @@ Native freeze follow-up also rejects pre-existing shared collection capture and 
 repeatable-read capture/mutation. Hook inspection identified payment-compensation
 registration before complete-cart's public validate hook; no hook was installed or claimed
 to be a complete side-effect-free admission boundary. Production integration remains open.
+
+### M5 cart-derived order quote comparison groundwork
+
+Added a versioned, bounded, fail-closed semantic cart/order quote comparator in backend
+source and six pure tests. The native disposable fixture now derives expected evidence
+from a fully loaded frozen cart (not a reference order), including nonempty taxes,
+discounts, shipping, credit and variant content, and matches a real native order.
+Comparison is currently **post-create diagnostic only**, not an atomic commit guard or
+authenticated cart/provider admission. Earlier deferred reference-order tests remain
+separate; neither is a production coordinator. No migration, route activation or demo change.

@@ -1,6 +1,11 @@
 // Scratch-only native cart writer boundary. This is NOT a deployed migration.
 const assert = require("node:assert/strict");
-module.exports = async function cartFreeze({ db, service, payment }) {
+module.exports = async function cartFreeze({
+  db,
+  service,
+  payment,
+  orderService,
+}) {
   const tables = [
     "cart",
     "cart_address",
@@ -363,6 +368,11 @@ module.exports = async function cartFreeze({ db, service, payment }) {
       /Stale cart freeze evidence/,
     );
     return {
+      cart_order_quote: await require("./native-cart-order-quote.cjs")({
+        db,
+        cartService: service,
+        orderService,
+      }),
       writer_started_before_freeze_cannot_commit_after_it: true,
       stale_capture_rejects: true,
       unsupported_snapshot_isolation_rejects: true,
