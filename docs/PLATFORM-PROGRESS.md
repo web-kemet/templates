@@ -345,3 +345,13 @@ setup guide added. Two merchantSecurity migrations generated, NOT applied; twelv
 payment-ledger migrations unchanged. See [setup and pending acceptance](MERCHANT-AUTH-EMAIL.md).
 No real delivery/DNS/credentials/migrations or server tests performed; no payment activation
 or standalone ZIP update. M5 remains incomplete and real S3/CDN outstanding.
+
+## Spreadsheet requirements + exact amount checks
+
+Bulk spreadsheet product upload and dated/all-time performance spreadsheet export recorded
+as planned in [spreadsheet scope](SPREADSHEET-IMPORT-EXPORT.md); neither is implemented.
+Planned Turkish merchant localization applies to both. Payment handoff/session/completion
+amount comparisons now use exact currency minor units instead of Number equality.
+Workspace typecheck/backend build passed and 7/7 isolated pure amount/contract tests passed.
+No database/provider/full journey test, migration application or payment activation occurred.
+M5 remains incomplete; 13 payment-ledger + 2 merchantSecurity migrations still unapplied.

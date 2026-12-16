@@ -97,3 +97,22 @@ those are not DB trigger, native workflow, concurrency or full-journey tests.
 The manifest covers the listed financial/cart/payment ownership observations only; it is
 not a complete inventory/order/promotion/event table enforcement map. Broader mapping and
 native compensation/coordinator implementation remain open engineering work.
+
+## Exact fiat amount boundary follow-up
+
+Handoff/replay/session creation/completion checks no longer use `Number(a) === Number(b)`
+to establish amount identity. They compare exact integer minor units for the configured
+currency precision, reject excess precision rather than round, require positive matching
+amounts/currencies, and retain the existing provider safe-integer minor-unit ceiling.
+This covers two-decimal currencies and three-decimal JOD/BHD/OMR. Currency precision is
+not provider/market eligibility. No floating tolerance or currency conversion was added.
+
+When upstream values already arrived as JavaScript numbers, lost original digits cannot
+be reconstructed; the helper checks their shortest decimal representation and can reject
+rather than invent precision. This is not yet immutable quote storage/consumption or a
+native workflow fence. Source-gated paths and native/provider runtime semantics remain
+unaccepted. No migration or activation was introduced by this amount-check follow-up.
+
+Workspace typecheck/backend build passed. **7/7 isolated pure tests passed** across amount
+boundaries (3 new) and persistence contract/workflow identity (4 rerun). No database,
+Redis, native workflow or provider request was involved; full journey/race tests pending.

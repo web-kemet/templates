@@ -1,3 +1,4 @@
+import { checkoutFiatAmountsEqual } from "./checkout-persistence/fiat-amount";
 import {
   checkoutDisplayedPriceRevision,
   checkoutPricingChanged,
@@ -93,7 +94,12 @@ export async function coordinatedNowpaymentsHandoff(
           !cart.email ||
           !cart.shipping_address?.address_1 ||
           cart.shipping_methods?.length !== 1 ||
-          Number(cart.total) !== input.amount ||
+          !checkoutFiatAmountsEqual(
+            cart.total,
+            cart.currency_code,
+            input.amount,
+            input.currency,
+          ) ||
           cart.currency_code !== input.currency ||
           !cart.metadata?.checkout_delivery_revision
         )
@@ -157,7 +163,12 @@ export async function coordinatedNowpaymentsHandoff(
           if (
             session.provider_id !== provider ||
             !["pending", "requires_more"].includes(session.status) ||
-            Number(session.amount) !== input.amount ||
+            !checkoutFiatAmountsEqual(
+              session.amount,
+              session.currency_code,
+              input.amount,
+              input.currency,
+            ) ||
             session.currency_code !== input.currency
           )
             checkoutConflict();
@@ -237,7 +248,12 @@ export async function coordinatedNowpaymentsHandoff(
               checkoutPricingFingerprint(cart) ||
             created.length !== 1 ||
             created[0]?.provider_id !== provider ||
-            Number(created[0].amount) !== input.amount ||
+            !checkoutFiatAmountsEqual(
+              created[0].amount,
+              created[0].currency_code,
+              input.amount,
+              input.currency,
+            ) ||
             created[0].currency_code !== input.currency
           )
             checkoutConflict();

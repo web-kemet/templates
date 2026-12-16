@@ -522,3 +522,32 @@ real provider acceptance and real S3/CDN verification remain outstanding.
   persistence-contract tests passed** (no DB/Redis/network/native workflow/demo mutations).
   This is not the simulated full journey; schema audit/DB triggers/concurrency, prior
   deferred fixtures and provider/security/email/S3/CDN acceptance remain unrun/pending.
+
+## Confirmed merchant spreadsheet capabilities
+
+- [x] Record requirement: **bulk product/item upload from a spreadsheet file**.
+- [ ] Deliver versioned spreadsheet template, upload/validation/preview, explicit create
+  or update confirmation, bounded background jobs and per-row error/result downloads.
+  Preserve merchant prices/content/inventory/publication; no destructive default updates.
+- [x] Record requirement: **business-performance spreadsheet downloads with date options,
+  including all-time**.
+- [ ] Deliver structured XLSX reports, presets/custom dates/all-time, merchant timezone and
+  explicit metric/status/refund definitions, currency-separated totals, private permissioned
+  downloads, large-report background jobs and spreadsheet-formula injection protections.
+- [ ] Localize both workflows for planned Arabic/English/Turkish merchant UI. No storefront
+  locale expansion. See [spreadsheet scope and acceptance](docs/SPREADSHEET-IMPORT-EXPORT.md).
+
+Both spreadsheet features are **planned, not implemented**. They do not replace the ongoing
+M5 native payment boundary, merchant setup/activation or isolated full-journey work.
+
+### Payment continuation alongside spreadsheet planning
+
+- [x] Replace Number-coerced amount equality in handoff/replay/new-session/completion
+  checks with exact currency minor-unit comparison; reject mismatches, malformed evidence,
+  zero values, unsupported/excess precision and unsafe minor-unit range without rounding.
+- [x] Workspace typecheck/backend build passed; **7/7 isolated pure tests passed** (three
+  new amount-boundary tests, four prior persistence-contract tests rerun). No DB/native
+  workflow/network/demo data touched and no additional migration generated.
+- [ ] Enforceable persistence/quote/inventory/coordinator work, merchant setup/activation
+  and simulated full payment journey remain incomplete; source gates remain closed.
+  Migration inventory unchanged: 13 payment-ledger + 2 merchantSecurity unapplied.

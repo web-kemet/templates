@@ -1,3 +1,4 @@
+import { checkoutFiatAmountsEqual } from "./checkout-persistence/fiat-amount";
 import { checkoutCompletionWorkflowId } from "./checkout-persistence/workflow-identity";
 import {
   checkoutPricingFingerprint,
@@ -167,7 +168,12 @@ export async function completeNowpaymentsCart(
         !session ||
         session.id !== guard.session_id ||
         session.provider_id !== guard.provider_id ||
-        Number(session.amount) !== Number(cart.total) ||
+        !checkoutFiatAmountsEqual(
+          session.amount,
+          session.currency_code,
+          cart.total,
+          cart.currency_code,
+        ) ||
         session.currency_code !== cart.currency_code
       )
         checkoutConflict();
