@@ -596,3 +596,19 @@ exports remain confirmed planned requirements, not delivered by this connection 
 
 No merchant action is required yet. Finish implementation/isolated journey before deployment
 instructions, merchant staging/secure connection and explicitly approved live acceptance.
+
+
+## M5 isolated native persistence characterization
+
+- [x] Add/run `pnpm test:checkout-native-schema`: a new disposable PostgreSQL cluster and
+  scratch Medusa project with actual pinned native migrations/link synchronization plus
+  the 13 custom paymentLedger migrations. No existing backend `.env`/DB or provider use.
+- [x] Reproduce native `order_cart` accepting two synthetic links for one cart/different
+  orders; roll fixtures back. Its primary key is `(order_id, cart_id)`, not `cart_id`.
+  All expected columns and custom completion cart/session/workflow history indexes exist.
+- [ ] Implement the supported **pre-order** coordination/identity and immutable-quote/
+  native-write/compensation boundary. A late unique link index alone is not the fix.
+
+This closes an observation step only. Gates remain closed, existing migration inventory
+unchanged, and native workflow/browser/full simulated provider journey remains incomplete.
+See [actual isolated findings](docs/CHECKOUT-PERSISTENCE-BOUNDARY.md#disposable-native-schema-execution-checkpoint).

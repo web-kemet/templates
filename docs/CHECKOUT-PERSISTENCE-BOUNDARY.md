@@ -1,4 +1,4 @@
-# Native checkout persistence boundary — inspected, not yet enforced
+# Native checkout persistence boundary — isolated schema observed, not enforced
 
 Status: engineering spike in progress; M5 incomplete and both payment gates closed.
 No native DB triggers or replacement completion coordinator are installed by this work.
@@ -116,3 +116,51 @@ unaccepted. No migration or activation was introduced by this amount-check follo
 Workspace typecheck/backend build passed. **7/7 isolated pure tests passed** across amount
 boundaries (3 new) and persistence contract/workflow identity (4 rerun). No database,
 Redis, native workflow or provider request was involved; full journey/race tests pending.
+
+
+## Disposable native-schema execution checkpoint
+
+`pnpm test:checkout-native-schema` now builds backend source, creates a fresh embedded
+PostgreSQL cluster and scratch Medusa project, then runs pinned Medusa 2.23.2's real
+migration/link synchronization and the 13 custom paymentLedger migrations **only there**.
+It does not use the application backend config, existing `.env`, existing `DATABASE_URL`,
+Redis, seed/demo accounts, provider adapters, merchant credentials or provider APIs.
+It passes a minimal explicit environment, disables telemetry, uses loopback/random port,
+and stops/removes the scratch project/cluster on completion. No custom merchantSecurity
+or gatewaySettings module is registered in this spike. Existing databases are unchanged.
+
+The catalog reader was extracted into `lib/checkout-persistence/observe.ts` so this spike
+and the existing operator audit use the same read-only catalog query. The **observer** is
+read-only; the **isolated spike as a whole is not**: it installs scratch schema and attempts
+synthetic native-link writes inside a rolled-back transaction. Do not describe this as a
+read-only command against an existing deployment. Its CLI target cannot be provided by
+an environment variable or command argument; it is internally generated for the new cluster.
+
+Executed findings:
+
+| Observation | Fresh isolated result |
+| --- | --- |
+| Expected native/ledger columns | All present; base schema compatible |
+| Native `order_cart` primary key | `(order_id, cart_id)` |
+| Unique index on `order_cart.cart_id` alone | Absent |
+| Two native links for one synthetic cart, different order IDs | Accepted by PostgreSQL; fixture transaction rolled back |
+| Custom completion all-history uniqueness | Cart, session and workflow indexes present |
+| Native mutation fencing / exact quote consumption / compensation acceptance | Not verified; activation remains false |
+
+The link table's catalog constraints show only its composite primary key in this fresh
+configuration. The experiment uses synthetic link IDs, **not created native orders**;
+it proves the DB link boundary permits duplicate-cart identities, not a production
+end-to-end duplicate-order exploit. Existing custom ledger uniqueness does not cover
+all native/direct writers. The script asserts the pinned characterization, so a schema
+change requires revisiting the evidence instead of silently marking the test passed.
+
+No new index/trigger is installed to patch the native table. A unique-cart link constraint
+alone would discover a collision **after** native order creation and other distributed
+workflow effects. Next engineering work is a supported pre-order identity/coordinator
+boundary, exact immutable-quote consumption, write protection for the mapped financial
+children, and native compensation/stock failure proof—not enabling checkout on this result.
+
+The ignored `.local/checkout-native-schema-report.json` contains catalog/characterization
+metadata only; migration output is in `.local/checkout-native-schema-migration.log`.
+These are scratch evidence, not deployment acceptance, a schema migration plan for existing
+merchant data, or the complete isolated provider/payment/order journey.

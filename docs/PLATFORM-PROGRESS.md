@@ -415,3 +415,16 @@ JSON parsing and compiled route handlers/configured body limits. Synthetic user/
 and repository writes remain mocked; full Medusa startup/browser/native-MFA and combined
 journey are still pending. Focused suite now reports 65 passing tests (including parent
 cases). Existing databases, payment gates and provider probe defaults are unchanged.
+
+
+### M5 native schema and link-identity characterization
+
+Executed a fresh isolated Medusa 2.23.2 migration/link setup plus all 13 paymentLedger
+migrations in a disposable PostgreSQL cluster; existing merchant/demo databases were not
+used or migrated. The shared catalog observer found all expected columns and custom
+completion history indexes, but no unique native order-cart identity per cart.
+PostgreSQL accepted two synthetic `order_cart` links with different order IDs for one
+cart in a rolled-back fixture transaction. This is a reproduced persistence blocker,
+not a duplicate native-order workflow test or an installed fix. No new guard/constraint
+or activation was added. Reproducible command and exact scope:
+[native persistence checkpoint](CHECKOUT-PERSISTENCE-BOUNDARY.md#disposable-native-schema-execution-checkpoint).

@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+// Explicit isolated native-schema spike. No existing .env/DB, seed, users, provider or merchant data.
+import EmbeddedPostgres from "embedded-postgres";
+import { mkdir, mkdtemp, writeFile, symlink, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+const root = resolve(import.meta.dirname, "..");
+const backend = createRequire(resolve(root, "apps/backend/package.json"));
+const { knex } = backend("@medusajs/framework/mikro-orm/knex");
+const { observeCheckoutPersistence } = backend(
+  "./.medusa/server/src/lib/checkout-persistence/observe.js",
+);
+await mkdir(resolve(root, ".local"), { recursive: true, mode: 0o700 });
+const temporary = await mkdtemp(
+  resolve(root, ".local/checkout-native-schema-"),
+);
+const listener = createServer();
+await new Promise((ok, fail) => {
+  listener.once("error", fail);
+  listener.listen(0, "127.0.0.1", ok);
+});
+const port = listener.address().port;
+await new Promise((ok, fail) =>
+  listener.close((err) => (err ? fail(err) : ok())),
+);
+const password = randomBytes(24).toString("hex");
+const pg = new EmbeddedPostgres({
+  databaseDir: resolve(temporary, "data"),
+  user: "schema_test",
+  password,
+  port,
+  persistent: false,
+  initdbFlags: ["--locale=C", "--lc-messages=C", "--encoding=UTF8"],
+  postgresFlags: ["-h", "127.0.0.1"],
+  onLog() {},
+  onError() {},
+});
+let db,
+  started = false;
+try {
+  await pg.initialise();
+  await pg.start();
+  started = true;
+  const project = resolve(temporary, "project");
+  await mkdir(project);
+  await symlink(
+    resolve(root, "apps/backend/node_modules"),
+    resolve(project, "node_modules"),
+    "dir",
+  );
+  await writeFile(
+    resolve(project, "package.json"),
+    JSON.stringify({
+      name: "isolated-checkout-schema",
+      version: "0.0.0",
+      private: true,
+      dependencies: {
+        "@medusajs/medusa": backend("@medusajs/medusa/package.json").version,
+      },
+    }),
+  );
+  const databaseUrl = `postgres://schema_test:${password}@127.0.0.1:${port}/postgres`;
+  // No loadEnv call; scratch directory contains no .env. Only an explicit synthetic env is passed.
+  await writeFile(
+    resolve(project, "medusa-config.js"),
+    `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}}]});`,
+  );
+  const logs = [];
+  const exit = await new Promise((ok, fail) => {
+    const child = spawn(
+      resolve(root, "apps/backend/node_modules/.bin/medusa"),
+      ["db:migrate"],
+      {
+        cwd: project,
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          NODE_ENV: "test",
+          MEDUSA_DISABLE_TELEMETRY: "true",
+          DATABASE_URL: databaseUrl,
+          JWT_SECRET: randomBytes(32).toString("hex"),
+          COOKIE_SECRET: randomBytes(32).toString("hex"),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: process.platform !== "win32",
+      },
+    );
+    let hardTimer;
+    const stop = (signal) => {
+      try {
+        if (process.platform === "win32") child.kill(signal);
+        else process.kill(-child.pid, signal);
+      } catch (error) {
+        if (error.code !== "ESRCH") throw error;
+      }
+    };
+    const timer = setTimeout(() => {
+      stop("SIGTERM");
+      hardTimer = setTimeout(() => stop("SIGKILL"), 5000);
+    }, 90000);
+    for (const stream of [child.stdout, child.stderr])
+      stream.on("data", (data) => logs.push(data.toString()));
+    child.once("error", (err) => {
+      clearTimeout(timer);
+      clearTimeout(hardTimer);
+      fail(err);
+    });
+    child.once("close", (code) => {
+      clearTimeout(timer);
+      clearTimeout(hardTimer);
+      ok(code);
+    });
+  });
+  await writeFile(
+    resolve(root, ".local/checkout-native-schema-migration.log"),
+    logs.join(""),
+    { mode: 0o600 },
+  );
+  if (exit !== 0)
+    throw Error(
+      "Isolated native migration failed; see ignored .local/checkout-native-schema-migration.log",
+    );
+  db = knex({
+    client: "pg",
+    connection: {
+      host: "127.0.0.1",
+      port,
+      user: "schema_test",
+      password,
+      database: "postgres",
+    },
+    pool: { min: 0, max: 2 },
+  });
+  const report = await observeCheckoutPersistence(db);
+  const tables = await db("information_schema.tables")
+    .select("table_name")
+    .where({ table_schema: "public", table_type: "BASE TABLE" })
+    .orderBy("table_name");
+  const { rows: nativeLinkIndexes } = await db.raw(
+    `select indexdef from pg_indexes where schemaname='public' and tablename='order_cart' order by indexname`,
+  );
+  const { rows: nativeLinkConstraints } = await db.raw(
+    `select conname, pg_get_constraintdef(oid) as definition from pg_constraint where conrelid='public.order_cart'::regclass order by conname`,
+  );
+  let duplicateNativeLinksAccepted = false;
+  const rollback = new Error("rollback synthetic native-link characterization");
+  try {
+    await db.transaction(async (trx) => {
+      await trx("order_cart").insert([
+        {
+          id: "ordcart_schemafixture1",
+          cart_id: "cart_schemafixture",
+          order_id: "order_schemafixture1",
+        },
+        {
+          id: "ordcart_schemafixture2",
+          cart_id: "cart_schemafixture",
+          order_id: "order_schemafixture2",
+        },
+      ]);
+      duplicateNativeLinksAccepted =
+        Number(
+          (
+            await trx("order_cart")
+              .where({ cart_id: "cart_schemafixture" })
+              .count("* as n")
+              .first()
+          ).n,
+        ) === 2;
+      throw rollback;
+    });
+  } catch (error) {
+    if (error !== rollback) throw error;
+  }
+  if ((await db("order_cart").where({ cart_id: "cart_schemafixture" })).length)
+    throw Error("Synthetic link rollback failed");
+  assert.equal(
+    report.base_schema_compatible,
+    true,
+    "Native schema contract changed",
+  );
+  assert.equal(
+    report.all_history_unique.native_order_per_cart,
+    false,
+    "Revisit native-link characterization after uniqueness changes",
+  );
+  assert.equal(
+    duplicateNativeLinksAccepted,
+    true,
+    "Expected pinned native-link uniqueness gap not reproduced",
+  );
+  for (const key of [
+    "completion_per_cart",
+    "completion_per_session",
+    "completion_per_workflow",
+  ])
+    assert.equal(
+      report.all_history_unique[key],
+      true,
+      `Missing ledger history index: ${key}`,
+    );
+  const safe = {
+    scope: "fresh-disposable-cluster-only",
+    medusa_version: backend("@medusajs/medusa/package.json").version,
+    report,
+    characterization: {
+      duplicate_native_links_accepted: duplicateNativeLinksAccepted,
+      rolled_back: true,
+      indexes: nativeLinkIndexes,
+      constraints: nativeLinkConstraints,
+    },
+    table_names: tables.map((row) => row.table_name),
+  };
+  await writeFile(
+    resolve(root, ".local/checkout-native-schema-report.json"),
+    JSON.stringify(safe, null, 2) + "\n",
+    { mode: 0o600 },
+  );
+  console.log(
+    JSON.stringify(
+      {
+        scope: safe.scope,
+        medusa_version: safe.medusa_version,
+        catalog_report: report,
+        characterization: safe.characterization,
+      },
+      null,
+      2,
+    ),
+  );
+} finally {
+  if (db) await db.destroy();
+  if (started) await pg.stop();
+  await rm(temporary, { recursive: true, force: true });
+}
