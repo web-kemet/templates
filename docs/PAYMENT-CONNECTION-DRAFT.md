@@ -61,6 +61,8 @@ Backend only (also forwarded by full-stack Compose):
 ```dotenv
 GATEWAY_SETTINGS_DRAFT_ENABLED=false
 GATEWAY_SETTINGS_OWNER_IDS=
+# Canonical HTTPS dashboard origin; required even when auth email is disabled.
+MERCHANT_DASHBOARD_ORIGIN=
 PAYMENT_INSTALLATION_ID=
 PAYMENT_CREDENTIAL_ACTIVE_KEY_ID=
 PAYMENT_CREDENTIAL_KEYS=
@@ -102,8 +104,8 @@ plan with stopped writers/backups; a generic db:migrate may include all modules.
 ## Checks executed
 
 Workspace typecheck and backend/dashboard production builds passed. The focused suite
-reported **44 passing tests**, including 15 disposable PostgreSQL cases (plus their
-parent test) and 28 pure/mock tests. Run
+reported **57 passing tests**, including 15 disposable PostgreSQL cases, seven direct
+route cases, their two parent tests, and 33 other pure/mock cases. Run
 `pnpm test:payment-connection` for the focused backend build plus crypto/policy, mock TOTP/
 login transport, amount/persistence contract, and disposable PostgreSQL repository tests.
 The PostgreSQL test uses the existing embedded-postgres development dependency, binds a
@@ -144,3 +146,38 @@ See [provider evidence, implementation and acceptance limits](NOWPAYMENTS-MERCHA
 `GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED=false` is a separate backend-only flag forwarded
 by Compose. No real provider request was made; simulated read outcomes are revision/version
 bound and expire after 15 minutes. Checks never produce ready/enabled or verified IPN.
+
+## Settings write origin and actual-Bearer checkpoint
+
+All three writes (save, draft disable and merchant-read check) now enforce:
+
+- Configured canonical `MERCHANT_DASHBOARD_ORIGIN`: exact HTTPS origin without a trailing
+  slash, path, credentials, query or fragment. Enabled draft startup requires it; this
+  does not require Brevo/auth email to be enabled. Compose already derives it from the
+  configured dashboard host; no merchant-supplied request Host becomes trusted config.
+- JSON media type (optionally UTF-8 charset) and Bearer header. Browser Origin must equal
+  the configured origin; cross-site fetch metadata, null/duplicate/untrusted origins and
+  simple-form media types reject before owner lookup/throttling/step-up/provider activity.
+- No-Origin requests are allowed only with **no Sec-Fetch-Site header**, so existing Next
+  server-to-server actions still work. This is not proof of server identity: a nonbrowser
+  caller can forge/omit fetch metadata. Authorization remains actual signed owner Bearer
+  plus fresh password/TOTP, not headers alone. CORS is not used as authorization.
+- Central strict command parsing rejects unknown fields/actions, invalid/exhausted
+  revisions, empty/oversized passwords, malformed/null MFA codes and malformed save
+  secrets before consuming the persisted password-attempt budget. Backend JSON body
+  limits remain 4 KiB; native body-parser/HTTP-order acceptance is still pending.
+
+Native admin authentication can prefer an authenticated session over a Bearer header.
+The earlier shape-only Bearer check could therefore accept a valid owner session plus
+an arbitrary Bearer-looking string. Owner access now independently verifies the actual
+Bearer using the native configured JWT verifier and binds its actor/auth identity to the
+native request context and retrieved user/auth identity. Reset-purpose, expired/bad
+signature, wrong identity/actor, and incomplete/invalid/future MFA claims reject. A
+completed MFA login token does not replace fresh password/TOTP for each settings write.
+
+Tests in `payment-connection-routes.test.cjs` execute actual handlers, origin/command/owner/
+step-up code and native JWT verification with synthetic signed tokens. Native user/auth
+services and repository writes are mocked. They do **not** run a Medusa HTTP server,
+verify global middleware ordering/reset-revocation behavior, body-parser limits, live MFA,
+proxy deployment, or browser CSRF behavior. These remain scoped acceptance work.
+No new migration or provider request was introduced by this security checkpoint.

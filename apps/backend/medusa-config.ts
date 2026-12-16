@@ -1,3 +1,4 @@
+import { connectionDashboardOrigin } from "./src/lib/payment-connection/write-request";
 import { vaultConfiguration } from "./src/lib/payment-connection/vault";
 import { connectionOwnerIds } from "./src/lib/payment-connection/access";
 import { merchantEmailConfiguration } from "./src/lib/merchant-email/configuration";
@@ -27,6 +28,7 @@ if (
 if (process.env.GATEWAY_SETTINGS_DRAFT_ENABLED === "true") {
   vaultConfiguration();
   connectionOwnerIds();
+  connectionDashboardOrigin();
 }
 
 if (

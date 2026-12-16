@@ -389,3 +389,18 @@ Provider-source references and limits: [merchant read check](NOWPAYMENTS-MERCHAN
 The focused suite reports 44 passing tests, including 15 disposable PostgreSQL cases plus
 their parent and 28 pure/mock cases. Three gatewaySettings migrations remain unapplied to
 existing merchant/demo databases. No real provider API/credential/invoice/funds used.
+
+
+### M5 connection settings write/authentication checkpoint
+
+All draft save/disable/check writes now enforce an exact configured HTTPS dashboard
+origin, JSON media type and central bounded/strict commands. Next's authenticated
+server-to-server calls remain supported without trusting Host/proxy/referrer headers.
+Enabled draft startup requires `MERCHANT_DASHBOARD_ORIGIN` even when email is off.
+Inspection found native session precedence could satisfy auth with a cookie while a
+shape-only Bearer header was invalid. Owner access now independently verifies the actual
+signed Bearer and binds actor/auth identity, rejecting reset-purpose or incomplete MFA.
+The focused suite reports 57 passing tests, including seven direct route cases with native
+JWT verification; user/auth modules and repository calls in those route tests are mocked.
+Full Medusa HTTP/middleware/browser/native-MFA acceptance remains pending. Payment gates,
+provider probe defaults, unapplied migrations and existing merchant/demo data are unchanged.

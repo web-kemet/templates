@@ -1,3 +1,5 @@
+import { assertConnectionWriteRequest } from "../../../../lib/payment-connection/write-request";
+import { connectionCommand } from "../../../../lib/payment-connection/commands";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -16,23 +18,11 @@ export async function POST(
 ) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
+    assertConnectionWriteRequest(req.headers);
     await connectionOwner(req);
     if (process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED !== "true")
       throw Error();
-    const b = req.body as Record<string, unknown>;
-    if (
-      !b ||
-      ![
-        "confirmation,password,revision",
-        "confirmation,mfa_code,password,revision",
-      ].includes(Object.keys(b).sort().join()) ||
-      b.confirmation !== "check_merchant_read" ||
-      typeof b.revision !== "number" ||
-      !Number.isSafeInteger(b.revision) ||
-      b.revision < 0 ||
-      b.revision >= 2147483647
-    )
-      throw Error();
+    const b = connectionCommand("check", req.body);
     await admitConnectionStepup(req.scope);
     const actor = await confirmConnectionPassword(
       req,

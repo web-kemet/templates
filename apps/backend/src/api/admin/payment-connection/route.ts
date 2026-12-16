@@ -1,3 +1,5 @@
+import { assertConnectionWriteRequest } from "../../../lib/payment-connection/write-request";
+import { connectionCommand } from "../../../lib/payment-connection/commands";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -31,21 +33,9 @@ export async function POST(
 ) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
+    assertConnectionWriteRequest(req.headers);
     await connectionOwner(req);
-    const b = req.body as Record<string, unknown>;
-    if (
-      !b ||
-      ![
-        "api_key,ipn_secret,password,revision",
-        "api_key,ipn_secret,mfa_code,password,revision",
-      ].includes(Object.keys(b).sort().join()) ||
-      typeof b.revision !== "number" ||
-      !Number.isSafeInteger(b.revision) ||
-      b.revision < 0 ||
-      typeof b.api_key !== "string" ||
-      typeof b.ipn_secret !== "string"
-    )
-      throw Error();
+    const b = connectionCommand("save", req.body);
     await admitConnectionStepup(req.scope);
     const actor = await confirmConnectionPassword(
       req,

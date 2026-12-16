@@ -61,7 +61,12 @@ probes, replacement during network I/O, audit rollback, and installation/flag re
 It never calls the provider. Existing draft/MFA mock, money/contract and SQL tests remain.
 
 Outstanding: live provider semantics, native auth/HTTP/browser/AR/EN acceptance, explicit
-origin-policy acceptance, IPN proof and callback delivery, invoice-write proof with approved
+deployed origin-policy/HTTP acceptance, IPN proof and callback delivery, invoice-write proof with approved
 obligations/funds, full settings and eligibility policy, guarded activation/live drain,
 version-pinned payment runtime and native checkout/order persistence protections/full journey.
 No deployment or merchant action is needed at this checkpoint.
+
+
+Settings writes now enforce the [origin and actual-Bearer boundary](PAYMENT-CONNECTION-DRAFT.md#settings-write-origin-and-actual-bearer-checkpoint).
+Direct-handler tests with native JWT verification pass; full HTTP/browser acceptance
+remains distinct. No live provider validation follows from those security tests.

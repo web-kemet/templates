@@ -1,3 +1,4 @@
+import { merchantClaims } from "../merchant-email/session-fence";
 import { confirmFreshConnectionStepup } from "./stepup";
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http";
 import { Modules } from "@medusajs/framework/utils";
@@ -25,6 +26,23 @@ export async function connectionOwner(req: AuthenticatedMedusaRequest) {
     !owners.includes(req.auth_context.actor_id)
   )
     throw Error("Owner required");
+  // Native admin auth can select a cookie session before a Bearer header. Verify the
+  // actual Bearer independently; a valid owner cookie plus arbitrary header is not enough.
+  const claims = merchantClaims(req);
+  if (
+    !claims ||
+    claims.purpose === "reset" ||
+    claims.actor_id !== req.auth_context.actor_id ||
+    !claims.auth_identity_id ||
+    claims.auth_identity_id !== req.auth_context.auth_identity_id ||
+    (claims.mfa_enabled &&
+      (!claims.mfa_challenge_completed_at ||
+        !Number.isFinite(
+          new Date(claims.mfa_challenge_completed_at).getTime(),
+        ) ||
+        new Date(claims.mfa_challenge_completed_at).getTime() > Date.now()))
+  )
+    throw Error("Owner bearer required");
   const user = await req.scope
     .resolve(Modules.USER)
     .retrieveUser(req.auth_context.actor_id);
@@ -32,7 +50,12 @@ export async function connectionOwner(req: AuthenticatedMedusaRequest) {
   const identity = await auth.retrieveAuthIdentity(
     req.auth_context.auth_identity_id,
   );
-  if (identity.app_metadata?.user_id !== user.id) throw Error("Owner required");
+  if (
+    user.id !== req.auth_context.actor_id ||
+    identity.id !== claims.auth_identity_id ||
+    identity.app_metadata?.user_id !== user.id
+  )
+    throw Error("Owner required");
   return { user, auth, identity };
 }
 export async function confirmConnectionPassword(
