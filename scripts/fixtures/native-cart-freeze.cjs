@@ -39,6 +39,7 @@ module.exports = async function cartFreeze({ db, service, payment }) {
  create function probe_cart_freeze_check() returns trigger language plpgsql as $$
  declare frozen probe_cart_freeze%rowtype;
  begin
+  if current_setting('transaction_isolation') <> 'read committed' then raise exception 'Unsupported freeze isolation'; end if;
   -- Deliberately scans ALL frozen carts: correctness experiment, not scalable production routing.
   -- SERIALIZE all synthetic freeze checks before reading projections to close write skew.
   perform pg_advisory_xact_lock(76124091);
@@ -49,7 +50,9 @@ module.exports = async function cartFreeze({ db, service, payment }) {
   return null;
  end $$;
  create function probe_cart_capture() returns trigger language plpgsql as $$ begin
+  if current_setting('transaction_isolation') <> 'read committed' then raise exception 'Unsupported freeze isolation'; end if;
   perform pg_advisory_xact_lock(76124091);
+  if exists(select 1 from cart_payment_collection own_link join cart_payment_collection other_link on other_link.payment_collection_id=own_link.payment_collection_id where own_link.cart_id=NEW.cart_id and other_link.cart_id<>NEW.cart_id and own_link.deleted_at is null and other_link.deleted_at is null) then raise exception 'Frozen payment collection shared'; end if;
   if NEW.evidence is distinct from probe_cart_projection(NEW.cart_id) then raise exception 'Stale cart freeze evidence'; end if;
   return NEW;
  end $$;
@@ -106,6 +109,22 @@ module.exports = async function cartFreeze({ db, service, payment }) {
       raw_amount: JSON.stringify({ value: "10.01", precision: 20 }),
       provider_id: "fixture-no-network",
     });
+    // Sharing must reject at capture too, not only on later changes.
+    await db("cart_payment_collection").insert({
+      id: "fixture-preexisting-share",
+      cart_id: other.id,
+      payment_collection_id: collection.id,
+    });
+    await assert.rejects(
+      db.raw(
+        "insert into probe_cart_freeze select id,probe_cart_projection(id) from cart where id=?",
+        [cart.id],
+      ),
+      /Frozen payment collection shared/,
+    );
+    await db("cart_payment_collection")
+      .where({ id: "fixture-preexisting-share" })
+      .delete();
     // Evidence capture and row lock are one transaction. Real admission additionally needs
     // ownership, quote validity, stock, provider/config identity and financial-session checks.
     await db.transaction(async (trx) => {
@@ -308,6 +327,25 @@ module.exports = async function cartFreeze({ db, service, payment }) {
       ),
       1,
     );
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await trx.raw("set transaction isolation level repeatable read");
+        await trx.raw(
+          "insert into probe_cart_freeze select id,probe_cart_projection(id) from cart where id=?",
+          [other.id],
+        );
+      }),
+      /Unsupported freeze isolation/,
+    );
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await trx.raw("set transaction isolation level repeatable read");
+        await trx("cart_line_item")
+          .where({ id: line.id })
+          .update({ quantity: 4 });
+      }),
+      /Unsupported freeze isolation/,
+    );
     const staleCart = await service.createCarts({ currency_code: "usd" });
     const stale = (
       await db.raw("select probe_cart_projection(?) as evidence", [
@@ -327,6 +365,7 @@ module.exports = async function cartFreeze({ db, service, payment }) {
     return {
       writer_started_before_freeze_cannot_commit_after_it: true,
       stale_capture_rejects: true,
+      unsupported_snapshot_isolation_rejects: true,
       payment_reassignment_and_shared_collection_reject: true,
       native_payment_collection_and_raw_session_payment_capture_refund_changes_reject: true,
       native_cart_and_line_writes_reject: true,

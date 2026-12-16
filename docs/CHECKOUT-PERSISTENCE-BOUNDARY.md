@@ -369,3 +369,23 @@ not yet consumed; it is **not** an HTTP socket/proxy failure, lost provider resp
 failover or full checkout process-crash acceptance. Neither test exercises stock reservations,
 workflow compensation or notification outbox recovery. Earlier synthetic ignored-result
 checks remain distinct from these actual subprocess termination checks. Activation remains false.
+
+Follow-up negative cases: a collection already shared **before** freeze capture rejects,
+not just one shared afterward. Capture and deferred mutation checks explicitly require
+READ COMMITTED in this experiment; repeatable-read capture and mutation transactions reject.
+An advisory lock alone does not refresh a transaction's old MVCC snapshot. Production must
+specify and test its supported isolation levels rather than silently accepting this gap.
+
+### Native workflow hook placement is not a complete admission boundary
+
+Inspection of the pinned native complete-cart workflow shows `validateCartPaymentsStep`
+and `compensatePaymentIfNeededStep` registration before the public `validate` hook. The hook
+is documented as before order creation/payment authorization, but that is not proof it
+runs before every payment compensation effect. Throwing from that hook alone must not be
+accepted as a universal side-effect-free refusal for an already-captured protected session.
+No such hook was installed as a substitute for the dedicated coordinator. Native order
+module calls also lack an authoritative cart identity until the later cart/order link; an
+optional metadata marker cannot classify every unrelated native create as protected work.
+The production boundary needs an explicit trusted admission writer/permission model and
+verified native workflow rejection/compensation policy, not marker secrecy or hook timing
+assumptions. These requirements remain engineering work, with activation closed.

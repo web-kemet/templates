@@ -477,3 +477,8 @@ recreation. A blocked backend can outlive its client process: no retry is permit
 because a process died. Details and limits are in CHECKOUT-PERSISTENCE-BOUNDARY.md.
 M5 still requires production admission/transition policies, coordinator/outbox/inventory,
 least-privilege persistence and full isolated journey. Demo/runtime/gates unchanged.
+
+Native freeze follow-up also rejects pre-existing shared collection capture and unsupported
+repeatable-read capture/mutation. Hook inspection identified payment-compensation
+registration before complete-cart's public validate hook; no hook was installed or claimed
+to be a complete side-effect-free admission boundary. Production integration remains open.
