@@ -680,3 +680,12 @@ incomplete; actual provider acceptance still follows engineering completion and 
 - [ ] Production authenticated quote/admission writer, schema/least-privilege integration,
   complete native writer/compensation policy, inventory/outbox/recovery, live transition/
   drain and full simulated journey acceptance. **M5 is not complete.**
+
+### Fresh provider settlement evidence groundwork
+
+- [x] Produce internal allowlisted fresh settlement-read evidence for an exact session/fiat/
+  quote-hash context; recompute deterministic attempt/configuration and payment-binding identity.
+- [x] Recheck local state after GET; reject changed, failed, stale, partial/overpaid/refunded
+  data; retain exact framework BigNumber/raw input compatibility. Mock suite 88/88 passed.
+- [ ] Bind immutable cart provenance, merchant settings/credential version and fresh evidence
+  inside production admission locks. Read evidence alone is not authorization or completion.

@@ -503,3 +503,16 @@ subsequent financial/raw/summary edits and expected-evidence tampering reject. F
 computed-total comparison remains post-create; SQL does not independently calculate every
 computed subtotal. Runtime integration, authenticated admission, least privilege, inventory/
 outbox, live transition/drain and full journey remain incomplete. No activation/demo change.
+
+### M5 fresh settlement read evidence and adapter identity hardening
+
+Added internal admission-settlement read evidence to the dormant adapter; no route consumes
+it. Signed session/exact fiat context, deterministic attempt/reference/request configuration
+and payment-binding identity are checked, with local state/binding rechecks after the fresh
+provider GET. Changed state, bad/partial/overpaid/refunded results, failed/stale reads and
+copied callback/cached evidence cannot issue verified read evidence. Ordinary lifecycle
+responses do not expose the new record or secrets. Exact framework BigNumber/raw inputs
+remain supported without sub-cent rounding. Twelve adapter tests plus completion tests now
+run in the payment-connection suite (88 total). This is not durable admission: settings/
+credential-version binding and transactionally locked evidence consumption remain open.
+Source gates/demo/existing databases unchanged; no real provider calls. M5 remains incomplete.

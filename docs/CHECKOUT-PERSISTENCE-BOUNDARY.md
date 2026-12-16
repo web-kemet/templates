@@ -473,3 +473,50 @@ Optional marker possession is still not authorization. Complete-cart compensatio
 cart/order-link policy, inventory, event outbox, verified provider settlement/configuration,
 live drain/disable and full journey are not implemented by this extension. No production
 migration, existing database change or source-release gate opening occurred. **M5 remains open.**
+
+## Fresh settlement evidence groundwork — provider adapter, still gated
+
+The dormant NOWPayments adapter now exposes internal `verifySettlementForAdmission`.
+Callers supply a server-owned quote hash and exact session/fiat obligation; these are checked
+against the signed session and recorded invoice attempt **before** a remote read. A successful
+result is a frozen, allowlisted `nowpayments-settlement-read-v1` record with account, attempt,
+request hash, session, invoice, payment, reference, exact fiat/crypto amounts and local read
+start/verification times. No API/IPN/binding secret, session signature, checkout URL or raw
+provider response is included. Ordinary framework lifecycle methods retain their existing
+`status`/`data` response shape; they do not serialize the new evidence record.
+
+Ownership checks were strengthened for all lifecycle reads: deterministic attempt ID,
+session key/reference, undeleted attempt and immutable creation request hash are recomputed.
+The request hash uses current callbacks/approved currencies/ticker/settlement policy in the
+same format as invoice creation. Configuration drift now refuses reuse instead of silently
+assessing an old invoice under different creation configuration. This intentionally fails
+closed; it does not implement credential rotation or draining old configuration versions.
+A payment binding must have matching deterministic ID/key, attempt/account and payment identity.
+
+After the fresh provider GET, attempt identity/state/invoice and the single payment binding
+are re-read and compared with snapshots from before the request. Changes or DB failures
+refuse evidence. Local clock reversal or a read/recheck window exceeding 30 seconds refuses
+evidence. Captured eligibility still requires the existing exact-finished settlement policy,
+matching invoice/reference/fiat/ticker and exactly paid crypto amount. Provider failures,
+nonfinal/refunded/expired/partial/overpaid data, copied callback fields or a previous evidence
+record cannot substitute for another fresh GET. No automatic financial writes/retries added.
+
+Provider fiat conversion now uses the exact minor-unit parser. The installed framework's
+BigNumber/raw input forms remain supported through exact internal decimal text, rather
+than rounded JS conversion. A raw/class amount with sub-cent precision rejects before any
+invoice request, including differences smaller than JS number precision.
+
+**Not durable authorization:** this record is not a bearer token or a signed/capability API,
+and a serialized copy must never be accepted from a request/callback. The quote hash is a
+trusted internal caller's supplied binding, not proof the adapter authenticated that cart.
+It contains no merchant credential-version or settings-revision binding. Post-GET re-reads
+narrow the race but do not prevent a change after the last read, ABA changes, or configuration
+changes outside the observed fields. The production coordinator must validate fresh evidence,
+quote/configuration/credential identity and lifecycle state under its transaction locks.
+No route or dedicated coordinator consumes this new method yet; source activation stays false.
+
+The mocked adapter suite now has twelve cases and is included, together with existing
+completion tests, in `pnpm test:payment-connection` (88 total passing tests at this checkpoint).
+Tests use a fake provider client/ledger/lock, not authenticated live provider traffic, native
+full checkout startup, settings-backed credential selection or production concurrency proof.
+The disposable native-schema suite remains separate. No existing migrations were applied.
