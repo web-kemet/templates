@@ -199,6 +199,13 @@ module.exports = async function probeAdmission({
       create,
       counts,
     });
+    report.crash_prototype = await require("./native-order-crash.cjs")({
+      db,
+      reserve,
+      create,
+      input,
+      counts,
+    });
     report.production_accepted = false;
     return report;
   } finally {

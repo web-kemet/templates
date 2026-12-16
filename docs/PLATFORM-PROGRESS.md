@@ -462,3 +462,18 @@ matching nonempty quotes and a fulfillment-counter update pass. Expected evidenc
 a synthetic reference-order projection, **not** an authenticated cart/provider quote.
 All DDL remains test-only; no source runtime/migration/cutover or full-journey acceptance.
 See [scope and executed cases](CHECKOUT-PERSISTENCE-BOUNDARY.md#deferred-native-quotefinancial-child-prototype-extension).
+
+### M5 native cart/payment writer and process-death proof
+
+Disposable native fixture now rejects tested cart/payment graph mutations, relation
+reassignments and shared collection ownership. Native cart/line/payment-collection methods
+and raw child-row writes are exercised. A writer started before freeze cannot commit after
+capture; stale capture rejects. Test-only global serialization/full scans are intentionally
+not a deployable implementation, and payment/completion transitions currently over-freeze.
+
+Actual separate Medusa worker processes are killed before native order commit and after
+commit. Observed rollback permits retry; surviving bound identity permits lookup without
+recreation. A blocked backend can outlive its client process: no retry is permitted merely
+because a process died. Details and limits are in CHECKOUT-PERSISTENCE-BOUNDARY.md.
+M5 still requires production admission/transition policies, coordinator/outbox/inventory,
+least-privilege persistence and full isolated journey. Demo/runtime/gates unchanged.

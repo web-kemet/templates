@@ -138,12 +138,18 @@ exports.default = async function probe({ container }) {
     counts,
     referenceOrderId: one.id,
   });
+  const cartFreeze = await require("./native-cart-freeze.cjs")({
+    db,
+    service: container.resolve(Modules.CART),
+    payment: container.resolve(Modules.PAYMENT),
+  });
   await writeFile(
     resolve(process.cwd(), "native-order-result.json"),
     JSON.stringify(
       {
         real_order_module_invoked: true,
         admission_prototype: admissionPrototype,
+        cart_freeze_prototype: cartFreeze,
         repeated_correlation_metadata_created_distinct_orders: true,
         failed_batch_left_no_order_address_summary_or_item_rows: true,
         late_fault_after_two_order_insert_attempts: true,

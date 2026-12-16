@@ -176,6 +176,18 @@ try {
     resolve(root, "scripts/fixtures/native-order-quote-cases.cjs"),
     resolve(project, "native-order-quote-cases.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-cart-freeze.cjs"),
+    resolve(project, "native-cart-freeze.cjs"),
+  );
+  for (const name of [
+    "native-order-crash.cjs",
+    "native-order-crash-worker.cjs",
+  ])
+    await copyFile(
+      resolve(root, "scripts/fixtures", name),
+      resolve(project, name),
+    );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

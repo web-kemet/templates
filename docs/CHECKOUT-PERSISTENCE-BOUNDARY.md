@@ -313,3 +313,59 @@ coordinator, runtime integration or gateway activation were installed. All exper
 DDL is scoped to the newly created test cluster and removed during fixture cleanup/teardown.
 The source runtime remains unchanged. Full M5 engineering and isolated journey acceptance
 remain outstanding; no merchant deployment task is being substituted for them.
+
+## Native cart/payment freeze and real-process termination experiments
+
+The disposable native fixture now additionally invokes real cart and payment-collection
+module methods. Test-only deferred constraints compare stored relational evidence for
+cart/header/address/items/taxes/adjustments/shipping/credits and linked payment collections,
+sessions, payments, captures and refunds. The evidence includes raw amounts, provider
+identity, session data/status and old/new relation ownership through graph re-reading.
+A frozen collection cannot acquire another active cart owner. Evidence cannot be rewritten,
+deleted or truncated; protected-table truncation rejects while a freeze exists.
+
+Executed cases (all isolated):
+
+- Native cart email/line quantity updates and native payment-collection amount updates reject.
+- SQL currency/completion/soft-delete/address/quantity/raw-price changes, line deletion or
+  reassignment, inserted tax/discount/shipping/credit rows reject.
+- Session provider/amount/data/status edits, session/payment collection reassignment,
+  payment amount/cancellation, capture/refund insertion and cart-payment link deletion/
+  reassignment reject. Adding a second active cart owner for the collection rejects.
+- Two concurrent native cart/line mutations both reject; unrelated native cart updates pass.
+- A child-row transaction begun **before** freeze capture but committed **after** it rejects.
+  Stale evidence captured before a committed cart edit also rejects on insertion.
+
+This version deliberately serializes checks/capture with one test advisory lock and scans
+**all** frozen carts. It proves mechanics, not production performance, least-privilege
+access, ownership authentication, quote validity or tenant configuration. It over-freezes
+payment status, accounting and completion: a dedicated verified transition policy is still
+required before any native complete-cart/authorization/capture/refund workflow can run.
+It does not freeze catalog/inventory/promotions or provide a production admission API.
+There is no runtime migration or integration. Do not deploy these test triggers.
+
+### Real native worker termination
+
+Two additional scratch subprocesses load actual Medusa/order services against the fresh
+cluster. They are deliberately killed with SIGKILL by the fixture:
+
+1. A trigger blocks the worker inside native order-item insertion, **after** parent insert
+   and admission binding. PostgreSQL's waiting advisory lock proves the kill point. After
+   process termination the artificial blocker is released; the fixture obtains the admission
+   row lock and observes authorized/null binding plus unchanged counts across order,
+   addresses, summary, items, taxes, adjustments, shipping and credits. A subsequent create
+   succeeds **only after this observed rollback**.
+2. Another worker commits its native order and writes a test-local acknowledgement marker,
+   then is killed before parent-side consumption. Bound identity and the order survive;
+   lookup resolves the committed order, and a second native create rejects without extra rows.
+
+Important finding: killing an application does **not** guarantee immediate cancellation of
+already executing PostgreSQL statements. With an artificial database blocker, rollback was
+not observable until that blocker was released. Cleanup releases it before DDL; production
+recovery must inspect durable state/locks, not interpret a dead process or timeout as an abort.
+
+The second case is real process death after confirmed commit with parent-side acknowledgement
+not yet consumed; it is **not** an HTTP socket/proxy failure, lost provider response, cluster
+failover or full checkout process-crash acceptance. Neither test exercises stock reservations,
+workflow compensation or notification outbox recovery. Earlier synthetic ignored-result
+checks remain distinct from these actual subprocess termination checks. Activation remains false.

@@ -651,3 +651,13 @@ incomplete and no merchant action or live credentials are requested at this chec
 
 No experimental DDL is a production migration. Runtime remains source-gated and M5 remains
 incomplete; actual provider acceptance still follows engineering completion and user staging.
+
+### Native writer/process-death boundary proof (isolated only)
+
+- [x] Exercise native cart/line/payment-collection writes and direct cart/payment children;
+  reject tested financial edits/reassignments/shared collection ownership after test freeze.
+- [x] Prove pre-freeze child writer cannot commit after freeze; reject stale freeze evidence.
+- [x] Kill real native Medusa order workers mid-transaction and after commit; observe rollback
+  before retry and resolve surviving bound order without recreation.
+- [ ] Replace global test lock/scans and over-frozen payment/completion fields with accepted
+  production ownership, transition, inventory and recovery boundaries; full journey remains.
