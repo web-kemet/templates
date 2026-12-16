@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 // Explicit isolated native-schema spike. No existing .env/DB, seed, users, provider or merchant data.
 import EmbeddedPostgres from "embedded-postgres";
-import { mkdir, mkdtemp, writeFile, symlink, rm } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  writeFile,
+  symlink,
+  rm,
+  copyFile,
+  readFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { randomBytes } from "node:crypto";
@@ -62,67 +70,104 @@ try {
       },
     }),
   );
+  const typeFixture = resolve(project, "native-order-input.ts");
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-order-input.ts"),
+    typeFixture,
+  );
+  const ts = backend("typescript");
+  const program = ts.createProgram([typeFixture], {
+    noEmit: true,
+    skipLibCheck: true,
+    strict: true,
+    types: [],
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.Node16,
+    moduleResolution: ts.ModuleResolutionKind.Node16,
+  });
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  assert.equal(
+    diagnostics.length,
+    0,
+    ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCanonicalFileName: (f) => f,
+      getCurrentDirectory: () => project,
+      getNewLine: () => "\n",
+    }),
+  );
   const databaseUrl = `postgres://schema_test:${password}@127.0.0.1:${port}/postgres`;
   // No loadEnv call; scratch directory contains no .env. Only an explicit synthetic env is passed.
   await writeFile(
     resolve(project, "medusa-config.js"),
     `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}}]});`,
   );
-  const logs = [];
-  const exit = await new Promise((ok, fail) => {
-    const child = spawn(
-      resolve(root, "apps/backend/node_modules/.bin/medusa"),
-      ["db:migrate"],
-      {
-        cwd: project,
-        env: {
-          PATH: process.env.PATH,
-          HOME: process.env.HOME,
-          NODE_ENV: "test",
-          MEDUSA_DISABLE_TELEMETRY: "true",
-          DATABASE_URL: databaseUrl,
-          JWT_SECRET: randomBytes(32).toString("hex"),
-          COOKIE_SECRET: randomBytes(32).toString("hex"),
+  async function runMedusa(args, name) {
+    const logs = [];
+    const exit = await new Promise((ok, fail) => {
+      const child = spawn(
+        resolve(root, "apps/backend/node_modules/.bin/medusa"),
+        args,
+        {
+          cwd: project,
+          env: {
+            PATH: process.env.PATH,
+            HOME: process.env.HOME,
+            NODE_ENV: "test",
+            MEDUSA_DISABLE_TELEMETRY: "true",
+            DATABASE_URL: databaseUrl,
+            JWT_SECRET: randomBytes(32).toString("hex"),
+            COOKIE_SECRET: randomBytes(32).toString("hex"),
+            CHECKOUT_NATIVE_PROBE_DIR: project,
+          },
+          stdio: ["ignore", "pipe", "pipe"],
+          detached: process.platform !== "win32",
         },
-        stdio: ["ignore", "pipe", "pipe"],
-        detached: process.platform !== "win32",
-      },
+      );
+      let hardTimer;
+      const stop = (signal) => {
+        try {
+          if (process.platform === "win32") child.kill(signal);
+          else process.kill(-child.pid, signal);
+        } catch (error) {
+          if (error.code !== "ESRCH") throw error;
+        }
+      };
+      const timer = setTimeout(() => {
+        stop("SIGTERM");
+        hardTimer = setTimeout(() => stop("SIGKILL"), 5000);
+      }, 90000);
+      for (const stream of [child.stdout, child.stderr])
+        stream.on("data", (data) => logs.push(data.toString()));
+      child.once("error", (err) => {
+        clearTimeout(timer);
+        clearTimeout(hardTimer);
+        fail(err);
+      });
+      child.once("close", (code) => {
+        clearTimeout(timer);
+        clearTimeout(hardTimer);
+        ok(code);
+      });
+    });
+    await writeFile(
+      resolve(root, `.local/checkout-native-schema-${name}.log`),
+      logs.join(""),
+      { mode: 0o600 },
     );
-    let hardTimer;
-    const stop = (signal) => {
-      try {
-        if (process.platform === "win32") child.kill(signal);
-        else process.kill(-child.pid, signal);
-      } catch (error) {
-        if (error.code !== "ESRCH") throw error;
-      }
-    };
-    const timer = setTimeout(() => {
-      stop("SIGTERM");
-      hardTimer = setTimeout(() => stop("SIGKILL"), 5000);
-    }, 90000);
-    for (const stream of [child.stdout, child.stderr])
-      stream.on("data", (data) => logs.push(data.toString()));
-    child.once("error", (err) => {
-      clearTimeout(timer);
-      clearTimeout(hardTimer);
-      fail(err);
-    });
-    child.once("close", (code) => {
-      clearTimeout(timer);
-      clearTimeout(hardTimer);
-      ok(code);
-    });
-  });
-  await writeFile(
-    resolve(root, ".local/checkout-native-schema-migration.log"),
-    logs.join(""),
-    { mode: 0o600 },
+    if (exit !== 0)
+      throw Error(
+        `Isolated native ${name} failed; see ignored .local/checkout-native-schema-${name}.log`,
+      );
+  }
+  await runMedusa(["db:migrate"], "migration");
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-order-boundary.cjs"),
+    resolve(project, "native-order-boundary.cjs"),
   );
-  if (exit !== 0)
-    throw Error(
-      "Isolated native migration failed; see ignored .local/checkout-native-schema-migration.log",
-    );
+  await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
+  const nativeOrderProbe = JSON.parse(
+    await readFile(resolve(project, "native-order-result.json"), "utf8"),
+  );
   db = knex({
     client: "pg",
     connection: {
@@ -206,6 +251,8 @@ try {
     scope: "fresh-disposable-cluster-only",
     medusa_version: backend("@medusajs/medusa/package.json").version,
     report,
+    public_create_order_id_type_check: "caller_id_not_supported",
+    native_order_probe: nativeOrderProbe,
     characterization: {
       duplicate_native_links_accepted: duplicateNativeLinksAccepted,
       rolled_back: true,
@@ -225,6 +272,9 @@ try {
         scope: safe.scope,
         medusa_version: safe.medusa_version,
         catalog_report: report,
+        public_create_order_id_type_check:
+          safe.public_create_order_id_type_check,
+        native_order_probe: nativeOrderProbe,
         characterization: safe.characterization,
       },
       null,

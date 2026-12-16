@@ -164,3 +164,52 @@ The ignored `.local/checkout-native-schema-report.json` contains catalog/charact
 metadata only; migration output is in `.local/checkout-native-schema-migration.log`.
 These are scratch evidence, not deployment acceptance, a schema migration plan for existing
 merchant data, or the complete isolated provider/payment/order journey.
+
+## Native order-module transaction and identity follow-up
+
+The same isolated command now also starts the real native module container through
+`medusa exec` in its scratch project and calls `Modules.ORDER.createOrders`. No application
+backend config, accounts, credentials, subscribers or provider adapter is loaded. Native
+in-memory event/locking defaults in this probe are **not** production queue/lease acceptance.
+
+Executed checks:
+
+1. Two valid native order-service calls with identical synthetic attempt-correlation
+   metadata create two distinct orders. Metadata/conversation IDs are **not** a unique
+   reservation or idempotent-create contract. These two synthetic successful orders live
+   only in the new scratch database and disappear with cluster teardown.
+2. A two-order batch is deliberately failed at an `order_item` association insertion.
+   Scratch-only fault-injection triggers and nontransactional sequence counters prove
+   both parent order INSERT attempts occurred and the intended late fault was reached.
+   Counts for `order`, `order_address`, `order_summary`, `order_line_item` and `order_item`
+   match their pre-batch values after failure; neither failed-batch metadata marker remains.
+   This demonstrates rollback within the native order module's transaction for this case.
+   Test triggers/functions/sequences are removed before the probe finishes. They are not
+   new runtime guards, migrations, event-delivery rollback or payment-compensation proof.
+3. A real TypeScript program checks the pinned public `CreateOrderDTO`: it accepts normal
+   create input but rejects a caller-supplied `id`. An `@ts-expect-error` fixture must be
+   consumed; if the API changes to allow it, the test fails for review. No `as any`, private
+   manager or undocumented input is used to force a deterministic order ID.
+
+Source inspection also confirms native complete-cart builds a new order from cart data
+without forwarding a pre-reserved order ID; its create-orders step compensates by deleting
+created orders. Those are **source observations**, separate from the runtime checks above.
+The probe does not run native complete-cart or exercise its distributed compensation.
+
+### Consequence for coordinator design
+
+The simple proposal “reserve an order ID, then pass it to native createOrders” is not
+accepted with this public API. The fact that the runtime currently spreads input is not
+a supported identity contract. Likewise, “store the attempt in metadata and retry” is
+rejected by the real two-order experiment.
+
+The native batch rollback result is a useful local boundary, not a cross-module atomicity
+proof. Before cutover, demonstrate a supported way to bind durable attempt admission and
+native order creation in one transaction, or implement reviewed persistence enforcement
+that rejects a repeated accepted attempt before irreversible effects. Keep exact quote,
+stock, link, payment, outbox and compensation boundaries explicit. A process mutex, Redis
+lease, workflow ID or late native-link unique index does not establish this by itself.
+
+The source-gated completion helper is unchanged and unaccepted for release. The next
+engineering step is transaction/admission integration proof; no merchant deployment or
+manual operational writer isolation is being substituted for implementation.

@@ -428,3 +428,15 @@ cart in a rolled-back fixture transaction. This is a reproduced persistence bloc
 not a duplicate native-order workflow test or an installed fix. No new guard/constraint
 or activation was added. Reproducible command and exact scope:
 [native persistence checkpoint](CHECKOUT-PERSISTENCE-BOUNDARY.md#disposable-native-schema-execution-checkpoint).
+
+### M5 native order service identity/rollback follow-up
+
+Extended the disposable native-schema command to invoke the real native order module.
+Two calls with the same synthetic attempt metadata create distinct orders; metadata is
+not idempotent admission. A late injected association failure after two parent INSERT
+attempts leaves no new order/address/summary/item rows, proving the tested module-local
+rollback boundary. A TypeScript fixture confirms the public create DTO cannot accept a
+caller-reserved order ID. The easy reserved-ID/metadata-retry approaches are therefore
+not accepted solutions. No undocumented cast/private API, production trigger or cutover.
+See [native boundary evidence](CHECKOUT-PERSISTENCE-BOUNDARY.md#native-order-module-transaction-and-identity-follow-up).
+Existing data/schema, payment gates and provider integration status are unchanged.

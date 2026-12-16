@@ -612,3 +612,16 @@ instructions, merchant staging/secure connection and explicitly approved live ac
 This closes an observation step only. Gates remain closed, existing migration inventory
 unchanged, and native workflow/browser/full simulated provider journey remains incomplete.
 See [actual isolated findings](docs/CHECKOUT-PERSISTENCE-BOUNDARY.md#disposable-native-schema-execution-checkpoint).
+
+### Native order API boundary refinement
+
+- [x] Exercise real native order creation in the disposable cluster: identical attempt
+  metadata can create two orders; do not treat metadata as idempotency.
+- [x] Inject a late native item-association fault, prove two parent INSERT attempts with
+  scratch-only sequence evidence, and verify native order/address/summary/item rollback.
+- [x] Type-check the pinned public create API: caller-selected `id` is not supported.
+- [ ] Prove supported atomic admission-to-native-order integration or reviewed pre-effect
+  persistence enforcement. Module-local rollback is not cross-module/order-workflow safety.
+
+These tests create synthetic native orders only in a new scratch database. No existing
+merchant/demo records or live provider requests, and no activation or production guard.
