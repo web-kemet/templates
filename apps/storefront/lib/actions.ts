@@ -1,11 +1,19 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { currentCart, region, store, type Cart } from "./commerce";
+import {
+  currentCart,
+  currentCartId,
+  region,
+  store,
+  type Cart,
+} from "./commerce";
 import { currentCustomer, customerToken } from "./customer";
 import { cartQuantity, couponCode, couponApplied } from "./cart-validation";
 import { cartCookieOptions } from "./cart-cookies";
+import { cartCookieName } from "./cart-cookie-name";
 function localeOf(form: FormData) {
   return form.get("locale") === "ar" ? "ar" : "en";
 }
@@ -28,7 +36,11 @@ async function mutateCart(form: FormData, operation: string) {
           token,
         )
       ).cart;
-      (await cookies()).set("bubbles-cart", cart.id, await cartCookieOptions());
+      (await cookies()).set(
+        cartCookieName(process.env.STOREFRONT_EMBEDDED_PREVIEW === "true"),
+        cart.id,
+        await cartCookieOptions(),
+      );
     }
     if (!cart) throw new Error("No cart");
     if (operation === "add") {
@@ -78,7 +90,11 @@ export async function addToCartAction(
   form: FormData,
 ) {
   const { failed } = await mutateCart(form, "add");
-  return { status: failed ? "error" : "success" };
+  return {
+    status: failed ? "error" : "success",
+    variant: String(form.get("variant") || ""),
+    receipt: randomUUID(),
+  };
 }
 export async function cartAction(form: FormData) {
   const operation = String(form.get("operation"));
@@ -87,4 +103,20 @@ export async function cartAction(form: FormData) {
     ? `error=${["add", "quantity", "remove", "coupon"].includes(operation) ? operation : "cart"}`
     : `saved=${saved}`;
   redirect(`/${locale}/cart?${result}`);
+}
+
+/** Separate browser request: never mistake Set-Cookie in a mutation for persistence. */
+export async function confirmCartItem(variant: string) {
+  if (!/^variant_[a-zA-Z0-9]+$/.test(variant)) return "unavailable";
+  try {
+    if (!(await currentCartId())) return "missing-session";
+    const cart = await currentCart();
+    return cart?.items.some(
+      (item) => item.variant_id === variant && item.quantity > 0,
+    )
+      ? "verified"
+      : "unavailable";
+  } catch {
+    return "unavailable";
+  }
 }

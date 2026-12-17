@@ -1,3 +1,4 @@
+import { storefrontCartCookieName } from "./storefront-cart-cookie.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -311,7 +312,7 @@ try {
     await shopping.waitForLoadState("networkidle");
     await shopping.goto(`${shop}/${locale}/checkout`);
     const cartCookie = (await customer.cookies()).find(
-      (c) => c.name === "bubbles-cart",
+      (c) => c.name === storefrontCartCookieName,
     );
     assert.ok(cartCookie);
     const cartId = cartCookie.value;

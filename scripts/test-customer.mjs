@@ -1,3 +1,4 @@
+import { storefrontCartCookieName } from "./storefront-cart-cookie.mjs";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -103,7 +104,7 @@ try {
       "guest cart linked without error",
     );
     const cartCookie = (await context.cookies()).find(
-      (c) => c.name === "bubbles-cart",
+      (c) => c.name === storefrontCartCookieName,
     );
     const linked = await fetch(
       `${api}/store/carts/${cartCookie.value}?fields=+customer_id`,
@@ -209,7 +210,9 @@ try {
     await page.waitForURL("**/account?saved=signout");
     assert.equal(
       (await context.cookies()).some((c) =>
-        ["bubbles-customer", "bubbles-cart"].includes(c.name),
+        ["bubbles-customer", "bubbles-cart", "bubbles-cart-preview"].includes(
+          c.name,
+        ),
       ),
       false,
     );

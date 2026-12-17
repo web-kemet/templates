@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { cartCookieName } from "./cart-cookie-name";
 export type Variant = {
   id: string;
   title: string;
@@ -144,6 +145,8 @@ export function mediaUrl(url?: string) {
 
 /** Also usable after completion; currentCart deliberately hides completed carts. */
 export async function currentCartId() {
-  const id = (await cookies()).get("bubbles-cart")?.value;
+  const id = (await cookies()).get(
+    cartCookieName(process.env.STOREFRONT_EMBEDDED_PREVIEW === "true"),
+  )?.value;
   return id && /^cart_[a-zA-Z0-9]+$/.test(id) ? id : null;
 }

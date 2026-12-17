@@ -1,4 +1,4 @@
-/** CHIPS is opt-in for embedded previews; normal shops retain first-party Lax cookies. */
+/** Explicit embedded-preview mode requires HTTPS; ordinary shops retain Lax cookies. */
 export function cartCookiePolicy(input: {
   host: string;
   forwardedHost: string;
@@ -6,15 +6,9 @@ export function cartCookiePolicy(input: {
   embeddedPreview: boolean;
   forceSecure: boolean;
 }) {
-  const previewHost = [input.host, input.forwardedHost].some((host) =>
-    host
-      .split(",")[0]
-      .trim()
-      .toLowerCase()
-      .replace(/:\d+$/, "")
-      .endsWith(".e2b.app"),
-  );
-  const embedded = input.embeddedPreview && previewHost;
+  // Explicit deployment opt-in is authoritative: TLS proxies can replace both host
+  // headers and proto. Never infer iframe support solely from the public hostname.
+  const embedded = input.embeddedPreview;
   return {
     httpOnly: true,
     secure:

@@ -1,3 +1,4 @@
+import { storefrontCartCookieName } from "./storefront-cart-cookie.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -122,7 +123,7 @@ try {
       const context = await browser.newContext({ reducedMotion: "reduce" });
       await context.addCookies([
         {
-          name: "bubbles-cart",
+          name: storefrontCartCookieName,
           value: id,
           url: base,
           httpOnly: true,
@@ -287,7 +288,7 @@ try {
     const context = await browser.newContext({ javaScriptEnabled: false });
     await context.addCookies([
       {
-        name: "bubbles-cart",
+        name: storefrontCartCookieName,
         value: id,
         url: base,
         httpOnly: true,
@@ -391,7 +392,7 @@ try {
         const ctx = await browser.newContext();
         await ctx.addCookies([
           {
-            name: "bubbles-cart",
+            name: storefrontCartCookieName,
             value: cart.id,
             url: base,
             httpOnly: true,

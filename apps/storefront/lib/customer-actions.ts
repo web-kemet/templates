@@ -1,4 +1,6 @@
 "use server";
+import { cartCookieOptions } from "./cart-cookies";
+import { cartCookieName } from "./cart-cookie-name";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -72,6 +74,11 @@ export async function customerLogout(form: FormData) {
   const locale = localeOf(form);
   (await cookies()).delete("bubbles-customer");
   (await cookies()).delete("bubbles-cart");
+  (await cookies()).set(
+    cartCookieName(process.env.STOREFRONT_EMBEDDED_PREVIEW === "true"),
+    "",
+    { ...(await cartCookieOptions()), maxAge: 0 },
+  );
   revalidatePath(`/${locale}`, "layout");
   redirect(`/${locale}/account?saved=signout`);
 }

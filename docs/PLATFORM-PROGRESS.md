@@ -653,3 +653,12 @@ suite, extended native-schema suite, workspace typecheck and diff checks pass.
   browser regression reproduces the old cookie failure and verifies quantity/reload/removal plus
   320–1280px layouts in EN/AR, with first-party and no-JavaScript coverage. No admin data/provider
   changes. See `STOREFRONT-CART-PREVIEW.md`; M5/payment gates remain unchanged.
+
+- Cart follow-up after user still saw an empty basket: removed the embedded cookie policy's
+  public-hostname assumption, isolated preview cookie namespace from legacy cookies, and added
+  a separate browser-request item/session confirmation before showing success. Missing cookie
+  and backend verification failure messages are distinct; storage-blocked previews offer a
+  standalone tab without exposing cart IDs. Expanded EN/AR TLS regression covers two products,
+  alternate preview hostname, legacy-cookie isolation and blocked-storage warning. Storefront
+  build/typecheck, seven validation/policy tests and browser regression pass; exact user-device
+  confirmation remains outstanding. Payment gates unchanged.

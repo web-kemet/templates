@@ -26,6 +26,7 @@ if (!existsSync(".local/cart-proxy-key.pem"))
     ],
     { stdio: "ignore" },
   );
+let previewHost = "3000-cart.e2b.app";
 let locale = "en",
   legacy = false,
   sawPartitioned = false;
@@ -40,7 +41,7 @@ const server = https.createServer(
       if (host.startsWith("workspace.arena.test")) {
         res.writeHead(200, { "content-type": "text/html" });
         res.end(
-          `<style>body{margin:0}iframe{border:0;width:100%;height:100vh}</style><iframe title="Storefront" src="https://3000-cart.e2b.app:${server.address().port}/${locale}/shop"></iframe>`,
+          `<style>body{margin:0}iframe{border:0;width:100%;height:100vh}</style><iframe title="Storefront" src="https://${previewHost}:${server.address().port}/${locale}/shop"></iframe>`,
         );
         return;
       }
@@ -70,7 +71,8 @@ const server = https.createServer(
       let cookies = response.headers.getSetCookie();
       if (
         cookies.some(
-          (c) => c.startsWith("bubbles-cart=") && /Partitioned/i.test(c),
+          (c) =>
+            c.startsWith("bubbles-cart-preview=") && /Partitioned/i.test(c),
         )
       )
         sawPartitioned = true;
@@ -91,7 +93,7 @@ const server = https.createServer(
 );
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const browser = await launchBrowser([
-  "--host-resolver-rules=MAP 3000-cart.e2b.app 127.0.0.1, MAP workspace.arena.test 127.0.0.1",
+  "--host-resolver-rules=MAP store-preview.test 127.0.0.1, MAP 3000-cart.e2b.app 127.0.0.1, MAP workspace.arena.test 127.0.0.1",
   "--no-proxy-server",
 ]);
 const origin = `https://workspace.arena.test:${server.address().port}`;
@@ -103,14 +105,14 @@ async function open(context) {
   ).not.toHaveCount(0);
   return {
     page,
-    frame: page.frames().find((f) => f.url().includes("3000-cart.e2b.app")),
+    frame: page.frames().find((f) => f.url().includes(previewHost)),
   };
 }
-async function add(frame) {
+async function add(frame, navigate = true, index = 0) {
   const form = frame
     .locator(".f-product form")
     .filter({ has: frame.locator("button:not([disabled])") })
-    .first();
+    .nth(index);
   await form.locator("button").click();
   await expect(form.locator("[role=status]")).toContainText(
     locale === "ar" ? "أُضيف" : "Item added",
@@ -119,7 +121,7 @@ async function add(frame) {
     new URL(frame.url()).pathname.endsWith("/shop"),
     "add must stay on shop",
   );
-  await form.locator(".f-add-feedback a").click();
+  if (navigate) await form.locator(".f-add-feedback a").click();
 }
 try {
   // Reproduce the original session loss by downgrading ONLY the response cookie policy.
@@ -129,7 +131,14 @@ try {
     viewport: { width: 390, height: 844 },
   });
   let { page, frame } = await open(context);
-  await add(frame);
+  await frame.locator(".f-product form button:not([disabled])").first().click();
+  await expect(frame.locator(".f-add-feedback[role=alert]")).toContainText(
+    "did not keep the cart session",
+  );
+  await expect(frame.locator(".f-add-feedback[role=alert]")).not.toContainText(
+    "Item added",
+  );
+  await frame.goto(`https://${previewHost}:${server.address().port}/en/cart`);
   await expect(frame.locator(".f-empty")).toBeVisible();
   await context.close();
   console.log(
@@ -137,6 +146,8 @@ try {
   );
   legacy = false;
   for (locale of ["en", "ar"]) {
+    // Public hostname differs from e2b and proto is rewritten to HTTP by the TLS proxy.
+    previewHost = locale === "ar" ? "store-preview.test" : "3000-cart.e2b.app";
     context = await browser.newContext({
       ignoreHTTPSErrors: true,
       viewport: { width: 390, height: 844 },
@@ -144,9 +155,22 @@ try {
     ({ page, frame } = await open(context));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await add(frame);
-    const row = frame.locator(".f-cart-table tbody tr");
-    await expect(row).toHaveCount(1);
+    // An obsolete nonpartitioned cookie must not shadow the new preview session.
+    await context.addCookies([
+      {
+        name: "bubbles-cart",
+        value: "cart_obsolete",
+        domain: previewHost,
+        path: "/",
+        secure: true,
+        sameSite: "None",
+      },
+    ]);
+    await add(frame, false, 0);
+    await add(frame, true, 1);
+    const rows = frame.locator(".f-cart-table tbody tr");
+    await expect(rows).toHaveCount(2);
+    const row = rows.first();
     await expect(row.locator(".f-quantity > span")).toHaveText("1");
     await row.locator(".f-quantity form").last().locator("button").click();
     await expect(row.locator(".f-quantity > span")).toHaveText("2");
@@ -186,8 +210,10 @@ try {
       path: `.local/cart-mobile-fixed-${locale}.png`,
       fullPage: true,
     });
-    assert.equal(await frame.locator(".f-cart-count").textContent(), "1");
+    assert.equal(await frame.locator(".f-cart-count").textContent(), "2");
     await row.locator(".f-cart-remove button").click();
+    await expect(rows).toHaveCount(1);
+    await rows.first().locator(".f-cart-remove button").click();
     await expect(frame.locator(".f-empty")).toBeVisible();
     assert.deepEqual(errors, []);
     await context.close();
@@ -226,7 +252,7 @@ try {
   await page.goto(productURL);
   await page.locator(".f-product-options button[type=submit]").click();
   await expect(page.locator(".f-product-options [role=status]")).toContainText(
-    "Item added",
+    "Open your cart to check your items",
   );
   assert.equal(page.url(), productURL);
   await page.locator(".f-product-options .f-add-feedback a").click();

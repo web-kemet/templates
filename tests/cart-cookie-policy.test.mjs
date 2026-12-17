@@ -16,7 +16,7 @@ test("normal storefront carts remain HttpOnly Secure Lax and host-only", () => {
   assert.equal(policy.partitioned, false);
   assert.equal(policy.domain, undefined);
 });
-test("embedded preview opt-in requires a preview hostname and always uses Secure CHIPS", () => {
+test("explicit embedded-preview opt-in uses Secure CHIPS even when proxy headers are rewritten", () => {
   for (const forwardedProto of ["", "http", "https"]) {
     const p = cartCookiePolicy({
       ...defaults,
@@ -28,11 +28,21 @@ test("embedded preview opt-in requires a preview hostname and always uses Secure
     assert.equal(p.sameSite, "none");
     assert.equal(p.partitioned, true);
   }
-  for (const host of ["shop.example.com", "e2b.app.evil.com", "not-e2b.app"])
-    assert.equal(
-      cartCookiePolicy({ ...defaults, host, embeddedPreview: true }).sameSite,
-      "lax",
-    );
+  for (const host of [
+    "shop.example.com",
+    "localhost:3000",
+    "store-preview.test",
+  ]) {
+    const policy = cartCookiePolicy({
+      ...defaults,
+      host,
+      forwardedProto: "http",
+      embeddedPreview: true,
+    });
+    assert.equal(policy.sameSite, "none");
+    assert.equal(policy.secure, true);
+    assert.equal(policy.partitioned, true);
+  }
   assert.equal(
     cartCookiePolicy({ ...defaults, host: "3000-example.e2b.app" }).partitioned,
     false,
@@ -54,4 +64,11 @@ test("forwarded preview host works behind proxy, local HTTP stays non-secure Lax
   });
   assert.equal(p.secure, false);
   assert.equal(p.sameSite, "lax");
+});
+
+test("preview and regular cookies have different namespaces", async () => {
+  const { cartCookieName } =
+    await import("../apps/storefront/lib/cart-cookie-name.ts");
+  assert.equal(cartCookieName(false), "bubbles-cart");
+  assert.equal(cartCookieName(true), "bubbles-cart-preview");
 });

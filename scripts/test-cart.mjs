@@ -107,7 +107,7 @@ try {
     ).toContainText(locale === "ar" ? "أُضيف" : "Item added");
     await page.locator(".f-product-options .f-add-feedback a").click();
     const cartId = (await context.cookies()).find(
-      (c) => c.name === "bubbles-cart",
+      (c) => c.name === "bubbles-cart-preview" || c.name === "bubbles-cart",
     ).value;
     const cart = async () =>
       (await request(`/carts/${cartId}`, undefined, true)).cart;
@@ -216,7 +216,11 @@ try {
     await plainPage.locator(".f-product-options button[type=submit]").click();
     await expect(
       plainPage.locator(".f-product-options [role=status]"),
-    ).toContainText(locale === "ar" ? "أُضيف" : "Item added");
+    ).toContainText(
+      locale === "ar"
+        ? "عرض السلّة للتحقّق من المنتجات"
+        : "Open your cart to check your items",
+    );
     await plainPage.locator(".f-product-options .f-add-feedback a").click();
     await expect(plainPage.locator(".f-cart-table tbody tr")).toHaveCount(1);
     await plainPage.locator(".f-remove").click();
