@@ -1,3 +1,5 @@
+import { merchantIyzicoConfiguration } from "./payment-connection/merchant-public-configuration";
+import { merchantCheckoutInstallation } from "./payment-connection/merchant-checkout";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -22,13 +24,18 @@ export async function nativeIyzicoHttp(
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
   try {
-    const configuration = nativeIyzicoTestConfiguration();
-    if (!configuration.enabled)
-      return res.status(503).json({ status: "disabled" });
+    const merchant = process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true";
+    const access = merchant
+      ? {
+          enabled: true,
+          bridgeSecret: merchantCheckoutInstallation().bridgeSecret,
+        }
+      : nativeIyzicoTestConfiguration();
+    if (!access.enabled) return res.status(503).json({ status: "disabled" });
     if (
       !iyzicoBridgeAuthenticated(
         req.headers["x-checkout-bridge"],
-        configuration.bridgeSecret,
+        access.bridgeSecret,
       )
     )
       return res.status(403).json({ status: "unavailable" });
@@ -70,6 +77,13 @@ export async function nativeIyzicoHttp(
     } catch {
       return res.status(403).json({ status: "unavailable" });
     }
+    const configuration = merchant
+      ? await merchantIyzicoConfiguration(
+          req.scope,
+          operation === "complete" ? body.cart_id : undefined,
+        )
+      : nativeIyzicoTestConfiguration();
+    if (!configuration.enabled) throw Error("iyzico checkout unavailable");
     if (operation === "complete")
       return res.json(
         await completeNativeIyzico(

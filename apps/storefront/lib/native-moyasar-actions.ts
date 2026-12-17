@@ -1,5 +1,5 @@
 "use server";
-import { store } from "./commerce";
+import { store, currentCartId } from "./commerce";
 import {
   prepareNativeCheckout,
   finishNativeCheckout,
@@ -27,10 +27,20 @@ export async function startNativeMoyasar(
   form: FormData,
 ): Promise<NativeMoyasarStartState> {
   try {
-    const setup = await config();
+    let setup = await config();
     if (!setup) return { status: "disabled" };
     const prepared = await prepareNativeCheckout(form, nativeMoyasarProviderId);
     if (prepared.status !== "ready") return prepared;
+    if (process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true") {
+      setup = parseNativeMoyasarSetup(
+        await store<unknown>(
+          "/merchant-checkout/session-config",
+          { cart_id: await currentCartId(), gateway: "moyasar" },
+          "POST",
+        ),
+      );
+      if (!setup) return { status: "review" };
+    }
     const session = nativeMoyasarFormSession(
       prepared.session,
       prepared.total,
@@ -44,7 +54,8 @@ export async function startNativeMoyasar(
 }
 export async function completeNativeMoyasar(): Promise<NativeFinishState> {
   try {
-    return (await config())
+    return process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true" ||
+      (await config())
       ? finishNativeCheckout(nativeMoyasarProviderId)
       : { status: "unavailable" };
   } catch {

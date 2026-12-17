@@ -1,5 +1,10 @@
 # Merchant gateway credential drafts
 
+> Subsequent implementation: [merchant sandbox selection](MERCHANT-SANDBOX-SELECTION.md)
+> adds separate, opt-in test-account verification/enable controls. The draft API below
+> remains draft-only; live and NOWPayments activation are still blocked. This document
+> describes the credential-storage boundary, not the later selection endpoint.
+
 ## Implemented boundary
 
 Owner-only encrypted credential draft storage and EN/AR dashboard forms now exist for
@@ -12,7 +17,8 @@ obligation-aware store. No second NOWPayments credential store was introduced.
 Saving a draft does not change deployment env credentials, provider registration, native
 region assignment, webhook configuration, or shopper checkout. Disabling a draft does not
 disable a Stripe gateway already registered from deployment env. The UI says this explicitly.
-No enable endpoint exists, and these new draft states cannot be `enabled` in the schema.
+The draft API has no enable operation, and draft states cannot be `enabled` in the schema.
+The separate merchant sandbox selection endpoint never changes those draft states.
 
 ## Storage and security
 

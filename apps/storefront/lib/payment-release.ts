@@ -34,6 +34,19 @@ export function assertStorefrontPaymentRelease(
     )
   )
     throw Error("iyzico API credentials belong only in backend environment");
+  const merchantFlag = env.MERCHANT_TEST_CHECKOUT_ENABLED;
+  if (merchantFlag && !["true", "false"].includes(merchantFlag))
+    throw Error("Invalid merchant checkout flag");
+  if (
+    merchantFlag === "true" &&
+    ((env.PAYMENT_CHECKOUT_BRIDGE_SECRET || "").length < 32 ||
+      !["x-real-ip", "cf-connecting-ip"].includes(
+        env.IYZICO_TRUSTED_IP_HEADER || "",
+      ))
+  )
+    throw Error(
+      "Merchant checkout requires shared server bridge and trusted ingress IP configuration",
+    );
   const iyzicoFlag = env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED;
   if (iyzicoFlag && !["true", "false"].includes(iyzicoFlag))
     throw Error("Invalid native iyzico test checkout flag");

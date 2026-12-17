@@ -664,6 +664,16 @@ async function Checkout({
   locale: Locale;
 }) {
   const ar = locale === "ar";
+  const merchantMode = process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true";
+  let selectedGateway: string | null = null;
+  if (merchantMode)
+    try {
+      const setup = await store<{ enabled: boolean; gateway: string | null }>(
+        "/merchant-checkout/config",
+      );
+      if (setup.enabled) selectedGateway = setup.gateway;
+    } catch {}
+
   if (!cart?.items.length) return <CartPage cart={cart} locale={locale} />;
   let shipping: { id: string; name: string; amount: number }[] = [];
   let countries: CheckoutCountry[] = [];
@@ -775,33 +785,43 @@ async function Checkout({
                 </p>
               )}
               <h3>{ar ? "الدفع" : "Payment"}</h3>
-              {nativeIyzicoTestRequested(process.env) && (
-                <NativeIyzicoCheckout
-                  key={`iyzico:${revision}:${checkoutDisplayedPriceRevision(cart)}`}
-                  locale={locale}
-                  revision={revision}
-                  priceRevision={checkoutDisplayedPriceRevision(cart)}
-                  confirmed={confirmed}
-                />
+              {merchantMode && !selectedGateway && (
+                <p role="status">
+                  {ar
+                    ? "الدفع التجريبي معطل حالياً. تواصل مع المتجر قبل بدء دفعة جديدة."
+                    : "Merchant test checkout is currently disabled. Contact the store before starting a new payment."}
+                </p>
               )}
-              {nativeMoyasarTestRequested(process.env) && (
-                <NativeMoyasarCheckout
-                  key={`moyasar:${revision}:${checkoutDisplayedPriceRevision(cart)}`}
-                  locale={locale}
-                  revision={revision}
-                  priceRevision={checkoutDisplayedPriceRevision(cart)}
-                  confirmed={confirmed}
-                />
-              )}
-              {nativeStripeTestRequested(process.env) && (
-                <NativeStripeCheckout
-                  key={`${revision}:${checkoutDisplayedPriceRevision(cart)}`}
-                  locale={locale}
-                  revision={revision}
-                  priceRevision={checkoutDisplayedPriceRevision(cart)}
-                  confirmed={confirmed}
-                />
-              )}
+              {nativeIyzicoTestRequested(process.env) &&
+                (!merchantMode || selectedGateway === "iyzico") && (
+                  <NativeIyzicoCheckout
+                    key={`iyzico:${revision}:${checkoutDisplayedPriceRevision(cart)}`}
+                    locale={locale}
+                    revision={revision}
+                    priceRevision={checkoutDisplayedPriceRevision(cart)}
+                    confirmed={confirmed}
+                  />
+                )}
+              {nativeMoyasarTestRequested(process.env) &&
+                (!merchantMode || selectedGateway === "moyasar") && (
+                  <NativeMoyasarCheckout
+                    key={`moyasar:${revision}:${checkoutDisplayedPriceRevision(cart)}`}
+                    locale={locale}
+                    revision={revision}
+                    priceRevision={checkoutDisplayedPriceRevision(cart)}
+                    confirmed={confirmed}
+                  />
+                )}
+              {nativeStripeTestRequested(process.env) &&
+                (!merchantMode || selectedGateway === "stripe") && (
+                  <NativeStripeCheckout
+                    key={`${revision}:${checkoutDisplayedPriceRevision(cart)}`}
+                    locale={locale}
+                    revision={revision}
+                    priceRevision={checkoutDisplayedPriceRevision(cart)}
+                    confirmed={confirmed}
+                  />
+                )}
               {((!nativeStripeTestRequested(process.env) &&
                 !nativeMoyasarTestRequested(process.env) &&
                 !nativeIyzicoTestRequested(process.env)) ||

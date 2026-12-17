@@ -16,6 +16,28 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/store/merchant-checkout/*",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
+      matcher: "/store/*",
+      method: ["POST", "PUT", "PATCH", "DELETE"],
+      middlewares: [
+        (req, res, next) =>
+          process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+            ? authenticate("customer", ["bearer", "session"], {
+                allowUnauthenticated: true,
+              })(req, res, next)
+            : next(),
+      ],
+    },
+    {
+      matcher: "/admin/merchant-payment-selection",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/store/iyzico-checkout/*",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },

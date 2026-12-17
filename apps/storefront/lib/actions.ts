@@ -41,17 +41,26 @@ async function mutateCart(form: FormData, operation: string) {
       ).cart;
       // Bind only this newly created server-returned empty cart, never a form/cart cookie ID.
       // Release gate is false: existing demo carts and the parked preview remain unchanged.
-      if (paymentCheckoutEnabled() || nativeIyzicoTestRequested(process.env)) {
+      if (
+        paymentCheckoutEnabled() ||
+        nativeIyzicoTestRequested(process.env) ||
+        process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+      ) {
         const capability = randomBytes(32).toString("hex");
         const iyzico = nativeIyzicoTestRequested(process.env);
-        const bridge = iyzico
-          ? process.env.IYZICO_CHECKOUT_BRIDGE_SECRET
-          : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+        const merchant = process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true";
+        const bridge = merchant
+          ? process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET
+          : iyzico
+            ? process.env.IYZICO_CHECKOUT_BRIDGE_SECRET
+            : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
         if (!bridge || bridge.length < 32) throw Error("Checkout unavailable");
         const binding = await store<{ status: string }>(
-          iyzico
-            ? "/iyzico-checkout/native-owner"
-            : "/nowpayments/native-owner",
+          merchant
+            ? "/merchant-checkout/native-owner"
+            : iyzico
+              ? "/iyzico-checkout/native-owner"
+              : "/nowpayments/native-owner",
           { cart_id: cart.id },
           "POST",
           token,

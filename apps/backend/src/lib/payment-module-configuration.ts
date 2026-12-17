@@ -1,3 +1,4 @@
+import { merchantCheckoutInstallation } from "./payment-connection/merchant-checkout";
 import { nativeIyzicoTestConfiguration } from "./native-iyzico-configuration";
 import { nativeMoyasarTestConfiguration } from "./native-moyasar-configuration";
 import { nativeStripeTestConfiguration } from "./native-stripe-configuration";
@@ -29,6 +30,33 @@ export function nowpaymentsProviderDescriptor(
 export function paymentModuleConfiguration(
   env: NodeJS.ProcessEnv = process.env,
 ) {
+  if (env.MERCHANT_TEST_CHECKOUT_ENABLED === "true") {
+    merchantCheckoutInstallation(env);
+    if (
+      env.STRIPE_API_KEY ||
+      [
+        "STRIPE_NATIVE_TEST_CHECKOUT_ENABLED",
+        "MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED",
+        "IYZICO_NATIVE_TEST_CHECKOUT_ENABLED",
+      ].some((key) => env[key] === "true")
+    )
+      throw Error(
+        "Merchant checkout cannot fall back to deployment gateway credentials",
+      );
+    return [
+      {
+        resolve: "@medusajs/medusa/payment",
+        dependencies: ["gatewaySettings", "paymentLedger"],
+        options: {
+          providers: ["stripe", "iyzico", "moyasar"].map((gateway) => ({
+            resolve: `./src/modules/merchant-payments/${gateway}`,
+            id: gateway,
+            options: {},
+          })),
+        },
+      },
+    ];
+  }
   const providers: {
     resolve: string;
     id: string;

@@ -71,6 +71,19 @@ export async function store<T>(
   checkoutBridge?: string,
   checkoutOwner?: string,
 ): Promise<T> {
+  if (
+    process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true" &&
+    (method || (body === undefined ? "GET" : "POST")) !== "GET"
+  ) {
+    const jar = await cookies();
+    checkoutBridge ??= process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET;
+    checkoutOwner ??= jar.get(
+      process.env.STOREFRONT_EMBEDDED_PREVIEW === "true"
+        ? "bubbles-checkout-owner-preview"
+        : "bubbles-checkout-owner",
+    )?.value;
+    token ??= jar.get("bubbles-customer")?.value;
+  }
   const key = process.env.MEDUSA_PUBLISHABLE_KEY;
   if (!key) throw new Error("Store connection is not configured");
   const response = await fetch(

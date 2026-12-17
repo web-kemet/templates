@@ -1,8 +1,13 @@
+import { merchantPublicGatewayConfiguration } from "../../../../lib/payment-connection/merchant-public-configuration";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { nativeStripeTestConfiguration } from "../../../../lib/native-stripe-configuration";
-export async function GET(_req: MedusaRequest, res: MedusaResponse) {
+export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
+    if (process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true")
+      return res.json(
+        await merchantPublicGatewayConfiguration(req.scope, "stripe"),
+      );
     return res.json(nativeStripeTestConfiguration());
   } catch {
     return res.status(503).json({ enabled: false });

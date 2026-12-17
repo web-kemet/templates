@@ -3,7 +3,10 @@ export const nativeStripeProviderId = "pp_stripe_stripe";
 export function nativeStripeTestRequested(
   env: Record<string, string | undefined>,
 ) {
-  return env.STRIPE_NATIVE_TEST_CHECKOUT_ENABLED === "true";
+  return (
+    env.STRIPE_NATIVE_TEST_CHECKOUT_ENABLED === "true" ||
+    env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+  );
 }
 export function parseNativeStripeSetup(raw: unknown) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;

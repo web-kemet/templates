@@ -82,7 +82,8 @@ export async function checkoutAdminWriteMiddleware(
 ) {
   if (
     !checkoutCoordinationReleaseAccepted &&
-    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED !== "true"
+    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED !== "true" &&
+    process.env.MERCHANT_TEST_CHECKOUT_ENABLED !== "true"
   )
     return next();
   try {

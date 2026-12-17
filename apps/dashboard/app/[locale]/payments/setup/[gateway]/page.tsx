@@ -1,3 +1,4 @@
+import { MerchantGatewayActivation } from "../../../../../components/merchant-gateway-activation";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { isLocale } from "@bubbles/locale";
@@ -41,6 +42,22 @@ export default async function Page({
     )
       draft = result;
   } catch {}
+  let selection:
+    | {
+        revision: number;
+        state: string;
+        gateway: string | null;
+        gateways: {
+          gateway: string;
+          draft_revision: number;
+          verification: string;
+        }[];
+      }
+    | undefined;
+  if (environment === "test")
+    try {
+      selection = await admin("/merchant-payment-selection");
+    } catch {}
   const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   return (
     <MerchantShell locale={locale} active="payments">
@@ -80,6 +97,20 @@ export default async function Page({
             "الإعداد الآمن غير متاح. يجب تسجيل دخول مالك المتجر وتفعيل تخزين المسودات المشفّرة وتطبيق الترحيل في النشر. لا نفترض وجود مسودة فارغة عند فشل التحميل.",
           )}
         </p>
+      )}
+      {selection && draft && (
+        <MerchantGatewayActivation
+          key={`selection:${selection.revision}:${draft.revision}`}
+          locale={locale}
+          gateway={gateway}
+          draftRevision={draft.revision}
+          revision={selection.revision}
+          selected={selection.state === "enabled" ? selection.gateway : null}
+          verification={
+            selection.gateways.find((item) => item.gateway === gateway)
+              ?.verification || "not_checked"
+          }
+        />
       )}
       <p>
         <a

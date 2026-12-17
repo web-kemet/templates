@@ -1,8 +1,12 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **21 payment-ledger + 2 merchantSecurity + 4 gatewaySettings migrations authored; merchant/demo migrations untouched**.
+> Current inventory: **21 payment-ledger + 2 merchantSecurity + 5 gatewaySettings migrations authored; merchant/demo migrations untouched**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
+
+> New opt-in staging path: [merchant sandbox selection](MERCHANT-SANDBOX-SELECTION.md).
+> Saved account activation is implemented for three conventional gateways in test mode;
+> this is **not** the completed four-gateway milestone or real-provider acceptance.
 
 ## Current implementation direction — reuse first
 
@@ -156,8 +160,8 @@ included; six migrations and runtime/provider/security acceptance remain pending
 The existing checkout now includes a bilingual server-action handoff component;
 its disabled appearance remains the default. `payment-checkout.ts` has an explicit
 **false source release gate**, so environment variables alone cannot enable payment.
-The future contract additionally requires NOWPAYMENTS_STOREFRONT_ENABLED=true,
-NOWPAYMENTS_PROVIDER_ID (exact registered Medusa pp_nowpayments_* ID), and an explicit
+The future contract additionally requires NOWPAYMENTS*STOREFRONT_ENABLED=true,
+NOWPAYMENTS_PROVIDER_ID (exact registered Medusa pp_nowpayments*\* ID), and an explicit
 NOWPAYMENTS_APPROVED_SHIPPING_COUNTRIES allowlist. These are not deployment approval
 or legal detection; Türkiye shipping is blocked regardless of that allowlist.
 
@@ -245,7 +249,7 @@ a timed takeover. Soft-deleting an occupied row cannot free its slot: an all-his
 unique index also covers deleted rows. SQL constrains finished rows to a null slot
 and active/uncertain rows to the fixed singleton slot.
 
-This closes the *automatic replacement admission* gap for cooperating Store writes:
+This closes the _automatic replacement admission_ gap for cooperating Store writes:
 a late native mutation cannot overlap another admitted handoff merely because Redis
 expired. It is deliberately NOT a database fencing token injected into every Medusa
 write, and does NOT prove all background work ends at response finish. An occupied
@@ -421,7 +425,7 @@ checkout-coordination activation while its shared source gate is closed. The gat
 centralized in the pure configuration module; runtime helpers import that same gate.
 Storefront Next startup/build and checkout use a shared storefront source gate. A true
 storefront flag while closed fails early instead of silently implying activation.
-Both apps reject populated NEXT_PUBLIC_NOWPAYMENTS_* configuration; storefront also
+Both apps reject populated NEXT*PUBLIC_NOWPAYMENTS*\* configuration; storefront also
 rejects backend API/IPN/binding secrets in its environment. Secret values never appear
 in errors. Missing optional crypto configuration does not prevent normal disabled
 commerce startup. Independent inbox/reconciliation/recovery flags are not commercial
@@ -432,7 +436,7 @@ storefront-only bridge/provider/country contract. All sample secrets are blank. 
 explicitly pins coordination and storefront flags false in addition to existing crypto
 inbox/worker/recovery flags; it passes no crypto credentials. Source gates are still
 false, provider registration absent, ten migrations unapplied. Do not add provider
-secrets to storefront/Docker build args or NEXT_PUBLIC_ variables. The bridge alone
+secrets to storefront/Docker build args or NEXT*PUBLIC* variables. The bridge alone
 belongs in both server environments over private networking/HTTPS with header redaction.
 
 Deployment acceptance must compare registered provider/verifier options, stable account
@@ -478,29 +482,27 @@ gates remain false. No refresh workflow/provider call was executed during develo
 only compilation/build validation. Pure fingerprint/stale-view/parity fixtures authored,
 not run. Invoice/account/settlement commercial terms were not changed.
 
-
 ## M5 bounded development closure — supersedes earlier remaining-work snapshots
 
 - [x] Cooperative first-party internal cart admission helper uses the shared Redis lane
-  and persistent DB barrier, rejects frozen carts/reentrancy and revokes settled context.
-  Demo seed/account scripts reject production or configured payment-processing flags.
+      and persistent DB barrier, rejects frozen carts/reentrancy and revokes settled context.
+      Demo seed/account scripts reject production or configured payment-processing flags.
 - [x] Disabled staff maintenance route provides audited assessment, narrow recorded-success
-  uncertain-barrier release and approved-policy preview/apply retention (100 finished,
-  unoccupied barrier rows maximum). No retry/adoption/unfreeze/payment mutation.
+      uncertain-barrier release and approved-policy preview/apply retention (100 finished,
+      unoccupied barrier rows maximum). No retry/adoption/unfreeze/payment mutation.
 - [x] Append-only operational audit migration generated, NOT applied; downgrade refuses
-  populated audit evidence. **Current total: twelve unapplied payment-ledger migrations.**
+      populated audit evidence. **Current total: twelve unapplied payment-ledger migrations.**
 - [x] Explicit single payment-module descriptor preserves Stripe and conditionally imports
-  ledger + locking for NOW. Both source gates false; NOW remains unregistered.
+      ledger + locking for NOW. Both source gates false; NOW remains unregistered.
 - [x] Workspace typechecking and backend build passed; closure pure/mock fixtures authored
-  but NOT run. No migration application, provider/deployment action, keys or ZIP refresh.
+      but NOT run. No migration application, provider/deployment action, keys or ZIP refresh.
 - [ ] M5 release acceptance remains incomplete. Cooperative helpers are NOT universal
-  native/plugin/background/catalog/config/inventory transactional fencing. Such writers
-  require reviewed isolation/coordination and concurrency proof before activation; return
-  any uncovered path for engineering, never replace this blocker with a build result.
+      native/plugin/background/catalog/config/inventory transactional fencing. Such writers
+      require reviewed isolation/coordination and concurrency proof before activation; return
+      any uncovered path for engineering, never replace this blocker with a build result.
 - [ ] Follow the single [M5 staging acceptance handoff](M5-STAGING-ACCEPTANCE.md).
-  Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
-  during development closure. M6–M9 remain future slices; approved demo unchanged.
-
+      Runtime/security/provider/restore/real S3/CDN acceptance is deferred. No action needed
+      during development closure. M6–M9 remain future slices; approved demo unchanged.
 
 ## iyzico optional-activation plan
 
@@ -571,7 +573,6 @@ provider transport stubbed. Deployment registration, protected shopper handoff,
 callback/recovery UI, refunds and real sandbox checks remain unfinished. This does
 not change merchant no-env activation status or the overall four-gateway release gate.
 
-
 ### iyzico first-refund acceptance checkpoint
 
 Payment-level Refund V2 is implemented from the pinned official SDK contract. It
@@ -584,7 +585,6 @@ shopper identity/IP is used. Native workflow tests exercise partial refund/repla
 and additional-refund refusal with API transport stubbed. No real sandbox refund
 or merchant activation occurred. Overall project estimate is tracked separately in
 [PROJECT-STATUS.md](PROJECT-STATUS.md), not inferred from this payment checkpoint.
-
 
 ### iyzico hosted test-checkout milestone (locally accepted)
 

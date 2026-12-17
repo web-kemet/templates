@@ -1,5 +1,5 @@
 "use server";
-import { store } from "./commerce";
+import { store, currentCartId } from "./commerce";
 import {
   prepareNativeCheckout,
   finishNativeCheckout,
@@ -27,10 +27,20 @@ export async function startNativeStripe(
   form: FormData,
 ): Promise<NativeStripeStartState> {
   try {
-    const setup = await config();
+    let setup = await config();
     if (!setup) return { status: "disabled" };
     const prepared = await prepareNativeCheckout(form, nativeStripeProviderId);
     if (prepared.status !== "ready") return prepared;
+    if (process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true") {
+      setup = parseNativeStripeSetup(
+        await store<unknown>(
+          "/merchant-checkout/session-config",
+          { cart_id: await currentCartId(), gateway: "stripe" },
+          "POST",
+        ),
+      );
+      if (!setup) return { status: "review" };
+    }
     const secret = nativeStripeSessionSecret(
       prepared.session,
       prepared.total,
@@ -50,7 +60,8 @@ export async function startNativeStripe(
 export type NativeStripeFinishState = NativeFinishState;
 export async function completeNativeStripe(): Promise<NativeStripeFinishState> {
   try {
-    return (await config())
+    return process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true" ||
+      (await config())
       ? finishNativeCheckout(nativeStripeProviderId)
       : { status: "unavailable" };
   } catch {

@@ -3,7 +3,10 @@ export const nativeMoyasarProviderId = "pp_moyasar_moyasar";
 export function nativeMoyasarTestRequested(
   env: Record<string, string | undefined>,
 ) {
-  return env.MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED === "true";
+  return (
+    env.MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED === "true" ||
+    env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+  );
 }
 export function parseNativeMoyasarSetup(raw: unknown) {
   if (!raw || typeof raw !== "object") return null;

@@ -81,6 +81,8 @@ function fixture(options = {}) {
       store: async (path, body, method, token) => {
         calls.push({ path, body, method, token });
         if (path === "/stripe-checkout/config") return options.setup ?? setup;
+        if (path === "/merchant-checkout/session-config")
+          return options.sessionSetup ?? setup;
         if (path.startsWith("/payment-providers?"))
           return { payment_providers: [{ id: "pp_stripe_stripe" }] };
         if (path.startsWith("/carts/") && path.endsWith("/complete"))
@@ -263,3 +265,34 @@ test("native Stripe completion re-fetches browser cart and uses native complete-
     );
     assert.ok(!other.calls.some((call) => call.path.endsWith("/complete")));
   }));
+
+test("merchant Stripe renders an existing intent with its pinned public key, not the newly selected account", async () => {
+  const before = process.env.MERCHANT_TEST_CHECKOUT_ENABLED;
+  process.env.MERCHANT_TEST_CHECKOUT_ENABLED = "true";
+  try {
+    const pinned = { ...setup, publishable_key: "pk_test_originalAccount" };
+    const f = fixture({
+      setup: { ...setup, publishable_key: "pk_test_newAccount" },
+      existing: [session],
+      sessionSetup: pinned,
+    });
+    const result = await f.actions.startNativeStripe({}, f.form);
+    assert.equal(result.status, "ready");
+    assert.equal(result.publishableKey, "pk_test_originalAccount");
+    assert.deepEqual(
+      f.calls.find((c) => c.path === "/merchant-checkout/session-config").body,
+      { cart_id: "cart_synthetic", gateway: "stripe" },
+    );
+    const missing = fixture({
+      existing: [session],
+      sessionSetup: { enabled: false },
+    });
+    assert.equal(
+      (await missing.actions.startNativeStripe({}, missing.form)).status,
+      "review",
+    );
+  } finally {
+    if (before === undefined) delete process.env.MERCHANT_TEST_CHECKOUT_ENABLED;
+    else process.env.MERCHANT_TEST_CHECKOUT_ENABLED = before;
+  }
+});

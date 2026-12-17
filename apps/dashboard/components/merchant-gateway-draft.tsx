@@ -39,8 +39,8 @@ export function MerchantGatewayDraft({
       </h2>
       <p>
         {t(
-          "This saves a draft only. These credentials are not yet used by checkout. Saving does not test the account, register webhooks or enable payments. Existing deployment credentials are not changed.",
-          "يحفظ هذا مسودة فقط. لا يستخدم الدفع هذه البيانات بعد. الحفظ لا يختبر الحساب ولا يسجل إشعارات الويب ولا يفعّل الدفع. لا تتغير بيانات النشر الحالية.",
+          "Saving only creates a credential draft. It does not verify the account, register webhooks, enable checkout or replace a selected account. Use the separate sandbox activation controls when installed. Existing sessions keep their original account.",
+          "الحفظ ينشئ مسودة بيانات فقط ولا يتحقق من الحساب أو يسجل إشعارات الويب أو يفعّل الدفع أو يستبدل الحساب المحدد. استخدم أدوات تفعيل الاختبار المنفصلة إن كانت مثبتة. تحتفظ الجلسات السابقة بحسابها الأصلي.",
         )}
       </p>
       <p>

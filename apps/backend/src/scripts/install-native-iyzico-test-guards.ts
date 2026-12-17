@@ -1,3 +1,4 @@
+import { merchantCheckoutInstallation } from "../lib/payment-connection/merchant-checkout";
 import type { ExecArgs } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
@@ -6,7 +7,9 @@ import { installCheckoutOwnerGuards } from "../lib/checkout-persistence/checkout
 /** Explicit post-migration setup, never automatic on startup or against a merchant DB. */
 export default async function install({ container }: ExecArgs) {
   if (
-    !nativeIyzicoTestConfiguration().enabled ||
+    !(process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+      ? merchantCheckoutInstallation()
+      : nativeIyzicoTestConfiguration().enabled) ||
     process.env.IYZICO_TEST_GUARD_INSTALL_CONFIRM !==
       "isolated-staging-database"
   )

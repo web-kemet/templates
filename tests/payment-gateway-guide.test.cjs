@@ -139,7 +139,7 @@ test("secure gateway form renders separate environments without prefilled secret
       assert.match(html, /name="revision"[^>]*value="2"/);
       assert.doesNotMatch(html, /sk_live|pk_live|whsec_|value="enable"/);
       if (locale === "en") {
-        assert.match(html, /These credentials are not yet used by checkout/);
+        assert.match(html, /Saving only creates a credential draft/);
         assert.match(html, /staff account password/);
       }
     }
@@ -237,4 +237,89 @@ test("server action rejects forged gateway, unconfirmed live and disable command
     assert.equal(result.notice, "error");
   }
   assert.equal(calls, 0);
+});
+
+test("merchant sandbox controls are separate, localized and require explicit stepup/selection confirmation", () => {
+  const { MerchantGatewayActivation } = load(
+    "apps/dashboard/components/merchant-gateway-activation.tsx",
+    {
+      "../lib/merchant-selection-actions": {
+        merchantSelectionAction: async () => ({ revision: 0, attempt: 0 }),
+      },
+    },
+  );
+  for (const locale of ["en", "ar"]) {
+    const html = renderToStaticMarkup(
+      React.createElement(MerchantGatewayActivation, {
+        locale,
+        gateway: "stripe",
+        draftRevision: 1,
+        revision: 2,
+        selected: "stripe",
+        verification: "read_confirmed",
+      }),
+    );
+    assert.match(html, /name="confirm_checkout"/);
+    assert.match(html, /name="password"/);
+    assert.match(html, /name="mfa_code"/);
+    assert.match(html, /value="verify"/);
+    assert.match(html, /value="enable"/);
+    assert.match(html, /value="disable"/);
+    assert.doesNotMatch(html, /sk_test|whsec_/);
+    if (locale === "en") {
+      assert.match(
+        html,
+        /Live checkout and NOWPayments activation remain blocked/,
+      );
+      assert.match(html, /not proof of payment readiness/);
+    }
+  }
+});
+test("merchant enable action rejects missing confirmation and sends exact revisioned authenticated command", async () => {
+  let call;
+  const { merchantSelectionAction } = load(
+    "apps/dashboard/lib/merchant-selection-actions.ts",
+    {
+      "./medusa-admin": {
+        requireMerchant: async () => {},
+        admin: async (path, body) => {
+          call = { path, body };
+          return { revision: 3, state: "enabled" };
+        },
+      },
+      "next/cache": { revalidatePath: () => {} },
+    },
+  );
+  const form = new FormData();
+  for (const [key, value] of Object.entries({
+    locale: "en",
+    gateway: "stripe",
+    draft_revision: "1",
+    revision: "2",
+    operation: "enable",
+    password: "synthetic",
+  }))
+    form.set(key, value);
+  assert.equal(
+    (await merchantSelectionAction({ revision: 2, attempt: 0 }, form)).notice,
+    "error",
+  );
+  assert.equal(call, undefined);
+  form.set("confirm_checkout", "yes");
+  assert.equal(
+    (await merchantSelectionAction({ revision: 2, attempt: 0 }, form)).notice,
+    "enabled",
+  );
+  assert.deepEqual(call, {
+    path: "/merchant-payment-selection",
+    body: {
+      operation: "enable",
+      password: "synthetic",
+      mfa_code: "",
+      gateway: "stripe",
+      draft_revision: 1,
+      revision: 2,
+      confirmation: "enable_test_checkout",
+    },
+  });
 });

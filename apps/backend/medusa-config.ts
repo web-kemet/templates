@@ -1,3 +1,4 @@
+import { merchantCheckoutInstallation } from "./src/lib/payment-connection/merchant-checkout";
 import { nativeIyzicoTestConfiguration } from "./src/lib/native-iyzico-configuration";
 import { nativeMoyasarTestConfiguration } from "./src/lib/native-moyasar-configuration";
 import { nativeStripeTestConfiguration } from "./src/lib/native-stripe-configuration";
@@ -14,6 +15,8 @@ assertNowpaymentsReleaseConfiguration();
 nativeStripeTestConfiguration();
 nativeMoyasarTestConfiguration();
 nativeIyzicoTestConfiguration();
+if (process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true")
+  merchantCheckoutInstallation();
 if (
   process.env.GATEWAY_SETTINGS_DRAFT_ENABLED &&
   !["true", "false"].includes(process.env.GATEWAY_SETTINGS_DRAFT_ENABLED)

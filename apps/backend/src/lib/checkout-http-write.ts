@@ -56,7 +56,8 @@ export async function guardedCartHttpWrite(
   // The unique durable database slot is the admission authority. iyzico's test
   // path rejects contention rather than relying on Redis/lease takeover.
   if (
-    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED === "true" &&
+    (process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED === "true" ||
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true") &&
     !checkoutCoordinationReleaseAccepted
   )
     await admitted();

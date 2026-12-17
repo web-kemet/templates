@@ -29,7 +29,10 @@ async function enabled() {
   );
 }
 function bridge() {
-  const value = process.env.IYZICO_CHECKOUT_BRIDGE_SECRET;
+  const value =
+    process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+      ? process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET
+      : process.env.IYZICO_CHECKOUT_BRIDGE_SECRET;
   if (!value || value.length < 32) throw Error("iyzico checkout unavailable");
   return value;
 }
@@ -115,7 +118,11 @@ export async function startNativeIyzico(
 }
 export async function completeNativeIyzicoOrder(): Promise<NativeFinishState> {
   try {
-    if (!(await enabled())) return { status: "unavailable" };
+    if (
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED !== "true" &&
+      !(await enabled())
+    )
+      return { status: "unavailable" };
     const cartId = await currentCartId(),
       owner = await currentCheckoutOwner();
     if (!cartId || !owner) return { status: "unavailable" };

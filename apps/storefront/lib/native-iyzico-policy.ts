@@ -2,7 +2,10 @@ export const nativeIyzicoProviderId = "pp_iyzico_iyzico";
 export function nativeIyzicoTestRequested(
   env: Record<string, string | undefined>,
 ) {
-  return env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED === "true";
+  return (
+    env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED === "true" ||
+    env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+  );
 }
 export function parseNativeIyzicoSetup(raw: unknown) {
   if (!raw || typeof raw !== "object") return false;

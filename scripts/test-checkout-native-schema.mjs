@@ -118,6 +118,10 @@ try {
             JWT_SECRET: randomBytes(32).toString("hex"),
             COOKIE_SECRET: randomBytes(32).toString("hex"),
             CHECKOUT_NATIVE_PROBE_DIR: project,
+            CHECKOUT_MERCHANT_MODULE_ROOT: resolve(
+              root,
+              "apps/backend/.medusa/server/src",
+            ),
             CHECKOUT_IYZICO_PROJECTION_MODULE: resolve(
               root,
               "apps/backend/.medusa/server/src/lib/native-iyzico-projection.js",
@@ -229,6 +233,43 @@ try {
     resolve(project, "native-iyzico-handoff.cjs"),
   );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
+  // Reload the real payment module with merchant adapters, using the same disposable schema.
+  const configPath = resolve(project, "medusa-config.js");
+  const configOriginal = await readFile(configPath, "utf8");
+  const merchantConfigObject = createRequire(configPath)(configPath);
+  const merchantModule = Object.values(merchantConfigObject.modules).find(
+    (mod) => mod.resolve === "@medusajs/medusa/payment",
+  );
+  merchantModule.dependencies = ["paymentLedger", "gatewaySettings"];
+  merchantModule.options.providers = ["stripe", "iyzico", "moyasar"].map(
+    (gateway) => ({
+      resolve: resolve(
+        root,
+        "apps/backend/.medusa/server/src/modules/merchant-payments",
+        gateway,
+      ),
+      id: gateway,
+      options: {},
+    }),
+  );
+  merchantConfigObject.projectConfig.databaseUrl = databaseUrl;
+  merchantConfigObject.projectConfig.http.jwtSecret =
+    randomBytes(32).toString("hex");
+  merchantConfigObject.projectConfig.http.cookieSecret =
+    randomBytes(32).toString("hex");
+  const merchantConfig =
+    "module.exports=" + JSON.stringify(merchantConfigObject) + ";";
+  await writeFile(configPath, merchantConfig);
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-merchant-selection.cjs"),
+    resolve(project, "native-merchant-selection.cjs"),
+  );
+  await writeFile(
+    resolve(project, "merchant-acceptance.cjs"),
+    'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args)};',
+  );
+  await runMedusa(["exec", "./merchant-acceptance.cjs"], "merchant-selection");
+  await writeFile(configPath, configOriginal);
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),
   );

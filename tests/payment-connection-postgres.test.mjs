@@ -378,6 +378,234 @@ test(
         },
       );
       await t.test(
+        "merchant sandbox selection pins old accounts across disable/switch and blocks uncertain replay",
+        async () => {
+          const Class = requireBackend(
+            "./.medusa/server/src/modules/gateway-settings/migrations/Migration20261218120100.js",
+          ).Migration20261218120100;
+          await migrate(db, Class, "up");
+          await migrate(db, Class, "down");
+          await migrate(db, Class, "up");
+          const checkout = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/merchant-checkout.js",
+          );
+          const { verifyMerchantGateway } = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/merchant-probe.js",
+          );
+          const { writeMerchantGatewayDraft, merchantGatewayCommand } =
+            requireBackend(
+              "./.medusa/server/src/lib/payment-connection/gateway-drafts.js",
+            );
+          const mode = {
+            ...env,
+            MERCHANT_TEST_CHECKOUT_ENABLED: "true",
+            PAYMENT_STOREFRONT_ORIGIN: "https://store.example.test",
+            PAYMENT_CHECKOUT_BRIDGE_SECRET:
+              "synthetic-merchant-bridge-secret-at-least32",
+          };
+          let draft = await db("merchant_gateway_draft")
+            .where({ gateway: "stripe", environment: "test" })
+            .first();
+          const input = {
+            operation: "enable",
+            revision: 0,
+            gateway: "stripe",
+            draft_revision: draft.revision,
+          };
+          await assert.rejects(
+            checkout.changeMerchantSelection(scope, "user_owner", input, mode),
+            /verification/,
+          );
+          const transport = async () =>
+            Response.json({
+              object: "balance",
+              livemode: false,
+              available: [],
+              pending: [],
+            });
+          await verifyMerchantGateway(
+            scope,
+            "stripe",
+            "user_owner",
+            draft.revision,
+            mode,
+            transport,
+          );
+          await verifyMerchantGateway(
+            scope,
+            "stripe",
+            "user_owner",
+            draft.revision,
+            mode,
+            async () => new Response("", { status: 401 }),
+          );
+          await assert.rejects(
+            checkout.changeMerchantSelection(scope, "user_owner", input, mode),
+            /verification/,
+          );
+          await verifyMerchantGateway(
+            scope,
+            "stripe",
+            "user_owner",
+            draft.revision,
+            mode,
+            transport,
+          );
+          const race = await Promise.allSettled([
+            checkout.changeMerchantSelection(scope, "user_owner", input, mode),
+            checkout.changeMerchantSelection(scope, "user_owner", input, mode),
+          ]);
+          assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+          const first = await checkout.reserveMerchantSession(
+            scope,
+            "stripe",
+            {
+              session_id: "payses_merchantOld",
+              amount: "12.34",
+              currency_code: "usd",
+            },
+            mode,
+          );
+          await assert.rejects(
+            checkout.reserveMerchantSession(
+              scope,
+              "stripe",
+              {
+                session_id: "payses_merchantOld",
+                amount: "12.34",
+                currency_code: "usd",
+              },
+              mode,
+            ),
+            /duplicate key/,
+          );
+          await checkout.changeMerchantSelection(
+            scope,
+            "user_owner",
+            { operation: "disable", revision: 1 },
+            mode,
+          );
+          await assert.rejects(
+            checkout.reserveMerchantSession(
+              scope,
+              "stripe",
+              {
+                session_id: "payses_disabled",
+                amount: 1,
+                currency_code: "usd",
+              },
+              mode,
+            ),
+            /not selected/,
+          );
+          assert.equal(
+            (
+              await checkout.merchantSessionConfiguration(
+                scope,
+                "stripe",
+                "payses_merchantOld",
+                mode,
+              )
+            ).pin.credential_version_id,
+            first.pin.credential_version_id,
+          );
+          await assert.rejects(
+            checkout.merchantSessionConfiguration(
+              scope,
+              "moyasar",
+              "payses_merchantOld",
+              mode,
+            ),
+            /unavailable/,
+          );
+          const command = merchantGatewayCommand({
+            operation: "save",
+            environment: "test",
+            revision: draft.revision,
+            password: "synthetic",
+            mfa_code: "",
+            credentials: {
+              secret_key: "sk_test_rotatedMerchant",
+              publishable_key: "pk_test_rotatedMerchant",
+              webhook_secret: "whsec_rotatedMerchant",
+            },
+          });
+          await writeMerchantGatewayDraft(
+            scope,
+            "stripe",
+            "user_owner",
+            command,
+          );
+          draft = await db("merchant_gateway_draft")
+            .where({ gateway: "stripe", environment: "test" })
+            .first();
+          await assert.rejects(
+            checkout.changeMerchantSelection(
+              scope,
+              "user_owner",
+              { ...input, revision: 2, draft_revision: draft.revision },
+              mode,
+            ),
+            /verification/,
+          );
+          await verifyMerchantGateway(
+            scope,
+            "stripe",
+            "user_owner",
+            draft.revision,
+            mode,
+            transport,
+          );
+          await checkout.changeMerchantSelection(
+            scope,
+            "user_owner",
+            { ...input, revision: 2, draft_revision: draft.revision },
+            mode,
+          );
+          const next = await checkout.reserveMerchantSession(
+            scope,
+            "stripe",
+            {
+              session_id: "payses_merchantNew",
+              amount: 1,
+              currency_code: "usd",
+            },
+            mode,
+          );
+          assert.notEqual(
+            first.pin.credential_version_id,
+            next.pin.credential_version_id,
+          );
+          assert.notEqual(
+            first.credentials.secret_key,
+            next.credentials.secret_key,
+          );
+          assert.deepEqual(
+            (
+              await checkout.merchantSessionConfiguration(
+                scope,
+                "stripe",
+                "payses_merchantOld",
+                mode,
+              )
+            ).credentials,
+            first.credentials,
+          );
+          for (const table of [
+            "merchant_payment_session",
+            "merchant_payment_selection_audit",
+            "merchant_gateway_verification",
+          ]) {
+            await assert.rejects(db(table).delete(), /append-only/);
+            await assert.rejects(
+              db.raw(`truncate ${table} cascade`),
+              /append-only/,
+            );
+          }
+          await assert.rejects(migrate(db, Class, "down"), /Cannot downgrade/);
+        },
+      );
+      await t.test(
         "concurrent initial saves have exactly one winner and no orphan evidence",
         async () => {
           const results = await Promise.allSettled([save(0), save(0)]);
