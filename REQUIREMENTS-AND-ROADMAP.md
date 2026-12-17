@@ -9,7 +9,7 @@ Overall **~53%, not production-ready**. This rough whole-project estimate is unc
 - Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.
 - Payments are parked at implemented staging scope: Stripe, Moyasar, iyzico and NOWPayments paths; native regional synthetic refund/cancellation verification passed. This is not real-provider or production acceptance. See ORDER-REFUNDS.md (under docs/ from the repository root).
 - All user-dependent accounts, API keys, DNS/domain setup and provider approvals are deferred until immediately before test deployment. No user action required during this development pass.
-- Blog development checkpoint: PostgreSQL row-lock revision writes and unique-slug races tested; draft/public snapshot isolation and unpublish preservation tested locally. Populated browser/editor, authorization and deployment/restart/backup acceptance remain open. Brevo delivery remains unverified.
+- Blog development checkpoint: PostgreSQL row-lock revision writes and unique-slug races tested; draft/public snapshot isolation and unpublish preservation tested locally. Populated EN/AR editor and public components now have isolated browser coverage (synthetic admin/data), mobile/RTL/axe and no-JavaScript save. Actual authenticated HTTP publication and deployment/restart/backup acceptance remain open. Brevo transport has seven passing synthetic fixtures; live delivery remains unverified.
 
 
 Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
@@ -18,7 +18,7 @@ Living requirements register. Update during development when scope, implementati
 whole-project engineering estimate, not a payment-only percentage or release score.
 See [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) for the stable milestone basis.
 
-**Current position:** platform milestones 1–3 have core implementation/local acceptance; Blog CMS has an implementation checkpoint with acceptance deferred. M5 payments is reopened/incomplete: gated NOWPayments code exists, but merchant activation and enforceable checkout safety still need implementation/acceptance. Merchant/dashboard Brevo recovery and verification now has a source implementation, disabled pending schema/DNS/runtime acceptance. Production deployment is not ready; source may be ahead of the older M4 ZIP.
+**Current position:** milestones 1–3 have core implementation/local acceptance; the existing Blog CMS now has PostgreSQL lifecycle and isolated populated editor/public-component browser checks. Deployment acceptance remains open. Payments are parked at current tested staging scope (see `docs/ORDER-REFUNDS.md`), not production verified. Brevo merchant recovery/verification has a source implementation and seven passing synthetic fixtures, disabled pending deployment acceptance; order/shipment notification wiring is next. No third-party account, credential or DNS action is required now.
 
 ## 1. Product and merchant ownership
 
@@ -490,11 +490,11 @@ Cloudflare troubleshooting: https://help.brevo.com/hc/en-us/articles/16045394674
   migrations remain separately unapplied. Feature false in all examples; no keys/DNS/mail.
 - [x] Add [Brevo + Cloudflare deployment/acceptance guide](docs/MERCHANT-AUTH-EMAIL.md),
   server-only configuration and Compose forwarding. Preserve existing MX/SPF/DMARC/routing.
-- [ ] Deferred auth-email pure/mock fixtures authored, not run. Actual Brevo delivery,
+- [x] Auth-email pure/mock fixtures run: 7 passing. Actual Brevo delivery,
   native schema/replay/concurrency/session/MFA/browser/restore acceptance outstanding.
   No activation, migration application, reseed, payment changes or ZIP regeneration.
 - [x] Workspace typecheck plus backend and dashboard production builds passed for this
-  source checkpoint. Fixture syntax checked only; server/provider/security tests remain
+  source checkpoint. Pure/mock mail fixtures now pass; real-provider and end-to-end security acceptance remain
   deferred and are not represented as passed.
 
 

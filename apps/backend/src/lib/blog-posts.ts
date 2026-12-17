@@ -1,5 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { MedusaError, ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import {
+  MedusaError,
+  ContainerRegistrationKeys,
+} from "@medusajs/framework/utils";
 import { randomUUID } from "node:crypto";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import BlogModuleService from "../modules/blog/service";
@@ -31,7 +34,12 @@ export function validateBlogDraft(
   if (!input || typeof input !== "object" || Array.isArray(input))
     invalid("Article fields required");
   const source = input as Record<string, unknown>;
-  if (Object.keys(source).some(key => !Object.prototype.hasOwnProperty.call(blogDefaults,key))) invalid("Unknown article field");
+  if (
+    Object.keys(source).some(
+      (key) => !Object.prototype.hasOwnProperty.call(blogDefaults, key),
+    )
+  )
+    invalid("Unknown article field");
   const draft = { ...blogDefaults };
   for (const key of Object.keys(draft) as (keyof BlogDraft)[]) {
     const value = source[key];
@@ -117,46 +125,121 @@ export function adminPost(post: {
  * No network call, shared-lock lease or cross-module workflow is required for an article write.
  */
 export async function saveBlog(scope: MedusaContainer, raw: unknown) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) invalid("Article command required");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    invalid("Article command required");
   const body = raw as Record<string, unknown>;
   const operation = body.operation;
-  if (typeof operation !== "string" || !["create", "save", "publish", "unpublish"].includes(operation)) invalid("Unknown article operation");
-  const allowed = operation === "create" ? ["operation", "draft"] : operation === "unpublish" ? ["operation", "id", "_revision", "confirm"] : ["operation", "id", "_revision", "confirm", "draft"];
-  if (Object.keys(body).some(k => !allowed.includes(k))) invalid("Unknown article command field");
-  const draft = operation === "unpublish" ? null : validateBlogDraft(body.draft, operation === "publish");
-  if (operation !== "create" && (typeof body.id !== "string" || !/^post_[a-zA-Z0-9]+$/.test(body.id) || typeof body._revision !== "string" || !/^[a-f0-9]{64}$/.test(body._revision))) invalid("Article identity and revision required");
-  if ((operation === "publish" || operation === "unpublish") && body.confirm !== true) invalid("Explicit publication confirmation is required");
+  if (
+    typeof operation !== "string" ||
+    !["create", "save", "publish", "unpublish"].includes(operation)
+  )
+    invalid("Unknown article operation");
+  const allowed =
+    operation === "create"
+      ? ["operation", "draft"]
+      : operation === "unpublish"
+        ? ["operation", "id", "_revision", "confirm"]
+        : ["operation", "id", "_revision", "confirm", "draft"];
+  if (Object.keys(body).some((k) => !allowed.includes(k)))
+    invalid("Unknown article command field");
+  const draft =
+    operation === "unpublish"
+      ? null
+      : validateBlogDraft(body.draft, operation === "publish");
+  if (
+    operation !== "create" &&
+    (typeof body.id !== "string" ||
+      !/^post_[a-zA-Z0-9]+$/.test(body.id) ||
+      typeof body._revision !== "string" ||
+      !/^[a-f0-9]{64}$/.test(body._revision))
+  )
+    invalid("Article identity and revision required");
+  if (
+    (operation === "publish" || operation === "unpublish") &&
+    body.confirm !== true
+  )
+    invalid("Explicit publication confirmation is required");
   const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
   try {
-    return await db.transaction(async trx => {
+    return await db.transaction(async (trx) => {
       if (operation === "create") {
-        const [post] = await trx("blog_post").insert({id:"post_" + randomUUID().replace(/-/g,""), draft: JSON.stringify(draft)}).returning("*");
+        const [post] = await trx("blog_post")
+          .insert({
+            id: "post_" + randomUUID().replace(/-/g, ""),
+            draft: JSON.stringify(draft),
+          })
+          .returning("*");
         return adminPost(post);
       }
-      const current = await trx("blog_post").where({id: body.id as string}).whereNull("deleted_at").forUpdate().first();
-      if (!current) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Article unavailable");
-      if (adminPost(current).revision !== body._revision) throw new MedusaError(MedusaError.Types.CONFLICT, "Article changed. Copy your edits, then reload.");
-      const update: Record<string, unknown> = {updated_at: trx.raw("clock_timestamp()")};
-      if (operation === "unpublish") Object.assign(update,{published:null,slug:null,published_at:null});
+      const current = await trx("blog_post")
+        .where({ id: body.id as string })
+        .whereNull("deleted_at")
+        .forUpdate()
+        .first();
+      if (!current)
+        throw new MedusaError(
+          MedusaError.Types.NOT_FOUND,
+          "Article unavailable",
+        );
+      if (adminPost(current).revision !== body._revision)
+        throw new MedusaError(
+          MedusaError.Types.CONFLICT,
+          "Article changed. Copy your edits, then reload.",
+        );
+      const update: Record<string, unknown> = {
+        updated_at: trx.raw("clock_timestamp()"),
+      };
+      if (operation === "unpublish")
+        Object.assign(update, {
+          published: null,
+          slug: null,
+          published_at: null,
+        });
       else {
         update.draft = JSON.stringify(draft);
-        if (operation === "publish") Object.assign(update,{published:JSON.stringify(draft),slug:draft!.slug,published_at:current.published_at || trx.raw("clock_timestamp()")});
+        if (operation === "publish")
+          Object.assign(update, {
+            published: JSON.stringify(draft),
+            slug: draft!.slug,
+            published_at: current.published_at || trx.raw("clock_timestamp()"),
+          });
       }
-      const [post] = await trx("blog_post").where({id:current.id}).update(update).returning("*");
+      const [post] = await trx("blog_post")
+        .where({ id: current.id })
+        .update(update)
+        .returning("*");
       return adminPost(post);
     });
-  } catch(error) {
-    if ((error as {code?:string})?.code === "23505") throw new MedusaError(MedusaError.Types.CONFLICT, "Published slug is already in use");
+  } catch (error) {
+    if ((error as { code?: string })?.code === "23505")
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "Published slug is already in use",
+      );
     throw error;
   }
 }
-export function blogPagination(query: Record<string,unknown>, maximum=12) {
-  const integer = (value:unknown, fallback:number, min:number, max:number) => {
+export function blogPagination(query: Record<string, unknown>, maximum = 12) {
+  const integer = (
+    value: unknown,
+    fallback: number,
+    min: number,
+    max: number,
+  ) => {
     if (value === undefined) return fallback;
-    if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,5})$/.test(value) || Number(value)<min || Number(value)>max) invalid("Invalid article pagination");
+    if (
+      typeof value !== "string" ||
+      !/^(0|[1-9][0-9]{0,5})$/.test(value) ||
+      Number(value) < min ||
+      Number(value) > max
+    )
+      invalid("Invalid article pagination");
     return Number(value);
   };
-  return {offset:integer(query.offset,0,0,100000),limit:integer(query.limit,maximum,1,maximum)};
+  return {
+    offset: integer(query.offset, 0, 0, 100000),
+    limit: integer(query.limit, maximum, 1, maximum),
+  };
 }
 // Only published snapshots are ever projected into store responses. No arbitrary metadata.
 export function publicPost(

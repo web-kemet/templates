@@ -60,7 +60,9 @@
     "test:iyzico-browser": "node scripts/test-iyzico-browser.mjs",
     "test:nowpayments-browser": "node scripts/test-nowpayments-browser.mjs",
     "test:order-operations": "pnpm --filter @bubbles/backend build && node --test tests/order-operations.test.mjs tests/order-refunds.test.cjs",
-    "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs"
+    "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs",
+    "test:blog-editor-browser": "node scripts/test-blog-editor-browser.mjs",
+    "test:merchant-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

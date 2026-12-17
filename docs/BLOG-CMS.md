@@ -1,65 +1,52 @@
-# Blog CMS — Milestone 4 implementation checkpoint
+# Blog CMS — development checkpoint
 
-**Status: initial implementation in place; server-side acceptance deferred to deployment by request.** Do not describe publication isolation, concurrency, persistence, security or full editor behavior as verified merely because builds pass.
+**Core CMS implemented with local lifecycle/editor checks passing; deployment acceptance remains open.** Whole project ~53%, not production-ready. No migration, seed, merchant content or credentials are changed by the isolated tests below.
 
-## Implemented
+## Scope and implementation
 
-- Dedicated Medusa `blog` module and `blog_post` table, rather than an ever-growing array in public store metadata. Generated additive migration and ORM snapshot are included.
-- Dashboard `/en/blog`, `/ar/blog`: paginated article list and new-draft action. `/[locale]/blog/[post_id]`: bilingual title, excerpt, author, article body, optional SEO description, cover URL and alternative text.
-- Saved draft text preview in the authenticated editor. This is the last saved text, not unsaved edits or a full storefront preview.
-- Save draft, explicit publish and explicit unpublish controls. Draft and published JSON snapshots are separate. Draft-only slugs are not public; publication sets a unique public slug. Unpublishing clears the public snapshot/slug/date and keeps the saved draft. It does not save other unsaved form fields.
-- Per-post revision checking and Medusa locking. Database uniqueness protects published slugs. A slug change is explicit: the old URL becomes unavailable, without a redirect-history feature.
-- Public listing/detail routes project only published snapshots. Lists omit article bodies. No draft-preview token or public administrative endpoint is added.
-- Storefront `/[locale]/blog` lists up to twelve articles with pagination, `/[locale]/blog/[slug]` renders an article, and the optional homepage journal shows up to three recent published posts. The approved journal/card geometry is reused. Empty homepage journals are omitted rather than populated with invented stories.
-- Optional cover URL can come from the media library or HTTPS. Both alt texts are required when publishing with a cover. Both language titles and bodies and an ASCII slug are required to publish. Author fields are optional; no author or product claims are invented.
-- Bodies are **plain-text paragraphs**, rendered as escaped React text. No arbitrary HTML, embedded scripts, Markdown parser, WYSIWYG dependency, scheduling, categories, search, comments or embedded-media blocks in this checkpoint. This is intentionally a small editor, not a page builder.
-- Article-specific title/description and optional HTTPS Open Graph cover metadata. Existing development-wide `noindex` remains unchanged. Legacy `/article?story=N` demo placeholders are no longer published; they return not found.
+- Dedicated Medusa `blog` module and `blog_post` table with an additive migration; not a growing array in public store metadata.
+- One authenticated merchant account manages articles at `/en/blog` and `/ar/blog`, with 20-item lists and new-draft/editor actions. Staff invitations, role management and multi-user administration are out of scope. Native admin authentication still protects the API.
+- Bilingual title, summary, optional author/SEO description, plain-text paragraph body, optional media-library/HTTPS cover and alternative text. No rich HTML, Markdown, WYSIWYG, categories, search, scheduling, comments, embedded media or CMS replacement.
+- Save draft never changes the public snapshot. Publish explicitly replaces it; publish/unpublish require confirmation. Unpublish clears the public snapshot/slug/date and retains the saved draft. Unsaved fields remain in the editor, but are not persisted by unpublishing.
+- Current-form text preview is escaped React text, not a complete storefront preview. Preview does not save or publish. Publication status and unsaved-edit warnings are shown. Fields are disabled while a mutation is pending, preventing later edits from being overwritten by its response.
+- Revision comparison and write run inside one PostgreSQL transaction with a row lock. This works across processes/tabs without an expiring in-memory lock. The database partial unique index arbitrates competing publications to the same slug. Conflicts preserve form text. Direct database/native-module writers must not bypass the command's revision policy.
+- Public list/detail endpoints expose published snapshots only. Lists omit bodies and draft-only posts/counts. Admin responses are private/no-store; public responses are no-store, and storefront fetches also disable caching.
+- Storefront lists 12 articles/page; optional homepage journal shows up to 3. Empty homepage journals are omitted, not replaced with invented stories. Article bodies use escaped paragraphs; the same extracted `BlogArticle` component is used by the storefront and browser fixture.
+- Article-specific title/description and optional HTTPS Open Graph cover metadata are implemented. Existing development-wide noindex is unchanged. Old demo `/article?story=N` routes return not found.
 
-## Upgrade / continuity
+## Limits and semantics
 
-Deploy backend, dashboard and storefront together. Back up the existing database/media first. Apply the new additive blog migration using the normal Medusa migration procedure; do not rerun seed. In this development checkout the migration was applied solely to keep development usable. Other installed modules reported no pending migrations. No demo articles or merchant product/settings changes were inserted by this implementation.
+- Title/slug/author: 160 characters; summary: 500; body: 40,000 per language; alt text: 300; SEO: 320; cover URL: 2,000. Admin body limit: 512 KB.
+- Publish requires a lowercase ASCII/hyphen slug, both titles and both bodies. Cover images require both language alt texts on publish. Unknown draft/command fields and malformed revisions/pagination are rejected.
+- Draft-only slug reuse is allowed. Published slugs are unique. Changing a published slug removes the old URL; redirect history is not implemented.
+- Publication date is first publication for the current lifecycle. Unpublish then republish starts a new lifecycle/date.
+- Unpublish is the non-destructive removal path; no hard-delete control. Empty drafts may remain private.
+- Images are references, not copied into each article. Real object storage/CDN, retention and backup remain deployment concerns.
+- Public failures never fall back to demo posts, a draft or another article. The optional homepage journal omits unavailable content; the listing reports temporary unavailability.
+
+## Local checks and their limits
+
+- `pnpm test:blog-cms`: backend build plus actual blog migration on disposable PostgreSQL. Covers draft/public isolation, summary body omission, stale revisions, simultaneous same-row writes, competing published slugs, URL changes, unpublish, validation/pagination and reconnect/read persistence. Reconnect is **not** a database/server restart or restore test.
+- `pnpm test:blog-editor-browser`: disposable Next application using the real editor, server action, journal and article components, actual merchant/storefront CSS and shared theme tokens. **Admin authentication/data and public article data are synthetic adapters.** Covers populated EN/AR edit/save/confirmation/publish/unpublish/conflict retention, escaped text preview/article paragraphs, unsaved fields, pending-input protection, pagination, 320/390/768/1440px, RTL, axe, browser errors and English no-JavaScript save. This is not a real merchant login, live HTTP publication or delivery/storage test.
+- The running local backend separately rejected anonymous GET and POST `/admin/blog-posts` with 401. This is not customer-token isolation or an authenticated end-to-end API audit.
+- Workspace typecheck and backend build pass. Earlier read-only `pnpm test:blog-ui` checks use running apps/local accounts but do not publish or test the editor.
+
+## Upgrade and deployment acceptance
+
+Deploy backend, dashboard and storefront together. Back up database/media, apply the additive migration using normal Medusa migration procedures, and never reseed merchant content:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @bubbles/backend db:migrate
 ```
 
-Production upgrades/backup/restore and migration rollout approval are deferred to deployment. The migration down method drops the blog table: do not roll back published content without a backup and explicit approval.
+The migration down method drops the blog table; do not roll back published content without backup and explicit approval. It was applied earlier locally for development continuity, not as deployment acceptance.
 
-## Limits and semantics
+Still required before release:
 
-- Title/slug/author: up to 160 characters; summary 500; body 40,000 per language; alt text 300; SEO description 320; cover URL 2,000. Admin request size capped at 512 KB.
-- Article list: 20 per admin page, 12 per storefront page. Body is not included in public list responses. Publication date is first publication for the current public lifecycle; unpublish then republish starts a new lifecycle/date.
-- No hard-delete control in this checkpoint. Unpublish is the non-destructive removal path. Empty drafts can remain in the private list.
-- All current Medusa administrators can manage articles. Granular roles/audit history remain later security work. Custom locking is in-memory locally; deploy shared locking before multi-process writers. Native module/database writers do not participate in custom revision checks.
-- Images are URL references to the media library/deployment storage, not copied into each article. S3/CDN and media retention/reference protections remain deployment/upgrade concerns.
-- Blog failure does not silently show demo posts. Public listing reports temporary unavailability; optional homepage section omits unavailable content. Direct article failures propagate rather than serve a draft or a different article.
+- Customer-token/anonymous rejection and authorized merchant create/save/publish/unpublish through actual HTTP; public counts/slug access and cross-origin/body-limit/security review.
+- Actual app/server/database restart, existing-data upgrade, backup/restore and independent installation acceptance.
+- Populated full storefront shell, live metadata, real media/CDN images and authenticated editor in the target deployment. Isolated component checks do not establish these.
+- Deployment database permissions, operational backup/retention and review of any direct native/database writers.
 
-## Checks actually performed
-
-- Workspace typecheck passed.
-- Backend, dashboard and storefront production builds passed.
-- Additive local migration applied for development continuity (not a deployed migration/restore test).
-- Read-only dashboard/storefront article listing UI: English/Arabic, widths 320/390/768/1440, axe and no browser errors passed. No articles were created or modified by these checks. `node scripts/test-blog-ui.mjs` requires the existing local admin account and running apps; it does not exercise publication or API assertions.
-
-## Deferred acceptance — deployment checklist
-
-Per the current testing policy, **do not run these server-side checks now unless they block development**:
-
-- Anonymous/customer access to admin create/save/publish/unpublish must fail; public endpoints must never expose draft text, draft-only slugs or unpublished counts.
-- Create/reload/restart persistence; draft edits on a published post must leave its public snapshot unchanged until explicitly published.
-- Required bilingual content/cover alt validation, malformed payloads and unsafe URL rejection; user text must remain escaped on all public/editor/preview surfaces.
-- Concurrent/stale editor rejection; simultaneous same-slug publication; native database unique-index behavior and rollback.
-- Publish/unpublish/republish and slug-change visibility, publication dates, pagination boundaries and public count accuracy.
-- Full editor UI, populated article cards/detail pages, failed-form retention, keyboard/RTL/mobile/axe, JavaScript-disabled actions and updated public SEO.
-- Actual S3/CDN cover images; database + object-storage backup/restore; production shared locking; permissions/security review.
-
-Milestone 4 is not labeled fully accepted at this checkpoint. Payments, order completion and messaging have not been started as part of this change.
-
-## Latest hardening checkpoint
-
-- Article commands now use a PostgreSQL transaction and `SELECT ... FOR UPDATE` on the article row. Revision comparison and write are atomic across processes/tabs; no expiring in-memory lock is relied on. The partial unique index arbitrates competing publications; a duplicate public slug returns conflict. The existing migration is unchanged.
-- Reject unknown command/draft fields, malformed identities/revisions and invalid pagination. Public routes explicitly disable caching; admin responses are private/no-store.
-- Editor displays saved publication status, previews current form text and warns on browser unload with unsaved edits. Unpublishing preserves unsaved form values separately from the actual saved draft. Preview never publishes and remains escaped plain text, not rich HTML.
-- `pnpm test:blog-cms`: actual blog migration on disposable PostgreSQL, draft isolation, public summary omission, stale revisions, simultaneous same-row writes, competing slug claims, URL change, unpublish and reconnect/read persistence; validation/pagination cases. Passed locally. This reconnect test is NOT a database/server restart or restore acceptance test.
-- Workspace typecheck and backend build passed. Populated editor/browser/mobile/RTL/axe, actual admin/store HTTP authorization, real restart/backup/restore and deployed security acceptance remain open. Do not treat this checkpoint as complete CMS acceptance. No credentials or DNS action is needed yet.
+No account, key or DNS action is needed from the user during this development checkpoint. User-dependent setup remains deferred until immediately before test deployment. Blog production acceptance does not imply payment, order, Brevo or ZATCA certification.

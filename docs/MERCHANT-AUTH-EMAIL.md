@@ -131,7 +131,7 @@ Old JWT/session fences must survive backup/restore; DB owners can bypass them an
 trusted/restricted. Only expired rate-counter rows are cleaned (hourly, 1,000-row maximum);
 no session, credential or verification evidence is deleted by cleanup.
 
-## Pending acceptance (tests deferred per standing instruction)
+## Pending deployment acceptance
 
 - [ ] Native auth schema/API compatibility and migration/upgrade/rollback review on restored data.
 - [ ] Real Brevo account/sender authentication, SPF/DKIM/DMARC headers, Gmail/Outlook delivery,
@@ -148,7 +148,7 @@ no session, credential or verification evidence is deleted by cleanup.
 - [ ] Real populated AR/EN/RTL/mobile forms and session transport in deployment. Arena preview
       login issue remains deferred; do not introduce a bypass for browser testing.
 
-Authored `tests/merchant-email.test.cjs` contains pure/mock fixtures only, NOT run. It is not
+`tests/merchant-email.test.cjs` contains pure/mock fixtures only: **7 passed locally**. It is not
 an end-to-end security certification. Payment activation, M5 completion, storefront recovery,
 real S3/CDN and production certification are not delivered by this authentication slice.
 
@@ -156,5 +156,16 @@ real S3/CDN and production certification are not delivered by this authenticatio
 
 Workspace `pnpm typecheck`, backend `pnpm --filter @bubbles/backend build`, and dashboard
 `pnpm --filter @bubbles/dashboard build` passed. New auth routes were included as dynamic
-routes in the dashboard build. `node --check tests/merchant-email.test.cjs` checked syntax
-only; no fixture/runtime suite was executed. Migration generation is not application.
+routes in the dashboard build. `pnpm test:merchant-email` rebuilds the backend and runs the seven pure/mock fixtures covering
+configuration, bilingual links, fixed Brevo transport/error redaction, disabled guards, reset bypass
+rejection and encrypted queue envelopes. No actual mail or account/DNS changes were made.
+Migration generation is not application. Native recovery, queue and session end-to-end acceptance remain open.
+
+The one-account merchant scope does not require staff invitations or roles. Existing Medusa
+user/staff terminology here describes native authentication identities, not additional dashboard users.
+Reuse this fixed Brevo API integration for the next transactional notification slice rather than
+introducing another email framework. Current dev notification sink is not delivery. Order/shipment
+email wiring is not yet implemented; do not send purchase confirmation at inventory reservation or
+from a browser redirect. It must follow the authoritative completed/paid order, not an unpaid
+prepared order. Credentials, sender/domain verification and DNS checks remain deferred until
+immediately before test deployment.

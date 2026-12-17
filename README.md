@@ -18,7 +18,9 @@ Current repository M5 work is **not** included in the older M4 standalone ZIP.
 
 **Milestone 5 is in development and source-gated off:** NOWPayments lifecycle, checkout/completion scaffolding, diagnostics and pricing checks exist but the provider is unregistered and runtime acceptance is deferred. Eleven ledger migrations are unapplied; see [payment-slice review](docs/PAYMENT-SLICE-REVIEW.md).
 
-**Milestone 4 acceptance remains pending:** the first bilingual Blog CMS implementation is included. Apply its new additive database migration before use; see [Blog CMS checkpoint and deferred checks](docs/BLOG-CMS.md). Server-side tests/approvals are deferred to deployment unless required for development continuity.
+**Blog CMS local development checkpoint:** bilingual draft/publish/unpublish, PostgreSQL concurrency and populated isolated editor/public-component browser checks pass. Actual authenticated deployment, restart and backup/restore acceptance remain open; see [Blog CMS checks and boundaries](docs/BLOG-CMS.md). Apply its additive migration before use; never reseed merchant content.
+
+**Current scope:** one merchant account, one shipping point and simple mark-as-sent fulfillment; no staff invitations/roles or multi-warehouse management. Brevo transactional notifications follow the Blog CMS work. Overall ~53%, not production-ready; user-dependent keys/accounts/DNS are deferred until immediately before test deployment.
 
 **Self-hosted platform milestones 1–3: core implementation and local acceptance delivered; deployment gates remain.** Branding, media/content, shipping/readiness and market/currency/tax controls are documented in [platform progress](docs/PLATFORM-PROGRESS.md) and [commerce configuration](docs/COMMERCE-CONFIGURATION.md). This is not a production-ready checkout: payments/orders, ZATCA, production security, actual S3/CDN, deployed backup/restore and shared multi-process locking remain incomplete/unverified. Earlier [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [visual-gate findings](docs/M2-DESIGN-GATE.md) are historical foundation-phase records, not the current platform milestone status.
 

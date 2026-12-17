@@ -1,5 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { adminPost, blogService, saveBlog, blogPagination } from "../../../lib/blog-posts";
+import {
+  adminPost,
+  blogService,
+  saveBlog,
+  blogPagination,
+} from "../../../lib/blog-posts";
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   const id = typeof req.query.id === "string" ? req.query.id : undefined;
@@ -8,7 +13,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     res.json({ post: adminPost(await service.retrieveBlogPost(id)) });
     return;
   }
-  const {offset} = blogPagination(req.query,20);
+  const { offset } = blogPagination(req.query, 20);
   const [posts, count] = await service.listAndCountBlogPosts(
     {},
     { take: 20, skip: offset, order: { updated_at: "DESC", id: "DESC" } },

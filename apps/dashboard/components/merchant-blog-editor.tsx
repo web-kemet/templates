@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState, useEffect, type ChangeEvent } from "react";
 import { saveBlog, type BlogState } from "../lib/blog-actions";
 export function MerchantBlogEditor({
   id,
@@ -11,12 +11,35 @@ export function MerchantBlogEditor({
   initial: BlogState;
 }) {
   const [state, action, pending] = useActionState(saveBlog, initial);
-  const [values, setValues] = useState(initial.values);
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => { setValues(state.values); setDirty(JSON.stringify(state.values) !== JSON.stringify(state.savedValues)); }, [state]);
+  const [values, setValues] = useState(state.values);
+  const [dirty, setDirty] = useState(() =>
+    Object.keys(state.values).some(
+      (key) => state.values[key] !== state.savedValues[key],
+    ),
+  );
+  const updateField = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const next = { ...values, [event.target.name]: event.target.value };
+    setValues(next);
+    setDirty(
+      Object.keys(next).some((key) => next[key] !== state.savedValues[key]),
+    );
+  };
+  useEffect(() => {
+    setValues(state.values);
+    setDirty(
+      Object.keys(state.values).some(
+        (key) => state.values[key] !== state.savedValues[key],
+      ),
+    );
+  }, [state]);
   useEffect(() => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
@@ -26,18 +49,18 @@ export function MerchantBlogEditor({
   return (
     <form
       action={action}
-      onChange={(event) => {
-        const target = event.target;
-        if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.name in values) {
-          setValues(v => ({...v,[target.name]:target.value})); setDirty(true);
-        }
-      }}
       className="m-panel m-content m-shipping"
       aria-busy={pending}
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="locale" value={locale} />
-      <p role="status">{state.publishedSlug ? t("Published", "منشور") + ` · /${locale}/blog/${state.publishedSlug}` : t("Draft — not public", "مسودة — غير منشورة")}{dirty ? t(" · Unsaved edits", " · تعديلات غير محفوظة") : ""}</p>
+      <p role="status" style={{ overflowWrap: "anywhere" }}>
+        {state.publishedSlug
+          ? t("Published", "منشور") +
+            ` · /${locale}/blog/${state.publishedSlug}`
+          : t("Draft — not public", "مسودة — غير منشورة")}
+        {dirty ? t(" · Unsaved edits", " · تعديلات غير محفوظة") : ""}
+      </p>
       <p>
         {t(
           "Save draft keeps the public article unchanged. Publish replaces its public snapshot. Changing a published slug changes its URL; old URLs will return not found. Unpublish keeps the saved draft; unsaved edits remain in this form.",
@@ -46,22 +69,31 @@ export function MerchantBlogEditor({
       </p>
       {state.notice && (
         <p
-          role={["error","invalid","conflict"].includes(state.notice) ? "alert" : "status"}
+          role={
+            ["error", "invalid", "conflict"].includes(state.notice)
+              ? "alert"
+              : "status"
+          }
           className="m-notice"
         >
-          {["error","invalid","conflict"].includes(state.notice)
+          {state.notice === "conflict"
             ? t(
-                "Could not save. Check values, confirmation and slug uniqueness. If another editor saved, copy your work then reload.",
-                "تعذّر الحفظ. تحقق من القيم والتأكيد وعدم تكرار الرابط. إذا عدّل مستخدم آخر المقال، انسخ عملك ثم أعد التحميل.",
+                "Article changed or slug already published. Your edits are preserved. Copy your work before reloading.",
+                "تغيّر المقال أو الرابط منشور بالفعل. تعديلاتك محفوظة في النموذج. انسخ عملك قبل إعادة التحميل.",
               )
-            : state.notice === "published"
-              ? t("Article published.", "تم نشر المقال.")
-              : state.notice === "unpublished"
-                ? t(
-                    "Article removed from public view; draft preserved.",
-                    "أُخفي المقال عن الجمهور مع حفظ المسودة.",
-                  )
-                : t("Draft saved.", "تم حفظ المسودة.")}
+            : ["error", "invalid"].includes(state.notice)
+              ? t(
+                  "Could not save. Check values, confirmation and slug uniqueness. If another editor saved, copy your work then reload.",
+                  "تعذّر الحفظ. تحقق من القيم والتأكيد وعدم تكرار الرابط. إذا عدّل مستخدم آخر المقال، انسخ عملك ثم أعد التحميل.",
+                )
+              : state.notice === "published"
+                ? t("Article published.", "تم نشر المقال.")
+                : state.notice === "unpublished"
+                  ? t(
+                      "Article removed from public view; draft preserved.",
+                      "أُخفي المقال عن الجمهور مع حفظ المسودة.",
+                    )
+                  : t("Draft saved.", "تم حفظ المسودة.")}
         </p>
       )}
       <label>
@@ -69,7 +101,8 @@ export function MerchantBlogEditor({
         <input
           name="slug"
           value={values.slug}
-          onChange={() => {}}
+          onChange={updateField}
+          disabled={pending}
           maxLength={160}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           dir="ltr"
@@ -110,14 +143,16 @@ export function MerchantBlogEditor({
                     name={`${key}_${lang}`}
                     rows={key === "body" ? 16 : 3}
                     maxLength={Number(max)}
-                    onChange={() => {}}
+                    onChange={updateField}
+                    disabled={pending}
                     value={values[`${key}_${lang}`]}
                   />
                 ) : (
                   <input
                     name={`${key}_${lang}`}
                     maxLength={Number(max)}
-                    onChange={() => {}}
+                    onChange={updateField}
+                    disabled={pending}
                     value={values[`${key}_${lang}`]}
                   />
                 )}
@@ -132,7 +167,8 @@ export function MerchantBlogEditor({
           name="cover"
           maxLength={2000}
           value={values.cover}
-          onChange={() => {}}
+          onChange={updateField}
+          disabled={pending}
           dir="ltr"
         />
         <small>
@@ -155,7 +191,8 @@ export function MerchantBlogEditor({
               maxLength={300}
               dir={lang === "ar" ? "rtl" : "ltr"}
               value={values[`alt_${lang}`]}
-              onChange={() => {}}
+              onChange={updateField}
+              disabled={pending}
             />
           </label>
         ))}
@@ -166,10 +203,7 @@ export function MerchantBlogEditor({
         onClick={() => setPreview(!preview)}
         aria-expanded={preview}
       >
-        {t(
-          "Toggle current text preview",
-          "عرض/إخفاء معاينة النص الحالي",
-        )}
+        {t("Toggle current text preview", "عرض/إخفاء معاينة النص الحالي")}
       </button>
       {preview && (
         <article className="m-panel">
@@ -198,7 +232,7 @@ export function MerchantBlogEditor({
         {t("Save draft", "حفظ المسودة")}
       </button>
       <label className="m-check">
-        <input type="checkbox" name="confirm" />
+        <input type="checkbox" name="confirm" disabled={pending} />
         {t(
           "I confirm publishing or unpublishing this article.",
           "أؤكد نشر هذا المقال أو إلغاء نشره.",
@@ -217,6 +251,7 @@ export function MerchantBlogEditor({
           className="m-button m-outline"
           name="operation"
           value="unpublish"
+          formNoValidate
           disabled={pending || !state.publishedSlug}
         >
           {t("Unpublish (keep draft)", "إلغاء النشر (مع حفظ المسودة)")}

@@ -1,4 +1,4 @@
-// Deferred pure/mock fixtures. Build backend first; no live services or mail credentials.
+// Pure/mock fixtures. Run pnpm test:merchant-email; no live services or mail credentials.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const base = "../apps/backend/.medusa/server/src/lib/merchant-email/";

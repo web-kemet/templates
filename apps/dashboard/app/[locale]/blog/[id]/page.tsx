@@ -15,11 +15,21 @@ export default async function Page({
   const { locale, id } = await params;
   if (!isLocale(locale) || !/^post_[a-zA-Z0-9]+$/.test(id)) notFound();
   await requireMerchant(locale);
-  let post: { draft: Record<string, string>; revision: string; published: Record<string,string>|null } | undefined;
+  let post:
+    | {
+        draft: Record<string, string>;
+        revision: string;
+        published: Record<string, string> | null;
+      }
+    | undefined;
   try {
     post = (
       await admin<{
-        post: { draft: Record<string, string>; revision: string; published: Record<string,string>|null };
+        post: {
+          draft: Record<string, string>;
+          revision: string;
+          published: Record<string, string> | null;
+        };
       }>(`/blog-posts?id=${id}`)
     ).post;
   } catch (e) {
@@ -35,7 +45,12 @@ export default async function Page({
         <MerchantBlogEditor
           id={id}
           locale={locale}
-          initial={{ values: post.draft, savedValues:post.draft, revision: post.revision, publishedSlug:post.published?.slug || null }}
+          initial={{
+            values: post.draft,
+            savedValues: post.draft,
+            revision: post.revision,
+            publishedSlug: post.published?.slug || null,
+          }}
         />
       ) : (
         <p role="alert">
