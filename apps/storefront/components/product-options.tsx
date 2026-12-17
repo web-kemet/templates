@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Product } from "../lib/commerce";
 import { available, preferredVariant } from "../lib/catalog-view";
-import { cartAction } from "../lib/actions";
+import { AddToCartForm } from "./add-to-cart-form";
 import { Submit } from "./furni-interactions";
 export function ProductOptions({
   product,
@@ -22,9 +22,7 @@ export function ProductOptions({
       : Math.min(100, variant?.inventory_quantity || 0);
   const price = variant?.calculated_price;
   return (
-    <form action={cartAction} className="f-product-options">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="operation" value="add" />
+    <AddToCartForm locale={locale} className="f-product-options">
       <fieldset>
         <legend>{ar ? "الحجم" : "Size"}</legend>
         <div className="f-size-options">
@@ -111,6 +109,6 @@ export function ProductOptions({
           ? "تُحسب الضرائب والشحن في السلّة وفق العنوان."
           : "Tax and shipping are calculated in the cart based on your address."}
       </p>
-    </form>
+    </AddToCartForm>
   );
 }

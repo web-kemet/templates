@@ -76,7 +76,12 @@ try {
       fullPage: true,
     });
     await card.locator(".f-plus").click();
-    await page.waitForURL(`**/${locale}/cart?saved=add`);
+    await expect(
+      page
+        .locator(".f-add-feedback[role=status]")
+        .filter({ hasText: locale === "ar" ? "أُضيف" : "Item added" }),
+    ).toBeVisible();
+    await page.locator(".f-add-feedback a").click();
     await page.waitForLoadState("networkidle");
     assert.equal(await page.locator("tbody tr").count(), 1, "add to cart");
     await page.locator(".f-quantity form").last().getByRole("button").click();

@@ -1,16 +1,16 @@
 "use server";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentCart, region, store, type Cart } from "./commerce";
 import { currentCustomer, customerToken } from "./customer";
 import { cartQuantity, couponCode, couponApplied } from "./cart-validation";
+import { cartCookieOptions } from "./cart-cookies";
 function localeOf(form: FormData) {
   return form.get("locale") === "ar" ? "ar" : "en";
 }
-export async function cartAction(form: FormData) {
+async function mutateCart(form: FormData, operation: string) {
   const locale = localeOf(form);
-  const operation = String(form.get("operation"));
   let failed = false;
   let saved = operation;
   try {
@@ -28,15 +28,7 @@ export async function cartAction(form: FormData) {
           token,
         )
       ).cart;
-      (await cookies()).set("bubbles-cart", cart.id, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure:
-          process.env.STOREFRONT_SECURE_COOKIES === "true" ||
-          (await headers()).get("x-forwarded-proto") === "https",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      });
+      (await cookies()).set("bubbles-cart", cart.id, await cartCookieOptions());
     }
     if (!cart) throw new Error("No cart");
     if (operation === "add") {
@@ -79,6 +71,18 @@ export async function cartAction(form: FormData) {
     failed = true;
   }
   revalidatePath(`/${locale}`, "layout");
+  return { failed, saved, locale };
+}
+export async function addToCartAction(
+  _previous: { status: string },
+  form: FormData,
+) {
+  const { failed } = await mutateCart(form, "add");
+  return { status: failed ? "error" : "success" };
+}
+export async function cartAction(form: FormData) {
+  const operation = String(form.get("operation"));
+  const { failed, saved, locale } = await mutateCart(form, operation);
   const result = failed
     ? `error=${["add", "quantity", "remove", "coupon"].includes(operation) ? operation : "cart"}`
     : `saved=${saved}`;

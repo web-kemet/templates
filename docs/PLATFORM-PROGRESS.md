@@ -646,3 +646,10 @@ suite, extended native-schema suite, workspace typecheck and diff checks pass.
   rollback, stale lease fencing, simulated abandoned lease recovery and concurrent one-result.
   Native integration, payment 90/90 and typecheck pass. New worker remains unrouted/unscheduled;
   paid native accounting, cart completion, shopper authorization and lifecycle recovery remain open.
+
+- Storefront cart repair: add-to-cart now confirms inline with an explicit View cart link;
+  mobile/RTL cart rows fit the viewport; embedded preview carts use opt-in host-restricted Secure
+  partitioned cookies rather than losing their first-party Lax session in the iframe. Real TLS
+  browser regression reproduces the old cookie failure and verifies quantity/reload/removal plus
+  320–1280px layouts in EN/AR, with first-party and no-JavaScript coverage. No admin data/provider
+  changes. See `STOREFRONT-CART-PREVIEW.md`; M5/payment gates remain unchanged.

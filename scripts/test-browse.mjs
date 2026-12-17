@@ -101,7 +101,12 @@ try {
       fullPage: true,
     });
     await page.locator(".f-product-options").getByRole("button").click();
-    await page.waitForURL(`**/${locale}/cart?saved=add`);
+    await expect(
+      page
+        .locator(".f-add-feedback[role=status]")
+        .filter({ hasText: locale === "ar" ? "أُضيف" : "Item added" }),
+    ).toBeVisible();
+    await page.locator(".f-add-feedback a").click();
     await expect(page.locator(".f-quantity>span")).toHaveText("2");
     await expect(page.locator("tbody tr small")).toHaveText("150 g");
     assert.ok(!/NaN|undefined/.test(await page.locator("main").innerText()));

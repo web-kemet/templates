@@ -102,7 +102,10 @@ try {
     await page.goto(`${base}/${locale}/products/${product.handle}`);
     await page.locator(`[name=variant][value="${variant.id}"]`).check();
     await page.locator(".f-product-options button[type=submit]").click();
-    await page.waitForURL("**?saved=add");
+    await expect(
+      page.locator(".f-product-options [role=status]"),
+    ).toContainText(locale === "ar" ? "أُضيف" : "Item added");
+    await page.locator(".f-product-options .f-add-feedback a").click();
     const cartId = (await context.cookies()).find(
       (c) => c.name === "bubbles-cart",
     ).value;
@@ -211,7 +214,10 @@ try {
     const plainPage = await plain.newPage();
     await plainPage.goto(`${base}/${locale}/products/${product.handle}`);
     await plainPage.locator(".f-product-options button[type=submit]").click();
-    await plainPage.waitForURL("**?saved=add");
+    await expect(
+      plainPage.locator(".f-product-options [role=status]"),
+    ).toContainText(locale === "ar" ? "أُضيف" : "Item added");
+    await plainPage.locator(".f-product-options .f-add-feedback a").click();
     await expect(plainPage.locator(".f-cart-table tbody tr")).toHaveCount(1);
     await plainPage.locator(".f-remove").click();
     await plainPage.waitForURL("**?saved=remove");

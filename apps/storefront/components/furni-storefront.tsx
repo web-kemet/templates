@@ -1,3 +1,4 @@
+import { AddToCartForm } from "./add-to-cart-form";
 import { paymentCheckoutEnabled } from "../lib/payment-checkout";
 import { BlogJournal } from "./blog-journal";
 import { blogPost } from "../lib/blog";
@@ -119,8 +120,7 @@ function ProductCard({
             : "Price unavailable"}
       </strong>
       {variant && (
-        <form action={cartAction}>
-          <Hidden locale={locale} operation="add" />
+        <AddToCartForm locale={locale}>
           <input type="hidden" name="variant" value={variant.id} />
           <Submit
             label={`${ar ? "أضف إلى السلة" : "Add to cart"}: ${name}`}
@@ -129,7 +129,7 @@ function ProductCard({
           >
             <Plus aria-hidden="true" />
           </Submit>
-        </form>
+        </AddToCartForm>
       )}
     </article>
   );
@@ -459,7 +459,7 @@ async function CartPage({
               aria-label={ar ? "محتويات السلة" : "Cart contents"}
               tabIndex={0}
             >
-              <table className="f-cart-table">
+              <table className="f-cart-table" role="table">
                 <thead>
                   <tr>
                     {(ar
@@ -480,14 +480,16 @@ async function CartPage({
                           "Remove",
                         ]
                     ).map((t) => (
-                      <th key={t}>{t}</th>
+                      <th key={t} scope="col">
+                        {t}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {cart.items.map((item, i) => (
-                    <tr key={item.id}>
-                      <td>
+                    <tr key={item.id} role="row">
+                      <td className="f-cart-image" role="cell">
                         <img
                           src={
                             mediaUrl(item.thumbnail) ||
@@ -502,14 +504,14 @@ async function CartPage({
                           }
                         />
                       </td>
-                      <td>
+                      <td className="f-cart-product" role="cell">
                         <h2>{item.product_title || item.title}</h2>
                         <small dir="ltr">{item.variant_title}</small>
                       </td>
-                      <td>
+                      <td data-label={ar ? "السعر" : "Price"} role="cell">
                         {money(item.unit_price, cart.currency_code, locale)}
                       </td>
-                      <td>
+                      <td data-label={ar ? "الكمية" : "Quantity"} role="cell">
                         <div className="f-quantity">
                           {[-1, 1]
                             .map((delta) => (
@@ -560,8 +562,10 @@ async function CartPage({
                             )}
                         </div>
                       </td>
-                      <td>{money(item.total, cart.currency_code, locale)}</td>
-                      <td>
+                      <td data-label={ar ? "الإجمالي" : "Total"} role="cell">
+                        {money(item.total, cart.currency_code, locale)}
+                      </td>
+                      <td className="f-cart-remove" role="cell">
                         <form action={cartAction}>
                           <Hidden locale={locale} operation="remove" />
                           <input type="hidden" name="item" value={item.id} />
