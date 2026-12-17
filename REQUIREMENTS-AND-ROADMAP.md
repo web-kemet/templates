@@ -784,3 +784,8 @@ to merchant/demo DB. Persistent initial freeze is not an activatable checkout wo
   outbox/compensation/recovery, merchant activation/drain and full journey acceptance.
 
 Sixteen ledger migrations now exist, disposable-tested only; activation and existing DBs unchanged.
+
+Inventory implementation update: the isolated bound-order path now reserves real tracked stock
+atomically and rejects shortages, with rollback/retry/concurrency tests and initial permanent
+hold guards. This is not fulfillment, paid order completion, a release protocol, or M5 acceptance.
+No merchant environment migration or real-provider operation has been performed.

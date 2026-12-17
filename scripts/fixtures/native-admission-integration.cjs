@@ -23,6 +23,10 @@ module.exports = async function ({ container, db }) {
     await trx.raw("set local lock_timeout='2s'");
     await installInitialAdmissionFreezeGuards(trx);
   });
+  const { installInitialInventoryGuards } = require(
+    resolve(dir, "native-inventory-guards.js"),
+  );
+  await db.transaction((trx) => installInitialInventoryGuards(trx));
   const { captureNativeCartQuote } = require(
     resolve(dir, "capture-native-cart.js"),
   );
@@ -57,7 +61,51 @@ module.exports = async function ({ container, db }) {
   try {
     const cartService = container.resolve(Modules.CART),
       paymentService = container.resolve(Modules.PAYMENT);
+    const product = await container.resolve(Modules.PRODUCT).createProducts({
+      title: "Synthetic tracked integration product",
+      handle: "synthetic-tracked-integration",
+      status: "published",
+      variants: [
+        {
+          title: "Synthetic tracked variant",
+          manage_inventory: true,
+          allow_backorder: false,
+        },
+      ],
+    });
+    const variants = await container
+      .resolve(Modules.PRODUCT)
+      .listProductVariants({ product_id: product.id });
+    assert.equal(variants.length, 1);
+    const salesChannel = await container
+      .resolve(Modules.SALES_CHANNEL)
+      .createSalesChannels({ name: "Synthetic integration channel" });
+    const stockLocation = await container
+      .resolve(Modules.STOCK_LOCATION)
+      .createStockLocations({ name: "Synthetic integration warehouse" });
+    await db("sales_channel_stock_location").insert({
+      id: "scsl_integration",
+      sales_channel_id: salesChannel.id,
+      stock_location_id: stockLocation.id,
+    });
+    const inventoryService = container.resolve(Modules.INVENTORY);
+    const inventoryItem = await inventoryService.createInventoryItems({
+      sku: "integration-tracked-only",
+      requires_shipping: true,
+    });
+    await inventoryService.createInventoryLevels({
+      inventory_item_id: inventoryItem.id,
+      location_id: stockLocation.id,
+      stocked_quantity: 5,
+    });
+    await db("product_variant_inventory_item").insert({
+      id: "pvitem_integration",
+      variant_id: variants[0].id,
+      inventory_item_id: inventoryItem.id,
+      required_quantity: 1,
+    });
     const cart = await cartService.createCarts({
+      sales_channel_id: salesChannel.id,
       currency_code: "usd",
       email: "integration-synthetic@example.test",
       locale: "en",
@@ -72,7 +120,7 @@ module.exports = async function ({ container, db }) {
           title: "Synthetic integration item",
           quantity: 2,
           unit_price: "10",
-          variant_id: "variant_integration",
+          variant_id: variants[0].id,
         },
       ],
     });
@@ -683,7 +731,98 @@ module.exports = async function ({ container, db }) {
         .update({ variant_id: "variant_wrong" }),
       /Admission order quote mismatch/,
     );
+    const { reserveAdmissionInventory } = require(
+      resolve(dir, "reserve-inventory.js"),
+    );
+    const reserveStock = () =>
+      db.transaction((trx) =>
+        reserveAdmissionInventory(trx, result.id, stockLocation.id),
+      );
+    await db("inventory_level")
+      .where({ inventory_item_id: inventoryItem.id })
+      .update({
+        stocked_quantity: 0,
+        raw_stocked_quantity: JSON.stringify({ value: "0", precision: 20 }),
+      });
+    await assert.rejects(
+      reserveStock(),
+      /Insufficient or inconsistent inventory/,
+    );
+    assert.equal((await db("gateway_admission_inventory")).length, 0);
+    assert.equal(
+      (await db("reservation_item").where({ external_id: result.id })).length,
+      0,
+    );
+    await db("inventory_level")
+      .where({ inventory_item_id: inventoryItem.id })
+      .update({
+        stocked_quantity: 5,
+        raw_stocked_quantity: JSON.stringify({ value: "5", precision: 20 }),
+      });
+    await db.raw(
+      "create function integration_inventory_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic inventory journal failure'; end $$; create trigger integration_inventory_fail before insert on gateway_admission_inventory for each row execute function integration_inventory_fail();",
+    );
+    try {
+      await assert.rejects(
+        reserveStock(),
+        /synthetic inventory journal failure/,
+      );
+    } finally {
+      await db.raw(
+        "drop trigger integration_inventory_fail on gateway_admission_inventory;drop function integration_inventory_fail();",
+      );
+    }
+    assert.equal(
+      (await db("reservation_item").where({ external_id: result.id })).length,
+      0,
+    );
+    assert.equal(
+      Number(
+        (
+          await db("inventory_level")
+            .where({ inventory_item_id: inventoryItem.id })
+            .first()
+        ).reserved_quantity,
+      ),
+      0,
+    );
+    const reserved = await Promise.all([reserveStock(), reserveStock()]);
+    assert.equal(reserved[0].phase, "inventory_reserved");
+    await reserveStock();
+    const holds = await db("reservation_item").where({
+      external_id: result.id,
+    });
+    assert.equal(holds.length, 1);
+    assert.equal(
+      Number(
+        (
+          await db("inventory_level")
+            .where({ inventory_item_id: inventoryItem.id })
+            .first()
+        ).reserved_quantity,
+      ),
+      Number(holds[0].quantity),
+    );
+    await assert.rejects(
+      db("reservation_item").where({ id: holds[0].id }).delete(),
+      /Initial admission inventory protected/,
+    );
+    await assert.rejects(
+      db("reservation_item").where({ id: holds[0].id }).update({ quantity: 1 }),
+      /Initial admission inventory protected/,
+    );
+    await assert.rejects(
+      db("inventory_level")
+        .where({ inventory_item_id: inventoryItem.id })
+        .update({ reserved_quantity: 0 }),
+      /Initial admission inventory level protected/,
+    );
+    await assert.rejects(
+      db.raw("truncate reservation_item"),
+      /Initial admission inventory protected/,
+    );
     return {
+      integrated_inventory_shortage_rollback_and_concurrent_retry: true,
       integrated_real_native_order_materialization: true,
       atomic_native_cart_order_link: true,
       late_native_failure_keeps_reservation_and_rolls_back_binding: true,

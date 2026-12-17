@@ -633,3 +633,9 @@ This moves past journal-only testing but is NOT checkout completion: stock, paym
 accounting, cart completion, authentication, outbox/compensation/recovery remain unintegrated.
 No route or live activation added. Existing databases and previews unchanged. Payment 90
 suite, extended native-schema suite, workspace typecheck and diff checks pass.
+
+- Initial inventory continuation: real catalog/channel/warehouse/stock in the combined checkout
+  fixture; atomic native reservation/counter + append-only admission commitment, shortage and
+  late-failure rollback, concurrent retry without double holding, initial hold mutation guards.
+  All local payment/native/type checks pass. Activation remains closed; payment accounting/cart
+  completion, shopper ownership/HTTP flow and recovery/release/outbox remain unfinished.

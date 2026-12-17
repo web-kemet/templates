@@ -935,3 +935,30 @@ The coordinator has no authenticated HTTP activation/checkout path yet. No live 
 can enable this release. Source gates remain false; native order materialization proves
 progress of the integrated flow, not M5 completion. Sixteen ledger migrations now exist;
 merchant/demo databases and running previews are unchanged.
+
+### Initial native inventory hold (activation still closed)
+
+The isolated admission integration now creates a published tracked variant, component mapping,
+warehouse/channel link and real native stock level, then reserves against the bound native
+order via `reserveAdmissionInventory` in one caller transaction. The restricted first path
+requires tracked, non-backorder, integer component quantities and a server-selected eligible
+warehouse. Missing catalog/location/stock data refuses rather than treating the item as
+untracked. Native reservation, level counter/raw counter and append-only commitment are atomic;
+late journal failure rolls them all back. Concurrent/repeated calls reconcile one deterministic
+reservation identity without incrementing twice. An insufficient-stock refusal retains the
+materialized order/admission for recovery, not a successful checkout.
+
+Explicit post-schema `installInitialInventoryGuards` must run before commitments. Initial
+holds cannot be deleted/changed and levels cannot be removed or reduced below committed holds;
+truncate is refused while holds exist. The reservation function refuses absent/disabled guards.
+These are **initial permanent hold protections**, not a fulfillment/release protocol. SQL is
+pinned to the tested native schema and directly maintains native quantity/raw quantity columns;
+public inventory event compatibility, legitimate release/fulfillment transitions, catalog edit
+policy and production contention acceptance remain unfinished. Existing native/admin operations
+may fail closed on protected stock until that lifecycle is implemented. No route or activation
+uses this yet. Conservative table locks are deliberate, not a scalability claim.
+
+Proof: combined native-schema fixture covers insufficient stock with no partial reservation,
+injected failure after native writes with counter rollback, concurrent/repeated one-hold outcome,
+and native reservation mutation/level reduction/truncate refusal. Payment tests (90), native
+suite, typecheck and diff checks pass. This does not complete M5 or the shopper checkout journey.
