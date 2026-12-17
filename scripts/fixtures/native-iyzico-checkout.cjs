@@ -19,6 +19,18 @@ module.exports = async function ({ container, db }) {
   assert.equal(provider.constructor.identifier, "iyzico");
   const client = provider.client_;
   const original = { initialize: client.initialize, retrieve: client.retrieve };
+  let refundCalls = 0;
+  client.refund = async (input) => {
+    refundCalls++;
+    assert.equal(input.amount, "5.50");
+    assert.equal(input.payment_id, "synthetic_payment");
+    return {
+      reference: input.reference,
+      payment_id: input.payment_id,
+      amount_minor: "550",
+      currency: "TRY",
+    };
+  };
   let creates = 0,
     reads = 0,
     settled = false;
@@ -222,22 +234,49 @@ module.exports = async function ({ container, db }) {
       (await db("capture").where({ payment_id: payment.id })).length,
       1,
     );
-    const refund = await refundPaymentWorkflow(container).run({
-      input: {
-        payment_id: payment.id,
-        amount: 5.5,
-        idempotency_key: "synthetic-iyzico-refund-blocked",
-      },
-      throwOnError: false,
-    });
-    assert.ok(refund.errors.length > 0);
+    const refundInput = {
+      payment_id: payment.id,
+      amount: 5.5,
+      idempotency_key: "synthetic-iyzico-refund-one",
+    };
+    await refundPaymentWorkflow(container).run({ input: refundInput });
+    await refundPaymentWorkflow(container).run({ input: refundInput });
+    assert.equal(refundCalls, 1);
     assert.equal(
       (
         await db("refund")
           .where({ payment_id: payment.id })
           .whereNull("deleted_at")
       ).length,
-      0,
+      1,
+    );
+    const second = await refundPaymentWorkflow(container).run({
+      input: {
+        ...refundInput,
+        amount: 1,
+        idempotency_key: "synthetic-iyzico-refund-two",
+      },
+      throwOnError: false,
+    });
+    assert.ok(second.errors.length > 0);
+    assert.equal(refundCalls, 1);
+    assert.equal(
+      (
+        await db("refund")
+          .where({ payment_id: payment.id })
+          .whereNull("deleted_at")
+      ).length,
+      1,
+    );
+    await assert.rejects(
+      db("iyzico_refund_attempt").where({ session_id: session.id }).delete(),
+      /cannot be removed/,
+    );
+    await assert.rejects(
+      db("iyzico_refund_attempt")
+        .where({ session_id: session.id })
+        .update({ state: "creating", receipt: null }),
+      /transition is not allowed/,
     );
     await assert.rejects(
       db("iyzico_checkout_attempt")
@@ -263,12 +302,14 @@ module.exports = async function ({ container, db }) {
       unpaid_completion_refused: true,
       native_order_and_replay: true,
       native_auto_capture: true,
-      unsupported_refund_rejected: true,
+      native_partial_refund_and_replay: true,
+      additional_refund_blocked: true,
       durable_initialization_replay: true,
       provider_network: "stubbed",
     };
   } finally {
     client.initialize = original.initialize;
     client.retrieve = original.retrieve;
+    client.refund = original.refund;
   }
 };

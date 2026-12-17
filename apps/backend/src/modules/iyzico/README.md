@@ -29,8 +29,29 @@ Ready attempts cannot be changed, deleted, soft-deleted or truncated by normal S
 Server retrieval checks signed amount/currency/token/basket/conversation binding.
 Checkout Form is auto-captured, not authorization-only. Fraud review remains pending;
 rejection is an error. Browser returns and arbitrary webhooks cannot mark payments
-paid. Capture verifies an already-captured payment. Refunds/cancellation/deletion
-remain unavailable and fail closed without monetary writes.
+paid. Capture verifies an already-captured payment. Cancellation/deletion remain
+unavailable and fail closed without monetary writes.
+
+Refunds now use the official **payment-level Refund V2 API** (`/v2/payment/refund`),
+not the older item-transaction endpoint. The implementation deliberately supports
+only the first refund (full or partial) per bound payment. A durable reservation
+records the native idempotency key/amount/configuration hash before the write;
+concurrent requests, changed amounts/keys and uncertain outcomes cannot submit a
+second refund. The exact same completed native refund request can replay from its
+immutable minimal receipt even if the provider is subsequently unavailable.
+
+Refunds require verified captured settlement, a native idempotency key and explicit
+`refundIp` provider option: the genuine, trusted server refund-request IP for the
+deployment. Do not invent an address or take one from untrusted request data. No
+refund API call is made when it is missing. The native test fixture uses a clearly
+synthetic documentation IP; the adapter still has no deployment registration.
+
+Refund V2 response signatures cover payment ID and conversation ID only (per the
+pinned official SDK sample); HTTPS transport plus explicit success/amount/currency
+checks are also required. Conversation IDs are not treated as provider idempotency
+guarantees. A timeout or failed receipt persistence blocks resubmission pending
+reconciliation. Refunds initiated outside this application require reconciliation
+before further native actions; this is not a complete refund-recovery console.
 
 ## Evidence
 
@@ -38,11 +59,11 @@ remain unavailable and fail closed without monetary writes.
   concurrent reservation, ready replay, uncertainty and persistence-failure tests.
 - `pnpm test:checkout-native-schema`: real disposable Medusa cart/session workflows,
   actual graph-derived basket, concurrent initialization, durable replay, unpaid
-  completion refusal, paid order/replay, native auto-capture, unsupported refund
-  rejection, database-level attempt immutability. API transport is stubbed; this
+  completion refusal, paid order/replay, native auto-capture, partial refund/replay,
+  additional-refund rejection, database-level checkout/refund attempt immutability. API transport is stubbed; this
   is not a real sandbox checkout.
 
-The ledger migration is tested against disposable databases only. No merchant/demo
+The ledger migrations are tested against disposable databases only. No merchant/demo
 migration or live activation was performed.
 
 ## Remaining before shopper activation
@@ -52,11 +73,20 @@ migration or live activation was performed.
 2. Shopper identity-number/billing consent input and privacy handling; fixed callback
    and return/recovery path. No buyer identity or IP may be invented.
 3. Safe expiry/replacement/reconciliation tools for uncertain provider writes.
-4. Verified item-transaction refunds/cancellation, plus real sandbox/browser testing.
-   Retrieve currently excludes transaction IDs needed for item refunds; never
-   substitute the overall payment ID.
+4. Further-refund support, cancellation and uncertainty/manual recovery acceptance,
+   plus real sandbox/browser Refund V2 verification. The overall payment ID is used
+   only with the documented payment-level V2 endpoint, never an item-refund API.
 5. Merchant saved-account binding (the adapter is test-only and not registered).
 
 Merchants create/approve their own account at https://merchant.iyzipay.com/;
 https://docs.iyzico.com/en/getting-started/preliminaries/sandbox explains separate
 sandbox access. Account approval is not a substitute for the integration work above.
+
+## Refund V2 contract source
+
+Official SDK pinned at `1ad9c52e99ac40b73cb134624251735d5cec0f1b`:
+- https://github.com/iyzico/iyzipay-node/blob/1ad9c52e99ac40b73cb134624251735d5cec0f1b/lib/resources/RefundV2.js
+- https://github.com/iyzico/iyzipay-node/blob/1ad9c52e99ac40b73cb134624251735d5cec0f1b/lib/requests/CreateRefundV2Request.js
+- https://github.com/iyzico/iyzipay-node/blob/1ad9c52e99ac40b73cb134624251735d5cec0f1b/samples/IyziPayRefundV2Samples.js
+
+Only the API contract is reused; no SDK dependency or copied executable code added.

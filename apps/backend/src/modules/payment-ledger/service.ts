@@ -1,3 +1,4 @@
+import { IyzicoRefundAttempt } from "./models/iyzico-refund-attempt";
 import { IyzicoCheckoutAttempt } from "./models/iyzico-checkout-attempt";
 import { GatewayMaintenanceAudit } from "./models/gateway-maintenance-audit";
 import { GatewayCompletion } from "./models/gateway-completion";
@@ -12,6 +13,7 @@ import { GatewayNotification } from "./models/gateway-notification";
 import { GatewayObservation } from "./models/gateway-observation";
 export default class PaymentLedgerService extends MedusaService({
   IyzicoCheckoutAttempt,
+  IyzicoRefundAttempt,
   GatewayMaintenanceAudit,
   GatewayWriteBarrier,
   GatewayCompletion,

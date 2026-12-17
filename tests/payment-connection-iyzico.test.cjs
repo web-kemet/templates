@@ -237,3 +237,73 @@ test("iyzico uncertain creation is never retried and transport errors expose no 
     fixture(new Response("x".repeat(262145))).client.initialize(input()),
   );
 });
+
+const refundInput = {
+  reference: "iyzrf_synthetic",
+  payment_id: "12345",
+  amount: "5.50",
+  currency: "TRY",
+  ip: "192.0.2.1",
+};
+function refunded(patch = {}) {
+  return {
+    status: "success",
+    paymentId: "12345",
+    conversationId: "iyzrf_synthetic",
+    price: 5.5,
+    currency: "TRY",
+    signature: sign(["12345", "iyzrf_synthetic"]),
+    ...patch,
+  };
+}
+test("iyzico Refund V2 signs exact request bytes and verifies minimal receipt", async () => {
+  const f = fixture(refunded());
+  const result = await f.client.refund(refundInput);
+  assert.deepEqual(result, {
+    reference: "iyzrf_synthetic",
+    payment_id: "12345",
+    amount_minor: "550",
+    currency: "TRY",
+  });
+  assert.equal(f.calls.length, 1);
+  assert.equal(new URL(f.calls[0].url).pathname, "/v2/payment/refund");
+  assert.deepEqual(JSON.parse(f.calls[0].request.body), {
+    locale: "en",
+    conversationId: "iyzrf_synthetic",
+    paymentId: "12345",
+    price: "5.50",
+    currency: "TRY",
+    ip: "192.0.2.1",
+  });
+});
+test("iyzico refund rejects mismatched identity, amount, currency, signature or failure", async () => {
+  for (const patch of [
+    { status: "failure" },
+    { paymentId: "other" },
+    { conversationId: "other" },
+    { price: 5.49 },
+    { currency: "USD" },
+    { signature: "0".repeat(64) },
+  ])
+    await assert.rejects(
+      fixture(refunded(patch)).client.refund(refundInput),
+      /could not be verified/,
+    );
+});
+test("iyzico refund validates amounts/IP locally and never retries an uncertain write", async () => {
+  for (const patch of [
+    { amount: "0" },
+    { amount: "5.501" },
+    { ip: "spoofed" },
+  ]) {
+    const f = fixture(refunded());
+    await assert.rejects(f.client.refund({ ...refundInput, ...patch }));
+    assert.equal(f.calls.length, 0);
+  }
+  const f = fixture(new Error("private synthetic transport information"));
+  await assert.rejects(
+    f.client.refund(refundInput),
+    (error) => !error.message.includes("private synthetic"),
+  );
+  assert.equal(f.calls.length, 1);
+});

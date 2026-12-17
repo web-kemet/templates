@@ -2,6 +2,10 @@
 
 Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
 
+**Overall project estimate: ~45% complete**, not production-ready. This is a rough
+whole-project engineering estimate, not a payment-only percentage or release score.
+See [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) for the stable milestone basis.
+
 **Current position:** platform milestones 1–3 have core implementation/local acceptance; Blog CMS has an implementation checkpoint with acceptance deferred. M5 payments is reopened/incomplete: gated NOWPayments code exists, but merchant activation and enforceable checkout safety still need implementation/acceptance. Merchant/dashboard Brevo recovery and verification now has a source implementation, disabled pending schema/DNS/runtime acceptance. Production deployment is not ready; source may be ahead of the older M4 ZIP.
 
 ## 1. Product and merchant ownership
@@ -79,7 +83,7 @@ No country/provider approval is implied by inclusion in the target list. Public 
 - Work in the current tracked branch/session; no repo migration or replacement.
 - Follow approved plans; stop for unsafe commercial decisions, unknown scope or necessary access. Ask for exact keys/access only when needed, never passwords/tokens in chat.
 - All server-side tests and approvals are deferred to deployment **unless necessary for development continuity**. Builds/typechecks and useful UI checks can continue. Do not mark deferred checks passed. This postpones verification, not release requirements.
-- Every progress reply includes **Next immediate steps** and **Untested / needs your action**.
+- Every progress reply includes a very small **overall project completion percentage** (explicitly estimated), plus brief **Next immediate steps** and **Untested / needs your action** notes. Percentage covers the whole project, not only current payment work; use `docs/PROJECT-STATUS.md` as the reporting baseline.
 - Maintain this requirements register as work proceeds, with honest implementation versus verification status. Keep linked technical docs consistent; historical milestone names may differ from the current platform roadmap.
 - Arena embedded-preview login remains an open blocker for preview dashboard review. Credentials were accepted; cookies were not received by subsequent observed application requests. Exact browser/application/proxy cause is unverified. User elected to defer troubleshooting and continue development. Never bypass authentication or mark login review passed. See `docs/ARENA-PREVIEW-COOKIE-INCIDENT.md`.
 
@@ -866,3 +870,15 @@ Migration 20261218110100 authored/scratch-tested only; no merchant/demo changes 
 - [ ] Merchant-version binding/activation; browser/3DS/webhook/provider sandbox acceptance.
 - [ ] Moyasar checkout integration, iyzico lifecycle and NOWPayments handoff completion.
 No overall completion claim; see docs/NATIVE-STRIPE-CHECKOUT.md.
+
+
+### iyzico first-refund implementation checkpoint
+
+The unregistered native iyzico adapter now supports its first full-or-partial refund
+through the documented payment-level Refund V2 endpoint, rather than inventing item
+transaction IDs. Durable unique-session/payment reservations prevent duplicate writes;
+identical native requests replay completed receipts, while uncertainty and further
+refunds block for reconciliation. A genuine trusted server request IP is required.
+145 tests and native workflows (provider transport stubbed) passed; no real provider
+refund, merchant migration or activation. Hosted shopper handoff/callback, recovery,
+merchant saved-account activation and overall payment completion remain unchecked.

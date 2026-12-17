@@ -9,7 +9,7 @@ community plugin dependency. References:
 Implements fixed test/live API origins, trusted fixed HTTPS callback, exact-byte IYZWSv2
 request signing, bounded timeout/body/response, no redirects or blind write retry, exact
 basket totals without rounding, no invented buyer identity, and signed initialize/retrieve
-response verification. Retrieve binds token/session/basket/currency/amount; fraud review
+and payment-level Refund V2 response verification. Retrieve binds token/session/basket/currency/amount; fraud review
 or rejection is never settled. Only allowlisted projections leave the client; raw scripts,
 card/buyer data and upstream error messages are not returned. Single-installment and a
 limited explicit TRY/USD/EUR/GBP currency set are implementation restrictions, not an
@@ -24,6 +24,13 @@ ownership. The returned `settled` boolean is not native accounting/admission evi
 Transport, provider and native projection tests run in `test:payment-connection`.
 The disposable native-schema suite also covers native order/auto-capture with API I/O
 stubbed. No sandbox/live requests occurred. Remaining: merchant credential-version
-activation, protected hosted handoff/callback, cancel/refund/recovery and real
+activation, protected hosted handoff/callback, cancellation, additional refunds/recovery and real
 browser/provider acceptance. Do not
 activate iyzico based on transport tests or saved credential drafts alone.
+
+Refund V2 (`/v2/payment/refund`) uses the overall payment ID by explicit API design.
+The pinned SDK `RefundV2` request and sample define its fields and HMAC ordering
+`[paymentId, conversationId]`. Amount/currency/success are additionally checked;
+the signature itself does not cover those fields. No write is retried automatically.
+The provider reserves the first refund durably; the transport alone is not idempotent.
+See `src/modules/iyzico/README.md` for exact limits and contract source links.

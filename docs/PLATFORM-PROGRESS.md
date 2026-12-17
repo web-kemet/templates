@@ -1,6 +1,8 @@
 # Self-hosted platform conversion
 
-> Source migration inventory: **21 payment-ledger + 2 merchantSecurity + 4 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
+> Overall project estimate: **~45%**, not production-ready. See [estimate and scope](PROJECT-STATUS.md).
+>
+> Source migration inventory: **23 payment-ledger + 2 merchantSecurity + 4 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -774,3 +776,18 @@ See [native Stripe checkout](NATIVE-STRIPE-CHECKOUT.md) for setup/remaining boun
 Validation: payment117, native schema/workflow, merchant UX7, typecheck, storefront build.
 No real provider/browser acceptance, merchant migration or live activation. Overall four-
 gateway integration is still incomplete; do not equate this reference slice with delivery.
+
+
+### iyzico Refund V2 checkpoint
+
+Implemented the official payment-level Refund V2 API contract with bounded, signed
+requests and strict success/identity/amount/currency verification. The first refund
+(full or partial) uses a durable native-request reservation; only the same completed
+request can replay, without another provider write. Different keys/amounts,
+concurrency and uncertain outcomes fail closed. Further refunds/cancellation,
+hosted shopper handoff/callback and merchant activation remain incomplete.
+
+Verification: 145 payment/related tests; disposable native cart/order/auto-capture/
+partial-refund/replay workflow suite with provider transport stubbed; typecheck.
+No real gateway requests, merchant data migrations or activation. Source ledger
+inventory is now 23 migrations, all acceptance here limited to scratch databases.

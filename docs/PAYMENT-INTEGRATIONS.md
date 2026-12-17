@@ -570,3 +570,17 @@ auto-capture, initialization replay/concurrency and attempt immutability with
 provider transport stubbed. Deployment registration, protected shopper handoff,
 callback/recovery UI, refunds and real sandbox checks remain unfinished. This does
 not change merchant no-env activation status or the overall four-gateway release gate.
+
+
+### iyzico first-refund acceptance checkpoint
+
+Payment-level Refund V2 is implemented from the pinned official SDK contract. It
+supports the first refund (full or partial), with native idempotency-key binding,
+verified captured settlement, durable reservation and immutable minimal receipt.
+Identical ready requests replay without a provider write; concurrent/different or
+uncertain requests block. Further refunds and cancellation are intentionally not
+implemented. A trusted actual server refund-request IP is required; no fabricated
+shopper identity/IP is used. Native workflow tests exercise partial refund/replay
+and additional-refund refusal with API transport stubbed. No real sandbox refund
+or merchant activation occurred. Overall project estimate is tracked separately in
+[PROJECT-STATUS.md](PROJECT-STATUS.md), not inferred from this payment checkpoint.

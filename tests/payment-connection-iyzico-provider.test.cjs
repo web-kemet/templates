@@ -11,8 +11,29 @@ function fixture() {
     environment: "test",
     callbackUrl: "https://api.example.test/iyzico-return",
   };
-  const attempts = new Map();
+  const attempts = new Map(),
+    refunds = new Map();
   const ledger = {
+    async listIyzicoRefundAttempts({ id }) {
+      return refunds.has(id) ? [{ ...refunds.get(id) }] : [];
+    },
+    async createIyzicoRefundAttempts(input) {
+      if (
+        refunds.has(input.id) ||
+        [...refunds.values()].some(
+          (attempt) => attempt.payment_key === input.payment_key,
+        )
+      )
+        throw Error("unique refund reservation");
+      const result = { ...input, receipt: null };
+      refunds.set(input.id, result);
+      return result;
+    },
+    async updateIyzicoRefundAttempts(input) {
+      const result = { ...refunds.get(input.id), ...input };
+      refunds.set(input.id, result);
+      return result;
+    },
     async createIyzicoCheckoutAttempts(input) {
       if (attempts.has(input.id)) throw Error("unique reservation");
       const result = { ...input, session_data: null };
@@ -80,6 +101,7 @@ function fixture() {
   return {
     provider,
     attempts,
+    refunds,
     async allocate() {
       return (
         await provider.initiatePayment({
@@ -273,4 +295,127 @@ test("iyzico changed authenticated request cannot reuse an earlier reserved form
     .digest("hex");
   await assert.rejects(f.ready(), /reconciliation/);
   assert.equal(f.writes, 1);
+});
+
+function refundRequest(data, amount = 5.5, key = "synthetic_refund_one") {
+  return { data, amount, context: { idempotency_key: key } };
+}
+function enableRefund(f) {
+  f.options.refundIp = "192.0.2.1";
+  let calls = 0;
+  f.provider.client_.refund = async (input) => {
+    calls++;
+    return {
+      reference: input.reference,
+      payment_id: input.payment_id,
+      amount_minor:
+        require("../apps/backend/.medusa/server/src/integrations/iyzico/client.js")
+          .iyzicoMinorUnits(input.amount)
+          .toString(),
+      currency: "TRY",
+    };
+  };
+  return () => calls;
+}
+test("iyzico refund requires native idempotency, verified capture and trusted IP", async () => {
+  const f = fixture(),
+    data = await f.ready();
+  await assert.rejects(
+    f.provider.refundPayment(refundRequest(data)),
+    /trusted server/,
+  );
+  const calls = enableRefund(f);
+  await assert.rejects(
+    f.provider.refundPayment({ data, amount: 5.5 }),
+    /idempotency/,
+  );
+  await assert.rejects(
+    f.provider.refundPayment(refundRequest(data, 23)),
+    /exceeds/,
+  );
+  f.review();
+  await assert.rejects(
+    f.provider.refundPayment(refundRequest(data)),
+    /verified captured/,
+  );
+  assert.equal(calls(), 0);
+  assert.equal(f.refunds.size, 0);
+});
+test("iyzico first partial refund is reserved durably and only identical native request replays", async () => {
+  const f = fixture(),
+    data = await f.ready(),
+    calls = enableRefund(f);
+  const request = refundRequest(data);
+  assert.deepEqual(await f.provider.refundPayment(request), { data });
+  assert.equal(calls(), 1);
+  assert.equal([...f.refunds.values()][0].state, "ready");
+  f.provider.client_.retrieve = async () => {
+    throw Error("provider unavailable after successful refund");
+  };
+  assert.deepEqual(await f.provider.refundPayment(request), { data });
+  assert.equal(calls(), 1);
+  await assert.rejects(
+    f.provider.refundPayment(refundRequest(data, 5.5, "new_refund")),
+    /reconciliation/,
+  );
+  await assert.rejects(
+    f.provider.refundPayment(refundRequest(data, 1)),
+    /reconciliation/,
+  );
+  assert.equal(calls(), 1);
+});
+test("iyzico concurrent refund reserves one monetary write", async () => {
+  const f = fixture(),
+    data = await f.ready(),
+    calls = enableRefund(f);
+  const results = await Promise.allSettled([
+    f.provider.refundPayment(refundRequest(data)),
+    f.provider.refundPayment(refundRequest(data)),
+  ]);
+  assert.ok(results.some((result) => result.status === "fulfilled"));
+  assert.equal(calls(), 1);
+});
+test("iyzico uncertain refund and failed receipt persistence block automatic resubmission", async () => {
+  for (const afterWrite of [false, true]) {
+    const f = fixture(),
+      data = await f.ready();
+    enableRefund(f);
+    let calls = 0;
+    f.provider.client_.refund = async (input) => {
+      calls++;
+      if (!afterWrite) throw Error("synthetic uncertain write");
+      return {
+        reference: input.reference,
+        payment_id: input.payment_id,
+        amount_minor: "550",
+        currency: "TRY",
+      };
+    };
+    if (afterWrite)
+      f.provider.ledger_.updateIyzicoRefundAttempts = async () => {
+        throw Error("synthetic persistence failure");
+      };
+    await assert.rejects(f.provider.refundPayment(refundRequest(data)));
+    await assert.rejects(
+      f.provider.refundPayment(refundRequest(data)),
+      /reconciliation/,
+    );
+    assert.equal(calls, 1);
+    assert.equal([...f.refunds.values()][0].state, "creating");
+  }
+});
+
+test("iyzico supports the first full refund with native BigNumber amounts", async () => {
+  const { createRequire } = require("node:module"),
+    { resolve } = require("node:path");
+  const backend = createRequire(resolve("apps/backend/package.json"));
+  const { BigNumber } = backend("@medusajs/framework/utils");
+  const f = fixture(),
+    data = await f.ready(),
+    calls = enableRefund(f);
+  await f.provider.refundPayment(
+    refundRequest(data, new BigNumber("22.000000000000000000")),
+  );
+  assert.equal(calls(), 1);
+  assert.equal([...f.refunds.values()][0].receipt.amount_minor, "2200");
 });

@@ -41,6 +41,7 @@ export type IyzicoCheckoutInput = {
 const paths = {
   initialize: "/payment/iyzipos/checkoutform/initialize/auth/ecom",
   retrieve: "/payment/iyzipos/checkoutform/auth/ecom/detail",
+  refundV2: "/v2/payment/refund",
 } as const;
 function text(value: unknown, max = 256): string {
   if (
@@ -348,6 +349,53 @@ export class IyzicoClient {
         status: result.paymentStatus as "SUCCESS" | "FAILURE",
         fraud_status: Number(result.fraudStatus),
         settled: result.paymentStatus === "SUCCESS" && result.fraudStatus === 1,
+      };
+    } catch {
+      throw new IyzicoRequestError();
+    }
+  }
+  /** Official payment-level Refund V2. No request retry: conversationId is a
+   * correlation ID, not a documented provider idempotency guarantee. */
+  async refund(input: {
+    reference: string;
+    payment_id: string;
+    amount: string;
+    currency: string;
+    ip: string;
+  }) {
+    const reference = identifier(input.reference),
+      paymentId = identifier(input.payment_id),
+      amount = iyzicoMinorUnits(input.amount),
+      code = currency(input.currency);
+    if (!isIP(input.ip))
+      throw Error("Trusted iyzico refund request IP required");
+    const result = await this.request(paths.refundV2, {
+      locale: this.locale,
+      conversationId: reference,
+      paymentId,
+      price: input.amount,
+      currency: code,
+      ip: input.ip,
+    });
+    try {
+      if (
+        result.status !== "success" ||
+        result.conversationId !== reference ||
+        result.paymentId !== paymentId ||
+        result.currency !== code ||
+        iyzicoMinorUnits(result.price) !== amount
+      )
+        throw Error();
+      verifyIyzicoSignature(
+        this.secretKey,
+        [paymentId, reference],
+        result.signature,
+      );
+      return {
+        reference,
+        payment_id: paymentId,
+        amount_minor: amount.toString(),
+        currency: code,
       };
     } catch {
       throw new IyzicoRequestError();
