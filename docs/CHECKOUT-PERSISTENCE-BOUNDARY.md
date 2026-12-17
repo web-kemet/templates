@@ -1,7 +1,9 @@
-# Native checkout persistence boundary — isolated schema observed, not enforced
+# Native checkout persistence boundary — isolated integrated proof, activation closed
 
 Status: engineering spike in progress; M5 incomplete and both payment gates closed.
-No native DB triggers or replacement completion coordinator are installed by this work.
+Source now includes explicit native guard installers and an internal coordinator. They are
+installed/exercised only in disposable test databases, not the merchant/demo runtime.
+Later sections supersede the historical spike findings below.
 
 ## Installed source findings
 
@@ -997,3 +999,62 @@ outcome; terminal identity protection; and fabricated prepared/event state rejec
 retry-to-review is exercised in an outer rolled-back transaction. Worker death is simulated with
 expired DB lease state, not claimed as an OS-kill test. Payment tests 90/90, native integration and
 workspace typecheck pass. M5 and the paid shopper checkout journey remain incomplete.
+
+
+### Integrated native accounting and cart completion
+
+The internal preparation worker now continues from its inventory stage through
+`completePreparedAdmission` **in the same database transaction**. On success it returns
+`phase=accounted`, not merely prepared. The immutable queue state remains named `prepared`
+as the inventory-stage record; `gateway_admission_accounting` identifies the subsequent
+accounting outcome. These names do not mean HTTP/shopper/production acceptance.
+
+For a positive, already-admitted exact NOWPayments settlement, that transaction creates one
+native payment and capture, authorizes the native session locally, sets collection authorized/
+captured amounts and completed status, creates the native order/payment-collection link and
+capture-referenced order transaction, updates paid/transaction/pending summary totals, and sets
+the native cart completed timestamp. Public Medusa payment/order/cart services and the native
+remote query graph read back these rows and their link. Order fulfillment status is not advanced.
+This is local bookkeeping for externally settled money: **no provider authorize/capture/refund,
+POST, second charge or re-decryption occurs**. It relies on the immutable settlement authority
+accepted at admission; provider reversals after admission still need the unfinished reconciliation
+and merchant recovery policy. No HTTP route or scheduler invokes this source yet.
+
+The optional post-schema accounting installer layers one exact transition over the initial
+freeze; it must run before admissions. Before inserting the append-only accounting intent, its
+trigger verifies the original frozen native fingerprint, one initial unpaid session/collection,
+one prepared bound order, no legacy completion/history conflict, no existing order financial
+transaction/link and an untouched version-one order summary. It derives IDs/time and captures
+only original financial collection fields and summary totals, not customer details or credentials.
+A deferred checker requires every native effect plus the private paid-stage fact at commit.
+
+For continued protection, the checker verifies exact payment/capture/order-transaction rows,
+amount/raw amount pairs, paid summary and payment link; then reverses **only** the authorized
+terminal cart/session/collection fields and strips the exactly verified new payment/capture.
+The resulting whole native graph must hash-match the original freeze. This avoids storing
+another full shopper/native graph or allowing a broad “completed carts may change” exemption.
+Accounted replay validates the existing graph and returns the bound identity without incrementing
+stock, creating payments or recharging. The worker checks its original DB-clock lease deadline
+again after accounting, before returning from its transaction.
+
+An injected late paid-stage insert failure now rolls back inventory commitment/reservation/counter,
+prepared-stage fact/state, payment/capture, link, order transaction, summary and cart completion.
+The already-materialized order and admitted settlement survive; the durable worker records its
+fixed failure code/backoff and retries rather than deleting/refunding. An incomplete accounting
+intent is rejected at commit. Direct helper returns are tentative until the caller commits.
+
+Proof in the combined real-native fixture: late full-transaction rollback and retry; one account
+outcome under concurrent worker ticks; concurrent/repeated accounting readback; original native
+quote replay; disabled accounting guard refusal; payment/capture/transaction/summary/link mutation
+and duplicate financial transaction rejection; unauthorized native refund/cart reopening refusal;
+and a separate actual Medusa process reading the same accounting identity and refusing mutations.
+This is not an OS-kill accounting crash test. Payment 90/90, native suite, workspace typecheck and
+diff checks pass. Source migration inventory is now 19 ledger migrations (plus two merchant-security
+and three gateway-settings migrations); none of this continuation is applied to the merchant DB.
+
+Remaining M5 work: authenticated shopper ownership and HTTP integration, delivery of public order
+notifications/outbox with idempotent consumers, legitimate release/fulfillment/cancel/refund and
+manual review recovery, merchant activation/drain, and production role/contention/deployment
+acceptance. Native refunds and reservation release currently **fail closed**, including ordinary
+admin workflows that try them. The exact initial paid path is not a complete merchant lifecycle;
+activation remains closed. The embedded preview-cart problem is parked separately, not declared fixed.

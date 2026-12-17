@@ -30,6 +30,13 @@ module.exports = async function ({ container, db }) {
     resolve(dir, "native-inventory-guards.js"),
   );
   await db.transaction((trx) => installInitialInventoryGuards(trx));
+  const { installNativeAccountingGuards } = require(
+    resolve(dir, "native-accounting-guards.js"),
+  );
+  await db.transaction((trx) => installNativeAccountingGuards(trx));
+  const { completePreparedAdmission } = require(
+    resolve(dir, "complete-prepared-admission.js"),
+  );
   const { captureNativeCartQuote } = require(
     resolve(dir, "capture-native-cart.js"),
   );
@@ -616,31 +623,34 @@ module.exports = async function ({ container, db }) {
         ])
       ).rows[0].value,
     );
-    const descriptor = resolve(process.cwd(), "freeze-reconnect-input.json");
-    await require("node:fs/promises").writeFile(
-      descriptor,
-      JSON.stringify({ cart_id: cart.id, line_id: line.id }),
-      { mode: 0o600 },
-    );
-    try {
-      const childEnv = { ...process.env };
-      delete childEnv.REDIS_URL;
-      const child = require("node:child_process").spawnSync(
-        resolve(process.cwd(), "node_modules/.bin/medusa"),
-        ["exec", "./native-freeze-reconnect.cjs"],
-        {
-          cwd: process.cwd(),
-          env: childEnv,
-          encoding: "utf8",
-          timeout: 30000,
-          maxBuffer: 1024 * 1024,
-        },
+    const reconnectNativeWorker = async (input) => {
+      const descriptor = resolve(process.cwd(), "freeze-reconnect-input.json");
+      await require("node:fs/promises").writeFile(
+        descriptor,
+        JSON.stringify({ cart_id: cart.id, line_id: line.id, ...input }),
+        { mode: 0o600 },
       );
-      assert.equal(child.error, undefined);
-      assert.equal(child.status, 0, "New native worker freeze check failed");
-    } finally {
-      await require("node:fs/promises").rm(descriptor, { force: true });
-    }
+      try {
+        const childEnv = { ...process.env };
+        delete childEnv.REDIS_URL;
+        const child = require("node:child_process").spawnSync(
+          resolve(process.cwd(), "node_modules/.bin/medusa"),
+          ["exec", "./native-freeze-reconnect.cjs"],
+          {
+            cwd: process.cwd(),
+            env: childEnv,
+            encoding: "utf8",
+            timeout: 30000,
+            maxBuffer: 1024 * 1024,
+          },
+        );
+        assert.equal(child.error, undefined);
+        assert.equal(child.status, 0, "New native worker freeze check failed");
+      } finally {
+        await require("node:fs/promises").rm(descriptor, { force: true });
+      }
+    };
+    await reconnectNativeWorker({});
     const { materializeAdmissionOrder } = require(
       resolve(dir, "materialize-order.js"),
     );
@@ -875,6 +885,85 @@ module.exports = async function ({ container, db }) {
         "synthetic private stage failure",
       ),
     );
+    await makeDue();
+    await db.raw(
+      "create function integration_paid_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic late accounting failure'; end $$;create trigger integration_paid_fail before insert on gateway_admission_paid_event for each row execute function integration_paid_fail();",
+    );
+    try {
+      assert.equal((await tick()).phase, "retry");
+    } finally {
+      await db.raw(
+        "drop trigger integration_paid_fail on gateway_admission_paid_event;drop function integration_paid_fail();",
+      );
+    }
+    assert.equal((await db("gateway_admission_accounting")).length, 0);
+    assert.equal(
+      (await db("payment").where({ payment_collection_id: collection.id }))
+        .length,
+      0,
+    );
+    assert.equal((await db("gateway_admission_inventory")).length, 0);
+    assert.equal((await db("gateway_checkout_stage_event")).length, 0);
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).state,
+      "retry",
+    );
+    assert.equal(
+      (await db("cart").where({ id: cart.id }).first()).completed_at,
+      null,
+    );
+    assert.equal(
+      (await db("payment_collection").where({ id: collection.id }).first())
+        .status,
+      "not_paid",
+    );
+    assert.equal(
+      (
+        await db("order_transaction").where({
+          order_id: simultaneous[0].order_id,
+        })
+      ).length,
+      0,
+    );
+    assert.equal(
+      (
+        await db("order_payment_collection").where({
+          order_id: simultaneous[0].order_id,
+        })
+      ).length,
+      0,
+    );
+    assert.equal(
+      Number(
+        (
+          await db("inventory_level")
+            .where({ inventory_item_id: inventoryItem.id })
+            .first()
+        ).reserved_quantity,
+      ),
+      0,
+    );
+    // No full transition: an inserted intent cannot authorize leaving a partial graph.
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await reserveAdmissionInventory(trx, result.id, stockLocation.id);
+        await trx("gateway_checkout_stage_event").insert({
+          admission_id: result.id,
+          order_id: simultaneous[0].order_id,
+          type: "gateway.order.inventory_reserved.v1",
+        });
+        await trx("gateway_checkout_preparation")
+          .where({ admission_id: result.id })
+          .update({ state: "prepared" });
+        await trx("gateway_admission_accounting").insert({
+          admission_id: result.id,
+          order_id: simultaneous[0].order_id,
+        });
+      }),
+      /Admission paid graph changed/,
+    );
+    assert.equal((await db("gateway_admission_accounting")).length, 0);
+    assert.equal((await db("gateway_admission_inventory")).length, 0);
     // Exercise exhausted retry routing inside an outer rollback, without altering the
     // real job's remaining retry budget. Native order readback is read-only here.
     const rollbackReview = Error("rollback synthetic review proof");
@@ -954,9 +1043,9 @@ module.exports = async function ({ container, db }) {
         available_at: db.raw("clock_timestamp()-interval '1 second'"),
       });
     const prepared = await Promise.all([tick(), tick()]);
-    assert.equal(prepared.filter((x) => x.phase === "prepared").length, 1);
+    assert.equal(prepared.filter((x) => x.phase === "accounted").length, 1);
     assert.equal(
-      prepared.find((x) => x.phase === "prepared").order_id,
+      prepared.find((x) => x.phase === "accounted").order_id,
       simultaneous[0].order_id,
     );
     assert.equal((await tick()).phase, "idle");
@@ -967,7 +1056,7 @@ module.exports = async function ({ container, db }) {
     );
     assert.equal(
       (await db("gateway_checkout_preparation").first()).attempts,
-      5,
+      6,
     );
     assert.equal((await db("order")).length, orderCount + 1);
     await assert.rejects(
@@ -1014,7 +1103,171 @@ module.exports = async function ({ container, db }) {
       db.raw("truncate reservation_item"),
       /Initial admission inventory protected/,
     );
+    const account = () =>
+      db.transaction(async (trx) => {
+        await trx.raw(
+          "set local lock_timeout='5s';set local statement_timeout='30s'",
+        );
+        return completePreparedAdmission(trx, result.id);
+      });
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await trx.raw(
+          "alter table gateway_admission_accounting disable trigger gateway_accounting_begin",
+        );
+        await completePreparedAdmission(trx, result.id);
+      }),
+      /Native accounting guards unavailable/,
+    );
+    const accounted = await Promise.all([account(), account()]);
+    assert.equal(accounted[0].phase, "accounted");
+    assert.equal(accounted[0].order_id, accounted[1].order_id);
+    assert.deepEqual(await account(), accounted[0]);
+    const accounting = await db("gateway_admission_accounting")
+      .where({ admission_id: result.id })
+      .first();
+    const nativePayment = await paymentService.retrievePayment(
+      accounting.payment_id,
+      { relations: ["captures"] },
+    );
+    assert.equal(Number(nativePayment.amount), 22);
+    assert.equal(nativePayment.captures.length, 1);
+    assert.equal(Number(nativePayment.captures[0].amount), 22);
+    const paidCollection = await paymentService.retrievePaymentCollection(
+      collection.id,
+    );
+    assert.equal(paidCollection.status, "completed");
+    assert.equal(Number(paidCollection.captured_amount), 22);
+    assert.equal(Number(paidCollection.authorized_amount), 22);
+    const nativeOrder = await container
+      .resolve(Modules.ORDER)
+      .retrieveOrder(accounting.order_id, {
+        relations: ["summary", "transactions"],
+      });
+    assert.equal(Number(nativeOrder.summary.paid_total), 22);
+    assert.equal(Number(nativeOrder.summary.pending_difference), 0);
+    assert.equal(nativeOrder.transactions.length, 1);
+    const linked = await container
+      .resolve(ContainerRegistrationKeys.QUERY)
+      .graph({
+        entity: "order",
+        fields: [
+          "id",
+          "payment_collections.id",
+          "payment_collections.status",
+          "payment_collections.captured_amount",
+        ],
+        filters: { id: accounting.order_id },
+      });
+    assert.equal(linked.data.length, 1);
+    assert.equal(linked.data[0].payment_collections.length, 1);
+    assert.equal(linked.data[0].payment_collections[0].id, collection.id);
+    assert.equal(linked.data[0].payment_collections[0].status, "completed");
+
+    assert.ok((await cartService.retrieveCart(cart.id)).completed_at);
+    assert.equal((await db("gateway_admission_paid_event")).length, 1);
+    assert.equal(
+      (await db("reservation_item").where({ external_id: result.id })).length,
+      1,
+    );
+    assert.equal(
+      (await materializeAdmissionOrder(container, result.id)).order_id,
+      accounting.order_id,
+    );
+    await assert.rejects(
+      db("cart").where({ id: cart.id }).update({ completed_at: null }),
+      /Admission paid graph changed/,
+    );
+    await assert.rejects(
+      db("cart")
+        .where({ id: cart.id })
+        .update({ email: "tamper@example.test" }),
+      /Admission accounting changed frozen content/,
+    );
+    await assert.rejects(
+      db("payment").where({ id: accounting.payment_id }).update({ amount: 1 }),
+      /Admission native payment changed/,
+    );
+    await assert.rejects(
+      db("capture").where({ id: accounting.capture_id }).delete(),
+      /Admission native capture changed/,
+    );
+    await assert.rejects(
+      db("payment_session")
+        .where({ id: session })
+        .update({ status: "canceled" }),
+      /Admission paid graph changed/,
+    );
+    await assert.rejects(
+      db("order_transaction").where({ id: accounting.transaction_id }).delete(),
+      /Admission order transaction changed/,
+    );
+    await assert.rejects(
+      db("order_transaction")
+        .where({ id: accounting.transaction_id })
+        .update({ amount: 44 }),
+      /Admission order transaction changed/,
+    );
+    await assert.rejects(
+      db("order_payment_collection")
+        .where({ order_id: accounting.order_id })
+        .delete(),
+      /Admission order payment link changed/,
+    );
+    await assert.rejects(
+      db("refund").insert({
+        id: "ref_forbidden",
+        payment_id: accounting.payment_id,
+        amount: 22,
+        raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+      }),
+      /Admission accounting changed frozen content/,
+    );
+    await assert.rejects(
+      db("order_summary")
+        .where({ order_id: accounting.order_id })
+        .update({
+          totals: db.raw("jsonb_set(totals,'{paid_total}','44'::jsonb)"),
+        }),
+      /Admission order accounting summary changed/,
+    );
+    await assert.rejects(
+      db("order_transaction").insert({
+        id: "ordtrx_duplicate_forbidden",
+        order_id: accounting.order_id,
+        amount: 22,
+        raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+        currency_code: "usd",
+        reference: "capture",
+        reference_id: accounting.capture_id,
+      }),
+      /Admission order transaction changed/,
+    );
+    await assert.rejects(
+      db("gateway_admission_accounting")
+        .where({ admission_id: result.id })
+        .delete(),
+      /Admission accounting history is append-only/,
+    );
+    await assert.rejects(
+      db("gateway_admission_paid_event").delete(),
+      /Admission accounting history is append-only/,
+    );
+    await assert.rejects(
+      db.raw("truncate order_transaction"),
+      /Admission accounting prevents truncate/,
+    );
+    await reconnectNativeWorker({
+      admission_id: result.id,
+      order_id: accounting.order_id,
+      payment_id: accounting.payment_id,
+    });
     return {
+      native_cart_completed: true,
+      separate_worker_accounting_replay_and_mutation_refusal: true,
+      native_payment_capture_summary_and_cart_accounted: true,
+      concurrent_accounting_replay_one_payment_capture_transaction: true,
+      late_accounting_failure_rolls_back_all_native_effects: true,
       durable_admission_and_preparation_enqueue_atomic: true,
       durable_preparation_retry_and_expired_lease_recovery: true,
       atomic_inventory_stage_event_and_prepared_state: true,

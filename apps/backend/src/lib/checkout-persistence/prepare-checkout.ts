@@ -1,3 +1,4 @@
+import { completePreparedAdmission } from "./complete-prepared-admission";
 import { randomUUID } from "node:crypto";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -34,7 +35,8 @@ export async function reserveQueuedNativeOrderAdmission(
 /**
  * One-job durable worker tick. Source-unrouted and unscheduled until checkout
  * activation is accepted. Native create may commit before a worker dies; immutable
- * binding reconciles that window. Inventory, event and prepared state commit together.
+ * binding reconciles that window. Inventory, native accounting, internal stage facts and
+ * cart completion commit together. Prepared is retained as the immutable inventory-stage name.
  * Lease expiry never cancels/deletes a committed order or releases settled stock.
  */
 export async function runCheckoutPreparation(scope: MedusaContainer) {
@@ -105,7 +107,8 @@ export async function runCheckoutPreparation(scope: MedusaContainer) {
       if (!owned)
         return { phase: "lease_lost" as const, admission_id: job.admission_id };
       await reserveAdmissionInventory(trx, job.admission_id, job.location_id);
-      // Internal stage fact ONLY. Do not dispatch order.placed, email, fulfill or mark paid.
+      // Internal inventory stage fact; native accounting below remains in this transaction.
+      // No public order.placed event, email, provider operation or fulfillment dispatch.
       await trx("gateway_checkout_stage_event").insert({
         admission_id: job.admission_id,
         order_id: order.order_id,
@@ -126,11 +129,14 @@ export async function runCheckoutPreparation(scope: MedusaContainer) {
           updated_at: trx.raw("clock_timestamp()"),
         });
       if (changed !== 1) throw Error("Checkout preparation lease expired");
-      return {
-        phase: "prepared" as const,
-        admission_id: job.admission_id,
-        order_id: order.order_id,
-      };
+      const accounted = await completePreparedAdmission(trx, job.admission_id);
+      const deadline = await trx.raw(
+        "select clock_timestamp() < ?::timestamptz as live",
+        [owned.lease_until],
+      );
+      if (deadline.rows[0]?.live !== true)
+        throw Error("Checkout accounting lease expired");
+      return accounted;
     });
   } catch {
     // Deliberately do not persist exception text, provider responses, credentials or PII.

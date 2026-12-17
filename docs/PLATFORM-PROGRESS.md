@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Current inventory: **13 payment-ledger + 2 merchantSecurity + 1 gatewaySettings migrations unapplied**.
+> Source migration inventory: **19 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -662,3 +662,19 @@ suite, extended native-schema suite, workspace typecheck and diff checks pass.
   alternate preview hostname, legacy-cookie isolation and blocked-storage warning. Storefront
   build/typecheck, seven validation/policy tests and browser regression pass; exact user-device
   confirmation remains outstanding. Payment gates unchanged.
+
+
+### Integrated native paid accounting continuation
+
+The internal preparation worker now atomically commits stock, native payment/capture, collection
+accounting, native order/payment link and capture-referenced order transaction, summary paid totals,
+cart completion and append-only private stage facts. Exact before/after native graph guards replace
+a blanket freeze exemption. Native public module services and query graph read back the paid data.
+A late injected accounting failure rolls all these effects back while retaining the admitted
+settlement and materialized order for bounded worker retry; repeated/concurrent calls and a separate
+Medusa process reconcile the same identity. Payment 90/90, real-native suite and typecheck pass.
+
+No provider operation, real credential, merchant DB migration, public route/scheduler activation,
+email or fulfillment occurs. M5 remains incomplete: shopper ownership/HTTP journey, event delivery,
+lifecycle/manual-review recovery, activation/drain and production acceptance remain outstanding.
+The Arena embedded cart issue is explicitly parked at the user's request, not marked resolved.

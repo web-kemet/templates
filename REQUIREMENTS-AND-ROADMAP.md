@@ -795,3 +795,11 @@ reconciles one bound order and commits stock + internal stage fact atomically. E
 stale-worker fencing, failure rollback and review routing have isolated actual-native proof.
 This is preparation only, not checkout success or automatic compensation. No deployment action is
 required; activation remains closed and M5 acceptance remains incomplete.
+
+
+Integrated accounting update: the isolated actual-native worker now commits stock and paid native
+payment/capture/order accounting plus cart completion atomically from immutable admitted settlement.
+Failure rollback, idempotent races/replay, native mutation refusal and separate-process readback
+are proven locally. This does not issue provider charges or activate checkout. Shopper HTTP ownership,
+public event delivery and merchant lifecycle/recovery/activation acceptance still block M5. The Arena
+preview cart-cookie issue is parked per user instruction; no deployment or credential action is needed.
