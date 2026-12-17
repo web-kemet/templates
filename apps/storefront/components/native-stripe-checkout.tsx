@@ -13,6 +13,7 @@ import {
   type NativeStripeFinishState,
 } from "../lib/native-stripe-actions";
 import { useCheckoutDirty } from "./checkout-forms";
+import { completeNativeMoyasar } from "../lib/native-moyasar-actions";
 import { money } from "../lib/money";
 function Receipt({
   result,
@@ -47,12 +48,14 @@ function Receipt({
     </div>
   );
 }
-export function NativeStripeFinish({
+export function NativePaymentFinish({
   locale,
   scrubReturn = false,
+  gateway = "stripe",
 }: {
   locale: "en" | "ar";
   scrubReturn?: boolean;
+  gateway?: "stripe" | "moyasar";
 }) {
   const [result, setResult] = useState<NativeStripeFinishState>({}),
     [busy, setBusy] = useState(false);
@@ -67,7 +70,11 @@ export function NativeStripeFinish({
   async function verify() {
     setBusy(true);
     try {
-      setResult(await completeNativeStripe());
+      setResult(
+        await (gateway === "moyasar"
+          ? completeNativeMoyasar()
+          : completeNativeStripe()),
+      );
     } catch {
       setResult({ status: "pending" });
     } finally {
@@ -78,8 +85,8 @@ export function NativeStripeFinish({
     <section>
       <p>
         {locale === "ar"
-          ? "العودة من Stripe ليست دليلاً على نجاح الدفع. تحقّق من إتمام الطلب لدى المتجر."
-          : "Returning from Stripe is not proof of payment. Verify order completion with the store."}
+          ? "العودة من بوابة الدفع ليست دليلاً على نجاح الدفع. تحقّق من إتمام الطلب لدى المتجر."
+          : "Returning from the payment provider is not proof of payment. Verify order completion with the store."}
       </p>
       {result.status && <Receipt result={result} locale={locale} />}
       <button
@@ -92,6 +99,12 @@ export function NativeStripeFinish({
       </button>
     </section>
   );
+}
+export function NativeStripeFinish(props: {
+  locale: "en" | "ar";
+  scrubReturn?: boolean;
+}) {
+  return <NativePaymentFinish {...props} gateway="stripe" />;
 }
 function Confirm({ locale }: { locale: "en" | "ar" }) {
   const stripe = useStripe(),

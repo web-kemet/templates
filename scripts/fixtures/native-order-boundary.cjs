@@ -28,6 +28,10 @@ exports.default = async function probe({ container }) {
     container,
     db,
   });
+  const nativeMoyasarCheckout = await require("./native-moyasar-checkout.cjs")({
+    container,
+    db,
+  });
   const service = container.resolve(Modules.ORDER);
   const metadata = { synthetic_boundary_attempt: "native_order_probe" };
   const input = () => ({
@@ -156,6 +160,7 @@ exports.default = async function probe({ container }) {
       {
         real_order_module_invoked: true,
         native_stripe_checkout: nativeStripeCheckout,
+        native_moyasar_checkout: nativeMoyasarCheckout,
         admission_prototype: admissionPrototype,
         cart_freeze_prototype: cartFreeze,
         integrated_admission_reservation: integratedAdmission,

@@ -20,6 +20,17 @@ export function assertStorefrontPaymentRelease(
     throw Error(
       "Stripe secret credentials belong only in the backend environment",
     );
+  if (
+    [
+      "MOYASAR_SECRET_KEY",
+      "MOYASAR_WEBHOOK_SECRET",
+      "MOYASAR_BINDING_SECRET",
+    ].some((key) => env[key])
+  )
+    throw Error("Moyasar secrets belong only in backend environment");
+  const moyasarFlag = env.MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED;
+  if (moyasarFlag && !["true", "false"].includes(moyasarFlag))
+    throw Error("Invalid native Moyasar test checkout flag");
   const stripeFlag = env.STRIPE_NATIVE_TEST_CHECKOUT_ENABLED;
   if (stripeFlag && !["true", "false"].includes(stripeFlag))
     throw Error("Invalid native Stripe test checkout flag");

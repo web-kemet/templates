@@ -1,82 +1,110 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+// Adapted from official Moyasar Medusa provider at 738e37710c964f262fc3bf8f3c11bf61cf0378c6.
+// MIT; see LICENSE and README.md for the bounded local security changes.
 import {
-  AbstractPaymentProvider,
-  PaymentSessionStatus,
-  MedusaError,
-} from "@medusajs/framework/utils";
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import type {
-  InitiatePaymentInput,
-  InitiatePaymentOutput,
-  UpdatePaymentInput,
-  UpdatePaymentOutput,
   AuthorizePaymentInput,
   AuthorizePaymentOutput,
-  CapturePaymentInput,
-  CapturePaymentOutput,
+  BigNumberInput,
   CancelPaymentInput,
   CancelPaymentOutput,
+  CapturePaymentInput,
+  CapturePaymentOutput,
   DeletePaymentInput,
   DeletePaymentOutput,
+  GetPaymentStatusInput,
+  GetPaymentStatusOutput,
+  InitiatePaymentInput,
+  InitiatePaymentOutput,
+  Logger,
+  PaymentProviderContext,
+  PaymentSessionStatus as PaymentSessionStatusValue,
+  ProviderWebhookPayload,
   RefundPaymentInput,
   RefundPaymentOutput,
   RetrievePaymentInput,
   RetrievePaymentOutput,
-  GetPaymentStatusInput,
-  GetPaymentStatusOutput,
-  ProviderWebhookPayload,
+  UpdatePaymentInput,
+  UpdatePaymentOutput,
   WebhookActionResult,
 } from "@medusajs/framework/types";
 import {
-  MoyasarClient,
+  AbstractPaymentProvider,
+  MedusaError,
+  PaymentActions,
+  PaymentSessionStatus,
+} from "@medusajs/framework/utils";
+import {
   MoyasarApiError,
+  MoyasarClient,
 } from "../../integrations/moyasar/client";
-import { toMinorUnits } from "../../integrations/moyasar/currency";
-import type { MoyasarPayment } from "../../integrations/moyasar/types";
+import {
+  fromMinorUnits,
+  toMinorUnits,
+} from "../../integrations/moyasar/currency";
+import type {
+  MoyasarOptions,
+  MoyasarPayment,
+  MoyasarPaymentMethod,
+  MoyasarPaymentStatus,
+  MoyasarSessionData,
+  MoyasarWebhookEvent,
+} from "./types";
 
-type Options = {
-  secretKey: string;
-  publishableKey: string;
-  bindingSecret: string;
-  callbackUrl: string;
+type InjectedDependencies = {
+  logger?: Logger;
 };
-type Session = Record<string, unknown> & {
-  version: 1;
-  session_id: string;
-  intent_id: string;
-  payment_id: string;
-  amount: number;
-  currency: string;
-  expires_at: string;
-  client_secret: string;
-  publishable_api_key: string;
-  callback_url: string;
-  binding: string;
-};
-function refuse(message: string): never {
-  throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Moyasar: ${message}`);
-}
 
-/** Development adapter; deliberately unregistered. No webhook completion yet. */
-export default class MoyasarProvider extends AbstractPaymentProvider<Options> {
-  static identifier = "moyasar";
-  protected readonly client: MoyasarClient;
-  protected readonly options: Options;
-  static validateOptions(options: Record<string, unknown>) {
-    const mode =
-      typeof options.secretKey === "string" &&
-      /^sk_(test|live)_[A-Za-z0-9_-]+$/.exec(options.secretKey)?.[1];
-    if (
-      !mode ||
-      typeof options.publishableKey !== "string" ||
-      !new RegExp(`^pk_${mode}_[A-Za-z0-9_-]+$`).test(options.publishableKey)
-    )
-      refuse("matching test/live keys required");
+const DEFAULT_METHODS: MoyasarPaymentMethod[] = [
+  "creditcard",
+  "applepay",
+  "stcpay",
+];
+const SUPPORTED_METHODS = new Set<MoyasarPaymentMethod>([
+  "creditcard",
+  "applepay",
+  "samsungpay",
+  "stcpay",
+]);
+const INTENT_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const SESSION_ID_METADATA_KEY = "medusa_session_id";
+const SUCCESSFUL_STATUSES = new Set<MoyasarPaymentStatus>([
+  "paid",
+  "authorized",
+  "captured",
+  "refunded",
+]);
+const PAID_STATUSES = new Set<MoyasarPaymentStatus>([
+  "paid",
+  "authorized",
+  "captured",
+]);
+
+export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptions> {
+  static override identifier = "moyasar";
+
+  protected readonly options_: MoyasarOptions;
+  protected readonly client_: MoyasarClient;
+  protected readonly logger_: Logger | undefined;
+
+  static override validateOptions(options: Record<string, unknown>): void {
     if (
       typeof options.bindingSecret !== "string" ||
       options.bindingSecret.length < 32 ||
-      options.bindingSecret === options.secretKey
+      options.bindingSecret === options.secretKey ||
+      typeof options.webhookSecret !== "string" ||
+      options.webhookSecret.length < 16 ||
+      options.webhookSecret === options.bindingSecret ||
+      options.webhookSecret === options.secretKey
     )
-      refuse("independent binding secret of at least 32 characters required");
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Moyasar requires independent binding and webhook secrets",
+      );
     try {
       const url = new URL(String(options.callbackUrl));
       if (
@@ -86,269 +114,662 @@ export default class MoyasarProvider extends AbstractPaymentProvider<Options> {
         url.hash ||
         url.search
       )
-        refuse(
-          "fixed HTTPS callback without query, credentials or fragment required",
-        );
+        throw Error();
     } catch {
-      refuse("invalid fixed callback URL");
-    }
-  }
-  constructor(container: Record<string, unknown>, options: Options) {
-    super(container, options);
-    MoyasarProvider.validateOptions(options);
-    this.options = options;
-    this.client = new MoyasarClient({ secretKey: options.secretKey });
-  }
-  private sign(session: Omit<Session, "binding"> | Session): string {
-    return createHmac("sha256", this.options.bindingSecret)
-      .update(
-        JSON.stringify([
-          session.version,
-          session.session_id,
-          session.intent_id,
-          session.payment_id,
-          session.amount,
-          session.currency,
-          session.expires_at,
-          session.client_secret,
-          session.publishable_api_key,
-          session.callback_url,
-        ]),
-      )
-      .digest("hex");
-  }
-  private session(data: Record<string, unknown> | undefined): Session {
-    if (
-      !data ||
-      data.version !== 1 ||
-      typeof data.session_id !== "string" ||
-      !data.session_id.startsWith("payses_") ||
-      typeof data.binding !== "string" ||
-      !/^[a-f0-9]{64}$/.test(data.binding) ||
-      typeof data.intent_id !== "string" ||
-      typeof data.payment_id !== "string" ||
-      typeof data.amount !== "number" ||
-      !Number.isSafeInteger(data.amount) ||
-      data.amount <= 0 ||
-      typeof data.currency !== "string" ||
-      typeof data.expires_at !== "string" ||
-      typeof data.client_secret !== "string" ||
-      typeof data.publishable_api_key !== "string" ||
-      typeof data.callback_url !== "string"
-    )
-      refuse("invalid payment session");
-    const session = data as Session;
-    if (
-      !timingSafeEqual(
-        Buffer.from(this.sign(session), "hex"),
-        Buffer.from(session.binding, "hex"),
-      )
-    )
-      refuse("payment session binding mismatch");
-    if (
-      session.publishable_api_key !== this.options.publishableKey ||
-      session.callback_url !== this.options.callbackUrl
-    )
-      refuse("installation configuration changed; reconcile existing session");
-    return session;
-  }
-  /** Whitelist only checkout fields; never persist raw provider responses or caller data. */
-  private publicData(session: Session): Session {
-    return {
-      version: 1,
-      session_id: session.session_id,
-      intent_id: session.intent_id,
-      payment_id: session.payment_id,
-      amount: session.amount,
-      currency: session.currency,
-      expires_at: session.expires_at,
-      client_secret: session.client_secret,
-      publishable_api_key: session.publishable_api_key,
-      callback_url: session.callback_url,
-      binding: session.binding,
-    };
-  }
-  private async payment(session: Session): Promise<MoyasarPayment | undefined> {
-    let payment: MoyasarPayment;
-    try {
-      payment = await this.client.retrievePayment(session.payment_id);
-    } catch (error) {
-      if (error instanceof MoyasarApiError && error.isNotFound)
-        return undefined;
-      throw error;
-    }
-    if (
-      payment.id !== session.payment_id ||
-      payment.amount !== session.amount ||
-      payment.currency !== session.currency
-    )
-      refuse(
-        "provider payment does not match bound identity, amount and currency",
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Fixed HTTPS Moyasar callback required",
       );
-    return payment;
+    }
+    const { secretKey, publishableKey, methods, callbackUrl } =
+      options as Partial<MoyasarOptions>;
+
+    if (typeof secretKey !== "string" || !/^sk_(test|live)_/.test(secretKey)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Moyasar: `secretKey` is required and must start with `sk_test_` or `sk_live_`.",
+      );
+    }
+
+    if (
+      typeof publishableKey !== "string" ||
+      !/^pk_(test|live)_/.test(publishableKey)
+    ) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Moyasar: `publishableKey` is required and must start with `pk_test_` or `pk_live_`.",
+      );
+    }
+
+    if (keyMode(secretKey) !== keyMode(publishableKey)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Moyasar: `secretKey` and `publishableKey` must both be test keys or both be live keys.",
+      );
+    }
+
+    if (methods !== undefined) {
+      const invalid = methods.filter(
+        (method) => !SUPPORTED_METHODS.has(method),
+      );
+      if (!methods.length || invalid.length) {
+        throw new MedusaError(
+          MedusaError.Types.INVALID_ARGUMENT,
+          `Moyasar: \`methods\` must be a non-empty subset of ${[...SUPPORTED_METHODS].join(", ")}.`,
+        );
+      }
+    }
+
+    if (callbackUrl !== undefined && !isHttpUrl(callbackUrl)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_ARGUMENT,
+        "Moyasar: `callbackUrl` must be an absolute http(s) URL.",
+      );
+    }
   }
-  async initiatePayment(
-    input: InitiatePaymentInput,
-  ): Promise<InitiatePaymentOutput> {
-    // Medusa 2.23.2 injects this ID after spreading caller data when creating a session.
-    const sessionId = input.data?.session_id;
-    if (
-      typeof sessionId !== "string" ||
-      !/^payses_[A-Za-z0-9]+$/.test(sessionId)
-    )
-      refuse("Medusa-generated session ID required");
-    const amount = toMinorUnits(input.amount, input.currency_code);
-    const currency = input.currency_code.toUpperCase();
-    // No shopper-supplied callback, amount override, provider ID or metadata accepted.
-    const intent = await this.client.createPaymentIntent({
-      amount,
-      currency,
-      callback_url: this.options.callbackUrl,
-      description: "Store payment",
+
+  constructor(container: InjectedDependencies, options: MoyasarOptions) {
+    super(container as Record<string, unknown>, options);
+
+    MoyasarProviderService.validateOptions(
+      options as unknown as Record<string, unknown>,
+    );
+    this.options_ = options;
+    this.logger_ = container.logger;
+    this.client_ = new MoyasarClient({
+      secretKey: options.secretKey,
+      ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
+      ...(options.maxNetworkRetries !== undefined && {
+        maxNetworkRetries: options.maxNetworkRetries,
+      }),
     });
-    if (
-      intent.amount !== amount ||
-      intent.currency !== currency ||
-      intent.status !== "created" ||
-      Date.parse(intent.expires_at) <= Date.now()
-    )
-      refuse("intent does not match requested amount, currency or lifetime");
-    const unsigned = {
-      version: 1 as const,
-      session_id: sessionId,
-      intent_id: intent.id,
-      payment_id: randomUUID(),
+
+    if (!options.webhookSecret) {
+      this.logger_?.warn(
+        "Moyasar: `webhookSecret` is not set, so webhooks are ignored. Payments still complete when the shopper returns to the store, but orders are not created if they close the tab after paying.",
+      );
+    }
+  }
+
+  async initiatePayment({
+    amount,
+    currency_code,
+    data,
+    context,
+  }: InitiatePaymentInput): Promise<InitiatePaymentOutput> {
+    const session = await this.createSession(
       amount,
-      currency,
-      expires_at: intent.expires_at,
-      client_secret: intent.client_secret,
-      publishable_api_key: this.options.publishableKey,
-      callback_url: this.options.callbackUrl,
-    };
-    const session: Session = { ...unsigned, binding: this.sign(unsigned) };
+      currency_code,
+      data,
+      context,
+    );
+
     return {
       id: session.intent_id,
       status: PaymentSessionStatus.PENDING,
       data: session,
     };
   }
-  async getPaymentStatus(
-    input: GetPaymentStatusInput,
-  ): Promise<GetPaymentStatusOutput> {
-    const session = this.session(input.data);
-    const payment = await this.payment(session);
-    let status: GetPaymentStatusOutput["status"] = PaymentSessionStatus.ERROR;
-    if (!payment)
-      status =
-        Date.parse(session.expires_at) > Date.now()
-          ? PaymentSessionStatus.REQUIRES_MORE
-          : PaymentSessionStatus.ERROR;
-    else if (payment.status === "paid" || payment.status === "captured")
-      status = PaymentSessionStatus.CAPTURED;
-    else if (payment.status === "authorized")
-      status = PaymentSessionStatus.AUTHORIZED;
-    else if (payment.status === "voided")
-      status = PaymentSessionStatus.CANCELED;
-    else if (payment.status === "initiated" || payment.status === "pending")
-      status = PaymentSessionStatus.REQUIRES_MORE;
-    // Refunded/failed/unknown payments cannot authorize a fresh order.
-    return { status, data: this.publicData(session) };
+
+  async updatePayment({
+    amount,
+    currency_code,
+    data,
+  }: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
+    const session = this.sessionData(data);
+    if (
+      session.amount !== toMinorUnits(amount, currency_code) ||
+      session.currency !== currency_code.toUpperCase()
+    )
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Existing Moyasar session requires reconciliation before changing amounts",
+      );
+    return this.getPaymentStatus({ data: session });
   }
+
   async authorizePayment(
     input: AuthorizePaymentInput,
   ): Promise<AuthorizePaymentOutput> {
     return this.getPaymentStatus(input);
   }
-  async retrievePayment(
-    input: RetrievePaymentInput,
-  ): Promise<RetrievePaymentOutput> {
-    const result = await this.getPaymentStatus(input);
-    return { data: result.data };
-  }
-  async capturePayment(
-    input: CapturePaymentInput,
-  ): Promise<CapturePaymentOutput> {
-    const session = this.session(input.data);
-    const payment = await this.payment(session);
-    if (!payment) refuse("payment not found");
-    if (payment.status === "paid" || payment.status === "captured")
-      return { data: this.publicData(session) };
-    if (payment.status !== "authorized")
-      refuse("only an authorized payment can be captured");
-    // Never retry uncertain writes. A subsequent invocation first retrieves current state.
-    await this.client.capturePayment(session.payment_id);
-    const current = await this.payment(session);
-    if (!current || !["paid", "captured"].includes(current.status))
-      refuse("capture outcome requires reconciliation");
-    return { data: this.publicData(session) };
-  }
-  private async close(session: Session): Promise<void> {
-    const payment = await this.payment(session);
-    if (payment) {
-      if (payment.status === "authorized") {
-        await this.client.voidPayment(session.payment_id);
-        const current = await this.payment(session);
-        if (current?.status !== "voided")
-          refuse("void outcome requires reconciliation");
-        return;
-      }
-      if (["paid", "captured", "refunded"].includes(payment.status))
-        refuse("settled payment cannot be canceled or deleted");
-      if (["initiated", "pending"].includes(payment.status))
-        refuse("payment in progress; reconcile before changing session");
+
+  async getPaymentStatus({
+    data,
+  }: GetPaymentStatusInput): Promise<GetPaymentStatusOutput> {
+    const session = this.sessionData(data);
+    const payment = await this.findPayment(session.payment_id);
+
+    if (!payment) {
+      return {
+        status: isExpiring(session.expires_at, 0)
+          ? PaymentSessionStatus.ERROR
+          : PaymentSessionStatus.REQUIRES_MORE,
+        data: session,
+      };
     }
-    await this.client.cancelPaymentIntent(session.intent_id);
-    const intent = await this.client.retrievePaymentIntent(session.intent_id);
-    if (intent.status !== "canceled")
-      refuse("intent cancellation requires reconciliation");
-    const after = await this.payment(session);
-    if (after && !["failed", "expired", "voided"].includes(after.status))
-      refuse("payment changed during cancellation; reconcile before deleting");
+
+    return {
+      status: this.statusFor(payment, session),
+      data: { ...session, status: payment.status },
+    };
   }
-  async cancelPayment(input: CancelPaymentInput): Promise<CancelPaymentOutput> {
-    const session = this.session(input.data);
-    await this.close(session);
-    return { data: this.publicData(session) };
+
+  async capturePayment({
+    data,
+  }: CapturePaymentInput): Promise<CapturePaymentOutput> {
+    const session = this.sessionData(data),
+      payment = await this.requirePayment(session.payment_id);
+    this.requireMatch(payment, session);
+    if (["paid", "captured"].includes(payment.status)) return { data: session };
+    if (payment.status !== "authorized")
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar payment is not authorized",
+      );
+    await this.client_.capturePayment(payment.id);
+    const current = await this.requirePayment(payment.id);
+    this.requireMatch(current, session);
+    if (!["paid", "captured"].includes(current.status))
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar capture requires review",
+      );
+    return { data: session };
   }
-  async deletePayment(input: DeletePaymentInput): Promise<DeletePaymentOutput> {
-    return this.cancelPayment(input);
+
+  async cancelPayment({
+    data,
+  }: CancelPaymentInput): Promise<CancelPaymentOutput> {
+    const session = this.sessionData(data),
+      payment = await this.findPayment(session.payment_id);
+    if (!payment) return this.deletePayment({ data: session });
+    this.requireMatch(payment, session);
+    if (payment.status === "voided") return { data: session };
+    if (payment.status !== "authorized")
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar cancellation requires review",
+      );
+    await this.client_.voidPayment(payment.id);
+    const current = await this.requirePayment(payment.id);
+    this.requireMatch(current, session);
+    if (current.status !== "voided")
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar void requires review",
+      );
+    return { data: session };
   }
-  async updatePayment(input: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
-    const session = this.session(input.data);
+
+  async deletePayment({
+    data,
+  }: DeletePaymentInput): Promise<DeletePaymentOutput> {
+    const session = this.sessionData(data),
+      payment = await this.findPayment(session.payment_id);
+    if (payment) {
+      this.requireMatch(payment, session);
+      if (!["failed", "voided", "expired"].includes(payment.status))
+        throw new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          "Moyasar session may still be payable; reconcile before replacement",
+        );
+    }
+    const canceled = await this.client_.cancelPaymentIntent(session.intent_id);
+    if (canceled.id !== session.intent_id || canceled.status !== "canceled")
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar intent cancellation not confirmed",
+      );
+    const raced = await this.findPayment(session.payment_id);
+    if (raced && !["failed", "voided", "expired"].includes(raced.status))
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar cancellation raced with payment; review required",
+      );
+    return { data: session };
+  }
+
+  async refundPayment({
+    amount,
+    data,
+  }: RefundPaymentInput): Promise<RefundPaymentOutput> {
+    const session = this.sessionData(data),
+      payment = await this.requirePayment(session.payment_id);
+    this.requireMatch(payment, session);
+    const minor = toMinorUnits(amount, session.currency);
     if (
-      toMinorUnits(input.amount, input.currency_code) === session.amount &&
-      input.currency_code.toUpperCase() === session.currency
+      !["paid", "captured"].includes(payment.status) ||
+      payment.refunded !== 0 ||
+      minor > payment.amount
     )
-      return this.getPaymentStatus(input);
-    // Fail closed instead of creating an untracked replacement intent inside update.
-    refuse(
-      "amount or currency changed; safely cancel the old session before initiating a new one",
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar refund requires review; one refund per payment",
+      );
+    const refunded = await this.client_.refundPayment(payment.id, minor);
+    this.requireMatch(refunded, session);
+    if (refunded.refunded !== minor)
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar refund not confirmed; do not retry blindly",
+      );
+    return { data: session };
+  }
+
+  async retrievePayment({
+    data,
+  }: RetrievePaymentInput): Promise<RetrievePaymentOutput> {
+    const session = this.sessionData(data);
+    const payment = await this.requirePayment(session.payment_id);
+    return { data: { ...session, status: payment.status } };
+  }
+
+  async getWebhookActionAndData(
+    payload: ProviderWebhookPayload["payload"],
+  ): Promise<WebhookActionResult> {
+    const event = parseWebhook(payload);
+    if (!event) {
+      return { action: PaymentActions.NOT_SUPPORTED };
+    }
+
+    if (!this.isAuthentic(event)) {
+      this.logger_?.warn(
+        `Moyasar: ignored webhook ${event.id ?? "without id"} because its secret token does not match \`webhookSecret\`.`,
+      );
+      return { action: PaymentActions.NOT_SUPPORTED };
+    }
+
+    if (event.type === "webhook_verification") {
+      const code = (event.data as unknown as { verification_code?: string })
+        ?.verification_code;
+      if (typeof code === "string" && /^[A-Za-z0-9]{1,64}$/.test(code))
+        this.logger_?.info(
+          `Moyasar: webhook verification code is ${code}. Enter it in the Moyasar dashboard to activate this webhook.`,
+        );
+      return { action: PaymentActions.NOT_SUPPORTED };
+    }
+
+    if (event.live !== (keyMode(this.options_.secretKey) === "live")) {
+      return { action: PaymentActions.NOT_SUPPORTED };
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(WEBHOOK_ACTIONS, event.type))
+      return { action: PaymentActions.NOT_SUPPORTED };
+    const advertised = event.data;
+    if (!advertised?.id) return { action: PaymentActions.NOT_SUPPORTED };
+    const payment = await this.requirePayment(advertised.id);
+    const sessionId = payment.metadata?.[SESSION_ID_METADATA_KEY];
+    if (!sessionId || !/^payses_[A-Za-z0-9]+$/.test(sessionId))
+      return { action: PaymentActions.NOT_SUPPORTED };
+    const action =
+      payment.status === "authorized"
+        ? PaymentActions.AUTHORIZED
+        : ["paid", "captured"].includes(payment.status)
+          ? PaymentActions.SUCCESSFUL
+          : payment.status === "voided"
+            ? PaymentActions.CANCELED
+            : ["failed", "expired"].includes(payment.status)
+              ? PaymentActions.FAILED
+              : PaymentActions.NOT_SUPPORTED;
+    return {
+      action,
+      ...(action !== PaymentActions.NOT_SUPPORTED
+        ? {
+            data: {
+              session_id: sessionId,
+              amount: fromMinorUnits(payment.amount, payment.currency),
+            },
+          }
+        : {}),
+    };
+  }
+
+  protected async createSession(
+    amount: BigNumberInput,
+    currencyCode: string,
+    data: Record<string, unknown> | undefined,
+    context: PaymentProviderContext | undefined,
+  ): Promise<MoyasarSessionData> {
+    const currency = currencyCode.toUpperCase();
+    const minorAmount = toMinorUnits(amount, currency);
+    const sessionId = stringOrUndefined(data?.session_id);
+    const callbackUrl = this.options_.callbackUrl;
+    if (!sessionId || !/^payses_[A-Za-z0-9]+$/.test(sessionId))
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Native Moyasar session ID required",
+      );
+
+    if (callbackUrl !== undefined && !isHttpUrl(callbackUrl)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Moyasar: `callback_url` must be an absolute http(s) URL.",
+      );
+    }
+
+    const description = [
+      this.options_.paymentDescription ?? "Medusa order",
+      sessionId && `(${sessionId})`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    try {
+      const intent = await this.client_.createPaymentIntent({
+        amount: minorAmount,
+        currency,
+        description,
+        ...(callbackUrl !== undefined && { callback_url: callbackUrl }),
+      });
+
+      const metadata: Record<string, string> = {};
+      if (sessionId) metadata[SESSION_ID_METADATA_KEY] = sessionId;
+
+      if (
+        intent.amount !== minorAmount ||
+        intent.currency !== currency ||
+        intent.status !== "created" ||
+        Date.parse(intent.expires_at) <= Date.now()
+      )
+        throw Error("Moyasar intent binding mismatch");
+      const unsigned = {
+        intent_id: intent.id,
+        client_secret: intent.client_secret,
+        payment_id: randomUUID(),
+        ...(sessionId !== undefined && { session_id: sessionId }),
+        amount: intent.amount,
+        currency: intent.currency,
+        description,
+        ...(callbackUrl !== undefined && { callback_url: callbackUrl }),
+        publishable_api_key: this.options_.publishableKey,
+        methods: this.options_.methods ?? DEFAULT_METHODS,
+        manual: this.options_.capture === false,
+        metadata,
+        expires_at: intent.expires_at,
+      };
+      return { ...unsigned, binding: this.sign(unsigned) };
+    } catch (error) {
+      throw this.wrap("create the payment intent", error);
+    }
+  }
+
+  protected statusFor(
+    payment: MoyasarPayment,
+    session: MoyasarSessionData,
+  ): PaymentSessionStatusValue {
+    if (
+      SUCCESSFUL_STATUSES.has(payment.status) &&
+      !this.matchesSession(payment, session)
+    ) {
+      this.logger_?.error(
+        `Moyasar: payment ${payment.id} is ${payment.amount} ${payment.currency} but session ${session.session_id ?? session.intent_id} expects ${session.amount} ${session.currency}. Refusing to authorize it.`,
+      );
+      return PaymentSessionStatus.ERROR;
+    }
+
+    switch (payment.status) {
+      case "authorized":
+        return PaymentSessionStatus.AUTHORIZED;
+      case "paid":
+      case "captured":
+        return PaymentSessionStatus.CAPTURED;
+      case "initiated":
+        return PaymentSessionStatus.REQUIRES_MORE;
+      case "pending":
+        return PaymentSessionStatus.PENDING;
+      case "voided":
+        return PaymentSessionStatus.CANCELED;
+      case "refunded":
+      case "failed":
+      case "expired":
+      case "verified":
+      default:
+        return PaymentSessionStatus.ERROR;
+    }
+  }
+
+  protected matchesSession(
+    payment: MoyasarPayment,
+    session: MoyasarSessionData,
+  ): boolean {
+    return (
+      payment.id === session.payment_id &&
+      payment.amount === session.amount &&
+      payment.currency.toUpperCase() === session.currency.toUpperCase()
     );
   }
-  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
-    const session = this.session(input.data);
-    const amount = toMinorUnits(input.amount, session.currency);
-    const payment = await this.payment(session);
-    if (
-      !payment ||
-      !["paid", "captured"].includes(payment.status) ||
-      !Number.isSafeInteger(payment.refunded) ||
-      payment.refunded !== 0 ||
-      amount > session.amount
-    )
-      refuse("refund requires an unrefunded settled payment and valid amount");
-    // Provider supports one refund per payment. No automatic retry after an unknown outcome.
-    await this.client.refundPayment(session.payment_id, amount);
-    const current = await this.payment(session);
-    if (!current || current.refunded !== amount)
-      refuse("refund outcome requires reconciliation");
-    return { data: this.publicData(session) };
+
+  protected isAuthentic(event: MoyasarWebhookEvent): boolean {
+    const secret = this.options_.webhookSecret;
+    if (!secret || typeof event.secret_token !== "string") {
+      return false;
+    }
+
+    return timingSafeEqual(digest(event.secret_token), digest(secret));
   }
-  async getWebhookActionAndData(
-    _payload: ProviderWebhookPayload["payload"],
-  ): Promise<WebhookActionResult> {
-    // No unauthenticated or non-durable webhook may authorize/complete a cart.
-    // Registration remains blocked until authenticated durable ingestion is built.
-    return { action: "not_supported" };
+
+  protected async findPayment(id: string): Promise<MoyasarPayment | undefined> {
+    try {
+      return await this.client_.retrievePayment(id);
+    } catch (error) {
+      if (error instanceof MoyasarApiError && error.isNotFound) {
+        return undefined;
+      }
+      throw this.wrap("retrieve the payment", error);
+    }
+  }
+
+  protected async requirePayment(id: string): Promise<MoyasarPayment> {
+    const payment = await this.findPayment(id);
+    if (!payment) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_FOUND,
+        `Moyasar: payment ${id} was not found. The shopper has not paid yet.`,
+      );
+    }
+    return payment;
+  }
+
+  protected async findPaymentQuietly(
+    id: string,
+  ): Promise<MoyasarPayment | undefined> {
+    try {
+      return await this.findPayment(id);
+    } catch (error) {
+      this.logger_?.warn(
+        `Moyasar: could not check payment ${id} before deleting its session: ${(error as Error).message}`,
+      );
+      return undefined;
+    }
+  }
+
+  protected async cancelIntent(intentId: string): Promise<boolean> {
+    try {
+      await this.client_.cancelPaymentIntent(intentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof MoyasarApiError && error.status < 500)) {
+        this.logger_?.warn(
+          `Moyasar: could not cancel payment intent ${intentId}: ${(error as Error).message}`,
+        );
+      }
+      return false;
+    }
+  }
+
+  private sign(data: Record<string, unknown>) {
+    return createHmac("sha256", this.options_.bindingSecret)
+      .update(
+        JSON.stringify([
+          "moyasar-native-v1",
+          data.session_id,
+          data.intent_id,
+          data.payment_id,
+          data.amount,
+          data.currency,
+          data.expires_at,
+          data.client_secret,
+          data.publishable_api_key,
+          data.callback_url,
+          data.methods,
+          data.manual,
+          data.metadata,
+          data.description,
+        ]),
+      )
+      .digest("hex");
+  }
+  private requireMatch(payment: MoyasarPayment, session: MoyasarSessionData) {
+    if (!this.matchesSession(payment, session))
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Moyasar payment binding mismatch",
+      );
+  }
+  protected sessionData(
+    data: Record<string, unknown> | undefined,
+  ): MoyasarSessionData {
+    if (
+      !data ||
+      typeof data.binding !== "string" ||
+      !/^[a-f0-9]{64}$/.test(data.binding)
+    )
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Signed Moyasar session required",
+      );
+    const fields = [
+      "session_id",
+      "intent_id",
+      "payment_id",
+      "amount",
+      "currency",
+      "expires_at",
+      "client_secret",
+      "publishable_api_key",
+      "callback_url",
+      "methods",
+      "manual",
+      "metadata",
+      "description",
+      "binding",
+    ];
+    const clean = Object.fromEntries(fields.map((name) => [name, data[name]]));
+    if (
+      !timingSafeEqual(
+        Buffer.from(this.sign(clean), "hex"),
+        Buffer.from(data.binding, "hex"),
+      )
+    )
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Moyasar session binding mismatch",
+      );
+    return clean as MoyasarSessionData;
+  }
+
+  protected wrap(action: string, error: unknown): MedusaError {
+    if (error instanceof MedusaError) {
+      return error;
+    }
+
+    if (error instanceof MoyasarApiError) {
+      const type =
+        error.status === 404
+          ? MedusaError.Types.NOT_FOUND
+          : error.status < 500
+            ? MedusaError.Types.NOT_ALLOWED
+            : MedusaError.Types.UNEXPECTED_STATE;
+      const detail = error.type ? ` (${error.type})` : "";
+      return new MedusaError(
+        type,
+        `Moyasar: could not ${action}${detail}: ${error.message}`,
+      );
+    }
+
+    return new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      `Moyasar: could not ${action}; reconcile any uncertain write before retrying`,
+    );
   }
 }
+
+const WEBHOOK_ACTIONS: Partial<Record<string, PaymentActions>> = {
+  payment_paid: PaymentActions.SUCCESSFUL,
+  payment_captured: PaymentActions.SUCCESSFUL,
+  payment_authorized: PaymentActions.AUTHORIZED,
+  payment_failed: PaymentActions.FAILED,
+  payment_faild: PaymentActions.FAILED,
+  payment_expired: PaymentActions.FAILED,
+  payment_voided: PaymentActions.CANCELED,
+};
+
+function parseWebhook(
+  payload: ProviderWebhookPayload["payload"],
+): MoyasarWebhookEvent | undefined {
+  const body =
+    payload.data && Object.keys(payload.data).length
+      ? payload.data
+      : rawJson(payload.rawData);
+
+  if (
+    !body ||
+    typeof body !== "object" ||
+    typeof (body as { type?: unknown }).type !== "string"
+  ) {
+    return undefined;
+  }
+
+  return body as unknown as MoyasarWebhookEvent;
+}
+
+function rawJson(raw: string | Buffer | undefined): unknown {
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw.toString());
+  } catch {
+    return undefined;
+  }
+}
+
+function digest(value: string): Buffer {
+  return createHash("sha256").update(value).digest();
+}
+
+function keyMode(key: string): "test" | "live" {
+  return key.includes("_live_") ? "live" : "test";
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function isExpiring(
+  expiresAt: string,
+  marginMs = INTENT_REFRESH_MARGIN_MS,
+): boolean {
+  const time = Date.parse(expiresAt);
+  return Number.isNaN(time) || time - marginMs <= Date.now();
+}
+
+function hasMoyasarIntent(
+  data: Record<string, unknown> | undefined,
+): data is MoyasarSessionData {
+  return (
+    !!data &&
+    typeof data.payment_id === "string" &&
+    typeof data.intent_id === "string"
+  );
+}
+
+function stringOrUndefined(value: unknown): string | undefined {
+  return typeof value === "string" && value.length ? value : undefined;
+}
+
+export default MoyasarProviderService;

@@ -539,3 +539,10 @@ See [native Stripe checkout](NATIVE-STRIPE-CHECKOUT.md) for setup/remaining boun
 Validation: payment117, native schema/workflow, merchant UX7, typecheck, storefront build.
 No real provider/browser acceptance, merchant migration or live activation. Overall four-
 gateway integration is still incomplete; do not equate this reference slice with delivery.
+
+### Native Moyasar test reference
+
+A deployment-only native Moyasar test checkout now accompanies the Stripe reference.
+See [setup, evidence and limitations](NATIVE-MOYASAR-CHECKOUT.md). It does not consume
+merchant draft credentials and is not live activation. Four-gateway merchant
+selection remains incomplete; real provider checkout/webhook verification is pending.

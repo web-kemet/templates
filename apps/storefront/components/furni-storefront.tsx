@@ -1,3 +1,5 @@
+import { NativeMoyasarCheckout } from "./native-moyasar-checkout";
+import { nativeMoyasarTestRequested } from "../lib/native-moyasar-policy";
 import { NativeStripeCheckout } from "./native-stripe-checkout";
 import { nativeStripeTestRequested } from "../lib/native-stripe-policy";
 import { AddToCartForm } from "./add-to-cart-form";
@@ -771,6 +773,15 @@ async function Checkout({
                 </p>
               )}
               <h3>{ar ? "الدفع" : "Payment"}</h3>
+              {nativeMoyasarTestRequested(process.env) && (
+                <NativeMoyasarCheckout
+                  key={`moyasar:${revision}:${checkoutDisplayedPriceRevision(cart)}`}
+                  locale={locale}
+                  revision={revision}
+                  priceRevision={checkoutDisplayedPriceRevision(cart)}
+                  confirmed={confirmed}
+                />
+              )}
               {nativeStripeTestRequested(process.env) && (
                 <NativeStripeCheckout
                   key={`${revision}:${checkoutDisplayedPriceRevision(cart)}`}
@@ -780,7 +791,8 @@ async function Checkout({
                   confirmed={confirmed}
                 />
               )}
-              {(!nativeStripeTestRequested(process.env) ||
+              {((!nativeStripeTestRequested(process.env) &&
+                !nativeMoyasarTestRequested(process.env)) ||
                 paymentCheckoutEnabled()) && (
                 <CheckoutPaymentForm
                   locale={locale}

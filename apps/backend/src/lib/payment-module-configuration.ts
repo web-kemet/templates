@@ -1,3 +1,4 @@
+import { nativeMoyasarTestConfiguration } from "./native-moyasar-configuration";
 import { nativeStripeTestConfiguration } from "./native-stripe-configuration";
 import { Modules } from "@medusajs/framework/utils";
 import {
@@ -49,6 +50,21 @@ export function paymentModuleConfiguration(
       },
     });
   }
+  const moyasar = nativeMoyasarTestConfiguration(env);
+  if (moyasar.enabled)
+    providers.push({
+      resolve: "./src/modules/moyasar",
+      id: "moyasar",
+      options: {
+        secretKey: env.MOYASAR_SECRET_KEY!,
+        publishableKey: env.MOYASAR_PUBLISHABLE_KEY!,
+        bindingSecret: env.MOYASAR_BINDING_SECRET!,
+        webhookSecret: env.MOYASAR_WEBHOOK_SECRET!,
+        callbackUrl: moyasar.callback_url,
+        capture: false,
+        methods: ["creditcard", "stcpay"],
+      },
+    });
   const crypto =
     checkoutCoordinationReleaseAccepted &&
     env.NOWPAYMENTS_CHECKOUT_COORDINATION_ENABLED === "true";

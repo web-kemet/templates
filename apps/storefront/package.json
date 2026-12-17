@@ -13,6 +13,7 @@
     "@bubbles/ui": "workspace:*",
     "@stripe/react-stripe-js": "8.0.1",
     "@stripe/stripe-js": "10.5.1",
+    "moyasar-payment-form": "2.3.3",
     "next": "16.2.11",
     "react": "19.2.4",
     "react-dom": "19.2.4"

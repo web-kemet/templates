@@ -13,7 +13,14 @@ function load(path, dependencies = {}) {
   mod.paths = Module._nodeModulePaths(dirname(filename));
   const original = mod.require.bind(mod);
   mod.require = (id) =>
-    Object.hasOwn(dependencies, id) ? dependencies[id] : original(id);
+    Object.hasOwn(dependencies, id)
+      ? dependencies[id]
+      : id === "./native-checkout-session"
+        ? load("apps/storefront/lib/native-checkout-session.ts", {
+            ...dependencies,
+            "server-only": {},
+          })
+        : original(id);
   mod._compile(
     ts.transpileModule(readFileSync(filename, "utf8"), {
       compilerOptions: {
