@@ -154,3 +154,39 @@ is proven; do not pretend the four-gateway dashboard connection flow already exi
 Each gateway can ship independently after acceptance; do not require crypto activation to
 use a conventional gateway. No package installation, runtime payment change, new database
 migration, activation or live call was made for this audit.
+
+## Implementation follow-up: merchant guide and reuse checks
+
+The dashboard Payments page now includes a fixed four-gateway selection **guide**, in
+English/Arabic. Query-string selection is navigation only, not persisted connection or
+region activation. Each guide provides provider dashboard/developer links, account and
+credential requirements, wallet/domain responsibilities, test instructions, next steps
+and a return link. Existing technical inventory is collapsed and its visible gateway
+list is restricted to the four approved choices. Enable remains explicitly disabled;
+no fake connected/verified status or credential form was added.
+
+Merchant owns account approval, eligible products/country and requested domain verification.
+The application still owns working integrations, fixed callback URLs, safe credential
+handling and accurate status. The guide does not shift developer-side responsibilities
+to the merchant or claim that only credentials remain.
+
+Validation executed:
+- Rendered actual React/Next Link guide markup in English/Arabic with the installed React
+  renderer: 4 tests pass (four providers, safe fixed links, invalid selection recovery,
+  disabled activation, no credential inputs). These are SSR component tests, not browser
+  navigation/accessibility acceptance.
+- Installed official Stripe provider: 8 mocked SDK contract tests pass for minor units,
+  session metadata/idempotency, retrieve-based authorization, refund/capture/cancel and
+  real Stripe SDK webhook signature generation/verification, tamper rejection and event
+  mappings. No native order workflow/storefront integration is established by these tests.
+- Pinned official Moyasar source `738e37710c964f262fc3bf8f3c11bf61cf0378c6` downloaded to
+  ignored scratch storage and `tsc -p tsconfig.build.json` passed against installed
+  framework 2.23.2/TypeScript 5.9.3. Upstream lifecycle tests and sandbox calls did not run;
+  compile compatibility alone does not accept its trust/recovery behavior.
+- Payment regression suite: 101 pass. Workspace typecheck and dashboard production build
+  pass. No new runtime dependencies retained, provider registrations changed, or live calls.
+
+Still incomplete: native Stripe storefront/reference checkout, per-gateway dashboard
+credential writes/runtime credential selection/activation, Moyasar reuse integration,
+iyzico adapter and checkout, and NOWPayments native handoff/recovery. All four gateways
+must not be described as successfully integrated from these changes.

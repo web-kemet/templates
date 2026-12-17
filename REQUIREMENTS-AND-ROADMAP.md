@@ -837,3 +837,12 @@ only; merchant/demo databases unchanged.
 - [ ] Finish NOWPayments native handoff/recovery independently; retain safe uncertain writes.
 - [ ] Gateway-by-gateway staging, region activation, wallet/domain and lifecycle acceptance.
 No new queue/platform/wallet framework. Existing safety gates remain closed.
+
+### Merchant onboarding UX increment (not gateway activation)
+- [x] EN/AR selection guides for Stripe, iyzico, Moyasar and NOWPayments, with fixed
+  provider links, merchant-owned account/domain/method steps and explicit next actions.
+- [x] Disabled activation and guide-only status; do not equate selection with connection.
+- [x] SSR guide regression tests and installed official Stripe SDK contract tests.
+- [x] Compile pinned official Moyasar source against installed Medusa 2.23.2 in scratch.
+- [ ] Complete actual gateway connection forms/runtime credential integration and native
+  checkout flows; these are still development work, not just merchant account setup.

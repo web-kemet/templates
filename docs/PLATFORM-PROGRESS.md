@@ -731,3 +731,17 @@ underlies the local transport. iyzico community candidate has package/peer-versi
 webhook trust gaps; not approved unchanged. NOWPayments SDK is not a Medusa adapter.
 Next bounded implementation is an official-Stripe native reference slice, then minimal
 dashboard credential integration. No runtime/provider/migration changes in this audit.
+
+### Merchant gateway setup UX and official-provider reuse checks
+
+Added bilingual four-gateway setup guides to Payments, with provider links, explicit
+merchant account/domain/method responsibilities and developer integration responsibilities,
+next steps and back navigation. Technical inventory is collapsed. Guide selection never
+saves credentials or activates checkout; enable is explicitly unavailable.
+
+Validation: guide SSR tests 4/4, payment regression 101/101 (including 8 new installed
+official-Stripe SDK contract tests), workspace typecheck and dashboard build pass.
+Pinned official Moyasar provider compiles against our installed Medusa 2.23.2 in ignored
+scratch storage; not yet registered or sandbox-accepted. No provider calls, migrations,
+credential writes or activation. All-four-gateways completion is NOT achieved; native
+checkout wiring, runtime credential integration and per-gateway acceptance remain.

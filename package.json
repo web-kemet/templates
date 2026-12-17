@@ -55,7 +55,8 @@
     "test:milestone-three": "node scripts/test-milestone-three.mjs",
     "test:blog-ui": "node scripts/test-blog-ui.mjs",
     "test:payment-connection": "pnpm --filter @bubbles/backend build && node --test tests/payment-connection-*.test.cjs tests/payment-connection-postgres.test.mjs tests/merchant-login-flow.test.cjs tests/checkout-fiat-amount.test.cjs tests/checkout-persistence-contract.test.cjs tests/checkout-order-quote.test.cjs tests/nowpayments-adapter.test.cjs tests/nowpayments-completion.test.cjs",
-    "test:checkout-native-schema": "pnpm --filter @bubbles/backend build && node scripts/test-checkout-native-schema.mjs"
+    "test:checkout-native-schema": "pnpm --filter @bubbles/backend build && node scripts/test-checkout-native-schema.mjs",
+    "test:payment-gateway-ux": "node --test tests/payment-gateway-guide.test.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",
