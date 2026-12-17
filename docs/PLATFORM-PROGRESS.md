@@ -555,3 +555,15 @@ production contention/compatibility is not accepted. Vault resolver options are 
 Payment suite remains 90 tests with expanded assertions. No coordinator integration, durable
 admission journal, native cart/stock/outbox/compensation or activation acceptance is claimed.
 No existing DB or frontend build changes; M5 remains incomplete.
+
+### M5 durable reservation journal groundwork
+
+Added SQL-only append-only `gateway_order_admission` migration and an internal caller-
+transaction reservation helper. Canonical cart quote and versioned settlement/connection
+metadata are retained after locked validation; all-history cart/session/attempt/payment
+uniques reject duplicate reservations. Real disposable SQL tests prove rollback on injected
+abort, one concurrent winner, immutability and downgrade refusal with evidence. No native
+order binding/dispatch or runtime route integration exists yet. Not a generated service
+CRUD model; `reserved` is the only state. Fourteen ledger migrations now exist and remain
+unapplied on merchant/demo DB. Payment 90 tests, native-schema suite and typecheck pass.
+No production coordinator/stock/outbox/drain/full journey acceptance; M5 remains incomplete.

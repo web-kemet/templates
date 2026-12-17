@@ -33,6 +33,12 @@ const { lockSettlementReadForAdmission } = requireBackend(
 const probeLockedRead = requireBackend(
   "../../tests/fixtures/locked-settlement-read.cjs",
 );
+const { reserveOrderAdmission } = requireBackend(
+  "./.medusa/server/src/lib/checkout-persistence/reserve-admission.js",
+);
+const { checkoutOrderQuoteHash } = requireBackend(
+  "./.medusa/server/src/lib/checkout-persistence/order-quote.js",
+);
 const migrations = [
   "Migration20261216112528",
   "Migration20261216120942",
@@ -760,7 +766,7 @@ test(
           const ledgerFiles = (await readdir(ledgerMigrationDir))
             .filter((name) => /^Migration[0-9]+\.js$/.test(name))
             .sort();
-          assert.equal(ledgerFiles.length, 13);
+          assert.equal(ledgerFiles.length, 14);
           for (const file of ledgerFiles) {
             const name = file.slice(0, -3);
             await migrate(
@@ -985,6 +991,132 @@ test(
                   env,
                 ),
             });
+            const cart = {
+              id: context.cart_id,
+              currency_code: "usd",
+              email: "synthetic@example.test",
+              region_id: null,
+              customer_id: null,
+              sales_channel_id: null,
+              locale: "en",
+              total: "10",
+              subtotal: "10",
+              tax_total: "0",
+              discount_total: "0",
+              shipping_total: "0",
+              shipping_address: null,
+              billing_address: null,
+              items: [
+                {
+                  title: "Synthetic admission item",
+                  quantity: 1,
+                  unit_price: "10",
+                  tax_lines: [],
+                  adjustments: [],
+                },
+              ],
+              shipping_methods: [],
+              credit_lines: [],
+            };
+            const reservationContext = {
+              ...context,
+              quote_hash: checkoutOrderQuoteHash(cart),
+            };
+            const read = (
+              await readVersionedAdmissionSettlement(
+                nativeScope,
+                options,
+                { ...input, quote_hash: reservationContext.quote_hash },
+                env,
+              )
+            ).evidence;
+            const reserve = () =>
+              db.transaction(async (trx) => {
+                await trx.raw("set local lock_timeout='2s'");
+                return reserveOrderAdmission(
+                  trx,
+                  reservationContext,
+                  cart,
+                  read,
+                );
+              });
+            await assert.rejects(
+              db.transaction(async (trx) => {
+                await reserveOrderAdmission(
+                  trx,
+                  { ...reservationContext, amount: "11" },
+                  cart,
+                  read,
+                );
+              }),
+              /quote mismatch/,
+            );
+            assert.equal(
+              Number(
+                (await db("gateway_order_admission").count("* as n").first()).n,
+              ),
+              0,
+            );
+            const abort = Error("synthetic admission abort");
+            await assert.rejects(
+              db.transaction(async (trx) => {
+                await reserveOrderAdmission(
+                  trx,
+                  reservationContext,
+                  cart,
+                  read,
+                );
+                throw abort;
+              }),
+              (e) => e === abort,
+            );
+            assert.equal(
+              Number(
+                (await db("gateway_order_admission").count("* as n").first()).n,
+              ),
+              0,
+            );
+            const races = await Promise.allSettled([reserve(), reserve()]);
+            assert.equal(
+              races.filter((r) => r.status === "fulfilled").length,
+              1,
+            );
+            assert.equal(
+              races.filter(
+                (r) => r.status === "rejected" && r.reason.code === "23505",
+              ).length,
+              1,
+            );
+            const journal = await db("gateway_order_admission").first();
+            assert.equal(journal.quote_hash, reservationContext.quote_hash);
+            assert.equal(journal.state, "reserved");
+            assert.equal(journal.settlement_evidence.payment_id, "2001");
+            assert.equal(
+              journal.credential_version_id,
+              prior.credential_version_id,
+            );
+            assert.ok(
+              !JSON.stringify(journal).includes("synthetic-api-key-not-live"),
+            );
+            await assert.rejects(
+              db("gateway_order_admission").update({ state: "reserved" }),
+              /append-only/,
+            );
+            await assert.rejects(
+              db("gateway_order_admission").delete(),
+              /append-only/,
+            );
+            await assert.rejects(
+              db.raw("truncate gateway_order_admission"),
+              /append-only/,
+            );
+            const AdmissionMigration = requireBackend(
+              "./.medusa/server/src/modules/payment-ledger/migrations/Migration20261217100100.js",
+            ).Migration20261217100100;
+            await assert.rejects(
+              migrate(db, AdmissionMigration, "down"),
+              /Cannot downgrade/,
+            );
           } finally {
             globalThis.fetch = originalFetch;
             if (originalRedis === undefined) delete process.env.REDIS_URL;

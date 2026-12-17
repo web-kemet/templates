@@ -652,3 +652,43 @@ boundaries. Revalidating this record alone cannot create/recover an order. Exist
 gates, merchant data, demo and previews remain unchanged; no new migration was installed.
 The combined payment suite remains 90 tests, with these assertions inside the expanded
 real-PostgreSQL subtest; native-schema characterization remains a separate suite.
+
+## Durable admission evidence journal — reservation only
+
+`Migration20261217100100` adds `gateway_order_admission`, an SQL-only append-only journal.
+It is intentionally not a generated MedusaService CRUD model. All-history unique cart,
+session, attempt and payment-key identities prevent a second reservation; attempt/payment
+keys reference their real ledger records with restrictive deletion. The record retains
+canonical quote/hash, selected credential/revision metadata and allowlisted connection/
+settlement evidence. No ciphertext or decrypted key is stored. There is no native order FK,
+order ID, dispatch state transition or stock/outbox in this schema yet. `reserved` is the
+only accepted state. UPDATE/DELETE/TRUNCATE reject, including no-op updates. Downgrade locks
+the table and refuses while evidence exists. No cross-optional-module FK is added for vault
+rows; the reservation validator locks/checks those rows and retains their identity evidence.
+
+`reserveOrderAdmission` checks the serialized source cart ID, canonical quote hash/currency
+and exact claimed amount, then invokes the process-provenance/locked settlement validator
+in the caller's transaction before inserting the journal row. Canonical quote content is
+captured before asynchronous work. It never dispatches/replays/adopts a native order and
+does not silently return a prior reservation as permission to retry. Database duplicate
+identity errors remain failures for future coordinator reconciliation. No route invokes it.
+
+Executed on disposable real settings + **fourteen** ledger migrations:
+
+- Wrong claimed amount refuses before insertion.
+- An injected caller abort after reservation rolls back the journal completely.
+- Concurrent identical reservations produce exactly one row/winner and one `23505` loser.
+- Stored quote hash, selected credential version, payment identity and reserved state match;
+  synthetic decrypted key is absent from serialized journal content.
+- No-op update, delete, truncate and downgrade-with-evidence reject.
+- Actual pinned native Medusa migration/fixture suite also passes with the new migration.
+
+**Not yet production order admission:** the trusted input cart is not captured/frozen by
+this helper and ownership is not established by possession of its ID. Context trust/native
+financial freeze, accepted inventory policy, atomic native generated-order binding,
+least-privilege SQL writer roles, explicit dispatch/compensation/recovery/outbox and settings
+drain remain unimplemented integrations. Append-only reservation is not a completed order
+and must never display order success. The migration has been run only on disposable test
+clusters; no existing merchant/demo DB received it. Fourteen ledger migrations now remain
+unapplied there (plus the previously unapplied security/settings migrations). Source gates
+remain false and frontend preview servers/builds were not touched.

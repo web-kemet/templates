@@ -718,3 +718,14 @@ incomplete; actual provider acceptance still follows engineering completion and 
 - [ ] Replace/accept conservative global binding-lock performance and compatibility; integrate
   trusted native cart provenance, unique durable admission, inventory/outbox/compensation and
   full isolated journey. A validation helper alone is not final order admission.
+
+### Durable admission reservation journal groundwork
+
+- [x] Add SQL-only immutable evidence journal and transaction-bound quote/settlement
+  reservation helper; all-history cart/session/attempt/payment identity uniqueness.
+- [x] Disposable real-migration tests prove injected abort rollback, one concurrent winner,
+  append-only evidence and downgrade refusal. Native-schema migration suite passes.
+- [ ] Capture authenticated native frozen financial authority and bind/dispatch native order
+  identity with inventory/outbox/recovery/compensation. Journal reservation is not an order.
+
+The new fourteenth ledger migration is disposable-tested only; merchant/demo DB is unchanged.
