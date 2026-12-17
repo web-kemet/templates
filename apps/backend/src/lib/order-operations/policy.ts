@@ -1,0 +1,90 @@
+export const orderOperationKinds = ["fulfill", "cancel", "refund"] as const;
+export type OrderOperationKind = (typeof orderOperationKinds)[number];
+export function orderOperationsInstalled(env: NodeJS.ProcessEnv = process.env) {
+  return (
+    env.MERCHANT_ORDER_OPERATIONS_ENABLED === "true" &&
+    env.MERCHANT_TEST_CHECKOUT_ENABLED === "true" &&
+    env.PAYMENT_CHECKOUT_STAGE === "isolated-staging"
+  );
+}
+/** No client-supplied amount, account, provider or inventory allocation. */
+export function orderOperationCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid operation");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,kind,mfa_code,password,revision" ||
+    typeof b.kind !== "string" ||
+    !orderOperationKinds.includes(b.kind as OrderOperationKind) ||
+    b.confirmation !== "request_review_only_no_execution" ||
+    typeof b.command_id !== "string" ||
+    !/^[a-f0-9]{32}$/.test(b.command_id) ||
+    typeof b.revision !== "string" ||
+    !/^[a-f0-9]{64}$/.test(b.revision) ||
+    typeof b.password !== "string" ||
+    !b.password ||
+    b.password.length > 128 ||
+    typeof b.mfa_code !== "string" ||
+    (b.mfa_code !== "" && !/^[0-9]{6,8}$/.test(b.mfa_code))
+  ) {
+    throw Error("Explicit revisioned owner confirmation required");
+  }
+  return {
+    kind: b.kind as OrderOperationKind,
+    revision: b.revision,
+    command_id: b.command_id,
+    password: b.password,
+    mfa_code: b.mfa_code,
+  };
+}
+
+export function manualDispatchCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid dispatch");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,mfa_code,password,revision" ||
+    b.confirmation !== "confirm_full_order_manually_shipped"
+  )
+    throw Error("Explicit manual shipping confirmation required");
+  const parsed = orderOperationCommand({
+    ...b,
+    kind: "fulfill",
+    confirmation: "request_review_only_no_execution",
+  });
+  return parsed;
+}
+export function refundExecutionCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid refund");
+  const b = raw as Record<string, unknown>;
+  if (
+    !["refund", "cancel"].includes(String(b.kind)) ||
+    b.confirmation !== "confirm_full_refund_original_account"
+  )
+    throw Error("Explicit full refund confirmation required");
+  return orderOperationCommand({
+    ...b,
+    confirmation: "request_review_only_no_execution",
+  });
+}
+export function refundReconciliationCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid reconciliation");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !== "confirmation,mfa_code,password" ||
+    b.confirmation !== "read_original_provider_only"
+  )
+    throw Error("Read-only reconciliation confirmation required");
+  const parsed = orderOperationCommand({
+    ...b,
+    confirmation: "request_review_only_no_execution",
+    kind: "refund",
+    command_id: "0".repeat(32),
+    revision: "0".repeat(64),
+  });
+  return { password: parsed.password, mfa_code: parsed.mfa_code };
+}

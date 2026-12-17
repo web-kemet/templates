@@ -601,6 +601,181 @@ module.exports = async function ({ container }) {
       Number(beforeOrders) + 1,
     );
     assert.equal(posts, 1);
+    // Full native paid order -> atomic manual warehouse shipment (synthetic provider only).
+    process.env.MERCHANT_ORDER_OPERATIONS_ENABLED = "true";
+    process.env.MERCHANT_MANUAL_DISPATCH_ENABLED = "true";
+    const { installManualDispatchGuards } = lib(
+      "order-operations/manual-dispatch-guards",
+    );
+    await db.transaction((trx) => installManualDispatchGuards(trx));
+    const { readOrderOperations } = lib("order-operations/service");
+    const { dispatchPaidOrder } = lib("order-operations/manual-dispatch");
+    const paid = await db("gateway_admission_accounting")
+      .where({ admission_id: worked.admission_id })
+      .first();
+    assert.ok(paid);
+    const view = (await readOrderOperations(container)).orders.find(
+      (o) => o.order_id === paid.order_id,
+    );
+    assert.ok(view);
+    const dispatchCommand = {
+      command_id: "d".repeat(32),
+      revision: view.revision,
+    };
+    const commitments = await db("gateway_admission_inventory").where({
+      admission_id: paid.admission_id,
+    });
+    const beforeLevels = await Promise.all(
+      commitments.map((c) =>
+        db("inventory_level")
+          .where({
+            inventory_item_id: c.inventory_item_id,
+            location_id: c.location_id,
+          })
+          .first(),
+      ),
+    );
+    await assert.rejects(
+      () =>
+        dispatchPaidOrder(container, "user_synthetic", paid.order_id, {
+          ...dispatchCommand,
+          revision: "f".repeat(64),
+        }),
+      /Reload/,
+    );
+    await assert.rejects(
+      db("reservation_item")
+        .where({ id: commitments[0].reservation_id })
+        .update({ deleted_at: new Date() }),
+      /Admission reservation protected/,
+    );
+    // A journal row is not a bypass: committing it without ALL native effects is rejected.
+    await assert.rejects(
+      db("merchant_order_dispatch").insert({
+        id: "forged",
+        order_id: paid.order_id,
+        actor_id: "user_synthetic",
+        command_id: "f".repeat(32),
+        revision: view.revision,
+        created_at: new Date(),
+        transaction_id: 0,
+        effect: {},
+      }),
+      /Dispatch fulfillment changed/,
+    );
+    // Force a failure after all native writes, at COMMIT. No stock or fulfillment may survive.
+    await db.raw(`create function synthetic_dispatch_crash() returns trigger language plpgsql as $$ begin raise exception 'synthetic precommit crash';end $$;
+      create constraint trigger synthetic_dispatch_crash after insert on merchant_order_dispatch deferrable initially deferred for each row execute function synthetic_dispatch_crash()`);
+    await assert.rejects(
+      () =>
+        dispatchPaidOrder(
+          container,
+          "user_synthetic",
+          paid.order_id,
+          dispatchCommand,
+        ),
+      /synthetic precommit crash/,
+    );
+    assert.equal(
+      (await db("merchant_order_dispatch").where({ order_id: paid.order_id }))
+        .length,
+      0,
+    );
+    for (let i = 0; i < commitments.length; i++) {
+      const level = await db("inventory_level")
+        .where({ id: beforeLevels[i].id })
+        .first();
+      assert.equal(
+        Number(level.stocked_quantity),
+        Number(beforeLevels[i].stocked_quantity),
+      );
+      assert.equal(
+        Number(level.reserved_quantity),
+        Number(beforeLevels[i].reserved_quantity),
+      );
+    }
+    await db.raw(
+      "drop trigger synthetic_dispatch_crash on merchant_order_dispatch;drop function synthetic_dispatch_crash()",
+    );
+    const dispatches = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        dispatchPaidOrder(
+          container,
+          "user_synthetic",
+          paid.order_id,
+          dispatchCommand,
+        ),
+      ),
+    );
+    assert.equal(dispatches.filter((r) => !r.replay).length, 1);
+    const shipped = dispatches[0];
+    assert.equal(shipped.state, "shipped");
+    assert.equal(
+      (await db("order_fulfillment").where({ order_id: paid.order_id })).length,
+      1,
+    );
+    for (let i = 0; i < commitments.length; i++) {
+      const level = await db("inventory_level")
+        .where({ id: beforeLevels[i].id })
+        .first();
+      assert.equal(
+        Number(level.stocked_quantity),
+        Number(beforeLevels[i].stocked_quantity) -
+          Number(commitments[i].quantity),
+      );
+      assert.equal(
+        Number(level.reserved_quantity),
+        Number(beforeLevels[i].reserved_quantity) -
+          Number(commitments[i].quantity),
+      );
+      assert.ok(
+        (
+          await db("reservation_item")
+            .where({ id: commitments[i].reservation_id })
+            .first()
+        ).deleted_at,
+      );
+    }
+    const afterDispatch = (await readOrderOperations(container)).orders.find(
+      (o) => o.order_id === paid.order_id,
+    );
+    assert.equal(afterDispatch.lifecycle_state, "shipped");
+    await assert.rejects(
+      () =>
+        dispatchPaidOrder(container, "user_synthetic", paid.order_id, {
+          ...dispatchCommand,
+          command_id: "e".repeat(32),
+        }),
+      /already dispatched/,
+    );
+    await assert.rejects(
+      db("order_item")
+        .where({ order_id: paid.order_id })
+        .update({ shipped_quantity: 0 }),
+      /Dispatch order counters changed/,
+    );
+    await assert.rejects(
+      db("fulfillment")
+        .where({ id: shipped.fulfillment_id })
+        .update({ canceled_at: new Date() }),
+      /Dispatch fulfillment changed/,
+    );
+    await assert.rejects(
+      db("merchant_order_dispatch").where({ order_id: paid.order_id }).delete(),
+      /append-only/,
+    );
+    await assert.rejects(
+      db("order").where({ id: paid.order_id }).update({ status: "canceled" }),
+      /Dispatched order status changed/,
+    );
+    assert.equal(
+      (await call(status, { cart_id: cart.id }, ownerHeaders)).status,
+      "order",
+    );
+    assert.equal(posts, 1);
+    console.log(
+      "Manual dispatch native acceptance PASS: paid -> precommit crash rollback -> concurrent replay -> one native shipped fulfillment and exact stock/reservation effects; no extra payment/provider call",
+    );
     const finished = await changeNowpaymentsActivation(
       container,
       "user_synthetic",

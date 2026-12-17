@@ -14,7 +14,7 @@ import { guardedCartHttpWrite } from "./checkout-http-write";
 
 export type SecondaryOrderResource = "claim" | "return" | "exchange" | "change";
 export type AdminCheckoutTarget =
-  | { kind: "order" | "collection" | "payment"; id: string }
+  | { kind: "order" | "collection" | "payment" | "fulfillment"; id: string }
   | { kind: "secondary"; resource: SecondaryOrderResource; id: string };
 export function adminCheckoutWriteTarget(
   rawUrl: string,
@@ -29,12 +29,17 @@ export function adminCheckoutWriteTarget(
   )
     throw Error("Ambiguous admin write path");
   const match = path.match(
-    /^\/admin\/(orders|draft-orders|order-edits|claims|returns|exchanges|order-changes|payment-collections|payments)\/([^/]+)(?:\/|$)/,
+    /^\/admin\/(orders|draft-orders|order-edits|claims|returns|exchanges|order-changes|payment-collections|payments|fulfillments)\/([^/]+)(?:\/|$)/,
   );
   if (!match) return null;
   if (match[1] === "orders" && match[2] === "export") return null;
   // Static native provider-list path is not a payment identity.
   if (match[1] === "payments" && match[2] === "payment-providers") return null;
+  if (match[1] === "fulfillments") {
+    if (!/^ful_[A-Za-z0-9]+$/.test(match[2]))
+      throw Error("Invalid fulfillment identity");
+    return { kind: "fulfillment", id: match[2] };
+  }
   const secondary: Record<
     string,
     { resource: SecondaryOrderResource; pattern: RegExp }
@@ -84,13 +89,34 @@ export async function checkoutAdminWriteMiddleware(
     !checkoutCoordinationReleaseAccepted &&
     process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED !== "true" &&
     process.env.MERCHANT_TEST_CHECKOUT_ENABLED !== "true"
-  )
-    return next();
+  ) {
+    // Disabling staging flags must not reopen native money-moving endpoints over refund history.
+    try {
+      if (
+        /^\/admin\/(orders|draft-orders|order-edits|claims|returns|exchanges|order-changes|payments|payment-collections|fulfillments)(?:\/|$|\?)/.test(
+          req.originalUrl,
+        )
+      ) {
+        const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        const installed = await db.raw(
+          "select to_regclass('merchant_order_refund') is not null as installed",
+        );
+        if (
+          installed.rows[0]?.installed &&
+          (await db("merchant_order_refund").first())
+        )
+          checkoutConflict();
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  }
   try {
     const target = adminCheckoutWriteTarget(req.originalUrl);
     const relevant =
       target ||
-      /^\/admin\/(orders|draft-orders|order-edits|claims|returns|exchanges|order-changes|payments|payment-collections)\/?(?:\?|$)/.test(
+      /^\/admin\/(orders|draft-orders|order-edits|claims|returns|exchanges|order-changes|payments|payment-collections|fulfillments)\/?(?:\?|$)/.test(
         req.originalUrl,
       );
     if (!relevant) return next();
@@ -132,6 +158,8 @@ export async function checkoutAdminWriteMiddleware(
         return orderCart(req.scope, body.order_id);
       }
       if (target.kind === "order") return orderCart(req.scope, target.id);
+      if (target.kind === "fulfillment")
+        return fulfillmentOrderCart(req.scope, target.id);
       if (target.kind === "secondary")
         return secondaryOrderCart(req.scope, target.resource, target.id);
       let collectionId = target.id;
@@ -158,6 +186,12 @@ export async function checkoutAdminWriteMiddleware(
     };
     const resolveCart = async () => {
       const cart = await resolvePrimaryCart();
+      if (
+        body?.fulfillment_id !== undefined &&
+        (typeof body.fulfillment_id !== "string" ||
+          (await fulfillmentOrderCart(req.scope, body.fulfillment_id)) !== cart)
+      )
+        checkoutConflict();
       // Body identities can target resources independently of the URL. Resolve every
       // supported top-level reference again inside the lane; never trust URL alone.
       for (const [field, resource] of [
@@ -214,9 +248,25 @@ export async function checkoutAdminWriteMiddleware(
       }
       return cart;
     };
+    const assertNoRefund = async (cartId: string) => {
+      const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+      const installed = await db.raw(
+        "select to_regclass('merchant_order_refund') is not null as installed",
+      );
+      if (
+        installed.rows[0]?.installed &&
+        (await db("merchant_order_refund as r")
+          .join("order_cart as c", "c.order_id", "r.order_id")
+          .where({ "c.cart_id": cartId })
+          .first())
+      )
+        checkoutConflict();
+    };
     const cartId = await resolveCart();
+    await assertNoRefund(cartId);
     await guardedCartHttpWrite(req, res, next, cartId, async () => {
       if ((await resolveCart()) !== cartId) checkoutConflict();
+      await assertNoRefund(cartId);
     });
   } catch (error) {
     if (!res.headersSent && !res.destroyed) next(error);
@@ -255,4 +305,14 @@ export async function secondaryOrderCart(
   )
     checkoutConflict();
   return orderCart(scope, data[0].order_id);
+}
+
+async function fulfillmentOrderCart(scope: MedusaContainer, id: string) {
+  if (!/^ful_[A-Za-z0-9]+$/.test(id)) checkoutConflict();
+  const rows = await scope
+    .resolve(ContainerRegistrationKeys.PG_CONNECTION)("order_fulfillment")
+    .where({ fulfillment_id: id })
+    .whereNull("deleted_at");
+  if (rows.length !== 1) checkoutConflict();
+  return orderCart(scope, rows[0].order_id);
 }

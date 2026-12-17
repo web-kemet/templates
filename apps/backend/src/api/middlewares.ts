@@ -16,6 +16,16 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/merchant-order-refunds/*",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
+      matcher: "/admin/merchant-order-operations/*",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/admin/nowpayments-activation/recover",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },

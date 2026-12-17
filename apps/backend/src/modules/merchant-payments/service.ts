@@ -32,6 +32,8 @@ import type {
 import StripeProvider from "@medusajs/payment-stripe/dist/services/stripe-provider";
 import IyzicoProvider from "../iyzico/service";
 import MoyasarProvider from "../moyasar/service";
+import { MoyasarClient } from "../../integrations/moyasar/client";
+import { createHash } from "node:crypto";
 import type GatewaySettingsService from "../gateway-settings/service";
 import type { ConventionalGateway } from "../../lib/payment-connection/gateway-drafts";
 import {
@@ -234,6 +236,105 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       b.binding,
       await b.provider.capturePayment({ ...input, data: b.data }),
     );
+  }
+  /** Read-only recovery through the ORIGINAL signed session/version, never current selection. */
+  async inspectOrderRefund(input: { data: Record<string, unknown> }) {
+    const b = await this.bound(input),
+      expected = Number(b.binding.pin.amount_minor),
+      code = String(b.binding.pin.currency).toLowerCase();
+    if (!Number.isSafeInteger(expected) || expected <= 0)
+      throw Error("Exact refund amount required");
+    if (this.gateway === "iyzico") {
+      const id =
+        "iyzrf_" +
+        createHash("sha256").update(b.binding.pin.session_id).digest("hex");
+      const rows = await this.scope
+        .resolve<any>("paymentLedger")
+        .listIyzicoRefundAttempts({ id }, { take: 1 });
+      const row = rows[0];
+      if (!row) return { state: "none" as const, reference: "" };
+      if (
+        !row.deleted_at &&
+        row.state === "ready" &&
+        row.receipt?.reference === id &&
+        row.receipt.amount_minor === String(expected) &&
+        String(row.receipt.currency).toLowerCase() === code
+      ) {
+        return { state: "succeeded" as const, reference: id };
+      }
+      return { state: "review_required" as const, reference: id };
+    }
+    if (this.gateway === "moyasar") {
+      const id = b.data.payment_id;
+      if (typeof id !== "string")
+        throw Error("Original Moyasar payment required");
+      const payment = await new MoyasarClient({
+        secretKey: b.binding.credentials.secret_key,
+        maxNetworkRetries: 0,
+      }).retrievePayment(id);
+      if (
+        payment.id !== id ||
+        payment.amount !== expected ||
+        payment.currency.toLowerCase() !== code
+      )
+        throw Error("Moyasar payment mismatch");
+      if (payment.refunded === expected)
+        return { state: "succeeded" as const, reference: id };
+      if (
+        payment.refunded !== 0 ||
+        !["paid", "captured"].includes(payment.status)
+      )
+        return { state: "review_required" as const, reference: id };
+      return { state: "none" as const, reference: id };
+    }
+    const id = b.data.id;
+    if (typeof id !== "string" || !/^pi_[A-Za-z0-9]+$/.test(id))
+      throw Error("Original Stripe payment required");
+    const read = async (path: string) => {
+      const response = await fetch("https://api.stripe.com/v1/" + path, {
+        headers: {
+          authorization: "Bearer " + b.binding.credentials.secret_key,
+        },
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw Error("Stripe refund inspection unavailable");
+      return response.json();
+    };
+    const payment = await read("payment_intents/" + id);
+    if (
+      payment.id !== id ||
+      payment.livemode !== false ||
+      payment.currency !== code ||
+      payment.amount_received !== expected ||
+      payment.status !== "succeeded"
+    )
+      throw Error("Stripe captured payment mismatch");
+    const refunds = await read("refunds?payment_intent=" + id + "&limit=100");
+    if (!Array.isArray(refunds.data) || refunds.has_more !== false)
+      throw Error("Stripe refund evidence incomplete");
+    if (refunds.data.length === 0)
+      return { state: "none" as const, reference: id };
+    // Full-refund-only path. Multiple/partial/external adjustments stay explicit review.
+    const refund = refunds.data[0];
+    if (
+      refunds.data.length !== 1 ||
+      refund.payment_intent !== id ||
+      refund.amount !== expected ||
+      refund.currency !== code ||
+      typeof refund.id !== "string" ||
+      !/^re_[A-Za-z0-9]+$/.test(refund.id)
+    )
+      return { state: "review_required" as const, reference: id };
+    return {
+      state:
+        refund.status === "succeeded"
+          ? ("succeeded" as const)
+          : refund.status === "pending"
+            ? ("pending" as const)
+            : ("review_required" as const),
+      reference: refund.id,
+    };
   }
   async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
     const b = await this.bound(input);

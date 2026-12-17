@@ -1,0 +1,156 @@
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+const root = "../apps/backend/.medusa/server/src/";
+const { refundExecutionCommand, refundReconciliationCommand } = require(
+  root + "lib/order-operations/policy.js",
+);
+const { refundExecutionInstalled, reconcileOrderRefund } = require(
+  root + "lib/order-operations/refund.js",
+);
+test("full refund command rejects amount/account/credential injection and ambiguous confirmation", () => {
+  const b = {
+    kind: "cancel",
+    command_id: "a".repeat(32),
+    revision: "b".repeat(64),
+    confirmation: "confirm_full_refund_original_account",
+    password: "synthetic",
+    mfa_code: "",
+  };
+  assert.equal(refundExecutionCommand(b).kind, "cancel");
+  for (const patch of [
+    { amount: 1 },
+    { account: "other" },
+    { provider_id: "stripe" },
+    { credential_version_id: "other" },
+    { confirmation: "request_review_only_no_execution" },
+    { kind: "fulfill" },
+    { revision: "stale" },
+    { mfa_code: "abc" },
+  ])
+    assert.throws(() => refundExecutionCommand({ ...b, ...patch }));
+  assert.equal(
+    refundReconciliationCommand({
+      confirmation: "read_original_provider_only",
+      password: "synthetic",
+      mfa_code: "",
+    }).password,
+    "synthetic",
+  );
+  assert.throws(() =>
+    refundReconciliationCommand({
+      confirmation: "read_original_provider_only",
+      password: "synthetic",
+      mfa_code: "",
+      retry: true,
+    }),
+  );
+});
+test("production cannot dispatch/reconcile refunds even when enabled", async () => {
+  const old = { ...process.env };
+  try {
+    Object.assign(process.env, {
+      MERCHANT_ORDER_REFUNDS_ENABLED: "true",
+      MERCHANT_ORDER_OPERATIONS_ENABLED: "true",
+      MERCHANT_TEST_CHECKOUT_ENABLED: "true",
+      PAYMENT_CHECKOUT_STAGE: "production",
+    });
+    assert.throws(() => refundExecutionInstalled());
+    await assert.rejects(
+      () =>
+        reconcileOrderRefund(
+          {
+            resolve() {
+              throw Error("no provider may be accessed");
+            },
+          },
+          "mrf_" + "a".repeat(64),
+        ),
+      /unavailable/,
+    );
+  } finally {
+    for (const k of Object.keys(process.env))
+      if (!(k in old)) delete process.env[k];
+    Object.assign(process.env, old);
+  }
+});
+test("refund/reconciliation HTTP endpoints fail closed and do not echo secrets", async () => {
+  for (const path of [
+    "api/admin/merchant-order-operations/[id]/refund/route.js",
+    "api/admin/merchant-order-refunds/[id]/reconcile/route.js",
+  ]) {
+    const { POST } = require(root + path);
+    const response = {
+      code: 0,
+      body: null,
+      headers: {},
+      setHeader(k, v) {
+        this.headers[k] = v;
+      },
+      status(code) {
+        this.code = code;
+        return this;
+      },
+      json(value) {
+        this.body = value;
+        return this;
+      },
+    };
+    await POST(
+      {
+        headers: {},
+        params: { id: "order_synthetic" },
+        body: { password: "do-not-log-this" },
+        scope: {
+          resolve() {
+            throw Error("must not dispatch");
+          },
+        },
+      },
+      response,
+    );
+    assert.equal(response.code, 409);
+    assert.equal(response.headers["Cache-Control"], "private, no-store");
+    assert.equal(
+      JSON.stringify(response.body).includes("do-not-log-this"),
+      false,
+    );
+  }
+});
+test("merchant refund controls distinguish unknown from failed and use read-only reconciliation", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(
+    "apps/dashboard/components/order-refund-controls.tsx",
+    "utf8",
+  );
+  for (const text of [
+    "Current password",
+    "MFA code",
+    "unknown_do_not_resubmit",
+    "do not resubmit",
+    "read_original_provider_only",
+    "confirm_full_refund_original_account",
+    "لا تُعد الإرسال",
+    "iyzico",
+    "Crypto automatic refunds remain unsupported",
+  ])
+    assert.ok(source.includes(text), text);
+  assert.ok(source.includes("/reconcile"));
+  const worker = fs.readFileSync(
+    "apps/backend/src/jobs/merchant-order-refunds-reconcile.ts",
+    "utf8",
+  );
+  assert.ok(worker.includes("reconcileOrderRefund"));
+  assert.equal(worker.includes("executeOrderRefund"), false);
+});
+test("direct native fulfillment mutations are coordinated with refund barriers", () => {
+  const { adminCheckoutWriteTarget } = require(
+    root + "lib/checkout-admin-write.js",
+  );
+  assert.deepEqual(
+    adminCheckoutWriteTarget("/admin/fulfillments/ful_synthetic/cancel"),
+    { kind: "fulfillment", id: "ful_synthetic" },
+  );
+  assert.throws(() =>
+    adminCheckoutWriteTarget("/admin/fulfillments/other/cancel"),
+  );
+});

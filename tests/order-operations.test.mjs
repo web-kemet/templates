@@ -1,0 +1,332 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createServer } from "node:net";
+import { randomBytes } from "node:crypto";
+import EmbeddedPostgres from "embedded-postgres";
+const require = createRequire(
+  new URL("../apps/backend/package.json", import.meta.url),
+);
+const { knex } = require("@medusajs/framework/mikro-orm/knex");
+const { ContainerRegistrationKeys } = require("@medusajs/framework/utils");
+const {
+  Migration20261219100100: Migration,
+} = require("./.medusa/server/src/modules/payment-ledger/migrations/Migration20261219100100.js");
+const {
+  orderOperationCommand,
+  orderOperationsInstalled,
+} = require("./.medusa/server/src/lib/order-operations/policy.js");
+const {
+  readOrderOperations,
+  requestOrderOperation,
+} = require("./.medusa/server/src/lib/order-operations/service.js");
+const command = {
+  kind: "refund",
+  command_id: "a".repeat(32),
+  revision: "b".repeat(64),
+  confirmation: "request_review_only_no_execution",
+  password: "synthetic",
+  mfa_code: "",
+};
+test("intake policy rejects production and authority injection", () => {
+  assert.equal(orderOperationsInstalled({}), false);
+  assert.equal(
+    orderOperationsInstalled({
+      MERCHANT_ORDER_OPERATIONS_ENABLED: "true",
+      MERCHANT_TEST_CHECKOUT_ENABLED: "true",
+      PAYMENT_CHECKOUT_STAGE: "production",
+    }),
+    false,
+  );
+  assert.equal(orderOperationCommand(command).kind, "refund");
+  for (const patch of [
+    { amount: 1 },
+    { provider: "stripe" },
+    { account: "alternate" },
+    { kind: "capture" },
+    { confirmation: "confirm_original_order_operation" },
+    { command_id: "invalid" },
+    { revision: "bad" },
+    { mfa_code: "abc" },
+    { password: "" },
+  ])
+    assert.throws(() => orderOperationCommand({ ...command, ...patch }));
+});
+test(
+  "review intake atomicity, duplicate commands, lost response and immutable evidence on PostgreSQL",
+  { timeout: 90000 },
+  async () => {
+    await mkdir(resolve(".local"), { recursive: true });
+    const dir = await mkdtemp(resolve(".local/order-intake-"));
+    const server = createServer();
+    await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+    const port = server.address().port;
+    await new Promise((ok) => server.close(ok));
+    const password = randomBytes(24).toString("hex");
+    const pg = new EmbeddedPostgres({
+      databaseDir: resolve(dir, "data"),
+      user: "intake_test",
+      password,
+      port,
+      persistent: false,
+      initdbFlags: ["--locale=C", "--lc-messages=C", "--encoding=UTF8"],
+      postgresFlags: ["-h", "127.0.0.1"],
+      onLog() {},
+      onError() {},
+    });
+    let db,
+      started = false;
+    const old = { ...process.env };
+    try {
+      await pg.initialise();
+      await pg.start();
+      started = true;
+      db = knex({
+        client: "pg",
+        connection: {
+          host: "127.0.0.1",
+          port,
+          user: "intake_test",
+          password,
+          database: "postgres",
+        },
+        pool: { min: 0, max: 5 },
+      });
+      // Minimal table contract only; full native lifecycle is deliberately NOT claimed.
+      await db.raw(
+        `create table gateway_admission_accounting(order_id text primary key,admission_id text,completed_at timestamptz default now());create table "order"(id text primary key,display_id integer,currency_code text);create function gateway_assert_admission_accounting(target text) returns void language plpgsql as $$ begin if target='invalid' then raise exception 'Invalid accounting';end if;end $$;`,
+      );
+      const migration = new Migration();
+      await migration.up();
+      for (const sql of migration.getQueries()) await db.raw(sql);
+      const {
+        Migration20261219110100: DispatchMigration,
+      } = require("./.medusa/server/src/modules/payment-ledger/migrations/Migration20261219110100.js");
+      const dm = new DispatchMigration();
+      await dm.up();
+      for (const sql of dm.getQueries()) await db.raw(sql);
+      process.env.MERCHANT_ORDER_OPERATIONS_ENABLED = "true";
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED = "true";
+      process.env.PAYMENT_CHECKOUT_STAGE = "isolated-staging";
+      const scope = {
+        resolve(key) {
+          assert.equal(key, ContainerRegistrationKeys.PG_CONNECTION);
+          return db;
+        },
+      };
+      await db("gateway_admission_accounting").insert([
+        { order_id: "order_paid", admission_id: "valid" },
+        { order_id: "order_bad", admission_id: "invalid" },
+      ]);
+      await db("order").insert([
+        { id: "order_paid", display_id: 1, currency_code: "usd" },
+        { id: "order_bad", display_id: 2, currency_code: "usd" },
+      ]);
+      const initial = await readOrderOperations(scope);
+      assert.equal(initial.execution_enabled, false);
+      const revision = initial.orders.find(
+        (o) => o.order_id === "order_paid",
+      ).revision;
+      const c = { kind: "refund", command_id: "a".repeat(32), revision };
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          requestOrderOperation(scope, "user_owner", "order_paid", c),
+        ),
+      );
+      assert.equal(results.filter((r) => !r.replay).length, 1);
+      assert.equal(
+        await db("merchant_order_operation")
+          .count("* as n")
+          .first()
+          .then((r) => Number(r.n)),
+        1,
+      );
+      assert.equal(results[0].operation.state, "review_required");
+      assert.equal(results[0].execution_enabled, false);
+      // Simulates losing the committed response: fresh scope, same command, no extra effect.
+      assert.equal(
+        (
+          await requestOrderOperation(
+            { resolve: scope.resolve },
+            "user_owner",
+            "order_paid",
+            c,
+          )
+        ).replay,
+        true,
+      );
+      await assert.rejects(
+        () =>
+          requestOrderOperation(scope, "user_owner", "order_paid", {
+            ...c,
+            kind: "fulfill",
+          }),
+        /conflict/,
+      );
+      await assert.rejects(
+        () =>
+          requestOrderOperation(scope, "user_owner", "order_paid", {
+            ...c,
+            command_id: "c".repeat(32),
+          }),
+        /Reload/,
+      );
+      const refreshed = (await readOrderOperations(scope)).orders.find(
+        (o) => o.order_id === "order_paid",
+      );
+      assert.equal(refreshed.payment_state, "paid");
+      assert.equal(refreshed.lifecycle_state, "review_required");
+      await assert.rejects(
+        () =>
+          requestOrderOperation(scope, "user_owner", "order_paid", {
+            ...c,
+            command_id: "c".repeat(32),
+            revision: refreshed.revision,
+          }),
+        /already requires review/,
+      );
+      for (const mutate of [
+        () => db("merchant_order_operation").update({ state: "succeeded" }),
+        () => db("merchant_order_operation").del(),
+        () => db.raw("truncate merchant_order_operation"),
+      ])
+        await assert.rejects(mutate);
+      const bad = initial.orders.find((o) => o.order_id === "order_bad");
+      await assert.rejects(
+        () =>
+          requestOrderOperation(scope, "user_owner", "order_bad", {
+            ...c,
+            revision: bad.revision,
+          }),
+        /Invalid accounting/,
+      );
+      assert.equal(
+        (await db("merchant_order_operation").where({ order_id: "order_bad" }))
+          .length,
+        0,
+      );
+      // No fake success after a transaction fails before commit.
+      const down = new Migration();
+      await down.down();
+      await assert.rejects(
+        () =>
+          db.transaction(async (trx) => {
+            for (const sql of down.getQueries()) await trx.raw(sql);
+          }),
+        /history exists/,
+      );
+      process.env.PAYMENT_CHECKOUT_STAGE = "production";
+      await assert.rejects(() => readOrderOperations(scope), /unavailable/);
+    } finally {
+      for (const key of Object.keys(process.env))
+        if (!(key in old)) delete process.env[key];
+      Object.assign(process.env, old);
+      if (db) await db.destroy();
+      if (started) await pg.stop();
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+test("HTTP endpoints fail closed without authenticated owner and never reflect credentials", async () => {
+  const {
+    GET,
+  } = require("./.medusa/server/src/api/admin/merchant-order-operations/route.js");
+  const {
+    POST,
+  } = require("./.medusa/server/src/api/admin/merchant-order-operations/[id]/route.js");
+  function response() {
+    return {
+      statusCode: 200,
+      headers: {},
+      payload: null,
+      setHeader(k, v) {
+        this.headers[k] = v;
+      },
+      status(n) {
+        this.statusCode = n;
+        return this;
+      },
+      json(p) {
+        this.payload = p;
+        return this;
+      },
+    };
+  }
+  for (const [handler, expected] of [
+    [GET, 403],
+    [POST, 409],
+  ]) {
+    const res = response();
+    await handler(
+      {
+        headers: {},
+        body: command,
+        params: { id: "order_paid" },
+        scope: {
+          resolve() {
+            throw Error("must not resolve a provider");
+          },
+        },
+      },
+      res,
+    );
+    assert.equal(res.statusCode, expected);
+    assert.equal(res.headers["Cache-Control"], "private, no-store");
+    assert.equal(JSON.stringify(res.payload).includes("synthetic"), false);
+  }
+});
+test("manual dispatch requires separate explicit shipment confirmation and rejects account/stock input", () => {
+  const {
+    manualDispatchCommand,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const c = {
+    command_id: "d".repeat(32),
+    revision: "a".repeat(64),
+    confirmation: "confirm_full_order_manually_shipped",
+    password: "synthetic",
+    mfa_code: "",
+  };
+  assert.equal(manualDispatchCommand(c).command_id, c.command_id);
+  for (const patch of [
+    { confirmation: "request_review_only_no_execution" },
+    { kind: "fulfill" },
+    { location_id: "sloc_alternate" },
+    { provider_id: "stripe" },
+    { quantity: 2 },
+  ])
+    assert.throws(() => manualDispatchCommand({ ...c, ...patch }));
+});
+test("manual dispatch HTTP fails closed without owner credentials", async () => {
+  const {
+    POST,
+  } = require("./.medusa/server/src/api/admin/merchant-order-operations/[id]/dispatch/route.js");
+  const res = {
+    code: 200,
+    payload: null,
+    setHeader() {},
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(value) {
+      this.payload = value;
+      return this;
+    },
+  };
+  await POST(
+    {
+      headers: {},
+      body: {},
+      params: { id: "order_paid" },
+      scope: {
+        resolve() {
+          throw Error("must not execute");
+        },
+      },
+    },
+    res,
+  );
+  assert.equal(res.code, 409);
+});
