@@ -567,3 +567,15 @@ order binding/dispatch or runtime route integration exists yet. Not a generated 
 CRUD model; `reserved` is the only state. Fourteen ledger migrations now exist and remain
 unapplied on merchant/demo DB. Payment 90 tests, native-schema suite and typecheck pass.
 No production coordinator/stock/outbox/drain/full journey acceptance; M5 remains incomplete.
+
+### M5 native financial capture groundwork
+
+Added direct caller-transaction native cart capture under temporary SHARE table locks with
+raw/scalar consistency checks, bounded relation loads and pinned native total calculation.
+A native fixture proves canonical quote/hash parity with real cart service for nonempty
+financial rows, and competing child UPDATE/INSERT lock out. Added an internal native-capture
+journal entry point, eliminating caller DTO substitution there. This is not authenticated
+shopper capture or permanent per-cart freeze: table locks are global and vanish at commit,
+full combined vault/native/journal journey and coordinator lock ordering remain unaccepted.
+Payment 90 tests, native-schema suite, workspace typecheck pass. No migration/runtime route/
+activation changes and no frontend rebuild; M5 remains incomplete.

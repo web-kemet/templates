@@ -93,6 +93,57 @@ module.exports = async function cartOrderQuote({
   const frozen = JSON.parse(
     JSON.stringify(await cartService.retrieveCart(cart.id, { relations })),
   );
+  const { captureNativeCartQuote } = require(
+    require("node:path").resolve(
+      require("node:path").dirname(process.env.CHECKOUT_ORDER_QUOTE_MODULE),
+      "capture-native-cart.js",
+    ),
+  );
+  const captured = await db.transaction(async (trx) => {
+    await trx.raw("set local lock_timeout='1s'");
+    const result = await captureNativeCartQuote(trx, cart.id);
+    assert.equal(result.quote_hash, checkoutOrderQuoteHash(frozen));
+    assert.deepEqual(result.quote, checkoutOrderQuote(frozen));
+    await assert.rejects(
+      db.transaction(async (writer) => {
+        await writer.raw("set local lock_timeout='100ms'");
+        await writer("cart_line_item")
+          .where({ id: line.id })
+          .update({ quantity: 3 });
+      }),
+      (e) => e.code === "55P03",
+    );
+    // A child INSERT must also wait; parent-row locking alone cannot prove this.
+    await assert.rejects(
+      db.transaction(async (writer) => {
+        await writer.raw("set local lock_timeout='100ms'");
+        await writer("cart_line_item_tax_line").insert({
+          id: "blocked-capture-tax",
+          item_id: line.id,
+          code: "blocked",
+          rate: 1,
+        });
+      }),
+      (e) => e.code === "55P03",
+    );
+    return result;
+  });
+  assert.equal(captured.cart.id, cart.id);
+  await assert.rejects(
+    db.transaction((trx) => captureNativeCartQuote(trx, "cart_missing")),
+    /Native cart evidence unavailable/,
+  );
+  await assert.rejects(
+    captureNativeCartQuote(db, cart.id),
+    /Native cart evidence unavailable/,
+  );
+  await assert.rejects(
+    db.transaction(async (trx) => {
+      await trx.raw("set transaction isolation level repeatable read");
+      await captureNativeCartQuote(trx, cart.id);
+    }),
+    /Native cart evidence unavailable/,
+  );
   // Explicit DTO allowlist: no catalog re-pricing, live relation enrichment, client totals,
   // native row identity forwarding or native private manager calls.
   const pick = (r, keys) => Object.fromEntries(keys.map((k) => [k, r[k]]));
@@ -370,6 +421,7 @@ module.exports = async function cartOrderQuote({
       regenerated_ids_do_not_change_quote: true,
       changed_variant_rejects: true,
       source_cart_remains_frozen: true,
+      transaction_locked_native_capture_matches_service_quote: true,
       atomic_admission_enforced: true,
       mismatch_rolls_back_native_rows_and_binding: true,
       concurrent_creates_one_bound_order: true,

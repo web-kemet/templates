@@ -729,3 +729,12 @@ incomplete; actual provider acceptance still follows engineering completion and 
   identity with inventory/outbox/recovery/compensation. Journal reservation is not an order.
 
 The new fourteenth ledger migration is disposable-tested only; merchant/demo DB is unchanged.
+
+### Locked native cart capture groundwork
+
+- [x] Capture native financial graph directly under caller-owned temporary table locks;
+  check stored raw/scalar agreement and calculate canonical quote with pinned native totals.
+- [x] Prove quote parity with real native cart service and lock out competing child UPDATE/
+  INSERT in disposable schema fixture; add internal native-capture reservation wrapper.
+- [ ] Authenticate shopper/cart ownership and commit durable per-cart financial freeze,
+  accepted lock order and native order/inventory/outbox dispatch before temporary locks end.

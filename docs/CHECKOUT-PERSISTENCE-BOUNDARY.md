@@ -692,3 +692,40 @@ and must never display order success. The migration has been run only on disposa
 clusters; no existing merchant/demo DB received it. Fourteen ledger migrations now remain
 unapplied there (plus the previously unapplied security/settings migrations). Source gates
 remain false and frontend preview servers/builds were not touched.
+
+## Locked native cart capture entry point — temporary global boundary
+
+`capture-native-cart.ts` now loads native cart/header/address/items/taxes/discounts/shipping/
+credits directly through the caller's READ COMMITTED transaction. Before querying, it takes
+SHARE locks on all nine native financial tables, preventing even noncooperating child-row
+INSERT/UPDATE/DELETE/TRUNCATE during capture. It refuses missing/deleted/completed carts,
+missing referenced addresses, unsupported isolation, nontransaction handles and bounded row
+count violations. Native numeric price text and supplied raw numeric evidence are compared
+before total decoration, so decoration cannot hide an inconsistent stored raw/scalar pair.
+No prices are converted to JS numbers by capture; quantity is normalized and subsequently
+checked as a positive safe integer by the canonical quote validator.
+
+Totals use the installed pinned Medusa `decorateCartTotals` and raw-property utility,
+not an independently invented SQL tax/rounding formula. The serialized complete graph then
+passes the existing canonical quote/fiat precision/resource bounds. The disposable native
+fixture compares this captured quote/hash with real `cartService.retrieveCart` for its
+nonempty item/shipping taxes/discounts, credit, address and variant case. Both match. Actual
+competing child quantity UPDATE and tax INSERT time out with `55P03` while capture retains
+its locks. Missing cart, repeatable-read and nontransaction handles reject.
+
+`reserveCapturedNativeOrderAdmission` composes this capture with journal reservation in the
+same caller transaction. Thus callers can no longer substitute arbitrary DTO content via
+this entry point. The lower-level DTO reservation helper remains internal groundwork; no
+route uses either entry point. Payment repository/journal tests remain separate from native
+capture tests: a complete native capture + real vault/provider + journal integration has
+not yet been exercised in one accepted full journey.
+
+**Temporary boundary only:** these locks are table-wide, block unrelated cart writes and
+are released when caller commits. They do not install permanent cart/payment freeze across
+provider reads and later order creation. Native-payment tables, catalog/promotions/inventory
+and shopper authentication are outside capture. The wrapper takes native-table locks before
+the metadata/ledger lock order; full coordinator lock-order/deadlock/throughput policy is not
+accepted and no automatic retry is provided. A durable native freeze and dispatch transition
+must be committed under the right identity boundaries before these temporary locks can be
+released safely. No production activation or migration application is implied. Existing
+merchant/demo DB and both running frontend builds remain untouched.

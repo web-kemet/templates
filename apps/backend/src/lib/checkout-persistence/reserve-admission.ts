@@ -1,3 +1,4 @@
+import { captureNativeCartQuote } from "./capture-native-cart";
 import { checkoutFiatAmountsEqual } from "./fiat-amount";
 import { createHash } from "node:crypto";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
@@ -82,4 +83,21 @@ export async function reserveOrderAdmission(
     state: "reserved",
   });
   return Object.freeze({ id, state: "reserved" });
+}
+
+/**
+ * Locked native-capture entry point. Removes reliance on a caller-supplied cart DTO,
+ * but still does NOT authenticate the shopper or install a durable native freeze.
+ * Table locks remain until caller commit, not until later order dispatch. Therefore
+ * this must not be exposed as a checkout endpoint or used alone to authorize work.
+ * Global native locks currently precede metadata/ledger locks; full coordinator lock
+ * order/deadlock and throughput acceptance remains outstanding. No automatic retry.
+ */
+export async function reserveCapturedNativeOrderAdmission(
+  trx: Knex.Transaction,
+  context: LockedSettlementContext,
+  evidence: Evidence,
+): Promise<Readonly<{ id: string; state: "reserved" }>> {
+  const captured = await captureNativeCartQuote(trx, context.cart_id);
+  return reserveOrderAdmission(trx, context, captured.cart, evidence);
 }
