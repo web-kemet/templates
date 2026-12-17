@@ -877,3 +877,61 @@ infrastructure but cannot be activated as a complete payment workflow. All produ
 remain closed. Fifteen ledger + three settings + two security migrations remain unapplied
 to the merchant/demo DB; previews are unchanged. Native suite, payment 90 tests, typecheck
 and diff checks pass at this checkpoint.
+
+## Integrated reserved quote → real native order and cart link
+
+The combined path now goes beyond a journal-only result. `materializeAdmissionOrder`
+loads the immutable reservation/freeze, reconstructs the canonical DTO, verifies its hash,
+and creates through the **public native order module**. It uses only accepted stored quote
+content, not live catalog re-pricing or a client-supplied order DTO. A separate copy is sent
+to native create because the pinned native service mutates its input objects. Customer
+notification is disabled for this initial materialization; it is not a finalized checkout.
+
+`Migration20261217120100` adds append-only `gateway_admission_order` with unique admission/
+order identity. Explicit post-native-schema `installNativeAdmissionOrderGuards` installs the
+deferred native FK, binding trigger, relational quote constraints, native identity/link
+mutation guards and truncate guards. The native parent BEFORE INSERT locks the actual journal,
+requires its durable freeze and inserts the generated order ID into the binding. The parent
+AFTER INSERT creates the deterministic native `order_cart` link in the **same transaction**.
+Late child/quote failure rolls back order, binding and link together, retaining the original
+reservation/freeze for diagnosis. Link identity, reassignment, deletion and conflicting
+protected-cart/order link insertion reject. No adoption of unrelated native order is offered.
+
+The relational checks reuse the tested cart-derived content comparison against the **actual
+journal** (not another scratch admission table). They compare item/product/variant/flags/
+quantity/price, address/header, taxes/discounts, shipping and credit content plus original/
+current summary total before native commit. They do not independently recompute every
+subtotal/tax subtotal in SQL; the complete DTO comparator checks those on readback. Quote
+mismatch cannot be used to commit a differently priced order under the same admission.
+
+Repeated materialization reads the persisted binding, verifies the unique cart/order link
+and full canonical order quote, then returns the same `phase=materialized` identity. On a
+native exception the function performs **read-only** binding reconciliation; it never retries
+create within that call or deletes a committed bound order as generic compensation. Concurrent
+initial calls serialize on journal binding and resolve one order. Process-local settlement
+read evidence is not needed to invent/replay a new order on a committed binding lookup.
+This phase is deliberately not returned as `checkout complete`, paid accounting, fulfillment
+permission or customer-facing success. No route/provider is registered/activated by it.
+
+Executed in the combined real Medusa/vault/ledger/native fixture:
+
+- After real native capture and simulated fresh provider verification/reservation, inject
+  a late `order_item` failure. No native order, binding or cart link remains; original
+  reservation/freeze survives. This is an observed rollback, not assumed timeout recovery.
+- A direct native create with wrong quote content and this admission marker refuses at
+  commit without native order/binding rows.
+- Two initial materializations return the same real order; total order count rises by one,
+  with one immutable binding and one native cart/order link.
+- Repeated materialization reads the same identity without creating another order.
+- Bound order deletion, binding rewrite, native variant change and protected native link
+  deletion/reassignment/conflict reject.
+
+**Remaining safety/functionality boundary:** this is not native complete-cart. Stock and
+catalog readiness are not reserved; native payment accounting and cart completed-at remain
+unchanged/frozen, and there is no notification outbox/accepted compensation or complete
+recovery worker. Optional marker possession is not shopper authorization; production least-
+privilege writer/installer roles and whole-workflow lock contention still need acceptance.
+The coordinator has no authenticated HTTP activation/checkout path yet. No live merchant
+can enable this release. Source gates remain false; native order materialization proves
+progress of the integrated flow, not M5 completion. Sixteen ledger migrations now exist;
+merchant/demo databases and running previews are unchanged.

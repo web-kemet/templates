@@ -772,3 +772,15 @@ The new fourteenth ledger migration is disposable-tested only; merchant/demo DB 
 
 Fifteen ledger migrations now exist; none of this session's pending migrations was applied
 to merchant/demo DB. Persistent initial freeze is not an activatable checkout workflow.
+
+### Integrated reservation → real native order
+
+- [x] Create real native order from journal quote; bind generated identity and native
+  cart/order link atomically with native creation; relational quote mismatch refuses.
+- [x] Combined fixture proves observed late-failure rollback, one order for concurrent
+  callers, read-only repeat identity lookup, and protected quote/binding/link mutation refusal.
+- [ ] Complete checkout (not merely materialization): authenticated storefront command,
+  accepted stock/catalog checks, payment accounting/cart completion transitions,
+  outbox/compensation/recovery, merchant activation/drain and full journey acceptance.
+
+Sixteen ledger migrations now exist, disposable-tested only; activation and existing DBs unchanged.

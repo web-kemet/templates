@@ -9,6 +9,13 @@ module.exports = async function ({ container, db }) {
   assert.equal(process.env.CHECKOUT_NATIVE_PROBE_DIR, process.cwd());
   assert.equal(new URL(process.env.DATABASE_URL).username, "schema_test");
   const dir = dirname(process.env.CHECKOUT_ORDER_QUOTE_MODULE);
+  const { installNativeAdmissionOrderGuards } = require(
+    resolve(dir, "native-order-guards.js"),
+  );
+  await db.transaction(async (trx) => {
+    await trx.raw("set local lock_timeout='2s'");
+    await installNativeAdmissionOrderGuards(trx);
+  });
   const { installInitialAdmissionFreezeGuards } = require(
     resolve(dir, "native-freeze.js"),
   );
@@ -551,7 +558,137 @@ module.exports = async function ({ container, db }) {
     } finally {
       await require("node:fs/promises").rm(descriptor, { force: true });
     }
+    const { materializeAdmissionOrder } = require(
+      resolve(dir, "materialize-order.js"),
+    );
+    const orderCount = Number((await db("order").count("* as n").first()).n);
+    // Inject a late native association failure: admission must survive, binding/order must not.
+    await db.raw(
+      `create function integration_order_fail() returns trigger language plpgsql as $$ begin if exists(select 1 from "order" where id=NEW.order_id and metadata->>'gateway_admission_id'='${result.id}') then raise exception 'synthetic materialization late failure'; end if; return NEW; end $$; create trigger integration_order_fail before insert on order_item for each row execute function integration_order_fail();`,
+    );
+    try {
+      await assert.rejects(
+        materializeAdmissionOrder(container, result.id),
+        /synthetic materialization late failure/,
+      );
+      assert.equal(
+        Number(
+          (
+            await db("order_cart")
+              .where({ cart_id: cart.id })
+              .count("* as n")
+              .first()
+          ).n,
+        ),
+        0,
+      );
+      assert.equal(
+        Number(
+          (
+            await db("gateway_admission_freeze")
+              .where({ admission_id: result.id })
+              .count("* as n")
+              .first()
+          ).n,
+        ),
+        1,
+      );
+      assert.equal(
+        Number((await db("order").count("* as n").first()).n),
+        orderCount,
+      );
+      assert.equal(
+        Number((await db("gateway_admission_order").count("* as n").first()).n),
+        0,
+      );
+    } finally {
+      await db.raw(
+        "drop trigger integration_order_fail on order_item;drop function integration_order_fail();",
+      );
+    }
+    // A native caller cannot materialize different financial content under this journal.
+    await assert.rejects(
+      container.resolve(Modules.ORDER).createOrders({
+        currency_code: "usd",
+        email: "wrong@example.test",
+        no_notification: true,
+        items: [{ title: "wrong quote", quantity: 1, unit_price: "1" }],
+        metadata: { gateway_admission_id: result.id },
+      }),
+      /Admission order quote mismatch/,
+    );
+    assert.equal(
+      Number((await db("gateway_admission_order").count("* as n").first()).n),
+      0,
+    );
+    assert.equal(
+      Number((await db("order").count("* as n").first()).n),
+      orderCount,
+    );
+    const simultaneous = await Promise.all([
+      materializeAdmissionOrder(container, result.id),
+      materializeAdmissionOrder(container, result.id),
+    ]);
+    assert.equal(simultaneous[0].phase, "materialized");
+    assert.equal(simultaneous[0].order_id, simultaneous[1].order_id);
+    assert.equal(
+      Number((await db("order").count("* as n").first()).n),
+      orderCount + 1,
+    );
+    assert.equal(
+      Number((await db("gateway_admission_order").count("* as n").first()).n),
+      1,
+    );
+    const finalLinks = await db("order_cart").where({ cart_id: cart.id });
+    assert.equal(finalLinks.length, 1);
+    assert.equal(finalLinks[0].order_id, simultaneous[0].order_id);
+    await assert.rejects(
+      db("order_cart").where({ cart_id: cart.id }).delete(),
+      /Admission cart order link immutable/,
+    );
+    await assert.rejects(
+      db("order_cart")
+        .where({ cart_id: cart.id })
+        .update({ order_id: "order_wrong" }),
+      /Admission cart order link immutable/,
+    );
+    await assert.rejects(
+      db("order_cart").insert({
+        id: "ordcart_conflict",
+        cart_id: cart.id,
+        order_id: "order_wrong",
+      }),
+      /Admission cart order link mismatch/,
+    );
+    const replay = await materializeAdmissionOrder(container, result.id);
+    assert.equal(replay.order_id, simultaneous[0].order_id);
+    assert.equal(
+      Number((await db("order").count("* as n").first()).n),
+      orderCount + 1,
+    );
+    await assert.rejects(
+      db("gateway_admission_order").update({ order_id: "order_wrong" }),
+      /append-only/,
+    );
+    await assert.rejects(
+      container.resolve(Modules.ORDER).deleteOrders([replay.order_id]),
+      /Admission native identity immutable/,
+    );
+    const orderedItem = await db("order_item")
+      .where({ order_id: replay.order_id })
+      .first();
+    await assert.rejects(
+      db("order_line_item")
+        .where({ id: orderedItem.item_id })
+        .update({ variant_id: "variant_wrong" }),
+      /Admission order quote mismatch/,
+    );
     return {
+      integrated_real_native_order_materialization: true,
+      atomic_native_cart_order_link: true,
+      late_native_failure_keeps_reservation_and_rolls_back_binding: true,
+      concurrent_materializations_one_order: true,
+      repeated_materialization_reads_same_order: true,
       separate_native_worker_freeze_enforced: true,
       postcommit_native_and_payment_writes_reject: true,
       append_only_durable_freeze_evidence: true,
@@ -567,7 +704,8 @@ module.exports = async function ({ container, db }) {
       duplicate_reservation_rejects: true,
       initial_native_payment_graph_mismatch_cases_reject: true,
       concurrent_native_session_writer_blocked: true,
-      orders_dispatched: 0,
+      orders_dispatched: 1,
+      checkout_completed: false,
       durable_native_freeze_installed: true,
       shopper_authentication_exercised: false,
       production_accepted: false,

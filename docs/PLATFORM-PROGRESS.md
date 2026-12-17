@@ -619,3 +619,17 @@ completion are intentionally blocked until the trusted transition coordinator is
 This finishes the durable **initial freeze slice**, not M5: order binding/dispatch, shopper
 ownership, inventory/outbox/compensation/recovery and full journey remain unfinished. Existing
 DBs and previews unchanged. Payment suite 90 tests, native suite and typecheck pass.
+
+### M5 integrated native order materialization (not completed checkout)
+
+The combined native/vault/settlement/journal path now creates a real native order with
+atomic generated identity binding and native cart/order link. Added sixteenth ledger
+migration plus explicit post-native-schema guards and a source-gated internal materializer.
+Injected late native failure rolls back order/binding/link while retaining reservation;
+wrong content refuses; concurrent materializations produce one order and repeats read it.
+Binding/native quote/link mutations reject. Native create's input mutation was isolated by
+copying stored quote data. No live catalog re-pricing or generic committed-order deletion.
+This moves past journal-only testing but is NOT checkout completion: stock, payment
+accounting, cart completion, authentication, outbox/compensation/recovery remain unintegrated.
+No route or live activation added. Existing databases and previews unchanged. Payment 90
+suite, extended native-schema suite, workspace typecheck and diff checks pass.
