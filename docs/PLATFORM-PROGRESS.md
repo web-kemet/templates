@@ -4,6 +4,7 @@
 
 Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.
 
+- Brevo staging checkpoint: paid-admission receipts now reuse the existing fixed HTTPS transport, with a durable once-only dispatch journal and read-only Orders status. Synthetic PostgreSQL/HTTP and a real guarded native-order fixture pass; no live mail. Normal native captured-card order and shipment email coverage is still unfinished. See `docs/ORDER-NOTIFICATIONS.md` (or `ORDER-NOTIFICATIONS.md` within docs/).
 - One merchant dashboard account only. Keep authentication, recovery and access protections; staff invitations, role management and agency RBAC are out of scope.
 - One shipping point only; simple merchant confirmation that an order was sent. No multi-warehouse management.
 - Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.

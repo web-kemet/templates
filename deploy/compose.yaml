@@ -26,6 +26,8 @@ x-backend-env: &backend-env
   S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
   MERCHANT_AUTH_EMAIL_ENABLED: ${MERCHANT_AUTH_EMAIL_ENABLED:-false}
   MERCHANT_AUTH_SECURITY_ENABLED: ${MERCHANT_AUTH_SECURITY_ENABLED:-false}
+  # Paid-order email rollout is staging-only and disabled in this production recipe.
+  ORDER_EMAIL_ENABLED: "false"
   BREVO_API_KEY: ${BREVO_API_KEY:-}
   MERCHANT_EMAIL_FROM: ${MERCHANT_EMAIL_FROM:-no-reply@webkmt.com}
   MERCHANT_DASHBOARD_ORIGIN: https://${DASHBOARD_HOST}

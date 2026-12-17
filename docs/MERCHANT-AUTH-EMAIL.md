@@ -164,7 +164,7 @@ Migration generation is not application. Native recovery, queue and session end-
 The one-account merchant scope does not require staff invitations or roles. Existing Medusa
 user/staff terminology here describes native authentication identities, not additional dashboard users.
 Reuse this fixed Brevo API integration for the next transactional notification slice rather than
-introducing another email framework. Current dev notification sink is not delivery. Order/shipment
+introducing another email framework. Current dev notification sink is not delivery. A staging paid-admission receipt consumer now reuses this transport; see [order notifications](ORDER-NOTIFICATIONS.md). Normal native captured-card order and shipment
 email wiring is not yet implemented; do not send purchase confirmation at inventory reservation or
 from a browser redirect. It must follow the authoritative completed/paid order, not an unpaid
 prepared order. Credentials, sender/domain verification and DNS checks remain deferred until

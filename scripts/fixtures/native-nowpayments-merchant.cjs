@@ -614,6 +614,58 @@ module.exports = async function ({ container }) {
       .where({ admission_id: worked.admission_id })
       .first();
     assert.ok(paid);
+    // Real guarded paid-order source -> the same Brevo dispatcher (synthetic transport only).
+    const emailEnv = {
+      ORDER_EMAIL_ENABLED: "true",
+      MERCHANT_TEST_CHECKOUT_ENABLED: "true",
+      BREVO_API_KEY: "synthetic-native-email-only",
+      MERCHANT_EMAIL_FROM: "sender@example.test",
+      ORDER_EMAIL_STORE_NAME: "Native synthetic store",
+      ORDER_EMAIL_START_AT: "2020-01-01T00:00:00.000Z",
+    };
+    const previousEmailEnv = Object.fromEntries(
+      Object.keys(emailEnv).map((k) => [k, process.env[k]]),
+    );
+    Object.assign(process.env, emailEnv);
+    try {
+      const { dispatchPaidOrderEmail } = lib("order-email/dispatch");
+      let emailCalls = 0;
+      const mailTransport = async (url, options) => {
+        assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+        assert.ok(
+          await db("merchant_order_email").where({ state: "unknown" }).first(),
+        );
+        const body = JSON.parse(options.body);
+        assert.ok(body.textContent.includes("Original payment recorded:"));
+        emailCalls++;
+        return new Response("{}", { status: 201 });
+      };
+      for (let n = 0; n < 100; n++) {
+        const sent = await dispatchPaidOrderEmail(container, mailTransport);
+        if (sent.state === "idle") break;
+      }
+      assert.equal(
+        (
+          await db("merchant_order_email")
+            .where({ order_id: paid.order_id })
+            .first()
+        )?.state,
+        "accepted",
+      );
+      const before = emailCalls;
+      await dispatchPaidOrderEmail(container, mailTransport);
+      assert.equal(emailCalls, before);
+      assert.ok(emailCalls > 0);
+      console.log(
+        "Paid-admission Brevo receipt native acceptance PASS: real guarded quote/payment source, durable claim, synthetic acceptance, repeated tick no resend; no live email",
+      );
+    } finally {
+      for (const [k, v] of Object.entries(previousEmailEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+
     const view = (await readOrderOperations(container)).orders.find(
       (o) => o.order_id === paid.order_id,
     );

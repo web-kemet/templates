@@ -1,3 +1,4 @@
+import { orderEmailConfiguration } from "./src/lib/order-email/configuration";
 import { nowpaymentsMerchantInstallation } from "./src/lib/payment-connection/nowpayments-activation";
 import { merchantCheckoutInstallation } from "./src/lib/payment-connection/merchant-checkout";
 import { nativeIyzicoTestConfiguration } from "./src/lib/native-iyzico-configuration";
@@ -13,6 +14,7 @@ import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 assertNowpaymentsReleaseConfiguration();
+orderEmailConfiguration();
 if (
   process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED &&
   !["true", "false"].includes(process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED)

@@ -1,4 +1,5 @@
-import { merchantEmail, merchantEmailConfiguration } from "./configuration";
+import { sendBrevoMessage } from "../brevo-delivery";
+import { merchantEmailConfiguration } from "./configuration";
 export type MerchantMailKind = "reset" | "verify";
 export function merchantMail(
   kind: MerchantMailKind,
@@ -48,28 +49,9 @@ export async function sendMerchantMail(
 ) {
   const config = merchantEmailConfiguration();
   const message = merchantMail(kind, token, locale, config.origin);
-  const response = await transport("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      "api-key": config.key,
-      "content-type": "application/json",
-      accept: "application/json",
-    },
-    body: JSON.stringify({
-      sender: { email: config.from },
-      to: [{ email: merchantEmail(to) }],
-      ...message,
-    }),
-    signal: AbortSignal.timeout(10000),
-    redirect: "error",
-  }).catch(() => {
-    throw Error("Merchant email delivery unavailable");
-  });
-  // Never propagate provider body, headers, recipient or credential into logs/errors.
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
+  try {
+    await sendBrevoMessage(config, to, message, transport);
+  } catch {
     throw Error("Merchant email delivery unavailable");
   }
-  // API acceptance is not inbox delivery. This transport does not retry; broker redelivery may repeat mail.
-  await response.body?.cancel();
 }

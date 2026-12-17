@@ -1,3 +1,4 @@
+import { OrderEmailStatus } from "../../../components/order-email-status";
 import { randomBytes } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
@@ -80,6 +81,7 @@ export default async function Page({
           {t("Paid order operations", "إجراءات الطلبات المدفوعة")}
         </h1>
         <OrderRefundControls locale={locale} />
+        <OrderEmailStatus locale={locale} />
         <h2 className="text-xl font-semibold">
           {t("Admission-accounted orders", "الطلبات المسجّلة بدفتر الاعتماد")}
         </h2>
