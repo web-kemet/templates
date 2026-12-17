@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Source migration inventory: **20 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
+> Source migration inventory: **21 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -706,3 +706,17 @@ M5 remains incomplete: vault-backed invoice handoff/config drain, guest/customer
 native cart API ownership cutover, full middleware/JWT/browser acceptance, public event delivery and
 legitimate lifecycle/manual-review recovery still need completion. The Arena preview cookie issue
 remains parked, not claimed resolved.
+
+### Vault invoice/configuration drain foundation (inactive)
+
+Added immutable per-session invoice configuration and credential-version reservation,
+vault-backed issuance using the existing one-attempt POST journal, and conservative
+internal drain start/finish commands. Owned submissions now require pinned options;
+previously pinned invoices retain callbacks/signatures through config drift and draining.
+Final admission rechecks request/amount/version. New reservations are blocked while draining;
+finish requires every obligation durably accounted (no automatic failed/expired release).
+Native scratch integration passed with a mocked provider POST/GET; payment policy/vault
+suite and workspace typecheck passed. No live provider traffic or merchant migration.
+This does NOT wire legacy handoff/native session creation or activate the provider.
+Remaining: handoff integration/native amount derivation, legacy obligation reconciliation,
+manual review/rotation acceptance, reliable event delivery, JWT/browser acceptance.

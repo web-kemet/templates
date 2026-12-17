@@ -1,3 +1,4 @@
+import { pinnedInvoiceOptions } from "./invoice-configuration";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
@@ -110,7 +111,7 @@ export async function submitOwnedCheckout(
   scope: MedusaContainer,
   cartId: string,
   proof: CheckoutOwnerProof,
-  options: AdmissionInstallationOptions,
+  _options: AdmissionInstallationOptions | undefined,
   locationId: string,
   env: NodeJS.ProcessEnv = process.env,
 ) {
@@ -143,6 +144,7 @@ export async function submitOwnedCheckout(
     if (!captured.quote.header.currency_code || !captured.quote.totals.total)
       throw Error("Checkout quote unavailable");
     const session = sessions[0];
+    const pinned = await pinnedInvoiceOptions(trx, session.id, env);
     const context = {
       installation_id: env.PAYMENT_INSTALLATION_ID || "",
       cart_id: cartId,
@@ -151,16 +153,20 @@ export async function submitOwnedCheckout(
       quote_hash: captured.quote_hash,
       snapshot_hash: checkoutSnapshot(captured.cart),
       pricing_snapshot_hash: checkoutPricingFingerprint(captured.cart),
-      account_hash: options.accountHash,
+      account_hash: pinned.options.accountHash,
       amount: captured.quote.totals.total,
       currency: captured.quote.header.currency_code,
     };
-    return { context, data: JSON.parse(JSON.stringify(session.data)) };
+    return {
+      context,
+      data: JSON.parse(JSON.stringify(session.data)),
+      options: pinned.options,
+    };
   });
   if (!initial) return ownedCheckoutStatus(scope, cartId, owner);
   const read = await readVersionedAdmissionSettlement(
     scope,
-    options,
+    initial.options,
     {
       data: initial.data,
       session_id: initial.context.session_id,

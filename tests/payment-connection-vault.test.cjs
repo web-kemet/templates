@@ -139,3 +139,38 @@ test("public projection contains no credential identity/ciphertext/secrets and c
     assert.ok(!JSON.stringify(projection).includes(value));
   assert.equal(draftProjection().revision, 0);
 });
+test("invoice binding secrets authenticate the exact invoice session", () => {
+  const bound = {
+    ...context,
+    field: "invoice_binding_secret",
+    invoiceSessionId: "payses_first",
+  };
+  const sealed = sealCredential(
+    "synthetic-independent-invoice-binding-secret",
+    bound,
+    env,
+  );
+  assert.equal(
+    openCredential(sealed, bound, env),
+    "synthetic-independent-invoice-binding-secret",
+  );
+  for (const patch of [
+    { invoiceSessionId: "payses_other" },
+    { invoiceSessionId: undefined },
+    { field: "ipn_secret" },
+    { version: "gcv_" + "b".repeat(32) },
+  ])
+    assert.throws(
+      () => openCredential(sealed, { ...bound, ...patch }, env),
+      /Payment vault unavailable/,
+    );
+  assert.throws(
+    () =>
+      sealCredential(
+        "synthetic-secret",
+        { ...bound, invoiceSessionId: undefined },
+        env,
+      ),
+    /Payment vault unavailable/,
+  );
+});

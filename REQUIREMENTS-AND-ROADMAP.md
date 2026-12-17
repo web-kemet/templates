@@ -812,3 +812,16 @@ loopback HTTP tests cover concurrent guest submission through paid native order 
 proof/body/actor attacks (payment tests now 92/92). Frontend issuance/forwarding/logout hooks are in
 source but inactive. Full browser/JWT middleware, native-cart ownership/transfer, vault handoff/drain,
 public event delivery and lifecycle/review recovery still block M5; no user deployment action yet.
+
+### M5 invoice configuration/drain increment — inactive
+- [x] Internal vault-selected invoice issuance with durable per-session immutable config
+  before external POST; reuse existing uncertain-write reservation/no-blind-retry journal.
+- [x] Pinned configuration required on owned submission; bound invoice settlement can
+  continue during audited drain, with final admission revision/digest checks.
+- [x] Conservative internal drain: refuse new obligations and refuse disable until every
+  pinned obligation has native accounting; disposable native/mock regression coverage.
+- [ ] Wire native session creation/handoff to this building block with trusted derived amounts.
+- [ ] Reconcile legacy/unpaid/expired/uncertain obligations and accept safe rotation operations.
+- [ ] Reliable downstream order events; lifecycle/manual review; deployment/JWT/browser acceptance.
+All source activation gates stay closed. Migration 20261217170100 authored/scratch-tested
+only; merchant/demo databases unchanged.

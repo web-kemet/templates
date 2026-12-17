@@ -84,10 +84,30 @@ export async function lockSettlementReadForAdmission(
     compareCryptoAmounts(e.pay_amount, e.actually_paid) !== 0
   )
     reject();
+  const invoicePin = await trx("gateway_invoice_configuration")
+    .where({ session_id: context.session_id })
+    .first();
+  if (
+    invoicePin &&
+    (invoicePin.amount_minor !== minor ||
+      invoicePin.currency !== context.currency ||
+      invoicePin.account_hash !== context.account_hash ||
+      e.request_hash !==
+        digest([
+          context.account_hash,
+          context.session_id,
+          minor,
+          context.currency,
+          invoicePin.configuration.payCurrency,
+          invoicePin.configuration_hash,
+        ]))
+  )
+    reject();
   await lockAdmissionConnectionVersion(
     trx,
     context.installation_id,
     evidence.connection,
+    invoicePin ? context.session_id : undefined,
   );
   const checkout = await trx("gateway_checkout")
     .select(

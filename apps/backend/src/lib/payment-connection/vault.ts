@@ -1,9 +1,13 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-export type CredentialField = "api_key" | "ipn_secret";
+export type CredentialField =
+  | "api_key"
+  | "ipn_secret"
+  | "invoice_binding_secret";
 export type VaultContext = {
   installation: string;
   version: string;
   field: CredentialField;
+  invoiceSessionId?: string;
 };
 export type SealedCredential = {
   schema: 1;
@@ -70,7 +74,11 @@ function aad(context: VaultContext) {
   if (
     !identifier.test(context.installation) ||
     !/^gcv_[a-f0-9]{32}$/.test(context.version) ||
-    !["api_key", "ipn_secret"].includes(context.field)
+    !["api_key", "ipn_secret", "invoice_binding_secret"].includes(
+      context.field,
+    ) ||
+    (context.field === "invoice_binding_secret" &&
+      !/^payses_[A-Za-z0-9]+$/.test(context.invoiceSessionId || ""))
   )
     throw Error("Payment vault unavailable");
   return Buffer.from(
@@ -80,6 +88,9 @@ function aad(context: VaultContext) {
       context.installation,
       context.version,
       context.field,
+      ...(context.field === "invoice_binding_secret"
+        ? [context.invoiceSessionId]
+        : []),
     ]),
   );
 }

@@ -1117,3 +1117,36 @@ knowing a native Medusa cart ID may still reach ordinary native cart endpoints; 
 protects payment/admission/receipt routes and is **not** a claim that every native cart endpoint has
 been replaced. Existing-customer/guest merges are currently refused by the immutable binding until
 a deliberate transfer policy is implemented. Nothing in this continuation activates payment.
+
+## Vault invoice configuration and conservative drain foundation
+
+`createVersionedInvoice` is an internal building block, **not** a wired replacement for
+the legacy handoff workflow. It serializes on the connection, reserves an append-only
+per-session configuration before POST, decrypts the selected immutable merchant API-key
+version, and uses the existing unique invoice-attempt journal/shared lock. An uncertain
+POST still becomes review, never a blind retry. Retries use the stored callbacks,
+account/currency policy and per-session encrypted signing secret, not changed env values.
+The new vault AAD field additionally authenticates the exact invoice session; existing
+API-key/IPN ciphertext remains compatible. No secrets are returned by shopper receipts.
+
+Owned submission now requires this pinned configuration; unbound legacy sessions fail
+closed rather than falling back to current env credentials. The lower-level settlement
+reader retains enabled-only legacy test compatibility, not a legacy shopper admission path.
+Final admission verifies the pinned amount/account/request digest and connection version.
+
+Internal `changeInvoiceDrain` (no public route) starts draining under the same connection
+row lock used by reservation. Only previously pinned invoices at the immediately preceding
+revision can continue settlement; stale pre-drain evidence fails version revalidation.
+New reservations are rejected. Drain finish requires accounting markers for **every**
+pinned obligation on that credential version, including reservations interrupted before
+POST. Thus failed/expired/uncertain invoices conservatively block disabling pending future
+manual reconciliation; no timeout is treated as proof that an invoice cannot be paid.
+After finish, draft credential replacement can use the existing disabled-state commands;
+no live activation, rotation UI, or legacy-invoice migration is implemented here.
+
+Migration `20261217170100` adds append-only invoice configuration/drain audit history and
+refuses downgrade with history. Source migrations: **21 ledger + 2 merchantSecurity +
+3 gatewaySettings**; tested only on disposable PostgreSQL. Native fixture asserts concurrent
+mock issuance = one POST, vault key use, config-drift replay, ciphertext confidentiality,
+immutable history, draining settlement/receipt, blocked new issuance, and unresolved drain
+refusal. Legacy handoff/native session creation and release authorization remain blockers.

@@ -10,7 +10,6 @@ import {
   bindNewCheckoutOwner,
 } from "./checkout-owner";
 import {
-  admissionInstallationOptions,
   ownedCheckoutStatus,
   submitOwnedCheckout,
   type AdmissionInstallationOptions,
@@ -73,7 +72,7 @@ export async function handleOwnedCheckoutHttp(
         req.scope,
         body.cart_id,
         proof,
-        server.installationOptions || admissionInstallationOptions(env),
+        server.installationOptions,
         server.locationId || env.NOWPAYMENTS_CHECKOUT_STOCK_LOCATION_ID || "",
         env,
       ),

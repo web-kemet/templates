@@ -49,6 +49,10 @@ module.exports = async function ({ container, db }) {
   const nativeCompleteRoute = require(
     resolve(dir, "../../api/store/nowpayments/native-complete/route.js"),
   );
+  const { createVersionedInvoice } = require(
+    resolve(dir, "invoice-configuration.js"),
+  );
+  const { changeInvoiceDrain } = require(resolve(dir, "invoice-drain.js"));
   const { captureNativeCartQuote } = require(
     resolve(dir, "capture-native-cart.js"),
   );
@@ -84,7 +88,8 @@ module.exports = async function ({ container, db }) {
   );
   const oldFetch = globalThis.fetch;
   Object.assign(process.env, env);
-  let calls = 0;
+  let calls = 0,
+    invoicePosts = 0;
   let httpServer;
   try {
     const cartService = container.resolve(Modules.CART),
@@ -258,15 +263,7 @@ module.exports = async function ({ container, db }) {
       raw_amount: JSON.stringify({ value: "22", precision: 20 }),
       data: JSON.stringify(data),
     });
-    await db("gateway_attempt").insert(attempt);
     const paymentKey = hash(["nowpayments", options.accountHash, "4001"]);
-    await db("gateway_payment_binding").insert({
-      id: `gpb_${paymentKey}`,
-      payment_key: paymentKey,
-      attempt_id: attempt.id,
-      account_hash: options.accountHash,
-      payment_id: "4001",
-    });
     const context = {
       installation_id: env.PAYMENT_INSTALLATION_ID,
       cart_id: cart.id,
@@ -300,6 +297,27 @@ module.exports = async function ({ container, db }) {
       .where({ id: "nowpayments" })
       .update({ state: "enabled" });
     globalThis.fetch = async (url, request) => {
+      if (url === "https://api.nowpayments.io/v1/invoice") {
+        invoicePosts++;
+        assert.equal(request.method, "POST");
+        assert.equal(
+          request.headers["x-api-key"],
+          "synthetic-integration-api-key-not-live",
+        );
+        const body = JSON.parse(request.body);
+        assert.equal(body.success_url, options.successUrl);
+        assert.equal(body.ipn_callback_url, options.ipnCallbackUrl);
+        return new Response(
+          JSON.stringify({
+            id: "3001",
+            order_id: body.order_id,
+            price_amount: 22,
+            price_currency: "usd",
+            invoice_url: "https://nowpayments.io/payment/?iid=3001",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
       calls++;
       assert.equal(url, "https://api.nowpayments.io/v1/payment/4001");
       assert.equal(request.method, "GET");
@@ -322,7 +340,35 @@ module.exports = async function ({ container, db }) {
         { status: 200, headers: { "content-type": "application/json" } },
       );
     };
-    const read = await readVersionedAdmissionSettlement(
+    const issued = await Promise.all([
+      createVersionedInvoice(
+        container,
+        options,
+        { session_id: session, amount: "22", currency_code: "usd" },
+        env,
+      ),
+      createVersionedInvoice(
+        container,
+        options,
+        { session_id: session, amount: "22", currency_code: "usd" },
+        env,
+      ),
+    ]);
+    assert.equal(invoicePosts, 1);
+    assert.equal(issued[0].id, "3001");
+    assert.deepEqual(issued[0], issued[1]);
+    assert.equal(issued[0].data.signature, data.signature);
+    await db("payment_session")
+      .where({ id: session })
+      .update({ data: JSON.stringify(issued[0].data) });
+    await db("gateway_payment_binding").insert({
+      id: `gpb_${paymentKey}`,
+      payment_key: paymentKey,
+      attempt_id: attempt.id,
+      account_hash: options.accountHash,
+      payment_id: "4001",
+    });
+    let read = await readVersionedAdmissionSettlement(
       container,
       options,
       {
@@ -545,6 +591,42 @@ module.exports = async function ({ container, db }) {
       1,
       "Customer spoof/disabled guard requests must not call provider",
     );
+    const pin = await db("gateway_invoice_configuration")
+      .where({ session_id: session })
+      .first();
+    assert.equal(pin.configuration_hash, configHash);
+    assert.ok(!JSON.stringify(pin).includes(options.bindingSecret));
+    assert.ok(
+      !JSON.stringify(pin).includes("synthetic-integration-api-key-not-live"),
+    );
+    const changedOptions = {
+      ...options,
+      successUrl: "https://new.example.test/return",
+      bindingSecret: "changed-independent-signing-secret-not-current",
+    };
+    const oldInvoiceReplay = await createVersionedInvoice(
+      container,
+      changedOptions,
+      { session_id: session, amount: "22", currency_code: "usd" },
+      env,
+    );
+    assert.deepEqual(oldInvoiceReplay, issued[0]);
+    assert.equal(invoicePosts, 1);
+    await assert.rejects(
+      createVersionedInvoice(
+        container,
+        options,
+        { session_id: session, amount: "23", currency_code: "usd" },
+        env,
+      ),
+      /Invoice obligation changed/,
+    );
+    await assert.rejects(
+      db("gateway_invoice_configuration")
+        .where({ session_id: session })
+        .update({ configuration_hash: "0".repeat(64) }),
+      /Invoice configuration history is append-only/,
+    );
     const reserve = () =>
       db.transaction(async (trx) => {
         await trx.raw("set local lock_timeout='2s'");
@@ -733,6 +815,55 @@ module.exports = async function ({ container, db }) {
     assert.equal((await db("gateway_order_admission")).length, 0);
     assert.equal((await db("gateway_admission_freeze")).length, 0);
     assert.equal((await db("gateway_checkout_preparation")).length, 0);
+    const preDrain = await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .first();
+    const draining = await changeInvoiceDrain(
+      container,
+      "user_synthetic",
+      preDrain.revision,
+      "start",
+      env.PAYMENT_INSTALLATION_ID,
+    );
+    assert.equal(draining.state, "draining");
+    await assert.rejects(
+      changeInvoiceDrain(
+        container,
+        "user_synthetic",
+        draining.revision,
+        "finish",
+        env.PAYMENT_INSTALLATION_ID,
+      ),
+      /unresolved obligations/,
+    );
+    await assert.rejects(
+      createVersionedInvoice(
+        container,
+        options,
+        {
+          session_id: "payses_blockedDrain",
+          amount: "22",
+          currency_code: "usd",
+        },
+        env,
+      ),
+      /Invalid invoice obligation|Admission connection version unavailable/,
+    );
+    assert.equal(invoicePosts, 1);
+    read = await readVersionedAdmissionSettlement(
+      container,
+      changedOptions,
+      {
+        data: issued[0].data,
+        session_id: session,
+        amount: "22",
+        currency_code: "usd",
+        quote_hash: captured.quote_hash,
+      },
+      env,
+    );
+    assert.equal(read.status, "verified");
+    assert.equal(read.evidence.connection.state, "draining");
     const submits = await Promise.all([
       callHttp("/submit"),
       callHttp("/submit"),
@@ -1559,7 +1690,30 @@ module.exports = async function ({ container, db }) {
       db.raw("truncate gateway_checkout_owner"),
       /Checkout ownership is immutable/,
     );
+    const drained = await changeInvoiceDrain(
+      container,
+      "user_synthetic",
+      draining.revision,
+      "finish",
+      env.PAYMENT_INSTALLATION_ID,
+    );
+    assert.equal(drained.state, "disabled");
+    assert.equal((await callHttp("/status")).body.status, "order");
+    await assert.rejects(
+      createVersionedInvoice(
+        container,
+        options,
+        { session_id: "payses_afterDrain", amount: "22", currency_code: "usd" },
+        env,
+      ),
+      /Admission connection version unavailable/,
+    );
+    assert.equal(invoicePosts, 1);
+    assert.equal((await db("gateway_invoice_drain_audit")).length, 2);
     return {
+      vault_invoice_creation_one_mock_post_with_immutable_config: true,
+      existing_invoice_config_survives_drift_and_draining: true,
+      drain_refuses_new_invoice_and_unresolved_obligations: true,
       guest_owner_capability_http_submit_and_receipt: true,
       customer_actor_binding_and_spoof_rejection: true,
       missing_owner_guard_refuses_checkout: true,

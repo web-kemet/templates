@@ -1,3 +1,4 @@
+import { pinnedInvoiceOptions } from "./invoice-configuration";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
@@ -89,6 +90,12 @@ export async function readVersionedAdmissionSettlement(
       const connection = await lockAdmissionConnectionVersion(
         trx,
         vault.installation,
+        undefined,
+        (await trx("gateway_invoice_configuration")
+          .where({ session_id: readInput.session_id })
+          .first())
+          ? readInput.session_id
+          : undefined,
       );
       // Metadata function deliberately cannot see ciphertext; only this server-side
       // resolver selects the one field needed, while that same immutable row is locked.
@@ -110,7 +117,13 @@ export async function readVersionedAdmissionSettlement(
         },
         env,
       );
-      return { connection, apiKey };
+      const bound = await trx("gateway_invoice_configuration")
+        .where({ session_id: readInput.session_id })
+        .first();
+      const selectedOptions = bound
+        ? (await pinnedInvoiceOptions(trx, readInput.session_id, env)).options
+        : installationOptions;
+      return { connection, apiKey, selectedOptions, bound: !!bound };
     });
     const provider = new NowpaymentsProvider(
       {
@@ -119,13 +132,13 @@ export async function readVersionedAdmissionSettlement(
       },
       {
         apiKey: captured.apiKey,
-        accountHash: installationOptions.accountHash,
-        bindingSecret: installationOptions.bindingSecret,
-        ipnCallbackUrl: installationOptions.ipnCallbackUrl,
-        successUrl: installationOptions.successUrl,
-        cancelUrl: installationOptions.cancelUrl,
-        payCurrency: installationOptions.payCurrency,
-        fiatCurrencies: [...installationOptions.fiatCurrencies],
+        accountHash: captured.selectedOptions.accountHash,
+        bindingSecret: captured.selectedOptions.bindingSecret,
+        ipnCallbackUrl: captured.selectedOptions.ipnCallbackUrl,
+        successUrl: captured.selectedOptions.successUrl,
+        cancelUrl: captured.selectedOptions.cancelUrl,
+        payCurrency: captured.selectedOptions.payCurrency,
+        fiatCurrencies: [...captured.selectedOptions.fiatCurrencies],
       },
     );
     const result = await provider.verifySettlementForAdmission(readInput);
@@ -135,6 +148,7 @@ export async function readVersionedAdmissionSettlement(
         trx,
         vault.installation,
         captured.connection,
+        captured.bound ? readInput.session_id : undefined,
       );
     });
     if (result.status !== "verified") return result;
