@@ -766,7 +766,7 @@ test(
           const ledgerFiles = (await readdir(ledgerMigrationDir))
             .filter((name) => /^Migration[0-9]+\.js$/.test(name))
             .sort();
-          assert.equal(ledgerFiles.length, 17);
+          assert.equal(ledgerFiles.length, 18);
           for (const file of ledgerFiles) {
             const name = file.slice(0, -3);
             await migrate(

@@ -789,3 +789,9 @@ Inventory implementation update: the isolated bound-order path now reserves real
 atomically and rejects shortages, with rollback/retry/concurrency tests and initial permanent
 hold guards. This is not fulfillment, paid order completion, a release protocol, or M5 acceptance.
 No merchant environment migration or real-provider operation has been performed.
+
+Checkout recovery update: admission + preparation intent now commit together; the internal worker
+reconciles one bound order and commits stock + internal stage fact atomically. Expired lease retry,
+stale-worker fencing, failure rollback and review routing have isolated actual-native proof.
+This is preparation only, not checkout success or automatic compensation. No deployment action is
+required; activation remains closed and M5 acceptance remains incomplete.

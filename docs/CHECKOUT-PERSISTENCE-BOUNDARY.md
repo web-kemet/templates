@@ -962,3 +962,38 @@ Proof: combined native-schema fixture covers insufficient stock with no partial 
 injected failure after native writes with counter rollback, concurrent/repeated one-hold outcome,
 and native reservation mutation/level reduction/truncate refusal. Payment tests (90), native
 suite, typecheck and diff checks pass. This does not complete M5 or the shopper checkout journey.
+
+### Durable preparation coordinator (not checkout completion)
+
+`reserveQueuedNativeOrderAdmission` now combines locked native admission/freeze and an immutable
+server-selected warehouse intent in the caller transaction. A failure inserting the intent rolls
+back the admission and freeze too. Old low-level admission functions remain internal primitives;
+they do not implicitly enqueue pre-existing admissions or choose warehouse policy.
+
+`runCheckoutPreparation` processes one due job using row locking, SKIP LOCKED, a random lease token
+and database-clock expiry. It reconciles/creates the bound native order, then reserves inventory
+and atomically records `gateway.order.inventory_reserved.v1` plus the prepared state. This is a
+private durable **stage fact**, not an `order.placed` event or a delivered outbox message. No email,
+fulfillment, payment authorization/capture/refund/provider POST, or cart completion occurs here.
+No HTTP route or scheduler invokes the new coordinator; activation remains closed.
+
+A materialized order can survive failure or worker death between stages. Retrying uses its binding,
+not another order. Native inventory failures and stage-record failures roll back inventory writes,
+then record only a fixed failure code. Retries wait 30 seconds; eight claims maximum lead to review.
+Expired leases are recoverable; a stale token cannot reserve stock or acknowledge another worker's
+job. The final lease predicate is rechecked before committing prepared state. Lease expiry itself
+never deletes an order, cancels a payment, or releases stock for already-settled money. Operations
+in review have no automatic reset/compensation endpoint; merchant recovery policy is unfinished.
+Native service calls are not promised a hard wall-clock timeout; leases fence later acknowledgements.
+
+Prepared/event consistency is deferred-checked at commit, including binding and actual native
+reservation identity/quantity. Preparation identity, warehouse and terminal state cannot be rewritten;
+stage facts are append-only. This does not replace database-role hardening or full lifecycle guards.
+
+Combined actual-native fixture now proves atomic enqueue failure rollback; stock failure/backoff;
+late inventory and stage-fact failure rollback; stale-worker refusal without overwriting a newer
+lease; expired-lease recovery with the same committed order; concurrent one-prepared/one-stage
+outcome; terminal identity protection; and fabricated prepared/event state rejection. Exhausted
+retry-to-review is exercised in an outer rolled-back transaction. Worker death is simulated with
+expired DB lease state, not claimed as an OS-kill test. Payment tests 90/90, native integration and
+workspace typecheck pass. M5 and the paid shopper checkout journey remain incomplete.

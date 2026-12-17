@@ -2,7 +2,10 @@
 const assert = require("node:assert/strict");
 const { createHash, createHmac, randomBytes } = require("node:crypto");
 const { resolve, dirname } = require("node:path");
-const { Modules } = require("@medusajs/framework/utils");
+const {
+  Modules,
+  ContainerRegistrationKeys,
+} = require("@medusajs/framework/utils");
 const hash = (v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 module.exports = async function ({ container, db }) {
@@ -35,6 +38,9 @@ module.exports = async function ({ container, db }) {
   );
   const { readVersionedAdmissionSettlement } = require(
     resolve(dir, "versioned-settlement.js"),
+  );
+  const { reserveQueuedNativeOrderAdmission, runCheckoutPreparation } = require(
+    resolve(dir, "prepare-checkout.js"),
   );
   const { checkoutFiatMinorUnits } = require(resolve(dir, "fiat-amount.js"));
   const { saveConnectionDraft } = require(
@@ -287,7 +293,12 @@ module.exports = async function ({ container, db }) {
     const reserve = () =>
       db.transaction(async (trx) => {
         await trx.raw("set local lock_timeout='2s'");
-        return reserveCapturedNativeOrderAdmission(trx, context, read.evidence);
+        return reserveQueuedNativeOrderAdmission(
+          trx,
+          context,
+          read.evidence,
+          stockLocation.id,
+        );
       });
     // Detect a genuine committed native mutation between provider read and final capture.
     await cartService.updateLineItems(line.id, { quantity: 3 });
@@ -454,7 +465,31 @@ module.exports = async function ({ container, db }) {
       Number((await db("gateway_admission_freeze").count("* as n").first()).n),
       0,
     );
+    await db.raw(
+      "create function integration_enqueue_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic enqueue failure'; end $$;create trigger integration_enqueue_fail before insert on gateway_checkout_preparation for each row execute function integration_enqueue_fail();",
+    );
+    try {
+      await assert.rejects(reserve(), /synthetic enqueue failure/);
+    } finally {
+      await db.raw(
+        "drop trigger integration_enqueue_fail on gateway_checkout_preparation;drop function integration_enqueue_fail();",
+      );
+    }
+    assert.equal((await db("gateway_order_admission")).length, 0);
+    assert.equal((await db("gateway_admission_freeze")).length, 0);
+    assert.equal((await db("gateway_checkout_preparation")).length, 0);
     const result = await reserve();
+    const tick = () => runCheckoutPreparation(container);
+    const makeDue = () =>
+      db("gateway_checkout_preparation")
+        .where({ admission_id: result.id })
+        .update({
+          available_at: db.raw("clock_timestamp()-interval '1 second'"),
+        });
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).state,
+      "queued",
+    );
     assert.equal(result.state, "reserved");
     const stored = await db("gateway_order_admission")
       .where({ id: result.id })
@@ -731,6 +766,26 @@ module.exports = async function ({ container, db }) {
         .update({ variant_id: "variant_wrong" }),
       /Admission order quote mismatch/,
     );
+    await assert.rejects(
+      db("gateway_checkout_preparation")
+        .where({ admission_id: result.id })
+        .update({ state: "prepared" }),
+      /Checkout prepared stage inconsistent/,
+    );
+    await assert.rejects(
+      db("gateway_checkout_preparation")
+        .where({ admission_id: result.id })
+        .update({ location_id: "sloc_other" }),
+      /Checkout preparation identity or terminal state protected/,
+    );
+    await assert.rejects(
+      db("gateway_checkout_stage_event").insert({
+        admission_id: result.id,
+        order_id: simultaneous[0].order_id,
+        type: "gateway.order.inventory_reserved.v1",
+      }),
+      /Checkout prepared stage inconsistent/,
+    );
     const { reserveAdmissionInventory } = require(
       resolve(dir, "reserve-inventory.js"),
     );
@@ -744,10 +799,13 @@ module.exports = async function ({ container, db }) {
         stocked_quantity: 0,
         raw_stocked_quantity: JSON.stringify({ value: "0", precision: 20 }),
       });
-    await assert.rejects(
-      reserveStock(),
-      /Insufficient or inconsistent inventory/,
+    assert.equal((await tick()).phase, "retry");
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).failure_code,
+      "preparation_failed",
     );
+    assert.equal((await tick()).phase, "idle");
+    await makeDue();
     assert.equal((await db("gateway_admission_inventory")).length, 0);
     assert.equal(
       (await db("reservation_item").where({ external_id: result.id })).length,
@@ -763,10 +821,8 @@ module.exports = async function ({ container, db }) {
       "create function integration_inventory_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic inventory journal failure'; end $$; create trigger integration_inventory_fail before insert on gateway_admission_inventory for each row execute function integration_inventory_fail();",
     );
     try {
-      await assert.rejects(
-        reserveStock(),
-        /synthetic inventory journal failure/,
-      );
+      assert.equal((await tick()).phase, "retry");
+      assert.equal((await db("gateway_checkout_stage_event")).length, 0);
     } finally {
       await db.raw(
         "drop trigger integration_inventory_fail on gateway_admission_inventory;drop function integration_inventory_fail();",
@@ -786,9 +842,146 @@ module.exports = async function ({ container, db }) {
       ),
       0,
     );
+    await makeDue();
+    // Failure after native inventory writes but before durable stage acknowledgement.
+    await db.raw(
+      "create function integration_stage_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic private stage failure'; end $$;create trigger integration_stage_fail before insert on gateway_checkout_stage_event for each row execute function integration_stage_fail();",
+    );
+    try {
+      assert.equal((await tick()).phase, "retry");
+    } finally {
+      await db.raw(
+        "drop trigger integration_stage_fail on gateway_checkout_stage_event;drop function integration_stage_fail();",
+      );
+    }
+    assert.equal(
+      (await db("reservation_item").where({ external_id: result.id })).length,
+      0,
+    );
+    assert.equal((await db("gateway_admission_inventory")).length, 0);
+    assert.equal((await db("gateway_checkout_stage_event")).length, 0);
+    assert.equal(
+      Number(
+        (
+          await db("inventory_level")
+            .where({ inventory_item_id: inventoryItem.id })
+            .first()
+        ).reserved_quantity,
+      ),
+      0,
+    );
+    assert.ok(
+      !JSON.stringify(await db("gateway_checkout_preparation")).includes(
+        "synthetic private stage failure",
+      ),
+    );
+    // Exercise exhausted retry routing inside an outer rollback, without altering the
+    // real job's remaining retry budget. Native order readback is read-only here.
+    const rollbackReview = Error("rollback synthetic review proof");
+    await assert.rejects(
+      db.transaction(async (outer) => {
+        await outer("gateway_checkout_preparation")
+          .where({ admission_id: result.id })
+          .update({
+            attempts: 8,
+            available_at: outer.raw("clock_timestamp()-interval '1 second'"),
+          });
+        const scope = {
+          resolve: (key) =>
+            key === ContainerRegistrationKeys.PG_CONNECTION
+              ? outer
+              : container.resolve(key),
+        };
+        assert.equal((await runCheckoutPreparation(scope)).phase, "review");
+        assert.equal(
+          (await outer("gateway_checkout_preparation").first()).failure_code,
+          "retry_exhausted",
+        );
+        assert.equal((await runCheckoutPreparation(scope)).phase, "idle");
+        throw rollbackReview;
+      }),
+      (e) => e === rollbackReview,
+    );
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).state,
+      "retry",
+    );
+    // A stale worker must not reserve inventory or acknowledge another worker's lease.
+    await makeDue();
+    const newerToken = "11111111-2222-4333-8444-555555555555";
+    const nativeOrderService = container.resolve(Modules.ORDER);
+    const stolenScope = {
+      resolve: (key) =>
+        key === Modules.ORDER
+          ? {
+              retrieveOrder: async (...args) => {
+                await db("gateway_checkout_preparation")
+                  .where({ admission_id: result.id })
+                  .update({
+                    lease_token: newerToken,
+                    lease_until: db.raw(
+                      "clock_timestamp()+interval '2 minutes'",
+                    ),
+                  });
+                return nativeOrderService.retrieveOrder(...args);
+              },
+            }
+          : container.resolve(key),
+    };
+    assert.equal(
+      (await runCheckoutPreparation(stolenScope)).phase,
+      "lease_lost",
+    );
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).lease_token,
+      newerToken,
+    );
+    assert.equal(
+      (await db("reservation_item").where({ external_id: result.id })).length,
+      0,
+    );
+    assert.equal((await db("gateway_checkout_stage_event")).length, 0);
+    assert.equal((await tick()).phase, "idle");
+    // Simulated dead worker: native order is already committed, its lease has expired.
+    await db("gateway_checkout_preparation")
+      .where({ admission_id: result.id })
+      .update({
+        state: "running",
+        lease_token: randomBytes(16)
+          .toString("hex")
+          .replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, "$1-$2-$3-$4-$5"),
+        lease_until: db.raw("clock_timestamp()-interval '1 second'"),
+        available_at: db.raw("clock_timestamp()-interval '1 second'"),
+      });
+    const prepared = await Promise.all([tick(), tick()]);
+    assert.equal(prepared.filter((x) => x.phase === "prepared").length, 1);
+    assert.equal(
+      prepared.find((x) => x.phase === "prepared").order_id,
+      simultaneous[0].order_id,
+    );
+    assert.equal((await tick()).phase, "idle");
+    assert.equal((await db("gateway_checkout_stage_event")).length, 1);
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).state,
+      "prepared",
+    );
+    assert.equal(
+      (await db("gateway_checkout_preparation").first()).attempts,
+      5,
+    );
+    assert.equal((await db("order")).length, orderCount + 1);
+    await assert.rejects(
+      db("gateway_checkout_preparation")
+        .where({ admission_id: result.id })
+        .update({ location_id: "sloc_wrong" }),
+      /Checkout preparation identity or terminal state protected/,
+    );
+    await assert.rejects(
+      db("gateway_checkout_stage_event").delete(),
+      /Checkout preparation history protected/,
+    );
     const reserved = await Promise.all([reserveStock(), reserveStock()]);
     assert.equal(reserved[0].phase, "inventory_reserved");
-    await reserveStock();
     const holds = await db("reservation_item").where({
       external_id: result.id,
     });
@@ -822,6 +1015,9 @@ module.exports = async function ({ container, db }) {
       /Initial admission inventory protected/,
     );
     return {
+      durable_admission_and_preparation_enqueue_atomic: true,
+      durable_preparation_retry_and_expired_lease_recovery: true,
+      atomic_inventory_stage_event_and_prepared_state: true,
       integrated_inventory_shortage_rollback_and_concurrent_retry: true,
       integrated_real_native_order_materialization: true,
       atomic_native_cart_order_link: true,

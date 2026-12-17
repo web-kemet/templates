@@ -639,3 +639,10 @@ suite, extended native-schema suite, workspace typecheck and diff checks pass.
   late-failure rollback, concurrent retry without double holding, initial hold mutation guards.
   All local payment/native/type checks pass. Activation remains closed; payment accounting/cart
   completion, shopper ownership/HTTP flow and recovery/release/outbox remain unfinished.
+
+- Durable preparation continuation: atomic admission/freeze + warehouse work intent, leased
+  one-job worker integrating native materialization and native stock reservation, atomic internal
+  inventory stage fact, bounded retry count/backoff and review routing. Fault tests cover stage
+  rollback, stale lease fencing, simulated abandoned lease recovery and concurrent one-result.
+  Native integration, payment 90/90 and typecheck pass. New worker remains unrouted/unscheduled;
+  paid native accounting, cart completion, shopper authorization and lifecycle recovery remain open.
