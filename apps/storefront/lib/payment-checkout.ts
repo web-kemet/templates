@@ -1,4 +1,6 @@
 import "server-only";
+import { currentCheckoutOwner } from "./checkout-owner";
+import { customerToken } from "./customer";
 export { hostedCheckoutUrl } from "./payment-policy";
 import { currentCartId, store } from "./commerce";
 // Release gate: source review + deployment acceptance required; env alone cannot activate.
@@ -42,15 +44,18 @@ export async function paymentReturnStatus(): Promise<PaymentReturn> {
   try {
     const id = await currentCartId();
     if (!id) return { status: "missing" };
+    const owner = await currentCheckoutOwner();
+    if (!owner) return { status: "unavailable" };
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { status: "unavailable" };
     return parsePaymentReturn(
       await store<unknown>(
-        "/nowpayments/status",
+        "/nowpayments/native-status",
         { cart_id: id },
         "POST",
-        undefined,
+        await customerToken(),
         bridge,
+        owner,
       ),
     );
   } catch {

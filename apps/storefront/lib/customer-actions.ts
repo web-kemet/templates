@@ -1,4 +1,5 @@
 "use server";
+import { checkoutOwnerCookieName } from "./checkout-owner";
 import { cartCookieOptions } from "./cart-cookies";
 import { cartCookieName } from "./cart-cookie-name";
 import { cookies } from "next/headers";
@@ -79,6 +80,10 @@ export async function customerLogout(form: FormData) {
     "",
     { ...(await cartCookieOptions()), maxAge: 0 },
   );
+  (await cookies()).set(checkoutOwnerCookieName(), "", {
+    ...(await cartCookieOptions()),
+    maxAge: 0,
+  });
   revalidatePath(`/${locale}`, "layout");
   redirect(`/${locale}/account?saved=signout`);
 }

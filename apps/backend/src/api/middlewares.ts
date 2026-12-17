@@ -2,7 +2,11 @@ import { merchantSessionFence } from "../lib/merchant-email/session-fence";
 import { merchantNativeResetGuard } from "../lib/merchant-email/native-guard";
 import { checkoutAdminWriteMiddleware } from "../lib/checkout-admin-write";
 import { checkoutWriteMiddleware } from "../lib/checkout-write-middleware";
-import { defineMiddlewares } from "@medusajs/framework/http";
+import {
+  type MedusaRequest,
+  authenticate,
+  defineMiddlewares,
+} from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
   MedusaError,
@@ -70,6 +74,60 @@ export default defineMiddlewares({
       middlewares: [checkoutWriteMiddleware],
     },
     {
+      matcher: "/store/nowpayments/native-owner",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
+      matcher: "/store/nowpayments/complete",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
+      matcher: "/store/nowpayments/status",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
+      matcher: "/store/nowpayments/handoff",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
+      matcher: "/store/nowpayments/native-complete",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
+      matcher: "/store/nowpayments/native-status",
+      method: "POST",
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnauthenticated: true,
+        }),
+      ],
+    },
+    {
       matcher: "/store/nowpayments/*",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },
@@ -108,7 +166,7 @@ export default defineMiddlewares({
       matcher: "/store/carts/:id/shipping-methods",
       method: "POST",
       middlewares: [
-        async (req, _res, next) => {
+        async (req: MedusaRequest, _res, next) => {
           try {
             const coverage = await deliveryCoverage(req.scope, req.params.id);
             const body = req.body as

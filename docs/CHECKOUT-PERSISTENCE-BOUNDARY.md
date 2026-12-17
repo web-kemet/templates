@@ -1058,3 +1058,62 @@ manual review recovery, merchant activation/drain, and production role/contentio
 acceptance. Native refunds and reservation release currently **fail closed**, including ordinary
 admin workflows that try them. The exact initial paid path is not a complete merchant lifecycle;
 activation remains closed. The embedded preview-cart problem is parked separately, not declared fixed.
+
+
+### Owned HTTP admission, new-cart binding and restricted receipt
+
+`gateway_checkout_owner` holds a SHA-256 hash of a random 32-byte capability, native cart ID and
+its native customer ID (or null for guest). The explicit post-schema owner installer protects
+append-only ownership and cart customer identity/soft-delete; binding is allowed only for an
+empty cart with no payment-collection/admission history. It is not an adoption endpoint for an
+existing funded/cart-cookie-only session. Missing or disabled owner guards refuse access.
+
+The storefront source hook generates a capability only when the **false source-gated** payment
+feature is accepted/enabled and a brand-new cart has just been returned by the server. It sends
+the actual new cart ID, server-held capability, bridge secret and optional customer token to
+`native-owner` before adding items/issuing the cart cookies. The raw capability is then held in
+an HttpOnly, same-policy owner cookie (separate preview namespace) and forwarded only in server
+headers. It is never in localStorage, URLs, browser-provided actor fields or the backend journal.
+Failure during binding does not issue the new cart session; an orphan empty native cart may remain.
+Cart creation/binding are not falsely claimed as one native database transaction. Logout expires
+both the active cart and owner cookies. No existing merchant/demo cart is silently adopted.
+
+`native-complete` accepts exactly `cart_id` from the trusted storefront bridge. It also requires
+the owner capability and, for a customer-bound cart, the same actor populated by Medusa's native
+customer-auth middleware. A guest capability is not sufficient for a customer cart; a body/header
+claim of customer identity is ignored/rejected. The bridge secret alone is not an owner proof.
+The command checks ownership before reading provider configuration/performing provider I/O;
+reconstructs canonical native totals, session and quote fingerprints itself; uses the versioned
+vault GET verifier; then rechecks ownership while reserving admission/freeze/work intent together.
+Concurrent requests reconcile the winning journal, not another order/create or customer total.
+Requests only queue work. A source-gated minute job invokes one existing durable worker tick;
+PostgreSQL claims coordinate workers. The job does not dispatch public order events or fulfill.
+
+`native-status` never performs provider I/O. After ownership validation it reads admission/job
+state and exact accounting, then retrieves the real native order through the public module API.
+Only display number, validated amounts/currency and the existing bounded item/totals summary
+are returned. Raw order/cart IDs, names/address/email, capability, credential and provider data
+are excluded. Responses are private/no-store; missing/incorrect owner proof returns the same
+unavailable result rather than revealing whether an order exists. Configuration/dependency errors
+have fixed outputs. The legacy `/complete` and `/status` URLs are now aliases to these routes,
+not the old `completeCartWorkflow` dispatch path. The legacy handoff is also ownership-gated.
+
+Proof: the combined fixture binds a real new native cart, POSTs concurrent authorized admission
+commands over loopback HTTP, executes the real native worker, and POSTs status/replay to receive
+its actual $22 order receipt without additional provider reads. It verifies wrong bridge/proof,
+unknown cart, extra amount/order/actor fields, actor header spoof, customer-bound proof mismatch,
+wrong-owner rebinding, nonempty-cart rebinding, immutable owner history and disabled guards.
+The fixture's HTTP adapter uses the actual container/handler and real database but does not boot
+Medusa's HTTP middleware/JWT stack. Authenticated customer ownership is tested against real native
+customer/cart rows with trusted actor inputs, **not** claimed as a full customer JWT login proof.
+Release-closed route/alias/job tests ensure no dependency or provider is touched. Payment tests
+92/92, native suite, workspace typecheck and storefront release-policy test pass.
+
+All gates remain false. Before cutover still required: vault-backed invoice issuance/configuration
+and drain, native cart read/write ownership policy, safe guest-to-customer transfer/recovery,
+full Medusa middleware/customer-token/Next cookie acceptance, public event delivery, legitimate
+fulfillment/refund/cancel/review recovery and deployment/role/contention acceptance. In particular,
+knowing a native Medusa cart ID may still reach ordinary native cart endpoints; the new owner proof
+protects payment/admission/receipt routes and is **not** a claim that every native cart endpoint has
+been replaced. Existing-customer/guest merges are currently refused by the immutable binding until
+a deliberate transfer policy is implemented. Nothing in this continuation activates payment.

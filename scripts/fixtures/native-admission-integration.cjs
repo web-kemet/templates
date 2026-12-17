@@ -37,6 +37,18 @@ module.exports = async function ({ container, db }) {
   const { completePreparedAdmission } = require(
     resolve(dir, "complete-prepared-admission.js"),
   );
+  const {
+    bindNewCheckoutOwner,
+    assertCheckoutOwner,
+    installCheckoutOwnerGuards,
+  } = require(resolve(dir, "checkout-owner.js"));
+  await db.transaction((trx) => installCheckoutOwnerGuards(trx));
+  const { handleOwnedCheckoutHttp } = require(
+    resolve(dir, "owned-checkout-http.js"),
+  );
+  const nativeCompleteRoute = require(
+    resolve(dir, "../../api/store/nowpayments/native-complete/route.js"),
+  );
   const { captureNativeCartQuote } = require(
     resolve(dir, "capture-native-cart.js"),
   );
@@ -64,6 +76,8 @@ module.exports = async function ({ container, db }) {
       scratchkey: randomBytes(32).toString("base64"),
     }),
     REDIS_URL: "redis://synthetic-not-connected:6379",
+    NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET:
+      "synthetic-http-bridge-secret-at-least-32-characters",
   };
   const prior = Object.fromEntries(
     Object.keys(env).map((k) => [k, process.env[k]]),
@@ -71,6 +85,7 @@ module.exports = async function ({ container, db }) {
   const oldFetch = globalThis.fetch;
   Object.assign(process.env, env);
   let calls = 0;
+  let httpServer;
   try {
     const cartService = container.resolve(Modules.CART),
       paymentService = container.resolve(Modules.PAYMENT);
@@ -128,15 +143,39 @@ module.exports = async function ({ container, db }) {
         address_1: "Test only",
         country_code: "us",
       },
-      items: [
-        {
-          title: "Synthetic integration item",
-          quantity: 2,
-          unit_price: "10",
-          variant_id: variants[0].id,
-        },
-      ],
     });
+    const owner = {
+      capability: randomBytes(32).toString("hex"),
+      customerId: null,
+    };
+    await db.transaction((trx) => bindNewCheckoutOwner(trx, cart.id, owner));
+    await db.transaction((trx) => assertCheckoutOwner(trx, cart.id, owner));
+    assert.ok(
+      !JSON.stringify(await db("gateway_checkout_owner")).includes(
+        owner.capability,
+      ),
+    );
+    await assert.rejects(
+      db.transaction((trx) =>
+        assertCheckoutOwner(trx, cart.id, {
+          ...owner,
+          capability: randomBytes(32).toString("hex"),
+        }),
+      ),
+      /Checkout unavailable/,
+    );
+    await assert.rejects(
+      cartService.updateCarts(cart.id, { customer_id: "cus_other" }),
+      /Checkout owner cart identity protected/,
+    );
+    await cartService.addLineItems(cart.id, [
+      {
+        title: "Synthetic integration item",
+        quantity: 2,
+        unit_price: "10",
+        variant_id: variants[0].id,
+      },
+    ]);
     const line = await db("cart_line_item").where({ cart_id: cart.id }).first();
     await db("cart_line_item_tax_line").insert({
       id: "integration-tax",
@@ -297,6 +336,215 @@ module.exports = async function ({ container, db }) {
     );
     assert.equal(read.status, "verified");
     assert.equal(calls, 1);
+    httpServer = require("node:http").createServer(async (req, res) => {
+      const chunks = [];
+      for await (const part of req) chunks.push(part);
+      let body;
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString());
+      } catch {
+        res.statusCode = 400;
+        res.end();
+        return;
+      }
+      const request = {
+        headers: req.headers,
+        body,
+        scope: container,
+        auth_context: undefined,
+      };
+      const response = {
+        setHeader: (...args) => res.setHeader(...args),
+        status(code) {
+          res.statusCode = code;
+          return this;
+        },
+        json(value) {
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(value));
+          return this;
+        },
+      };
+      try {
+        if (req.url === "/disabled")
+          await nativeCompleteRoute.POST(request, response);
+        else
+          await handleOwnedCheckoutHttp(
+            request,
+            response,
+            req.url === "/status"
+              ? "status"
+              : req.url === "/bind"
+                ? "bind"
+                : "submit",
+            {
+              enabled: true,
+              installationOptions: options,
+              locationId: stockLocation.id,
+              env,
+            },
+          );
+      } catch {
+        res.statusCode = 500;
+        res.end("{}");
+      }
+    });
+    await new Promise((ok) => httpServer.listen(0, "127.0.0.1", ok));
+    const callHttp = async (
+      path,
+      body = { cart_id: cart.id },
+      headers = {},
+    ) => {
+      const response = await oldFetch(
+        `http://127.0.0.1:${httpServer.address().port}${path}`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-checkout-bridge": env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET,
+            "x-checkout-owner": owner.capability,
+            ...headers,
+          },
+          body: JSON.stringify(body),
+        },
+      );
+      return {
+        code: response.status,
+        cache: response.headers.get("cache-control"),
+        body: await response.json(),
+      };
+    };
+    assert.equal((await callHttp("/disabled")).code, 503);
+    assert.equal(
+      (await callHttp("/submit", undefined, { "x-checkout-bridge": "wrong" }))
+        .code,
+      403,
+    );
+    assert.equal(
+      (
+        await callHttp("/submit", undefined, {
+          "x-checkout-owner": randomBytes(32).toString("hex"),
+        })
+      ).code,
+      403,
+    );
+    assert.equal(
+      (await callHttp("/status", { cart_id: "cart_unknown" })).code,
+      403,
+    );
+    assert.equal(
+      (await callHttp("/submit", { cart_id: cart.id, amount: 1 })).code,
+      400,
+    );
+    assert.equal(
+      (
+        await callHttp("/submit", {
+          cart_id: cart.id,
+          customer_id: "cus_other",
+        })
+      ).code,
+      400,
+    );
+    const before = await callHttp("/status");
+    assert.equal(before.body.status, "pending");
+    assert.equal(before.cache, "private, no-store");
+    assert.equal(
+      calls,
+      1,
+      "Unauthorized/disabled/status requests must not call provider",
+    );
+    const newOwnerCart = await cartService.createCarts({
+      currency_code: "usd",
+    });
+    const newOwnerCapability = randomBytes(32).toString("hex");
+    const boundHttp = await callHttp(
+      "/bind",
+      { cart_id: newOwnerCart.id },
+      { "x-checkout-owner": newOwnerCapability },
+    );
+    assert.equal(boundHttp.code, 200);
+    assert.equal(boundHttp.body.status, "bound");
+    assert.equal(
+      (
+        await callHttp(
+          "/bind",
+          { cart_id: newOwnerCart.id },
+          { "x-checkout-owner": randomBytes(32).toString("hex") },
+        )
+      ).code,
+      403,
+    );
+    assert.equal(
+      (await callHttp("/bind")).code,
+      403,
+      "Cannot attach ownership to a nonempty cart",
+    );
+    const customer = await container
+      .resolve(Modules.CUSTOMER)
+      .createCustomers({ email: "owner-customer@example.test" });
+    const customerCart = await cartService.createCarts({
+      currency_code: "usd",
+      customer_id: customer.id,
+    });
+    const customerProof = {
+      capability: randomBytes(32).toString("hex"),
+      customerId: customer.id,
+    };
+    await db.transaction((trx) =>
+      bindNewCheckoutOwner(trx, customerCart.id, customerProof),
+    );
+    await db.transaction((trx) =>
+      assertCheckoutOwner(trx, customerCart.id, customerProof),
+    );
+    await assert.rejects(
+      db.transaction((trx) =>
+        assertCheckoutOwner(trx, customerCart.id, {
+          ...customerProof,
+          customerId: null,
+        }),
+      ),
+      /Checkout unavailable/,
+    );
+    await assert.rejects(
+      db.transaction((trx) =>
+        assertCheckoutOwner(trx, customerCart.id, {
+          ...customerProof,
+          customerId: "cus_other",
+        }),
+      ),
+      /Checkout unavailable/,
+    );
+    assert.equal(
+      (
+        await callHttp(
+          "/status",
+          { cart_id: customerCart.id },
+          {
+            "x-checkout-owner": customerProof.capability,
+            "x-customer-id": customer.id,
+          },
+        )
+      ).code,
+      403,
+    );
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await trx.raw(
+          "alter table cart disable trigger gateway_checkout_owner_cart_guard",
+        );
+        await assertCheckoutOwner(trx, cart.id, owner);
+      }),
+      /Checkout unavailable/,
+    );
+    await assert.rejects(
+      db.transaction((trx) => bindNewCheckoutOwner(trx, cart.id, owner)),
+      /Checkout unavailable/,
+    );
+    assert.equal(
+      calls,
+      1,
+      "Customer spoof/disabled guard requests must not call provider",
+    );
     const reserve = () =>
       db.transaction(async (trx) => {
         await trx.raw("set local lock_timeout='2s'");
@@ -485,7 +733,17 @@ module.exports = async function ({ container, db }) {
     assert.equal((await db("gateway_order_admission")).length, 0);
     assert.equal((await db("gateway_admission_freeze")).length, 0);
     assert.equal((await db("gateway_checkout_preparation")).length, 0);
-    const result = await reserve();
+    const submits = await Promise.all([
+      callHttp("/submit"),
+      callHttp("/submit"),
+    ]);
+    assert.equal(submits[0].code, 200);
+    assert.equal(submits[0].body.status, "pending");
+    assert.equal(submits[1].code, 200);
+    assert.equal(submits[1].body.status, "pending");
+    const result = await db("gateway_order_admission")
+      .where({ cart_id: cart.id })
+      .first();
     const tick = () => runCheckoutPreparation(container);
     const makeDue = () =>
       db("gateway_checkout_preparation")
@@ -1262,7 +1520,50 @@ module.exports = async function ({ container, db }) {
       order_id: accounting.order_id,
       payment_id: accounting.payment_id,
     });
+    const callsBeforeReceipt = calls;
+    await require(resolve(dir, "owned-checkout.js")).ownedCheckoutStatus(
+      container,
+      cart.id,
+      owner,
+    );
+    const receipt = await callHttp("/status");
+    assert.equal(receipt.code, 200);
+    assert.equal(receipt.body.status, "order");
+    assert.equal(receipt.body.order.total, 22);
+    assert.ok(!JSON.stringify(receipt.body).includes(accounting.order_id));
+    assert.ok(
+      !JSON.stringify(receipt.body).includes(
+        "integration-synthetic@example.test",
+      ),
+    );
+    assert.ok(!JSON.stringify(receipt.body).includes(owner.capability));
+    assert.equal((await callHttp("/submit")).body.status, "order");
+    assert.equal(
+      (
+        await callHttp("/status", undefined, {
+          "x-checkout-owner": randomBytes(32).toString("hex"),
+        })
+      ).code,
+      403,
+    );
+    assert.equal(
+      calls,
+      callsBeforeReceipt,
+      "Replay/status must not reread or recharge provider",
+    );
+    await assert.rejects(
+      db("gateway_checkout_owner").where({ cart_id: cart.id }).delete(),
+      /Checkout ownership is immutable/,
+    );
+    await assert.rejects(
+      db.raw("truncate gateway_checkout_owner"),
+      /Checkout ownership is immutable/,
+    );
     return {
+      guest_owner_capability_http_submit_and_receipt: true,
+      customer_actor_binding_and_spoof_rejection: true,
+      missing_owner_guard_refuses_checkout: true,
+      http_unauthorized_and_body_tamper_refused_before_provider: true,
       native_cart_completed: true,
       separate_worker_accounting_replay_and_mutation_refusal: true,
       native_payment_capture_summary_and_cart_accounted: true,
@@ -1299,6 +1600,7 @@ module.exports = async function ({ container, db }) {
       production_accepted: false,
     };
   } finally {
+    if (httpServer) await new Promise((ok) => httpServer.close(ok));
     globalThis.fetch = oldFetch;
     for (const [key, value] of Object.entries(prior))
       if (value === undefined) delete process.env[key];

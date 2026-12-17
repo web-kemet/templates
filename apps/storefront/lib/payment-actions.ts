@@ -1,4 +1,6 @@
 "use server";
+import { currentCheckoutOwner } from "./checkout-owner";
+import { customerToken } from "./customer";
 import { parsePaymentReturn } from "./payment-return-policy";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -58,6 +60,8 @@ export async function startHostedPayment(
       )
     )
       return { notice: "delivery" };
+    const owner = await currentCheckoutOwner();
+    if (!owner) return { notice: "disabled" };
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { notice: "disabled" };
     const result = await store<{ checkout_url?: string; status?: string }>(
@@ -70,8 +74,9 @@ export async function startHostedPayment(
         price_revision: checkoutDisplayedPriceRevision(cart),
       },
       "POST",
-      undefined,
+      await customerToken(),
       bridge,
+      owner,
     );
     if (result.status === "checkout_changed") {
       const locale = form.get("locale") === "ar" ? "ar" : "en";
@@ -96,14 +101,17 @@ export async function finalizeHostedPayment(
   if (!paymentCheckoutEnabled()) return { notice: "unavailable" };
   try {
     const id = await currentCartId();
+    const owner = await currentCheckoutOwner();
+    if (!owner) return { notice: "unavailable" };
     const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!id || !bridge || bridge.length < 32) return { notice: "unavailable" };
     const response = await store<unknown>(
-      "/nowpayments/complete",
+      "/nowpayments/native-complete",
       { cart_id: id },
       "POST",
-      undefined,
+      await customerToken(),
       bridge,
+      owner,
     );
     const result = parsePaymentReturn(response);
     if (result.status === "order") return { notice: "order" };

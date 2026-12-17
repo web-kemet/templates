@@ -803,3 +803,12 @@ Failure rollback, idempotent races/replay, native mutation refusal and separate-
 are proven locally. This does not issue provider charges or activate checkout. Shopper HTTP ownership,
 public event delivery and merchant lifecycle/recovery/activation acceptance still block M5. The Arena
 preview cart-cookie issue is parked per user instruction; no deployment or credential action is needed.
+
+
+Owned checkout HTTP update: new-cart capability binding, server-derived admission command, durable
+worker integration and ownership-checked receipt are now implemented behind the closed release gate.
+Legacy completion/status URLs no longer dispatch the old compensating workflow. Real native DB +
+loopback HTTP tests cover concurrent guest submission through paid native order receipt and rejected
+proof/body/actor attacks (payment tests now 92/92). Frontend issuance/forwarding/logout hooks are in
+source but inactive. Full browser/JWT middleware, native-cart ownership/transfer, vault handoff/drain,
+public event delivery and lifecycle/review recovery still block M5; no user deployment action yet.

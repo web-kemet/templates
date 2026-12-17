@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Source migration inventory: **19 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
+> Source migration inventory: **20 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -678,3 +678,31 @@ No provider operation, real credential, merchant DB migration, public route/sche
 email or fulfillment occurs. M5 remains incomplete: shopper ownership/HTTP journey, event delivery,
 lifecycle/manual-review recovery, activation/drain and production acceptance remain outstanding.
 The Arena embedded cart issue is explicitly parked at the user's request, not marked resolved.
+
+
+### Ownership-gated HTTP admission and receipt continuation
+
+The native checkout command now derives its own quote/session/amount from native rows, verifies
+shopper capability ownership before the provider GET, rechecks it under admission locks and queues
+the existing durable native worker. The companion status command returns only an allowlisted order
+receipt after exact accounting validation. Old complete/status URLs alias these commands rather
+than invoking the legacy compensating complete-cart workflow. The handoff route now also requires
+ownership. All routes and the newly registered worker job remain behind the false source release gate.
+
+A cryptographically random per-cart capability is stored only as a hash in the append-only backend
+binding; frontend issuance/read/clear hooks use a separate HttpOnly cookie and server-to-server
+headers, never query parameters, public configuration or browser form cart/actor IDs. Binding is
+limited to new empty carts and pins the actual native customer (or guest). Native actor middleware
+is configured; account/cart transfer and capability recovery are deliberately not auto-adopted.
+
+The actual-native fixture now uses a real loopback HTTP adapter to issue concurrent guest admission
+requests, then runs the actual native worker and fetches/replays the owned receipt. Wrong capability,
+bridge, amount/body/actor spoof, customer mismatch and missing guards refuse; provider read is mocked
+GET-only. Payment tests 92/92, native integration, workspace typecheck and storefront release-policy
+test pass. The harness supplies the actual container but is not a deployed Medusa/Next browser/JWT
+end-to-end test. No live merchant migration, provider operation, frontend rebuild or activation.
+
+M5 remains incomplete: vault-backed invoice handoff/config drain, guest/customer cart transfer and
+native cart API ownership cutover, full middleware/JWT/browser acceptance, public event delivery and
+legitimate lifecycle/manual-review recovery still need completion. The Arena preview cookie issue
+remains parked, not claimed resolved.

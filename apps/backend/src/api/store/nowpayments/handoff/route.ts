@@ -1,8 +1,17 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { assertCheckoutOwner } from "../../../../lib/checkout-persistence/checkout-owner";
 import { checkoutBridgeAuthenticated } from "../../../../lib/checkout-bridge";
-import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import type {
+  AuthenticatedMedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http";
 import { checkoutCoordinationEnabled } from "../../../../lib/checkout-coordination";
 import { coordinatedNowpaymentsHandoff } from "../../../../lib/nowpayments-handoff";
-export async function POST(req: MedusaRequest, res: MedusaResponse) {
+export async function POST(
+  req: AuthenticatedMedusaRequest,
+  res: MedusaResponse,
+) {
   res.setHeader("Cache-Control", "no-store");
   if (!checkoutCoordinationEnabled())
     return res.status(503).json({ code: "payment_unavailable" });
@@ -26,6 +35,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     !/^[a-z]{3}$/.test(body.currency)
   )
     return res.status(400).json({ code: "invalid_checkout" });
+  const capability = req.headers["x-checkout-owner"];
+  if (typeof capability !== "string")
+    return res.status(403).json({ code: "payment_unavailable" });
+  try {
+    const db = req.scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
+    await db.transaction(async (trx) => {
+      await trx.raw("set local lock_timeout='5s'");
+      await assertCheckoutOwner(trx, body.cart_id as string, {
+        capability,
+        customerId: req.auth_context?.actor_id || null,
+      });
+    });
+  } catch {
+    return res.status(403).json({ code: "payment_unavailable" });
+  }
   try {
     return res.json(
       await coordinatedNowpaymentsHandoff(req.scope, {

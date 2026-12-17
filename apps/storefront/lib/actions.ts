@@ -1,5 +1,5 @@
 "use server";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -12,6 +12,8 @@ import {
 } from "./commerce";
 import { currentCustomer, customerToken } from "./customer";
 import { cartQuantity, couponCode, couponApplied } from "./cart-validation";
+import { paymentCheckoutEnabled } from "./payment-checkout";
+import { checkoutOwnerCookieName } from "./checkout-owner";
 import { cartCookieOptions } from "./cart-cookies";
 import { cartCookieName } from "./cart-cookie-name";
 function localeOf(form: FormData) {
@@ -36,6 +38,27 @@ async function mutateCart(form: FormData, operation: string) {
           token,
         )
       ).cart;
+      // Bind only this newly created server-returned empty cart, never a form/cart cookie ID.
+      // Release gate is false: existing demo carts and the parked preview remain unchanged.
+      if (paymentCheckoutEnabled()) {
+        const capability = randomBytes(32).toString("hex");
+        const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+        if (!bridge || bridge.length < 32) throw Error("Checkout unavailable");
+        const binding = await store<{ status: string }>(
+          "/nowpayments/native-owner",
+          { cart_id: cart.id },
+          "POST",
+          token,
+          bridge,
+          capability,
+        );
+        if (binding.status !== "bound") throw Error("Checkout unavailable");
+        (await cookies()).set(
+          checkoutOwnerCookieName(),
+          capability,
+          await cartCookieOptions(),
+        );
+      }
       (await cookies()).set(
         cartCookieName(process.env.STOREFRONT_EMBEDDED_PREVIEW === "true"),
         cart.id,

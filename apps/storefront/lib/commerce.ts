@@ -69,6 +69,7 @@ export async function store<T>(
   method?: string,
   token?: string,
   checkoutBridge?: string,
+  checkoutOwner?: string,
 ): Promise<T> {
   const key = process.env.MEDUSA_PUBLISHABLE_KEY;
   if (!key) throw new Error("Store connection is not configured");
@@ -81,6 +82,7 @@ export async function store<T>(
         "x-publishable-api-key": key,
         ...(checkoutBridge ? { "x-checkout-bridge": checkoutBridge } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(checkoutOwner ? { "x-checkout-owner": checkoutOwner } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
