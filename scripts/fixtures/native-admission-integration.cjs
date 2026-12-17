@@ -1,0 +1,309 @@
+// Disposable-only composition test. No provider network, activation API or order dispatch.
+const assert = require("node:assert/strict");
+const { createHash, createHmac, randomBytes } = require("node:crypto");
+const { resolve, dirname } = require("node:path");
+const { Modules } = require("@medusajs/framework/utils");
+const hash = (v) =>
+  createHash("sha256").update(JSON.stringify(v)).digest("hex");
+module.exports = async function ({ container, db }) {
+  assert.equal(process.env.CHECKOUT_NATIVE_PROBE_DIR, process.cwd());
+  assert.equal(new URL(process.env.DATABASE_URL).username, "schema_test");
+  const dir = dirname(process.env.CHECKOUT_ORDER_QUOTE_MODULE);
+  const { captureNativeCartQuote } = require(
+    resolve(dir, "capture-native-cart.js"),
+  );
+  const { reserveCapturedNativeOrderAdmission } = require(
+    resolve(dir, "reserve-admission.js"),
+  );
+  const { readVersionedAdmissionSettlement } = require(
+    resolve(dir, "versioned-settlement.js"),
+  );
+  const { checkoutFiatMinorUnits } = require(resolve(dir, "fiat-amount.js"));
+  const { saveConnectionDraft } = require(
+    resolve(dir, "../payment-connection/repository.js"),
+  );
+  const { checkoutSnapshot } = require(resolve(dir, "../checkout-snapshot.js"));
+  const { checkoutPricingFingerprint } = require(
+    resolve(dir, "../checkout-pricing.js"),
+  );
+  const env = {
+    PAYMENT_INSTALLATION_ID: "native-integration-test",
+    PAYMENT_CREDENTIAL_ACTIVE_KEY_ID: "scratchkey",
+    PAYMENT_CREDENTIAL_KEYS: JSON.stringify({
+      scratchkey: randomBytes(32).toString("base64"),
+    }),
+    REDIS_URL: "redis://synthetic-not-connected:6379",
+  };
+  const prior = Object.fromEntries(
+    Object.keys(env).map((k) => [k, process.env[k]]),
+  );
+  const oldFetch = globalThis.fetch;
+  Object.assign(process.env, env);
+  let calls = 0;
+  try {
+    const cartService = container.resolve(Modules.CART),
+      paymentService = container.resolve(Modules.PAYMENT);
+    const cart = await cartService.createCarts({
+      currency_code: "usd",
+      email: "integration-synthetic@example.test",
+      locale: "en",
+      shipping_address: {
+        first_name: "Synthetic",
+        last_name: "Integration",
+        address_1: "Test only",
+        country_code: "us",
+      },
+      items: [
+        {
+          title: "Synthetic integration item",
+          quantity: 2,
+          unit_price: "10",
+          variant_id: "variant_integration",
+        },
+      ],
+    });
+    const line = await db("cart_line_item").where({ cart_id: cart.id }).first();
+    await db("cart_line_item_tax_line").insert({
+      id: "integration-tax",
+      item_id: line.id,
+      code: "integration-tax",
+      rate: 10,
+    });
+    const capture = () =>
+      db.transaction(async (trx) => {
+        await trx.raw("set local lock_timeout='2s'");
+        return captureNativeCartQuote(trx, cart.id);
+      });
+    const captured = await capture(),
+      minor = checkoutFiatMinorUnits(captured.quote.totals.total, "usd");
+    assert.equal(minor, "2200");
+    const session = "payses_integration",
+      key = hash(["nowpayments", session]);
+    const options = {
+      accountHash: "e".repeat(64),
+      bindingSecret: "synthetic-integration-independent-binding-secret",
+      ipnCallbackUrl: "https://api.example.test/ipn",
+      successUrl: "https://store.example.test/return",
+      cancelUrl: "https://store.example.test/cancel",
+      payCurrency: "btc",
+      fiatCurrencies: ["usd"],
+    };
+    const configHash = hash([
+      options.ipnCallbackUrl,
+      options.successUrl,
+      options.cancelUrl,
+      options.payCurrency,
+      options.fiatCurrencies,
+      "exact-finished-v1",
+    ]);
+    const attempt = {
+      id: `gat_${key}`,
+      session_key: key,
+      provider: "nowpayments",
+      account_hash: options.accountHash,
+      session_id: session,
+      request_hash: hash([
+        options.accountHash,
+        session,
+        minor,
+        "usd",
+        "btc",
+        configHash,
+      ]),
+      reference: `np_${key}`,
+      amount_minor: minor,
+      currency: "usd",
+      pay_currency: "btc",
+      state: "ready",
+      invoice_id: "3001",
+      invoice_key: hash(["nowpayments", options.accountHash, "3001"]),
+    };
+    const data = {
+      attempt_id: attempt.id,
+      session_id: session,
+      account_hash: options.accountHash,
+      signature: createHmac("sha256", options.bindingSecret)
+        .update(JSON.stringify([attempt.id, session, options.accountHash]))
+        .digest("hex"),
+    };
+    const collection = await paymentService.createPaymentCollections({
+      currency_code: "usd",
+      amount: captured.quote.totals.total,
+    });
+    await db("cart_payment_collection").insert({
+      id: "integration-cart-payment",
+      cart_id: cart.id,
+      payment_collection_id: collection.id,
+    });
+    await db("payment_session").insert({
+      id: session,
+      payment_collection_id: collection.id,
+      provider_id: "pp_nowpayments_integration",
+      currency_code: "usd",
+      amount: "22",
+      raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+      data: JSON.stringify(data),
+    });
+    await db("gateway_attempt").insert(attempt);
+    const paymentKey = hash(["nowpayments", options.accountHash, "4001"]);
+    await db("gateway_payment_binding").insert({
+      id: `gpb_${paymentKey}`,
+      payment_key: paymentKey,
+      attempt_id: attempt.id,
+      account_hash: options.accountHash,
+      payment_id: "4001",
+    });
+    const context = {
+      installation_id: env.PAYMENT_INSTALLATION_ID,
+      cart_id: cart.id,
+      session_id: session,
+      provider_id: "pp_nowpayments_integration",
+      quote_hash: captured.quote_hash,
+      snapshot_hash: checkoutSnapshot(captured.cart),
+      pricing_snapshot_hash: checkoutPricingFingerprint(captured.cart),
+      account_hash: options.accountHash,
+      amount: captured.quote.totals.total,
+      currency: "usd",
+    };
+    await db("gateway_checkout").insert({
+      id: "gco_integration",
+      cart_id: cart.id,
+      session_id: session,
+      provider_id: context.provider_id,
+      state: "ready",
+      snapshot_hash: context.snapshot_hash,
+      pricing_snapshot_hash: context.pricing_snapshot_hash,
+    });
+    await saveConnectionDraft(
+      container,
+      "user_synthetic",
+      0,
+      "synthetic-integration-api-key-not-live",
+      "synthetic-integration-ipn-secret-not-live-000000",
+    );
+    // Test setup only; no acceptance/activation API is bypassed in any deployed DB.
+    await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .update({ state: "enabled" });
+    globalThis.fetch = async (url, request) => {
+      calls++;
+      assert.equal(url, "https://api.nowpayments.io/v1/payment/4001");
+      assert.equal(request.method, "GET");
+      assert.equal(
+        request.headers["x-api-key"],
+        "synthetic-integration-api-key-not-live",
+      );
+      return new Response(
+        JSON.stringify({
+          payment_id: "4001",
+          payment_status: "finished",
+          invoice_id: "3001",
+          order_id: attempt.reference,
+          price_amount: "22",
+          price_currency: "usd",
+          pay_currency: "btc",
+          pay_amount: "0.001",
+          actually_paid: "0.001",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+    const read = await readVersionedAdmissionSettlement(
+      container,
+      options,
+      {
+        data,
+        session_id: session,
+        amount: "22",
+        currency_code: "usd",
+        quote_hash: captured.quote_hash,
+      },
+      env,
+    );
+    assert.equal(read.status, "verified");
+    assert.equal(calls, 1);
+    const reserve = () =>
+      db.transaction(async (trx) => {
+        await trx.raw("set local lock_timeout='2s'");
+        return reserveCapturedNativeOrderAdmission(trx, context, read.evidence);
+      });
+    // Detect a genuine committed native mutation between provider read and final capture.
+    await cartService.updateLineItems(line.id, { quantity: 3 });
+    await assert.rejects(reserve(), /Order admission quote mismatch/);
+    assert.equal(
+      Number((await db("gateway_order_admission").count("* as n").first()).n),
+      0,
+    );
+    await cartService.updateLineItems(line.id, { quantity: 2 });
+    const abort = Error("integration caller abort");
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await reserveCapturedNativeOrderAdmission(trx, context, read.evidence);
+        throw abort;
+      }),
+      (e) => e === abort,
+    );
+    assert.equal(
+      Number((await db("gateway_order_admission").count("* as n").first()).n),
+      0,
+    );
+    const connection = await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .first();
+    await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .update({ state: "disabled", revision: connection.revision + 1 });
+    await assert.rejects(
+      reserve(),
+      /Admission connection version unavailable or changed/,
+    );
+    assert.equal(
+      Number((await db("gateway_order_admission").count("* as n").first()).n),
+      0,
+    );
+    await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .update({ state: connection.state, revision: connection.revision });
+    const result = await reserve();
+    assert.equal(result.state, "reserved");
+    const stored = await db("gateway_order_admission")
+      .where({ id: result.id })
+      .first();
+    assert.equal(stored.quote_hash, captured.quote_hash);
+    assert.deepEqual(stored.quote, captured.quote);
+    assert.equal(stored.settlement_evidence.payment_id, "4001");
+    assert.equal(
+      stored.connection_evidence.installation_id,
+      env.PAYMENT_INSTALLATION_ID,
+    );
+    assert.ok(
+      !JSON.stringify(stored).includes(
+        "synthetic-integration-api-key-not-live",
+      ),
+    );
+    await assert.rejects(reserve(), (e) => e.code === "23505");
+    assert.equal(
+      Number((await db("gateway_order_admission").count("* as n").first()).n),
+      1,
+    );
+    return {
+      actual_native_cart_and_payment_rows: true,
+      actual_vault_and_ledger_services: true,
+      mocked_provider_get_only: true,
+      committed_native_change_after_read_rejects: true,
+      caller_abort_rolls_back_reservation: true,
+      connection_disabled_after_provider_read_rejects: true,
+      native_capture_to_versioned_journal_succeeds: true,
+      duplicate_reservation_rejects: true,
+      orders_dispatched: 0,
+      durable_native_freeze_installed: false,
+      shopper_authentication_exercised: false,
+      production_accepted: false,
+    };
+  } finally {
+    globalThis.fetch = oldFetch;
+    for (const [key, value] of Object.entries(prior))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+};

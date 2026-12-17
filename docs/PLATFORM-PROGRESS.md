@@ -579,3 +579,16 @@ shopper capture or permanent per-cart freeze: table locks are global and vanish 
 full combined vault/native/journal journey and coordinator lock ordering remain unaccepted.
 Payment 90 tests, native-schema suite, workspace typecheck pass. No migration/runtime route/
 activation changes and no frontend rebuild; M5 remains incomplete.
+
+### M5 combined native/vault/read/journal integration proof
+
+Extended disposable Medusa harness to load real gateway-settings plus ledger modules.
+A new scratch fixture now composes actual native cart/payment rows, encrypted draft save,
+version-aware vault resolver, real ledger service, mocked provider GET through actual client
+parser, native locked capture and immutable journal reservation in one container. Real native
+cart change and connection disable after provider read refuse; injected caller abort rolls
+back; matching capture commits one reservation and duplicate rejects. No order dispatch,
+invoice/provider write, Redis connection or notification. This is not shopper/authenticated
+full checkout, durable native freeze, payment graph fencing, stock/outbox or recovery proof.
+Payment suite 90 tests, extended native-schema suite and typecheck pass. Existing DBs and
+preview builds untouched; no new migrations in this checkpoint and M5 remains incomplete.

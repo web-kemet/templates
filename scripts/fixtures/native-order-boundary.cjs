@@ -144,6 +144,8 @@ exports.default = async function probe({ container }) {
     payment: container.resolve(Modules.PAYMENT),
     orderService: service,
   });
+  const integratedAdmission =
+    await require("./native-admission-integration.cjs")({ container, db });
   await writeFile(
     resolve(process.cwd(), "native-order-result.json"),
     JSON.stringify(
@@ -151,6 +153,7 @@ exports.default = async function probe({ container }) {
         real_order_module_invoked: true,
         admission_prototype: admissionPrototype,
         cart_freeze_prototype: cartFreeze,
+        integrated_admission_reservation: integratedAdmission,
         repeated_correlation_metadata_created_distinct_orders: true,
         failed_batch_left_no_order_address_summary_or_item_rows: true,
         late_fault_after_two_order_insert_attempts: true,

@@ -729,3 +729,47 @@ accepted and no automatic retry is provided. A durable native freeze and dispatc
 must be committed under the right identity boundaries before these temporary locks can be
 released safely. No production activation or migration application is implied. Existing
 merchant/demo DB and both running frontend builds remain untouched.
+
+## Combined native/vault/provider-read/journal test
+
+The disposable Medusa schema harness now loads the real gateway-settings module alongside
+the ledger module, applies all fourteen ledger and three settings migrations through the
+actual native migration runner, and invokes `native-admission-integration.cjs`. The fixture
+checks its scratch directory/DB user before doing any work and never loads the project's
+real environment. A random synthetic vault master key exists only in process memory.
+
+Unlike the separate component tests, this composition uses real registered native cart,
+payment and paymentLedger services in the same scratch Medusa container. It creates a
+native USD cart with variant content, address and nonempty tax, a native payment collection,
+a linked native session with signed data, real ledger attempt/binding/guard rows and an
+encrypted credential saved through the real draft repository. Fixture-only SQL switches
+the synthetic connection to enabled; this is **not** an activation endpoint or verification
+of production activation prerequisites. No real credentials are entered.
+
+The real version-aware resolver decrypts the saved immutable key; the real provider adapter
+and client parser perform a simulated finished/exact payment read through intercepted global
+fetch. The fixture checks fixed provider GET path/method and the selected synthetic key.
+No outbound provider traffic, Redis connection, invoice POST, native order creation or
+notification send is performed by this composition. It captures native quote content and
+reserves the immutable journal through `reserveCapturedNativeOrderAdmission` in a real
+transaction, without handing that entry point a caller-built cart DTO.
+
+Executed negative/commit cases:
+
+- A real committed native line quantity change **after** provider read causes reservation
+  quote mismatch and leaves no journal row. The fixture restores its synthetic row explicitly.
+- A real connection disable/revision update after provider read refuses reservation and
+  leaves no journal row. Restoration occurs only in this disposable fixture, not a runtime API.
+- Injected caller abort after native capture/journal INSERT rolls back the reservation.
+- Matching native capture commits one reservation with exact canonical quote/hash, selected
+  credential installation/version and payment identity; decrypted key is absent from evidence.
+- A repeated reservation fails unique identity rather than authorizing replay or another order.
+
+This closes the previously untested **native capture + real vault/ledger services + simulated
+provider read + journal** composition. It does not close the full checkout journey: native
+payment/session rows are fixture-created, not driven through a registered live provider;
+shopper HTTP authentication, authenticated cart ownership, native-payment mutation fencing,
+durable per-cart quote freeze, catalog/stock reservations, bound native order dispatch,
+notification outbox and crash recovery of that combined flow remain unfinished. A temporary
+table lock still ends at reservation commit. The report explicitly states zero orders
+dispatched, no durable native freeze and `production_accepted=false`. Activation stays false.

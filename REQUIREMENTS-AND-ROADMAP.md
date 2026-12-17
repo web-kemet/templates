@@ -738,3 +738,13 @@ The new fourteenth ledger migration is disposable-tested only; merchant/demo DB 
   INSERT in disposable schema fixture; add internal native-capture reservation wrapper.
 - [ ] Authenticate shopper/cart ownership and commit durable per-cart financial freeze,
   accepted lock order and native order/inventory/outbox dispatch before temporary locks end.
+
+### Combined native/vault/read/journal integration proof
+
+- [x] Exercise real native cart/payment rows, vault draft save, ledger services, simulated
+  fresh provider GET, locked native quote capture and journal reservation in one disposable
+  migrated Medusa container (fourteen ledger plus three settings migrations).
+- [x] Reject committed cart change or connection disable after read, roll back injected
+  caller abort, commit one matching reservation and reject duplicate identity.
+- [ ] Full authenticated shopper/order journey with durable native financial/payment freeze,
+  order/inventory/outbox dispatch, compensation/recovery and production activation acceptance.
