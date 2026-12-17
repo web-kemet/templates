@@ -814,3 +814,66 @@ end with the caller transaction, not a durable native freeze after journal commi
 no native authorize/capture/compensation/recovery transition policy, catalog/stock protection,
 shopper authentication or bound order/outbox dispatcher. No production route calls it;
 merchant/demo DB and running previews are unchanged. M5 remains incomplete and source-gated.
+
+## Durable initial financial freeze committed with reservation
+
+`Migration20261217110100` adds `gateway_admission_freeze`, an append-only SQL table referencing
+the immutable admission journal, with unique cart identity and a versioned native graph
+fingerprint. This is the fifteenth ledger migration. Native cart/payment triggers are **not**
+created inside module migration order: explicit internal `installInitialAdmissionFreezeGuards`
+runs in a caller transaction only after all native tables exist. It requires exclusive locks
+on the native financial tables plus journal/freeze tables and refuses existing admission
+history. No startup auto-install, HTTP installer or deployment action was performed.
+The disposable native harness calls this primitive explicitly before its combined fixture.
+
+The installer creates deferred native financial graph checks and truncate guards across the
+nine cart financial tables plus cart-payment link, collection, session, payment, capture and
+refund tables. Commit-time checks compare frozen native graph fingerprints and reject added
+collection owners, including all-history links. Global advisory serialization plus ordered
+freeze-row locks make the current implementation deliberately conservative; full scans and
+unrelated-writer contention are still not production performance/lock-order acceptance.
+Only READ COMMITTED mutation/capture transactions are supported; unsupported isolation refuses.
+
+`reserveCapturedNativeOrderAdmission` now inserts the journal **and durable freeze** in the
+same transaction. It requires the enabled native check/truncate triggers on every protected
+table before insertion, and the freeze insert validates journal/cart identity and current
+graph equality. No missing-schema/disabled-guard fallback dispatch is possible through this
+entry point. The lower-level DTO journal primitive remains test groundwork and does not
+install a freeze; no production route calls either helper. Guard presence checks are not
+least-privilege proof against a DB owner altering function definitions/disabling triggers.
+
+The persisted evidence is `native-freeze-sha256-v1`, computed with PostgreSQL SHA-256 over
+the relational JSONB graph; native row identities/history and sensitive session data affect
+the fingerprint without duplicating their values into the freeze table. The graph is read
+server-side; the table stores only hash/version, identity and timestamps. The journal still
+retains the accepted quote/customer delivery content needed for fulfillment; this is not a
+claim all retained checkout evidence is anonymous. Freeze rows cannot be updated/deleted/
+truncated. Downgrade refuses retained evidence or installed native guards. No generic
+unfreeze, expiry, lease takeover, uninstall, compensation bypass or transition API was added.
+
+Executed extended combined-native tests:
+
+- A successful reservation persists exactly matching freeze/journal identity; caller abort
+  rolls both back. Disabling a required guard makes reservation fail and leaves neither row.
+- Post-commit native service cart email/quantity changes reject. SQL completed-at/address/
+  tax/line-delete, session status/signed-data, link deletion, collection amount and inserted
+  payment reject; shared collection ownership also rejects. Native financial table truncate
+  and freeze update/delete/truncate reject. The graph fingerprint remains unchanged.
+- An unrelated native cart create/update still succeeds. A fresh, separate `medusa exec`
+  worker loads the real native cart service and confirms the committed freeze rejects its
+  email/quantity writes too. This is separate-process enforcement, not cluster failover or
+  a full worker-crash recovery test.
+- Freeze JSON contains neither the synthetic signed-session signature nor customer email.
+  These values remain covered by the digest, not copied to that table.
+
+**Initial freeze only, not milestone completion:** ordinary native authorize/capture/cart
+completion writes are deliberately blocked along with conflicting writes. No accepted
+trusted transition exists yet for order creation, native payment/accounting recording,
+cart completion, fulfillment-linked effects, refund/compensation or recovery. The native
+order prototype still uses distinct scratch-only admission tables, not this journal's final
+production binding. Shopper ownership, stock/catalog reservation, outbox and full simulated
+checkout/browser journey also remain open. Thus the persistent freeze is useful safety
+infrastructure but cannot be activated as a complete payment workflow. All production gates
+remain closed. Fifteen ledger + three settings + two security migrations remain unapplied
+to the merchant/demo DB; previews are unchanged. Native suite, payment 90 tests, typecheck
+and diff checks pass at this checkpoint.

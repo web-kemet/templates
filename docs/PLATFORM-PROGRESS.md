@@ -604,3 +604,18 @@ session writer times out while caller retains locks. Initial path only: authoriz
 states and existing payments refuse, not recovery/adoption. Table locks are not durable
 freeze, production contention acceptance or transition policy. Payment 90 tests/typecheck
 and extended native suite pass; no schema changes, activation or preview changes.
+
+### M5 durable initial native financial freeze slice
+
+Added fifteenth ledger migration for append-only journal-linked native freeze fingerprints,
+plus explicit post-native-schema guard installation (no startup/deployment auto-install).
+Native-capture reservation now atomically persists journal+freeze or rolls back. Installed
+deferred checks reject tested conflicting native/payment writes after commit, including
+from a separate Medusa worker. Disabled guard refuses reservation, unrelated cart edits pass,
+and hash-only freeze evidence avoids copying signatures/customer data. Downgrade is fail-
+closed; no unfreeze/transition bypass API exists. Conservative full-scan/advisory/table-lock
+contention and role enforcement still need production acceptance. Native authorize/capture/
+completion are intentionally blocked until the trusted transition coordinator is implemented.
+This finishes the durable **initial freeze slice**, not M5: order binding/dispatch, shopper
+ownership, inventory/outbox/compensation/recovery and full journey remain unfinished. Existing
+DBs and previews unchanged. Payment suite 90 tests, native suite and typecheck pass.

@@ -1,3 +1,4 @@
+import { persistInitialAdmissionFreeze } from "./native-freeze";
 import { lockNativePaymentObligation } from "./lock-native-payment";
 import { captureNativeCartQuote } from "./capture-native-cart";
 import { checkoutFiatAmountsEqual } from "./fiat-amount";
@@ -102,5 +103,12 @@ export async function reserveCapturedNativeOrderAdmission(
   const context = Object.freeze({ ...input });
   const captured = await captureNativeCartQuote(trx, context.cart_id);
   await lockNativePaymentObligation(trx, context, evidence);
-  return reserveOrderAdmission(trx, context, captured.cart, evidence);
+  const result = await reserveOrderAdmission(
+    trx,
+    context,
+    captured.cart,
+    evidence,
+  );
+  await persistInitialAdmissionFreeze(trx, result.id, context.cart_id);
+  return result;
 }

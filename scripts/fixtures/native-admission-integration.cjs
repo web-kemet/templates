@@ -9,6 +9,13 @@ module.exports = async function ({ container, db }) {
   assert.equal(process.env.CHECKOUT_NATIVE_PROBE_DIR, process.cwd());
   assert.equal(new URL(process.env.DATABASE_URL).username, "schema_test");
   const dir = dirname(process.env.CHECKOUT_ORDER_QUOTE_MODULE);
+  const { installInitialAdmissionFreezeGuards } = require(
+    resolve(dir, "native-freeze.js"),
+  );
+  await db.transaction(async (trx) => {
+    await trx.raw("set local lock_timeout='2s'");
+    await installInitialAdmissionFreezeGuards(trx);
+  });
   const { captureNativeCartQuote } = require(
     resolve(dir, "capture-native-cart.js"),
   );
@@ -375,6 +382,23 @@ module.exports = async function ({ container, db }) {
       .catch((error) => {
         assert.equal(error, abort);
       });
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        await trx.raw(
+          "alter table cart disable trigger gateway_native_freeze_check",
+        );
+        await reserveCapturedNativeOrderAdmission(trx, context, read.evidence);
+      }),
+      /Native freeze guards unavailable/,
+    );
+    assert.equal(
+      Number((await db("gateway_order_admission").count("* as n").first()).n),
+      0,
+    );
+    assert.equal(
+      Number((await db("gateway_admission_freeze").count("* as n").first()).n),
+      0,
+    );
     const result = await reserve();
     assert.equal(result.state, "reserved");
     const stored = await db("gateway_order_admission")
@@ -397,7 +421,142 @@ module.exports = async function ({ container, db }) {
       Number((await db("gateway_order_admission").count("* as n").first()).n),
       1,
     );
+    const freeze = await db("gateway_admission_freeze")
+      .where({ admission_id: result.id })
+      .first();
+    assert.equal(freeze.cart_id, cart.id);
+    assert.equal(freeze.native_evidence.schema, "native-freeze-sha256-v1");
+    assert.match(freeze.native_evidence.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(!JSON.stringify(freeze).includes(data.signature));
+    assert.ok(
+      !JSON.stringify(freeze).includes("integration-synthetic@example.test"),
+    );
+    assert.deepEqual(
+      freeze.native_evidence,
+      (
+        await db.raw("select gateway_native_freeze_projection(?) as value", [
+          cart.id,
+        ])
+      ).rows[0].value,
+    );
+    for (const mutate of [
+      () => cartService.updateLineItems(line.id, { quantity: 4 }),
+      () =>
+        cartService.updateCarts(cart.id, {
+          email: "changed-after-commit@example.test",
+        }),
+      () =>
+        db("cart").where({ id: cart.id }).update({ completed_at: db.fn.now() }),
+      () =>
+        db("cart_line_item_tax_line")
+          .where({ item_id: line.id })
+          .update({ rate: 11 }),
+      () =>
+        db("cart_address")
+          .where({ id: captured.cart.shipping_address_id })
+          .update({ country_code: "ca" }),
+      () => db("cart_line_item").where({ id: line.id }).delete(),
+      () =>
+        db("payment_session")
+          .where({ id: session })
+          .update({ status: "authorized" }),
+      () =>
+        db("payment_session")
+          .where({ id: session })
+          .update({
+            data: JSON.stringify({ ...data, signature: "0".repeat(64) }),
+          }),
+      () => db("cart_payment_collection").where({ cart_id: cart.id }).delete(),
+      () =>
+        db("payment_collection")
+          .where({ id: collection.id })
+          .update({ amount: 99 }),
+      () =>
+        db("payment").insert({
+          id: "pay_afterfreeze",
+          payment_collection_id: collection.id,
+          payment_session_id: session,
+          provider_id: context.provider_id,
+          currency_code: "usd",
+          amount: "22",
+          raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+        }),
+    ])
+      await assert.rejects(mutate(), /Durable native admission freeze changed/);
+    await assert.rejects(
+      db("cart_payment_collection").insert({
+        id: "shared-afterfreeze",
+        cart_id: "cart_other",
+        payment_collection_id: collection.id,
+      }),
+      /Durable native admission collection shared/,
+    );
+    await assert.rejects(
+      db("gateway_admission_freeze")
+        .where({ admission_id: result.id })
+        .update({ native_evidence: {} }),
+      /append-only/,
+    );
+    await assert.rejects(
+      db("gateway_admission_freeze")
+        .where({ admission_id: result.id })
+        .delete(),
+      /append-only/,
+    );
+    await assert.rejects(
+      db.raw("truncate cart_line_item cascade"),
+      /Durable native freeze prevents truncate/,
+    );
+    await assert.rejects(
+      db.raw("truncate gateway_admission_freeze"),
+      /append-only/,
+    );
+    const unrelated = await cartService.createCarts({
+      currency_code: "usd",
+      email: "unrelated@example.test",
+    });
+    await cartService.updateCarts(unrelated.id, {
+      email: "unrelated-changed@example.test",
+    });
+    assert.deepEqual(
+      freeze.native_evidence,
+      (
+        await db.raw("select gateway_native_freeze_projection(?) as value", [
+          cart.id,
+        ])
+      ).rows[0].value,
+    );
+    const descriptor = resolve(process.cwd(), "freeze-reconnect-input.json");
+    await require("node:fs/promises").writeFile(
+      descriptor,
+      JSON.stringify({ cart_id: cart.id, line_id: line.id }),
+      { mode: 0o600 },
+    );
+    try {
+      const childEnv = { ...process.env };
+      delete childEnv.REDIS_URL;
+      const child = require("node:child_process").spawnSync(
+        resolve(process.cwd(), "node_modules/.bin/medusa"),
+        ["exec", "./native-freeze-reconnect.cjs"],
+        {
+          cwd: process.cwd(),
+          env: childEnv,
+          encoding: "utf8",
+          timeout: 30000,
+          maxBuffer: 1024 * 1024,
+        },
+      );
+      assert.equal(child.error, undefined);
+      assert.equal(child.status, 0, "New native worker freeze check failed");
+    } finally {
+      await require("node:fs/promises").rm(descriptor, { force: true });
+    }
     return {
+      separate_native_worker_freeze_enforced: true,
+      postcommit_native_and_payment_writes_reject: true,
+      append_only_durable_freeze_evidence: true,
+      missing_native_guard_rolls_back_admission: true,
+      unrelated_cart_update_succeeds: true,
       actual_native_cart_and_payment_rows: true,
       actual_vault_and_ledger_services: true,
       mocked_provider_get_only: true,
@@ -409,7 +568,7 @@ module.exports = async function ({ container, db }) {
       initial_native_payment_graph_mismatch_cases_reject: true,
       concurrent_native_session_writer_blocked: true,
       orders_dispatched: 0,
-      durable_native_freeze_installed: false,
+      durable_native_freeze_installed: true,
       shopper_authentication_exercised: false,
       production_accepted: false,
     };

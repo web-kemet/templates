@@ -204,6 +204,10 @@ try {
     resolve(root, "scripts/fixtures/native-admission-integration.cjs"),
     resolve(project, "native-admission-integration.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-freeze-reconnect.cjs"),
+    resolve(project, "native-freeze-reconnect.cjs"),
+  );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

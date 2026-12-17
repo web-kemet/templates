@@ -758,3 +758,17 @@ The new fourteenth ledger migration is disposable-tested only; merchant/demo DB 
   blocks until caller transaction ends. No authorized/captured/payment-history adoption.
 - [ ] Durable per-cart/payment freeze and native financial transition/compensation/recovery
   policy, authenticated ownership, inventory/outbox/order dispatch and full acceptance.
+
+### Durable initial financial freeze slice
+
+- [x] Add append-only journal-linked fingerprint freeze; explicitly install deferred native
+  cart/payment guards after native schema exists, never auto-activate on startup.
+- [x] Persist journal+freeze atomically; reject missing/disabled native guards and tested
+  post-commit native/payment mutations, including another real Medusa worker. Unrelated
+  cart writes pass; freeze evidence contains hash/version rather than copied signatures/PII.
+- [ ] Trusted order/payment/cart transition coordinator: native completion remains blocked
+  intentionally. Accept lock performance/roles, shopper ownership, stock/outbox/recovery/
+  compensation and complete full simulated journey before any M5 completion claim.
+
+Fifteen ledger migrations now exist; none of this session's pending migrations was applied
+to merchant/demo DB. Persistent initial freeze is not an activatable checkout workflow.

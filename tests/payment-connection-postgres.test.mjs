@@ -766,7 +766,7 @@ test(
           const ledgerFiles = (await readdir(ledgerMigrationDir))
             .filter((name) => /^Migration[0-9]+\.js$/.test(name))
             .sort();
-          assert.equal(ledgerFiles.length, 14);
+          assert.equal(ledgerFiles.length, 15);
           for (const file of ledgerFiles) {
             const name = file.slice(0, -3);
             await migrate(
@@ -1107,7 +1107,7 @@ test(
               /append-only/,
             );
             await assert.rejects(
-              db.raw("truncate gateway_order_admission"),
+              db.raw("truncate gateway_order_admission cascade"),
               /append-only/,
             );
             const AdmissionMigration = requireBackend(
