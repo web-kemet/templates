@@ -5,6 +5,7 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
   let data:
     | {
         enabled: boolean;
+        provider?: "brevo" | "sendgrid";
         deliveries: {
           order_id: string;
           state: string;
@@ -21,9 +22,18 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
       <h2>{t("Paid-order email status", "حالة رسائل الطلبات المدفوعة")}</h2>
       <p>
         {t(
-          "Staging paid-admission receipts only. Brevo acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check Brevo before any manual follow-up. Shipment/refund messages are not included.",
-          "إيصالات الطلبات المسجّلة محاسبياً في الاختبار فقط. قبول بريفو لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع بريفو قبل أي متابعة يدوية. لا تشمل رسائل الشحن أو الاسترداد.",
+          "Staging paid-admission receipts only. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Shipment/refund messages are not included.",
+          "إيصالات الطلبات المسجّلة محاسبياً في الاختبار فقط. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. لا تشمل رسائل الشحن أو الاسترداد.",
         )}
+      </p>
+      <p>
+        {t(
+          "Email delivery options: Brevo or SendGrid, selected during installation. No automatic provider failover.",
+          "خيارات إرسال البريد: بريفو أو سندغريد، تُختار عند التثبيت. لا يوجد تبديل تلقائي بين المزودين.",
+        )}
+        {data?.enabled && data.provider
+          ? ` · ${data.provider === "brevo" ? "Brevo" : "SendGrid"}`
+          : ""}
       </p>
       {!data ? (
         <p role="status">
@@ -46,8 +56,8 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
               {" — "}
               {d.state === "accepted"
                 ? t(
-                    "Accepted by Brevo — delivery unverified",
-                    "قُبلت لدى بريفو — الوصول غير مؤكد",
+                    "Accepted by email provider — delivery unverified",
+                    "قُبلت لدى مزود البريد — الوصول غير مؤكد",
                   )
                 : d.state === "review"
                   ? t(

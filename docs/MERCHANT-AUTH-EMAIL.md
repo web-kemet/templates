@@ -1,5 +1,8 @@
 # Merchant password reset and email verification — Brevo + Cloudflare
 
+> Provider update: Brevo remains the default, with **SendGrid** available through the same Medusa provider interface. See [provider configuration and security-content boundary](NOTIFICATION-PROVIDERS.md). Confidential reset/verification mail deliberately invokes the selected provider class directly rather than persisting token content in native notifications. Existing auth gates, encrypted queue, single-account scope and deferred real-delivery acceptance remain unchanged.
+
+
 Status: source implemented; delivery/runtime/security acceptance pending. Off by default.
 Scope is Medusa **staff/user** emailpass accounts and the custom Next.js merchant dashboard.
 Storefront customer accounts are not enrolled. This does not create staff accounts or

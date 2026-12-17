@@ -37,6 +37,9 @@ importers:
       '@medusajs/medusa':
         specifier: 2.23.2
         version: 2.23.2(48ccb46a79063344a7562f6a95667960)
+      '@medusajs/notification-sendgrid':
+        specifier: 2.23.2
+        version: 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@22.19.7))(@opentelemetry/api@1.10.0)(@types/node@22.19.7)(vite@8.4.2(@types/node@22.19.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7))
       '@medusajs/payment-stripe':
         specifier: 2.23.2
         version: 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@22.19.7))(@opentelemetry/api@1.10.0)(@types/node@22.19.7)(vite@8.4.2(@types/node@22.19.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7))(@types/node@22.19.7)

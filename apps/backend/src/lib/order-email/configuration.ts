@@ -1,4 +1,4 @@
-import { merchantEmail } from "../merchant-email/configuration";
+import { emailProviderConfiguration } from "../email-provider-configuration";
 export function orderEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
   if (
     env.ORDER_EMAIL_ENABLED !== undefined &&
@@ -12,9 +12,8 @@ export function orderEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
     env.MERCHANT_TEST_CHECKOUT_ENABLED !== "true"
   )
     throw Error("Order email requires isolated staging");
-  const key = env.BREVO_API_KEY || "",
-    from = merchantEmail(env.MERCHANT_EMAIL_FROM),
-    storeName = env.ORDER_EMAIL_STORE_NAME?.trim() || "";
+  const { key, from, provider } = emailProviderConfiguration(env);
+  const storeName = env.ORDER_EMAIL_STORE_NAME?.trim() || "";
   const since = env.ORDER_EMAIL_START_AT || "";
   if (
     !key ||
@@ -28,5 +27,5 @@ export function orderEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
     new Date(since).toISOString() !== since
   )
     throw Error("Invalid order email configuration");
-  return { key, from, storeName, since };
+  return { key, from, provider, storeName, since };
 }

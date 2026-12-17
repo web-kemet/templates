@@ -99,7 +99,7 @@ try {
   // No loadEnv call; scratch directory contains no .env. Only an explicit synthetic env is passed.
   await writeFile(
     resolve(project, "medusa-config.js"),
-    `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:"@medusajs/medusa/fulfillment",options:{providers:[{resolve:"@medusajs/medusa/fulfillment-manual",id:"manual"}]}},{resolve:"@medusajs/medusa/payment",dependencies:["paymentLedger"],options:{providers:[{resolve:${JSON.stringify(backend.resolve("@medusajs/payment-stripe"))},id:"stripe",options:{apiKey:"sk_test_syntheticNative",webhookSecret:"whsec_syntheticNative",capture:false,automaticPaymentMethods:true}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/moyasar"))},id:"moyasar",options:{secretKey:"sk_test_syntheticNative",publishableKey:"pk_test_syntheticNative",bindingSecret:"synthetic-independent-moyasar-binding-secret",webhookSecret:"synthetic-moyasar-webhook-secret",callbackUrl:"https://store.example.test/en/moyasar-return",capture:false,methods:["creditcard","stcpay"]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/iyzico"))},id:"iyzico",options:{apiKey:"synthetic_test_iyzico_api",secretKey:"synthetic_test_iyzico_secret",bindingSecret:"synthetic-independent-iyzico-binding-secret",environment:"test",refundIp:"192.0.2.1",callbackUrl:"https://store.example.test/api/iyzico-return"}}]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/gateway-settings"))}}]});`,
+    `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:"@medusajs/medusa/fulfillment",options:{providers:[{resolve:"@medusajs/medusa/fulfillment-manual",id:"manual"}]}},{resolve:"@medusajs/medusa/payment",dependencies:["paymentLedger"],options:{providers:[{resolve:${JSON.stringify(backend.resolve("@medusajs/payment-stripe"))},id:"stripe",options:{apiKey:"sk_test_syntheticNative",webhookSecret:"whsec_syntheticNative",capture:false,automaticPaymentMethods:true}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/moyasar"))},id:"moyasar",options:{secretKey:"sk_test_syntheticNative",publishableKey:"pk_test_syntheticNative",bindingSecret:"synthetic-independent-moyasar-binding-secret",webhookSecret:"synthetic-moyasar-webhook-secret",callbackUrl:"https://store.example.test/en/moyasar-return",capture:false,methods:["creditcard","stcpay"]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/iyzico"))},id:"iyzico",options:{apiKey:"synthetic_test_iyzico_api",secretKey:"synthetic_test_iyzico_secret",bindingSecret:"synthetic-independent-iyzico-binding-secret",environment:"test",refundIp:"192.0.2.1",callbackUrl:"https://store.example.test/api/iyzico-return"}}]}},{resolve:"@medusajs/medusa/notification",options:{providers:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/brevo-notifications"))},id:"brevo",options:{channels:["email"],apiKey:"synthetic-native-email-only",from:"sender@example.test"}}]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/gateway-settings"))}}]});`,
   );
   async function runMedusa(args, name) {
     const logs = [];
@@ -284,6 +284,35 @@ try {
     'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args);await require("./native-nowpayments-merchant.cjs")(args);await require("./native-merchant-refunds.cjs")(args);await require("./native-regional-refunds.cjs")(args)};',
   );
   await runMedusa(["exec", "./merchant-acceptance.cjs"], "merchant-selection");
+  const notificationModule = Object.values(merchantConfigObject.modules).find(
+    (mod) => mod.resolve === "@medusajs/medusa/notification",
+  );
+  notificationModule.options.providers = [
+    {
+      resolve: resolve(
+        root,
+        "apps/backend/.medusa/server/src/modules/sendgrid-notifications",
+      ),
+      id: "sendgrid",
+      options: {
+        channels: ["email"],
+        apiKey: "SG.synthetic-not-live",
+        from: "sender@example.test",
+      },
+    },
+  ];
+  await writeFile(
+    configPath,
+    "module.exports=" + JSON.stringify(merchantConfigObject) + ";",
+  );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-notification-provider.cjs"),
+    resolve(project, "native-notification-provider.cjs"),
+  );
+  await runMedusa(
+    ["exec", "./native-notification-provider.cjs"],
+    "notification-provider",
+  );
   await writeFile(configPath, configOriginal);
   const nativeOrderProbe = JSON.parse(
     await readFile(resolve(project, "native-order-result.json"), "utf8"),

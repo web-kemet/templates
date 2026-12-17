@@ -4,12 +4,9 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { orderEmailConfiguration } from "./configuration";
 import { paidOrderMessage } from "./message";
-import { sendBrevoMessage } from "../brevo-delivery";
+import { sendOrderNotification } from "../send-rendered-email";
 /** One paid source per tick. Commit dispatch BEFORE HTTP; an unknown outcome is never automatically resent. */
-export async function dispatchPaidOrderEmail(
-  scope: MedusaContainer,
-  transport: typeof fetch = fetch,
-) {
+export async function dispatchPaidOrderEmail(scope: MedusaContainer) {
   const config = orderEmailConfiguration();
   if (!config) return { state: "disabled" as const };
   const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
@@ -67,7 +64,13 @@ export async function dispatchPaidOrderEmail(
         order_id: row.order_id,
         state: "unknown",
         message_hash: createHash("sha256")
-          .update(JSON.stringify({ from: config.from, ...payload }))
+          .update(
+            JSON.stringify({
+              provider: config.provider,
+              from: config.from,
+              ...payload,
+            }),
+          )
           .digest("hex"),
       })
       .onConflict("order_id")
@@ -80,11 +83,12 @@ export async function dispatchPaidOrderEmail(
   if (!claim) return { state: "idle" as const };
   if (claim.state === "review") return claim;
   try {
-    await sendBrevoMessage(
-      config,
+    await sendOrderNotification(
+      scope,
       claim.payload.to,
       claim.payload.message,
-      transport,
+      claim.order_id,
+      { provider: config.provider, from: config.from },
     );
     await db("merchant_order_email")
       .where({ order_id: claim.order_id, state: "unknown" })

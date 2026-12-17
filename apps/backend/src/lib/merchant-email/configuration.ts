@@ -1,10 +1,12 @@
+import { emailProviderConfiguration } from "../email-provider-configuration";
+export { merchantEmail } from "../email-address";
 import { timingSafeEqual } from "node:crypto";
 export function merchantEmailConfiguration(
   env: NodeJS.ProcessEnv = process.env,
 ) {
   if (env.MERCHANT_AUTH_EMAIL_ENABLED !== "true")
     throw Error("Merchant email disabled");
-  const key = env.BREVO_API_KEY || "";
+  const { key, from, provider } = emailProviderConfiguration(env);
   const bridge = env.MERCHANT_AUTH_BRIDGE_SECRET || "";
   const origin = new URL(env.MERCHANT_DASHBOARD_ORIGIN || "");
   if (
@@ -25,10 +27,7 @@ export function merchantEmailConfiguration(
     origin.hash
   )
     throw Error("Merchant email configuration invalid");
-  const from = env.MERCHANT_EMAIL_FROM || "no-reply@webkmt.com";
-  if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(from) || from.length > 254)
-    throw Error("Invalid sender");
-  return { key, bridge, origin: origin.origin, from };
+  return { key, bridge, origin: origin.origin, from, provider };
 }
 export function assertMerchantEmailBridge(value: unknown) {
   const { bridge } = merchantEmailConfiguration();
@@ -36,13 +35,6 @@ export function assertMerchantEmailBridge(value: unknown) {
   const a = Buffer.from(value),
     b = Buffer.from(bridge);
   if (a.length !== b.length || !timingSafeEqual(a, b)) throw Error("Forbidden");
-}
-export function merchantEmail(value: unknown) {
-  if (typeof value !== "string") throw Error("Invalid email");
-  const email = value.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email))
-    throw Error("Invalid email");
-  return email;
 }
 export function merchantPassword(value: unknown) {
   if (typeof value !== "string" || value.length < 16 || value.length > 128)

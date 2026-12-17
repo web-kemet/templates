@@ -28,7 +28,9 @@ const env = {
   ORDER_EMAIL_ENABLED: "true",
   PAYMENT_CHECKOUT_STAGE: "isolated-staging",
   MERCHANT_TEST_CHECKOUT_ENABLED: "true",
+  MERCHANT_EMAIL_PROVIDER: "brevo",
   BREVO_API_KEY: "synthetic-never-live",
+  SENDGRID_API_KEY: "",
   MERCHANT_EMAIL_FROM: "sender@example.test",
   ORDER_EMAIL_STORE_NAME: "Synthetic <Store>",
   ORDER_EMAIL_START_AT: "2026-12-01T00:00:00.000Z",
@@ -170,6 +172,7 @@ test(
       Object.keys(env).map((k) => [k, process.env[k]]),
     );
     Object.assign(process.env, env);
+    const originalFetch = globalThis.fetch;
     let db,
       started = false,
       server;
@@ -200,7 +203,25 @@ test(
       const migration = new Migration();
       await migration.up();
       for (const sql of migration.getQueries()) await db.raw(sql);
-      const scope = { resolve: () => db };
+      const BrevoProvider = require(
+        root + "modules/brevo-notifications/service.js",
+      ).default;
+      const provider = new BrevoProvider(
+        {},
+        { apiKey: env.BREVO_API_KEY, from: env.MERCHANT_EMAIL_FROM },
+      );
+      const scope = {
+        resolve(name) {
+          return name === "notification"
+            ? {
+                async createNotifications(n) {
+                  await provider.send(n);
+                  return { ...n, status: "success", provider_id: "brevo" };
+                },
+              }
+            : db;
+        },
+      };
       const seed = async (id, options = {}) => {
         const row = source(id, options.locale || "en");
         await db("order").insert({
@@ -262,17 +283,18 @@ test(
         assert.equal(url, "https://api.brevo.com/v3/smtp/email");
         assert.equal(options.redirect, "error");
         assert.ok(options.signal);
-        return fetch(`http://127.0.0.1:${server.address().port}`, options);
+        return originalFetch(
+          `http://127.0.0.1:${server.address().port}`,
+          options,
+        );
       };
+      globalThis.fetch = transport;
       await seed("unpaid", { unpaid: true });
       await seed("noevent", { noEvent: true });
       await seed("old", { old: true });
       await seed("canceled", { canceled: true });
       await seed("refund", { refund: true });
-      assert.equal(
-        (await dispatchPaidOrderEmail(scope, transport)).state,
-        "idle",
-      );
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "idle");
       assert.equal(count, 0);
       await assert.rejects(
         db("merchant_order_email").insert({
@@ -305,55 +327,40 @@ test(
       process.env.ORDER_EMAIL_ENABLED = "true";
       await seed("1");
       const race = await Promise.all([
-        dispatchPaidOrderEmail(scope, transport),
-        dispatchPaidOrderEmail(scope, transport),
+        dispatchPaidOrderEmail(scope),
+        dispatchPaidOrderEmail(scope),
       ]);
       assert.equal(race.filter((x) => x.state === "accepted").length, 1);
       assert.equal(count, 1);
-      assert.equal(
-        (await dispatchPaidOrderEmail(scope, transport)).state,
-        "idle",
-      );
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "idle");
       await seed("2", { locale: "ar" });
-      assert.equal(
-        (
-          await dispatchPaidOrderEmail(scope, async (...args) => {
-            await transport(...args);
-            throw Error("synthetic lost response with secret");
-          })
-        ).state,
-        "unknown",
-      );
+      globalThis.fetch = async (...args) => {
+        await transport(...args);
+        throw Error("synthetic lost response with secret");
+      };
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "unknown");
+      globalThis.fetch = transport;
       assert.equal(count, 2);
-      await dispatchPaidOrderEmail(scope, transport);
+      await dispatchPaidOrderEmail(scope);
       assert.equal(count, 2);
       await seed("3");
       status = 429;
-      assert.equal(
-        (await dispatchPaidOrderEmail(scope, transport)).state,
-        "unknown",
-      );
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "unknown");
       assert.equal(count, 3);
       status = 201;
       await seed("4");
       await db.raw(
         `create function fail_mail_ack() returns trigger language plpgsql as $$ begin if NEW.order_id='order_4' then raise exception 'Synthetic local acknowledgement lost';end if;return NEW;end $$;create trigger fail_mail_ack before update on merchant_order_email for each row execute function fail_mail_ack();`,
       );
-      assert.equal(
-        (await dispatchPaidOrderEmail(scope, transport)).state,
-        "unknown",
-      );
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "unknown");
       assert.equal(count, 4);
       await db.raw(
         "drop trigger fail_mail_ack on merchant_order_email;drop function fail_mail_ack();",
       );
-      await dispatchPaidOrderEmail(scope, transport);
+      await dispatchPaidOrderEmail(scope);
       assert.equal(count, 4);
       await seed("5", { corrupt: true });
-      assert.equal(
-        (await dispatchPaidOrderEmail(scope, transport)).state,
-        "review",
-      );
+      assert.equal((await dispatchPaidOrderEmail(scope)).state, "review");
       assert.equal(count, 4);
       assert.ok(payloads[1].htmlContent.includes('dir="rtl"'));
       await assert.rejects(
@@ -365,6 +372,15 @@ test(
           .update({ state: "unknown", accepted_at: null }),
       );
       await assert.rejects(db.raw("truncate merchant_order_email"));
+      process.env.MERCHANT_EMAIL_PROVIDER = "sendgrid";
+      process.env.SENDGRID_API_KEY = "SG.synthetic";
+      await dispatchPaidOrderEmail(scope);
+      assert.equal(
+        count,
+        4,
+        "provider switch must not retry unknown or accepted dispatches",
+      );
+      process.env.MERCHANT_EMAIL_PROVIDER = "brevo";
       const view = await readOrderEmails(scope);
       assert.equal(view.enabled, true);
       assert.equal(view.deliveries.length, 5);
@@ -391,6 +407,7 @@ test(
         3,
       );
     } finally {
+      globalThis.fetch = originalFetch;
       if (server) await new Promise((ok) => server.close(ok));
       if (db) await db.destroy();
       if (started) await pg.stop();

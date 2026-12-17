@@ -1,3 +1,4 @@
+import { notificationModuleConfiguration } from "./src/lib/email-provider-configuration";
 import { orderEmailConfiguration } from "./src/lib/order-email/configuration";
 import { nowpaymentsMerchantInstallation } from "./src/lib/payment-connection/nowpayments-activation";
 import { merchantCheckoutInstallation } from "./src/lib/payment-connection/merchant-checkout";
@@ -146,22 +147,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/merchant-security" },
     { resolve: "./src/modules/gateway-settings" },
     { resolve: "./src/modules/payment-ledger" },
-    ...(process.env.NODE_ENV !== "production"
-      ? [
-          {
-            resolve: "@medusajs/medusa/notification",
-            options: {
-              providers: [
-                {
-                  resolve: "./src/modules/dev-notifications",
-                  id: "dev-sink",
-                  options: { channels: ["email"] },
-                },
-              ],
-            },
-          },
-        ]
-      : []),
+    ...notificationModuleConfiguration(),
   ],
   projectConfig: {
     databaseUrl: required("DATABASE_URL"),

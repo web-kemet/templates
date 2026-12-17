@@ -1,10 +1,14 @@
-# Brevo order email — staging checkpoint
+# Order email — staging checkpoint
 
 **Implemented and locally tested: an original-payment receipt for admission-accounted orders. Not the complete notification milestone; not production-ready.** Whole project remains ~53%. No live mail, user credentials, domain/DNS changes, merchant migrations or reseeding were performed.
 
+## Current provider boundary
+
+Delivery now uses Medusa's notification-provider abstraction with a deployment choice of **Brevo or SendGrid**. Order receipts go through the native notification module; confidential auth messages use the same configured provider class directly to avoid persisting recovery content. The durable dispatch journal remains in force. See [provider choices, configuration, privacy and verification](NOTIFICATION-PROVIDERS.md). Brevo-specific descriptions below identify the first delivery transport; they are not a vendor lock. Native notification history now stores order-recipient/provider/status records in addition to the small dispatch journal.
+
 ## Scope and reuse
 
-- Reuses the existing Brevo transactional HTTPS API, sender and backend-only `BREVO_API_KEY`. Merchant reset/verification mail now calls the same small fixed-origin transport. No SDK, second email service, custom broker or generalized messaging framework was added.
+- Reuses the existing Brevo transactional HTTPS transport or the official Medusa SendGrid provider/SDK, selected once per installation. No custom broker or generalized messaging framework was added. Merchant reset/verification uses the same provider classes without persisting security-token mail in native notification history.
 - Sends EN/AR original-payment receipt text from the immutable server-side admission quote and its hash. Recipient/currency must agree with the native order. Amounts use existing exact fiat validation, not floating-point rounding. Text is escaped; no public order links, guest capabilities, address details or payment secrets are emailed.
 - This receipt states that the **original payment was recorded**. It is not a tax invoice, live order-status assertion or shipment confirmation. Store/sender are per-install configuration, not hard-coded client branding.
 - Only `gateway_admission_accounting` joined to `gateway_admission_paid_event` with `gateway.order.paid.v1` qualifies. Prepared carts, redirects, unverified webhooks and missing paid facts do not qualify. Orders older than the explicit start watermark are excluded, preventing accidental historical backfill. Canceled/deleted orders and any existing refund request are excluded when selecting work. A refund that starts after selection cannot retract an already dispatched original-payment receipt.
@@ -18,7 +22,7 @@ A small `merchant_order_email` journal is therefore added to the existing ledger
 
 1. A once-per-minute job selects one eligible paid source with a PostgreSQL row lock and `SKIP LOCKED`.
 2. It validates/renders the source and **commits** a unique order dispatch (`unknown`) before HTTP. Invalid sources receive `review` without an HTTP call, so one invalid order cannot starve later orders.
-3. One fixed `https://api.brevo.com/v3/smtp/email` POST uses a 10-second timeout and rejects redirects. Only HTTP 201 is recorded as `accepted`. No response body, headers, message payload, recipient or credential is put in application errors.
+3. The native Medusa notification module invokes the selected adapter. Brevo uses a fixed `https://api.brevo.com/v3/smtp/email` POST with a 10-second timeout and rejected redirects; SendGrid uses the official adapter/SDK. Native success from the expected provider is recorded as `accepted`. No response body, headers, message payload, recipient or credential is put in application errors.
 4. Brevo acceptance is **not inbox delivery**. An HTTP error, timeout, lost response, crash before HTTP, or lost local acceptance write remains `unknown`. Subsequent ticks do not automatically resend it. This favors avoiding duplicate dispatches over guaranteed delivery; some unknown messages may never have reached Brevo.
 5. Schema guards prevent removal/reset, direct accepted-row insertion and downgrade of populated history. The only normal update is unknown → accepted after the call returns. The journal stores a message hash, not another copy of the recipient/body. Native order/payment/stock records are not mutated by this worker.
 
@@ -28,7 +32,7 @@ This is an at-most-one application dispatch policy per retained order record, no
 
 Orders includes an EN/AR read-only status panel, backed by authenticated `/admin/order-emails` GET. It uses native admin authentication and existing merchant session protections, rejects customer/machine actors, disables caching, and returns the latest 20 order IDs/states/timestamps only. It does not expose recipients, bodies, credentials or hashes. This follows the single-account scope; no staff roles or gateway-vault permissions were added.
 
-- `accepted`: Brevo API accepted; delivery unverified.
+- `accepted`: email provider API accepted; delivery unverified.
 - `unknown`: committed dispatch, outcome uncertain; do not automatically resend.
 - `review`: invalid source; no send attempted.
 
@@ -39,7 +43,7 @@ No journal query occurs when the email feature is disabled. Failure to load stat
 Default `ORDER_EMAIL_ENABLED=false`. Enabled startup requires all of:
 
 - `PAYMENT_CHECKOUT_STAGE=isolated-staging` and `MERCHANT_TEST_CHECKOUT_ENABLED=true`.
-- Existing backend-only `BREVO_API_KEY` and explicit valid `MERCHANT_EMAIL_FROM`.
+- Backend-only key for `MERCHANT_EMAIL_PROVIDER=brevo|sendgrid` (`BREVO_API_KEY` or `SENDGRID_API_KEY`) and valid `MERCHANT_EMAIL_FROM`.
 - `ORDER_EMAIL_STORE_NAME` for the independent installation.
 - `ORDER_EMAIL_START_AT`, an exact UTC timestamp such as the format `YYYY-MM-DDTHH:mm:ss.sssZ`, selected before test delivery. Do not silently backdate it.
 

@@ -1,5 +1,8 @@
 # Overall project progress
 
+> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](NOTIFICATION-PROVIDERS.md). Native card-order/shipment consumers and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
+
+
 ## Current scope and precedence
 
 Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.

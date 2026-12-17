@@ -14,5 +14,6 @@ export default async function merchantAuthEmail({
 }
 export const config: SubscriberConfig = {
   event: merchantEmailEvent,
+  // Preserve this historical ID across provider changes; do not duplicate queued subscriptions.
   context: { subscriberId: "merchant-auth-brevo" },
 };

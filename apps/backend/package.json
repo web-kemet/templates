@@ -16,6 +16,7 @@
     "@medusajs/cli": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",
+    "@medusajs/notification-sendgrid": "2.23.2",
     "@medusajs/payment-stripe": "2.23.2",
     "lossless-json": "4.3.4",
     "sharp": "0.34.5"

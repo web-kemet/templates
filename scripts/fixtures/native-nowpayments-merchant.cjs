@@ -615,7 +615,9 @@ module.exports = async function ({ container }) {
       .first();
     assert.ok(paid);
     // Real guarded paid-order source -> the same Brevo dispatcher (synthetic transport only).
+    const beforeMailFetch = globalThis.fetch;
     const emailEnv = {
+      MERCHANT_EMAIL_PROVIDER: "brevo",
       ORDER_EMAIL_ENABLED: "true",
       MERCHANT_TEST_CHECKOUT_ENABLED: "true",
       BREVO_API_KEY: "synthetic-native-email-only",
@@ -640,8 +642,9 @@ module.exports = async function ({ container }) {
         emailCalls++;
         return new Response("{}", { status: 201 });
       };
+      globalThis.fetch = mailTransport;
       for (let n = 0; n < 100; n++) {
-        const sent = await dispatchPaidOrderEmail(container, mailTransport);
+        const sent = await dispatchPaidOrderEmail(container);
         if (sent.state === "idle") break;
       }
       assert.equal(
@@ -653,13 +656,19 @@ module.exports = async function ({ container }) {
         "accepted",
       );
       const before = emailCalls;
-      await dispatchPaidOrderEmail(container, mailTransport);
+      await dispatchPaidOrderEmail(container);
       assert.equal(emailCalls, before);
       assert.ok(emailCalls > 0);
+      const nativeNotification = await db("notification")
+        .where({ resource_id: paid.order_id })
+        .first();
+      assert.equal(nativeNotification.status, "success");
+      assert.equal(nativeNotification.provider_id, "brevo");
       console.log(
         "Paid-admission Brevo receipt native acceptance PASS: real guarded quote/payment source, durable claim, synthetic acceptance, repeated tick no resend; no live email",
       );
     } finally {
+      globalThis.fetch = beforeMailFetch;
       for (const [k, v] of Object.entries(previousEmailEnv)) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;

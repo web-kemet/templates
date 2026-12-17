@@ -1,4 +1,4 @@
-import { sendBrevoMessage } from "../brevo-delivery";
+import { sendConfidentialNotification } from "../send-rendered-email";
 import { merchantEmailConfiguration } from "./configuration";
 export type MerchantMailKind = "reset" | "verify";
 export function merchantMail(
@@ -45,12 +45,11 @@ export async function sendMerchantMail(
   kind: MerchantMailKind,
   token: string,
   locale: string,
-  transport: typeof fetch = fetch,
 ) {
   const config = merchantEmailConfiguration();
   const message = merchantMail(kind, token, locale, config.origin);
   try {
-    await sendBrevoMessage(config, to, message, transport);
+    await sendConfidentialNotification(to, message);
   } catch {
     throw Error("Merchant email delivery unavailable");
   }

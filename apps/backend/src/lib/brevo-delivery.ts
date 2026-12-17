@@ -1,4 +1,4 @@
-import { merchantEmail } from "./merchant-email/configuration";
+import { merchantEmail } from "./email-address";
 export type BrevoMessage = {
   subject: string;
   textContent: string;

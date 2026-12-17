@@ -73,33 +73,34 @@ test("Brevo transport uses a fixed HTTPS API and does not leak upstream errors",
     );
     assert.throws(() => assertMerchantEmailBridge("wrong"));
     let sends = 0;
-    await sendMerchantMail(
-      "staff@example.invalid",
-      "reset",
-      "test-token",
-      "en",
-      async (url, opts) => {
-        sends++;
-        assert.equal(url, "https://api.brevo.com/v3/smtp/email");
-        assert.equal(opts.headers["api-key"], env.BREVO_API_KEY);
-        assert.equal(opts.redirect, "error");
-        const body = JSON.parse(opts.body);
-        assert.equal(body.sender.email, env.MERCHANT_EMAIL_FROM);
-        assert.ok(!("apiKey" in body));
-        return new Response("{}", { status: 201 });
-      },
-    );
-    assert.equal(sends, 1);
-    await assert.rejects(
-      sendMerchantMail(
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, opts) => {
+      sends++;
+      assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+      assert.equal(opts.headers["api-key"], env.BREVO_API_KEY);
+      assert.equal(opts.redirect, "error");
+      const body = JSON.parse(opts.body);
+      assert.equal(body.sender.email, env.MERCHANT_EMAIL_FROM);
+      assert.ok(!("apiKey" in body));
+      return new Response("{}", { status: 201 });
+    };
+    try {
+      await sendMerchantMail(
         "staff@example.invalid",
-        "verify",
+        "reset",
         "test-token",
-        "ar",
-        async () => new Response("sensitive upstream body", { status: 401 }),
-      ),
-      (e) => e.message === "Merchant email delivery unavailable",
-    );
+        "en",
+      );
+      assert.equal(sends, 1);
+      globalThis.fetch = async () =>
+        new Response("sensitive upstream body", { status: 401 });
+      await assert.rejects(
+        sendMerchantMail("staff@example.invalid", "verify", "test-token", "ar"),
+        (e) => e.message === "Merchant email delivery unavailable",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   } finally {
     for (const [k, v] of Object.entries(prior)) {
       if (v === undefined) delete process.env[k];
