@@ -1,4 +1,4 @@
 import { ModuleProvider, Modules } from "@medusajs/framework/utils";
 import IyzicoProvider from "./service";
-// Deliberately unregistered: public data must not supply the trusted cart projection.
+// Registered only by explicit sandbox checkout config; trusted projections are server-owned.
 export default ModuleProvider(Modules.PAYMENT, { services: [IyzicoProvider] });

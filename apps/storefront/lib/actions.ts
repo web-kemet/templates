@@ -12,6 +12,7 @@ import {
 } from "./commerce";
 import { currentCustomer, customerToken } from "./customer";
 import { cartQuantity, couponCode, couponApplied } from "./cart-validation";
+import { nativeIyzicoTestRequested } from "./native-iyzico-policy";
 import { paymentCheckoutEnabled } from "./payment-checkout";
 import { checkoutOwnerCookieName } from "./checkout-owner";
 import { cartCookieOptions } from "./cart-cookies";
@@ -40,12 +41,17 @@ async function mutateCart(form: FormData, operation: string) {
       ).cart;
       // Bind only this newly created server-returned empty cart, never a form/cart cookie ID.
       // Release gate is false: existing demo carts and the parked preview remain unchanged.
-      if (paymentCheckoutEnabled()) {
+      if (paymentCheckoutEnabled() || nativeIyzicoTestRequested(process.env)) {
         const capability = randomBytes(32).toString("hex");
-        const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+        const iyzico = nativeIyzicoTestRequested(process.env);
+        const bridge = iyzico
+          ? process.env.IYZICO_CHECKOUT_BRIDGE_SECRET
+          : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
         if (!bridge || bridge.length < 32) throw Error("Checkout unavailable");
         const binding = await store<{ status: string }>(
-          "/nowpayments/native-owner",
+          iyzico
+            ? "/iyzico-checkout/native-owner"
+            : "/nowpayments/native-owner",
           { cart_id: cart.id },
           "POST",
           token,

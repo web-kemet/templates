@@ -1,3 +1,4 @@
+import { nativeIyzicoTestConfiguration } from "./native-iyzico-configuration";
 import { nativeMoyasarTestConfiguration } from "./native-moyasar-configuration";
 import { nativeStripeTestConfiguration } from "./native-stripe-configuration";
 import { Modules } from "@medusajs/framework/utils";
@@ -50,6 +51,13 @@ export function paymentModuleConfiguration(
       },
     });
   }
+  const iyzico = nativeIyzicoTestConfiguration(env);
+  if (iyzico.enabled)
+    providers.push({
+      resolve: "./src/modules/iyzico",
+      id: "iyzico",
+      options: iyzico.options,
+    });
   const moyasar = nativeMoyasarTestConfiguration(env);
   if (moyasar.enabled)
     providers.push({
@@ -73,7 +81,11 @@ export function paymentModuleConfiguration(
   return [
     {
       resolve: "@medusajs/medusa/payment",
-      ...(crypto ? { dependencies: ["paymentLedger", Modules.LOCKING] } : {}),
+      ...(crypto
+        ? { dependencies: ["paymentLedger", Modules.LOCKING] }
+        : iyzico.enabled
+          ? { dependencies: ["paymentLedger"] }
+          : {}),
       options: { providers },
     },
   ];

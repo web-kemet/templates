@@ -1,3 +1,4 @@
+import { nativeIyzicoTestConfiguration } from "./src/lib/native-iyzico-configuration";
 import { nativeMoyasarTestConfiguration } from "./src/lib/native-moyasar-configuration";
 import { nativeStripeTestConfiguration } from "./src/lib/native-stripe-configuration";
 import { connectionDashboardOrigin } from "./src/lib/payment-connection/write-request";
@@ -12,6 +13,7 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd());
 assertNowpaymentsReleaseConfiguration();
 nativeStripeTestConfiguration();
 nativeMoyasarTestConfiguration();
+nativeIyzicoTestConfiguration();
 if (
   process.env.GATEWAY_SETTINGS_DRAFT_ENABLED &&
   !["true", "false"].includes(process.env.GATEWAY_SETTINGS_DRAFT_ENABLED)

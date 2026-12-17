@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Overall project estimate: **~45%**, not production-ready. See [estimate and scope](PROJECT-STATUS.md).
+> Overall project estimate: **~47%**, not production-ready. See [estimate and scope](PROJECT-STATUS.md).
 >
 > Source migration inventory: **23 payment-ledger + 2 merchantSecurity + 4 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
@@ -791,3 +791,21 @@ Verification: 145 payment/related tests; disposable native cart/order/auto-captu
 partial-refund/replay workflow suite with provider transport stubbed; typecheck.
 No real gateway requests, merchant data migrations or activation. Source ledger
 inventory is now 23 migrations, all acceptance here limited to scratch databases.
+
+
+### Milestone reached — iyzico shopper-to-native-order test reference
+
+Implemented bilingual required-buyer-details checkout, owner-bound new carts,
+server-only sandbox handoff, fixed bounded callback/return, fresh verified
+settlement and native order/receipt replay. Added explicit sandbox registration,
+configuration/secret separation and a manual isolated-staging owner-guard installer.
+Cart HTTP mutations and relevant admin writes share a durable write slot; uncertain
+initialization remains blocked for reconciliation, not retried or replaced.
+
+Acceptance: 150 payment/related tests; actual disposable native workflows and
+loopback owned HTTP requests with signed synthetic API responses; isolated Chromium
+Next fixture importing the real components/server actions/callback; repository
+typecheck and storefront production build. Real provider requests, merchant/demo
+migrations, parked preview debugging and live activation were not performed.
+See [NATIVE-IYZICO-CHECKOUT.md](NATIVE-IYZICO-CHECKOUT.md). Overall project estimate
+is now ~47% on the explicitly subjective whole-roadmap baseline, not release ready.

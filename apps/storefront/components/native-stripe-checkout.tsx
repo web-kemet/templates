@@ -1,4 +1,5 @@
 "use client";
+import { completeNativeIyzicoOrder } from "../lib/native-iyzico-actions";
 import { useActionState, useMemo, useState, useEffect } from "react";
 import {
   Elements,
@@ -55,7 +56,7 @@ export function NativePaymentFinish({
 }: {
   locale: "en" | "ar";
   scrubReturn?: boolean;
-  gateway?: "stripe" | "moyasar";
+  gateway?: "stripe" | "moyasar" | "iyzico";
 }) {
   const [result, setResult] = useState<NativeStripeFinishState>({}),
     [busy, setBusy] = useState(false);
@@ -71,9 +72,11 @@ export function NativePaymentFinish({
     setBusy(true);
     try {
       setResult(
-        await (gateway === "moyasar"
-          ? completeNativeMoyasar()
-          : completeNativeStripe()),
+        await (gateway === "iyzico"
+          ? completeNativeIyzicoOrder()
+          : gateway === "moyasar"
+            ? completeNativeMoyasar()
+            : completeNativeStripe()),
       );
     } catch {
       setResult({ status: "pending" });

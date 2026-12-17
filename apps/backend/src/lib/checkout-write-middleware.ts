@@ -17,14 +17,19 @@ export async function checkoutWriteMiddleware(
   res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
-  if (!checkoutCoordinationReleaseAccepted) return next();
+  if (
+    !checkoutCoordinationReleaseAccepted &&
+    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED !== "true"
+  )
+    return next();
   try {
     const target = checkoutWriteTarget(req.originalUrl, req.body);
     if (target.kind === "handoff") return next(); // Route acquires the SAME cart lane itself.
     const body = req.body as Record<string, unknown> | undefined;
     if (
       typeof body?.provider_id === "string" &&
-      body.provider_id.startsWith("pp_nowpayments_")
+      (body.provider_id.startsWith("pp_nowpayments_") ||
+        body.provider_id === "pp_iyzico_iyzico")
     )
       checkoutConflict();
     if (target.kind === "unrelated") return next();

@@ -28,6 +28,25 @@ export function assertStorefrontPaymentRelease(
     ].some((key) => env[key])
   )
     throw Error("Moyasar secrets belong only in backend environment");
+  if (
+    ["IYZICO_API_KEY", "IYZICO_SECRET_KEY", "IYZICO_BINDING_SECRET"].some(
+      (key) => env[key],
+    )
+  )
+    throw Error("iyzico API credentials belong only in backend environment");
+  const iyzicoFlag = env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED;
+  if (iyzicoFlag && !["true", "false"].includes(iyzicoFlag))
+    throw Error("Invalid native iyzico test checkout flag");
+  if (
+    iyzicoFlag === "true" &&
+    ((env.IYZICO_CHECKOUT_BRIDGE_SECRET || "").length < 32 ||
+      !["x-real-ip", "cf-connecting-ip"].includes(
+        env.IYZICO_TRUSTED_IP_HEADER || "",
+      ))
+  )
+    throw Error(
+      "iyzico test checkout requires server bridge and explicitly trusted client-IP header",
+    );
   const moyasarFlag = env.MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED;
   if (moyasarFlag && !["true", "false"].includes(moyasarFlag))
     throw Error("Invalid native Moyasar test checkout flag");

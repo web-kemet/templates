@@ -1,4 +1,4 @@
-# iyzico Checkout Form API transport (not registered)
+# iyzico Checkout Form API transport (sandbox checkout reference)
 
 Uses the official API contract directly with built-in crypto/fetch; no extra SDK or copied
 community plugin dependency. References:
@@ -17,14 +17,15 @@ eligibility promise. Checkout destination hosts are restricted by environment.
 
 Initialization is a money-related external write. A future caller MUST reserve a durable
 attempt before invoking it and reconcile uncertain outcomes; this transport intentionally
-does not claim idempotent issuance. It has no public route/provider registration. The unregistered native adapter now
-uses it behind durable attempt reservations; see `src/modules/iyzico/README.md`. Inputs must be reconstructed server-side; typed inputs do not prove
+does not claim idempotent issuance. The explicit sandbox native adapter now uses it behind owned handoff and durable
+attempt reservations; see `docs/NATIVE-IYZICO-CHECKOUT.md` and
+`src/modules/iyzico/README.md`. Inputs must be reconstructed server-side; typed inputs do not prove
 ownership. The returned `settled` boolean is not native accounting/admission evidence.
 
 Transport, provider and native projection tests run in `test:payment-connection`.
 The disposable native-schema suite also covers native order/auto-capture with API I/O
 stubbed. No sandbox/live requests occurred. Remaining: merchant credential-version
-activation, protected hosted handoff/callback, cancellation, additional refunds/recovery and real
+activation, deployed hosted handoff/callback acceptance, cancellation, additional refunds/recovery and real
 browser/provider acceptance. Do not
 activate iyzico based on transport tests or saved credential drafts alone.
 

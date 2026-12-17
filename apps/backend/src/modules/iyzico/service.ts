@@ -62,7 +62,7 @@ type Binding = {
   binding: string;
 };
 /** Checkout Form is an auto-captured payment, never an authorization-only intent.
- * Not registered until the trusted cart projection and callback/handoff are accepted.
+ * Explicit sandbox registration only; live activation and saved merchant drafts are unsupported.
  */
 export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
   static identifier = "iyzico";

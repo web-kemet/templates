@@ -36,6 +36,10 @@ exports.default = async function probe({ container }) {
     container,
     db,
   });
+  const nativeIyzicoHandoff = await require("./native-iyzico-handoff.cjs")({
+    container,
+    db,
+  });
   const service = container.resolve(Modules.ORDER);
   const metadata = { synthetic_boundary_attempt: "native_order_probe" };
   const input = () => ({
@@ -166,6 +170,7 @@ exports.default = async function probe({ container }) {
         native_stripe_checkout: nativeStripeCheckout,
         native_moyasar_checkout: nativeMoyasarCheckout,
         native_iyzico_checkout: nativeIyzicoCheckout,
+        native_iyzico_owned_handoff: nativeIyzicoHandoff,
         admission_prototype: admissionPrototype,
         cart_freeze_prototype: cartFreeze,
         integrated_admission_reservation: integratedAdmission,

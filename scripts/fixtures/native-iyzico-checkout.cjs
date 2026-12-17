@@ -18,7 +18,11 @@ module.exports = async function ({ container, db }) {
     payments.paymentProviderService_.retrieveProvider("pp_iyzico_iyzico");
   assert.equal(provider.constructor.identifier, "iyzico");
   const client = provider.client_;
-  const original = { initialize: client.initialize, retrieve: client.retrieve };
+  const original = {
+    initialize: client.initialize,
+    retrieve: client.retrieve,
+    refund: client.refund,
+  };
   let refundCalls = 0;
   client.refund = async (input) => {
     refundCalls++;

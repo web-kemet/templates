@@ -42,7 +42,11 @@ module.exports = async function ({ container, db }) {
     assertCheckoutOwner,
     installCheckoutOwnerGuards,
   } = require(resolve(dir, "checkout-owner.js"));
-  await db.transaction((trx) => installCheckoutOwnerGuards(trx));
+  const ownerGuards = await db.raw(
+    "select count(*)::integer as n from pg_trigger where tgname='gateway_checkout_owner_capture' and not tgisinternal",
+  );
+  if (ownerGuards.rows[0].n === 0)
+    await db.transaction((trx) => installCheckoutOwnerGuards(trx));
   const { handleOwnedCheckoutHttp } = require(
     resolve(dir, "owned-checkout-http.js"),
   );

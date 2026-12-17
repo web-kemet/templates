@@ -2,7 +2,7 @@
 
 Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
 
-**Overall project estimate: ~45% complete**, not production-ready. This is a rough
+**Overall project estimate: ~47% complete**, not production-ready. This is a rough
 whole-project engineering estimate, not a payment-only percentage or release score.
 See [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) for the stable milestone basis.
 
@@ -882,3 +882,17 @@ refunds block for reconciliation. A genuine trusted server request IP is require
 145 tests and native workflows (provider transport stubbed) passed; no real provider
 refund, merchant migration or activation. Hosted shopper handoff/callback, recovery,
 merchant saved-account activation and overall payment completion remain unchecked.
+
+
+### Milestone reached — locally verified iyzico hosted checkout reference
+
+The protected sandbox shopper path now includes owner-bound new carts, required
+buyer identity/billing confirmation, hosted handoff, fixed callback/return, pending
+and order receipt verification. Native Medusa workflows retain order/accounting
+ownership, with durable form/refund write reservations and uncertainty blocking.
+150 tests, native/HTTP acceptance and isolated Chromium shopper-flow checks use
+synthetic provider traffic; typecheck and storefront production build passed.
+This is a real local development milestone, not real-account sandbox verification,
+merchant saved-account activation or completion of payments/M5. See
+`docs/NATIVE-IYZICO-CHECKOUT.md` for exact safety and deployment limitations.
+Overall whole-project estimate: ~47%; production gates remain open.

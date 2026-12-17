@@ -584,3 +584,21 @@ shopper identity/IP is used. Native workflow tests exercise partial refund/repla
 and additional-refund refusal with API transport stubbed. No real sandbox refund
 or merchant activation occurred. Overall project estimate is tracked separately in
 [PROJECT-STATUS.md](PROJECT-STATUS.md), not inferred from this payment checkpoint.
+
+
+### iyzico hosted test-checkout milestone (locally accepted)
+
+The sandbox reference now connects owned cart, reviewed buyer/delivery details,
+protected hosted handoff, fixed callback/return and native order verification.
+Local signed-API/native HTTP acceptance and a Chromium fixture importing the real
+Next components/actions/callback passed. API/provider pages are synthetic; no real
+iyzico account/browser payment was verified. The independent owner capability and
+durable write/checkout slots block duplicate or uncertain issuance. New carts bind
+before items are added; pre-existing carts are never silently adopted or reset.
+
+Explicit sandbox registration remains disabled by default. Live mode, dashboard
+saved-account activation, broader merchant operations, internal-workflow admission
+safety, additional refunds/cancellation and deployed recovery remain incomplete.
+See [NATIVE-IYZICO-CHECKOUT.md](NATIVE-IYZICO-CHECKOUT.md) for exact staging-only setup,
+acceptance evidence and release limits. This does not lift NOWPayments source gates
+or establish completion of the four-gateway selection feature.

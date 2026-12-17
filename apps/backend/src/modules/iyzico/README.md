@@ -1,7 +1,9 @@
-# iyzico native lifecycle — unregistered test implementation
+# iyzico native lifecycle — explicit sandbox reference
 
-Wraps the fixed-origin, signed-response Checkout Form client. Deliberately absent
-from deployment payment-provider registration and public shopper checkout.
+Wraps the fixed-origin, signed-response Checkout Form client. Explicit sandbox-only
+registration, owned shopper handoff and callback/return are now implemented.
+See `docs/NATIVE-IYZICO-CHECKOUT.md` for the local milestone, setup and limitations.
+Live mode and saved merchant-account activation remain unsupported.
 
 ## Implemented
 
@@ -15,7 +17,7 @@ calling native `updatePaymentSession`. A public client cannot sign those details
 country names, explicit billing-address choice, buyer identity number and trusted IP.
 It supports native framework BigNumber values and PostgreSQL fractional zero padding
 without rounding. It does not establish ownership or acquire a cart lane; those
-remain mandatory responsibilities of the future HTTP handoff operation. Do not log
+are enforced by the owned HTTP handoff operation. Do not log
 its buyer identity/IP or persist its input in native session data. Update output and
 the attempt ledger contain only the minimal signed provider projection.
 
@@ -68,15 +70,14 @@ migration or live activation was performed.
 
 ## Remaining before shopper activation
 
-1. Protected hosted handoff under cart ownership and the shared write lane, with
-   delivery/price revision checks and trustworthy deployment client-IP extraction.
-2. Shopper identity-number/billing consent input and privacy handling; fixed callback
-   and return/recovery path. No buyer identity or IP may be invented.
+1. Deployed acceptance of the protected hosted handoff, cart revision checks and
+   trustworthy ingress client-IP extraction; real browser/challenge/return testing.
+2. Broader privacy/access/stock/shipping-refresh and internal-workflow race acceptance.
 3. Safe expiry/replacement/reconciliation tools for uncertain provider writes.
 4. Further-refund support, cancellation and uncertainty/manual recovery acceptance,
    plus real sandbox/browser Refund V2 verification. The overall payment ID is used
    only with the documented payment-level V2 endpoint, never an item-refund API.
-5. Merchant saved-account binding (the adapter is test-only and not registered).
+5. Merchant saved-account binding (deployment sandbox config is not merchant activation).
 
 Merchants create/approve their own account at https://merchant.iyzipay.com/;
 https://docs.iyzico.com/en/getting-started/preliminaries/sandbox explains separate

@@ -7,6 +7,7 @@ import { withCheckoutWriteBarrier } from "./checkout-write-barrier";
 import {
   assertCartNotFrozen,
   withCheckoutWriteLock,
+  checkoutCoordinationReleaseAccepted,
 } from "./checkout-coordination";
 /** Shared Store/admin HTTP lifecycle. Internal native workflows do not reenter it. */
 export async function guardedCartHttpWrite(
@@ -16,7 +17,7 @@ export async function guardedCartHttpWrite(
   cartId: string,
   revalidate?: () => Promise<void>,
 ) {
-  await withCheckoutWriteLock(req.scope, cartId, async (signal) =>
+  const admitted = async (signal?: AbortSignal) =>
     withCheckoutWriteBarrier(req.scope, cartId, signal, async (dispatch) => {
       await revalidate?.();
       await assertCartNotFrozen(req.scope, cartId);
@@ -51,6 +52,13 @@ export async function guardedCartHttpWrite(
           reject(error);
         }
       });
-    }),
-  );
+    });
+  // The unique durable database slot is the admission authority. iyzico's test
+  // path rejects contention rather than relying on Redis/lease takeover.
+  if (
+    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED === "true" &&
+    !checkoutCoordinationReleaseAccepted
+  )
+    await admitted();
+  else await withCheckoutWriteLock(req.scope, cartId, admitted);
 }

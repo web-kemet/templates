@@ -80,7 +80,11 @@ export async function checkoutAdminWriteMiddleware(
   res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
-  if (!checkoutCoordinationReleaseAccepted) return next();
+  if (
+    !checkoutCoordinationReleaseAccepted &&
+    process.env.IYZICO_NATIVE_TEST_CHECKOUT_ENABLED !== "true"
+  )
+    return next();
   try {
     const target = adminCheckoutWriteTarget(req.originalUrl);
     const relevant =
@@ -238,13 +242,11 @@ export async function secondaryOrderCart(
   };
   const definition = definitions[resource];
   if (!definition || !definition.pattern.test(id)) checkoutConflict();
-  const { data } = await scope
-    .resolve(ContainerRegistrationKeys.QUERY)
-    .graph({
-      entity: definition.entity,
-      fields: ["order_id"],
-      filters: { id },
-    });
+  const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: definition.entity,
+    fields: ["order_id"],
+    filters: { id },
+  });
   if (
     data.length !== 1 ||
     !data[0].order_id ||
