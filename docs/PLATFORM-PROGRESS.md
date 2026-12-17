@@ -1,6 +1,6 @@
 # Self-hosted platform conversion
 
-> Source migration inventory: **21 payment-ledger + 2 merchantSecurity + 3 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
+> Source migration inventory: **21 payment-ledger + 2 merchantSecurity + 4 gatewaySettings**; scratch-tested, merchant/demo migrations untouched.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -745,3 +745,18 @@ Pinned official Moyasar provider compiles against our installed Medusa 2.23.2 in
 scratch storage; not yet registered or sandbox-accepted. No provider calls, migrations,
 credential writes or activation. All-four-gateways completion is NOT achieved; native
 checkout wiring, runtime credential integration and per-gateway acceptance remain.
+
+### Secure multi-gateway credential drafts
+
+Implemented owner-only EN/AR test/live credential forms and redacted draft APIs for
+Stripe, iyzico and Moyasar, reusing existing fresh password/MFA, origin and vault controls.
+NOWPayments retains its existing store and outstanding-invoice protection. Append-only
+credential versions/audits and optimistic revisions are scratch-tested; added gatewaySettings
+migration 20261218110100, not applied to merchant/demo data. Internal version-pinned
+official Stripe provider construction is implemented, but native session binding and
+checkout consumption are NOT. Saving/disabling drafts does not affect env-registered gateways.
+
+Validation: payment106, guide/form/actions7, native schema/integration, workspace typecheck
+and dashboard production build passed. No gateway requests or payment activation.
+See [merchant gateway drafts](MERCHANT-GATEWAY-DRAFTS.md) for exact boundaries and remaining
+provider/checkout/activation work. All-four-gateways completion remains unachieved.

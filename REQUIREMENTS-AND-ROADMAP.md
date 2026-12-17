@@ -846,3 +846,13 @@ No new queue/platform/wallet framework. Existing safety gates remain closed.
 - [x] Compile pinned official Moyasar source against installed Medusa 2.23.2 in scratch.
 - [ ] Complete actual gateway connection forms/runtime credential integration and native
   checkout flows; these are still development work, not just merchant account setup.
+
+### Secure gateway credential preparation
+- [x] Owner-restricted Stripe/iyzico/Moyasar test/live encrypted credential drafts via dashboard.
+- [x] Reuse owner bearer, session fence, fresh password/MFA, durable throttle and origin controls.
+- [x] Immutable versions/audit, atomic revisions, redacted reads and explicit inactive status.
+- [x] Internal official Stripe instance construction from an exact stored credential version.
+- [ ] Native session/version binding, provider checks, shopper checkout, verified webhook
+  lifecycle, region activation and safe disable/drain. Draft storage is not account verification.
+Validation: payment106, merchant UX/actions7, native regression, typecheck, dashboard build.
+Migration 20261218110100 authored/scratch-tested only; no merchant/demo changes or provider calls.

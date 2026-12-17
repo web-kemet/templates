@@ -16,6 +16,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/payment-gateways/:gateway",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/admin/payment-connection",
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },

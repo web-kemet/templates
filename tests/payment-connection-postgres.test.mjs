@@ -43,6 +43,7 @@ const migrations = [
   "Migration20261216112528",
   "Migration20261216120942",
   "Migration20261216122713",
+  "Migration20261218110100",
 ];
 const classes = migrations.map(
   (name) =>
@@ -141,9 +142,239 @@ test(
         "all gateway migrations apply only to scratch cluster",
         async () => {
           for (const Class of classes) await migrate(db, Class, "up");
+          await migrate(db, classes[3], "down");
+          await migrate(db, classes[3], "up");
           assert.equal((await readConnectionDraft(scope)).revision, 0);
           await assert.rejects(disableConnectionDraft(scope, "user_owner", 0));
           assert.equal((await db("gateway_connection")).length, 0); // ensure insert rolled back
+        },
+      );
+      await t.test(
+        "conventional gateway drafts are isolated, encrypted, revisioned and append-only",
+        async () => {
+          const {
+            readMerchantGatewayDraft,
+            writeMerchantGatewayDraft,
+            merchantGatewayCommand,
+          } = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/gateway-drafts.js",
+          );
+          const { openCredential } = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/vault.js",
+          );
+          const credentials = {
+            secret_key: "sk_test_syntheticOnly",
+            publishable_key: "pk_test_syntheticOnly",
+            webhook_secret: "whsec_syntheticOnly",
+          };
+          const command = merchantGatewayCommand({
+            operation: "save",
+            environment: "test",
+            revision: 0,
+            password: "synthetic",
+            mfa_code: "",
+            credentials,
+          });
+          assert.equal(
+            (await readMerchantGatewayDraft(scope, "stripe", "test")).revision,
+            0,
+          );
+          const races = await Promise.allSettled([
+            writeMerchantGatewayDraft(scope, "stripe", "user_owner", command),
+            writeMerchantGatewayDraft(scope, "stripe", "user_owner", command),
+          ]);
+          assert.equal(races.filter((r) => r.status === "fulfilled").length, 1);
+          assert.equal((await db("merchant_gateway_version")).length, 1);
+          assert.equal((await db("merchant_gateway_audit")).length, 1);
+          const projection = await readMerchantGatewayDraft(
+            scope,
+            "stripe",
+            "test",
+          );
+          assert.equal(projection.revision, 1);
+          assert.equal(projection.activation_allowed, false);
+          assert.equal(projection.verification, "not_checked");
+          assert.ok(!JSON.stringify(projection).includes("sk_test"));
+          const version = await db("merchant_gateway_version").first();
+          assert.ok(!JSON.stringify(version).includes("sk_test_syntheticOnly"));
+          const context = {
+            installation: env.PAYMENT_INSTALLATION_ID,
+            version: version.id,
+            field: "merchant_secret",
+            gateway: "stripe",
+            environment: "test",
+            credentialName: "secret_key",
+          };
+          assert.equal(
+            openCredential(version.sealed_credentials.secret_key, context),
+            credentials.secret_key,
+          );
+          for (const patch of [
+            { gateway: "moyasar" },
+            { environment: "live" },
+            { credentialName: "publishable_key" },
+            { version: "gcv_" + "a".repeat(32) },
+          ])
+            assert.throws(
+              () =>
+                openCredential(version.sealed_credentials.secret_key, {
+                  ...context,
+                  ...patch,
+                }),
+              /Payment vault unavailable/,
+            );
+          assert.equal(
+            (await readMerchantGatewayDraft(scope, "stripe", "live")).revision,
+            0,
+          );
+          assert.equal(
+            (await readMerchantGatewayDraft(scope, "iyzico", "test")).revision,
+            0,
+          );
+          assert.equal(
+            (await readMerchantGatewayDraft(scope, "moyasar", "test")).revision,
+            0,
+          );
+          await assert.rejects(
+            writeMerchantGatewayDraft(scope, "stripe", "user_owner", {
+              ...command,
+              environment: "live",
+            }),
+            /mode mismatch/,
+          );
+          await assert.rejects(
+            db("merchant_gateway_version").update({ actor_id: "user_other" }),
+            /append-only/,
+          );
+          await assert.rejects(
+            db("merchant_gateway_audit").delete(),
+            /append-only/,
+          );
+          await assert.rejects(
+            db.raw("truncate merchant_gateway_version cascade"),
+            /append-only/,
+          );
+          const disabled = await writeMerchantGatewayDraft(
+            scope,
+            "stripe",
+            "user_owner",
+            { ...command, operation: "disable", revision: 1 },
+          );
+          assert.equal(disabled.state, "disabled");
+          assert.equal(disabled.credential_present, false);
+          assert.equal(disabled.revision, 2);
+          assert.equal((await db("merchant_gateway_version")).length, 1);
+          assert.equal((await db("merchant_gateway_audit")).length, 2);
+          const rotated = await writeMerchantGatewayDraft(
+            scope,
+            "stripe",
+            "user_owner",
+            { ...command, revision: 2 },
+          );
+          const { readMerchantGatewayVersion } = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/gateway-drafts.js",
+          );
+          assert.deepEqual(
+            await readMerchantGatewayVersion(
+              scope,
+              "stripe",
+              "test",
+              version.id,
+            ),
+            credentials,
+          );
+          await assert.rejects(
+            readMerchantGatewayVersion(scope, "stripe", "live", version.id),
+            /unavailable/,
+          );
+          await assert.rejects(
+            readMerchantGatewayVersion(scope, "moyasar", "test", version.id),
+            /unavailable/,
+          );
+          const { createVersionedStripeProvider } = requireBackend(
+            "./.medusa/server/src/lib/payment-connection/stripe-version.js",
+          );
+          const oldProvider = await createVersionedStripeProvider(
+            scope,
+            "test",
+            version.id,
+            { capture: true },
+          );
+          assert.equal(oldProvider.options.apiKey, credentials.secret_key);
+          assert.equal(oldProvider.options.automaticPaymentMethods, true);
+          const nextProvider = await createVersionedStripeProvider(
+            scope,
+            "test",
+            version.id,
+            { capture: false },
+          );
+          assert.notEqual(oldProvider, nextProvider);
+          assert.equal(oldProvider.options.capture, true);
+          assert.equal(nextProvider.options.capture, false);
+          assert.equal(rotated.revision, 3);
+          assert.equal((await db("merchant_gateway_version")).length, 2);
+          for (const gateway of ["iyzico", "moyasar"]) {
+            const result = await writeMerchantGatewayDraft(
+              scope,
+              gateway,
+              "user_owner",
+              {
+                ...command,
+                credentials:
+                  gateway === "iyzico"
+                    ? {
+                        api_key: "syntheticIyzicoAPI",
+                        secret_key: "syntheticIyzicoSecret",
+                      }
+                    : credentials,
+              },
+            );
+            assert.equal(result.state, "configured");
+            assert.equal(result.gateway, gateway);
+          }
+          const beforeAuditFailure = await db("merchant_gateway_draft")
+            .where({ gateway: "iyzico", environment: "test" })
+            .first();
+          const countBefore = Number(
+            (await db("merchant_gateway_version").count("* as n").first()).n,
+          );
+          await db.raw(
+            "create function fail_merchant_gateway_audit() returns trigger language plpgsql as $$ begin raise exception 'synthetic audit write failure';end $$; create trigger fail_merchant_gateway_audit before insert on merchant_gateway_audit for each row execute function fail_merchant_gateway_audit()",
+          );
+          try {
+            await assert.rejects(
+              writeMerchantGatewayDraft(scope, "iyzico", "user_owner", {
+                ...command,
+                revision: 1,
+                credentials: {
+                  api_key: "syntheticReplacementAPI",
+                  secret_key: "syntheticReplacementSecret",
+                },
+              }),
+              /synthetic audit write failure/,
+            );
+            assert.deepEqual(
+              await db("merchant_gateway_draft")
+                .where({ gateway: "iyzico", environment: "test" })
+                .first(),
+              beforeAuditFailure,
+            );
+            assert.equal(
+              Number(
+                (await db("merchant_gateway_version").count("* as n").first())
+                  .n,
+              ),
+              countBefore,
+            );
+          } finally {
+            await db.raw(
+              "drop trigger fail_merchant_gateway_audit on merchant_gateway_audit;drop function fail_merchant_gateway_audit()",
+            );
+          }
+          await assert.rejects(
+            migrate(db, classes[3], "down"),
+            /Cannot downgrade/,
+          );
         },
       );
       await t.test(

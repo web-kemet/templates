@@ -1,6 +1,6 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **21 payment-ledger + 2 merchantSecurity + 3 gatewaySettings migrations authored; merchant/demo migrations untouched**.
+> Current inventory: **21 payment-ledger + 2 merchantSecurity + 4 gatewaySettings migrations authored; merchant/demo migrations untouched**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
@@ -510,3 +510,18 @@ This is planning, not an adapter or working merchant toggle. Hosted Checkout For
 preferred direction; raw card collection and marketplace/submerchant flows are not scope.
 Sandbox/live keys, encrypted provider-specific versions, validation and verified callbacks,
 native checkout safety, guarded activation/live drain and approved acceptance remain work.
+
+### Secure multi-gateway credential drafts
+
+Implemented owner-only EN/AR test/live credential forms and redacted draft APIs for
+Stripe, iyzico and Moyasar, reusing existing fresh password/MFA, origin and vault controls.
+NOWPayments retains its existing store and outstanding-invoice protection. Append-only
+credential versions/audits and optimistic revisions are scratch-tested; added gatewaySettings
+migration 20261218110100, not applied to merchant/demo data. Internal version-pinned
+official Stripe provider construction is implemented, but native session binding and
+checkout consumption are NOT. Saving/disabling drafts does not affect env-registered gateways.
+
+Validation: payment106, guide/form/actions7, native schema/integration, workspace typecheck
+and dashboard production build passed. No gateway requests or payment activation.
+See [merchant gateway drafts](MERCHANT-GATEWAY-DRAFTS.md) for exact boundaries and remaining
+provider/checkout/activation work. All-four-gateways completion remains unachieved.

@@ -109,3 +109,132 @@ test("unselected and invalid selections offer recovery without implying a saved 
   assert.doesNotMatch(html, /aria-current="page"/);
   assert.match(html, /does not connect an account or enable checkout/);
 });
+
+const { MerchantGatewayDraft } = load(
+  "apps/dashboard/components/merchant-gateway-draft.tsx",
+  {
+    "../lib/gateway-draft-actions": {
+      saveGatewayDraftAction: async () => {
+        throw Error("SSR must not submit");
+      },
+    },
+  },
+);
+test("secure gateway form renders separate environments without prefilled secrets or enable controls", () => {
+  for (const gateway of ["stripe", "iyzico", "moyasar"]) {
+    for (const locale of ["en", "ar"]) {
+      const html = renderToStaticMarkup(
+        React.createElement(MerchantGatewayDraft, {
+          gateway,
+          environment: "live",
+          revision: 2,
+          connectionState: "configured",
+          locale,
+        }),
+      );
+      assert.match(html, /type="password"/);
+      assert.match(html, /name="confirm_live"/);
+      assert.match(html, /name="confirm_disable"/);
+      assert.match(html, /name="mfa_code"/);
+      assert.match(html, /name="revision"[^>]*value="2"/);
+      assert.doesNotMatch(html, /sk_live|pk_live|whsec_|value="enable"/);
+      if (locale === "en") {
+        assert.match(html, /These credentials are not yet used by checkout/);
+        assert.match(html, /staff account password/);
+      }
+    }
+  }
+});
+
+test("server action saves credentials only through authenticated API and never echoes them", async () => {
+  let authenticated = 0,
+    call;
+  const { saveGatewayDraftAction } = load(
+    "apps/dashboard/lib/gateway-draft-actions.ts",
+    {
+      "./medusa-admin": {
+        requireMerchant: async () => {
+          authenticated++;
+        },
+        admin: async (path, body) => {
+          call = { path, body };
+          return {
+            gateway: "stripe",
+            environment: "test",
+            revision: 1,
+            state: "configured",
+            draft_only: true,
+            activation_allowed: false,
+          };
+        },
+      },
+      "next/cache": { revalidatePath() {} },
+    },
+  );
+  const form = new FormData();
+  for (const [key, value] of Object.entries({
+    locale: "en",
+    gateway: "stripe",
+    environment: "test",
+    revision: "0",
+    operation: "save",
+    password: "syntheticStaffPassword",
+    mfa_code: "",
+    secret_key: "sk_test_syntheticOnly",
+    publishable_key: "pk_test_syntheticOnly",
+    webhook_secret: "whsec_syntheticOnly",
+  }))
+    form.set(key, value);
+  const result = await saveGatewayDraftAction(
+    { revision: 0, attempt: 0, state: "disabled" },
+    form,
+  );
+  assert.equal(authenticated, 1);
+  assert.equal(call.path, "/payment-gateways/stripe");
+  assert.equal(call.body.credentials.secret_key, "sk_test_syntheticOnly");
+  assert.equal(result.notice, "saved");
+  assert.equal(result.revision, 1);
+  assert.doesNotMatch(JSON.stringify(result), /synthetic|sk_test|whsec/);
+});
+
+test("server action rejects forged gateway, unconfirmed live and disable commands before API calls", async () => {
+  let calls = 0;
+  const { saveGatewayDraftAction } = load(
+    "apps/dashboard/lib/gateway-draft-actions.ts",
+    {
+      "./medusa-admin": {
+        requireMerchant: async () => {},
+        admin: async () => {
+          calls++;
+          throw Error("not expected");
+        },
+      },
+      "next/cache": { revalidatePath() {} },
+    },
+  );
+  for (const patch of [
+    { gateway: "../secrets" },
+    { environment: "live" },
+    { operation: "disable" },
+    { revision: "-1" },
+  ]) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      locale: "en",
+      gateway: "stripe",
+      environment: "test",
+      revision: "0",
+      operation: "save",
+      password: "syntheticStaffPassword",
+      mfa_code: "",
+      ...patch,
+    }))
+      form.set(key, value);
+    const result = await saveGatewayDraftAction(
+      { revision: 0, attempt: 0, state: "disabled" },
+      form,
+    );
+    assert.equal(result.notice, "error");
+  }
+  assert.equal(calls, 0);
+});

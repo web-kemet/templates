@@ -55,9 +55,23 @@ export function PaymentGatewayGuide({
           </h3>
           <p role="status">
             {t(
-              "Current release: setup guidance only. Account connection and live activation are not available here yet. You can prepare your provider account now; no keys are needed on this screen.",
-              "الإصدار الحالي: إرشادات إعداد فقط. ربط الحساب والتفعيل الفعلي غير متاحين هنا بعد. يمكنك تجهيز حساب المزود الآن؛ لا تحتاج إلى إدخال مفاتيح في هذه الشاشة.",
+              "Current release: setup guidance only. Live activation is not available yet. You can prepare your provider account and use the separate encrypted draft form where available; no keys are entered on this guide.",
+              "الإصدار الحالي: إرشادات إعداد فقط. التفعيل الفعلي غير متاح بعد. يمكنك تجهيز حساب المزود واستخدام نموذج المسودة المشفّرة المنفصل عند توفره؛ لا تُدخل مفاتيح في هذا الدليل.",
             )}
+          </p>
+          <p>
+            <Link
+              href={
+                guide.id === "nowpayments"
+                  ? `/${locale}/payments/connection`
+                  : `/${locale}/payments/setup/${guide.id}?environment=test`
+              }
+            >
+              {t(
+                "Open secure credential draft",
+                "فتح مسودة بيانات الربط الآمنة",
+              )}
+            </Link>
           </p>
           <ol>
             <li>
@@ -93,8 +107,8 @@ export function PaymentGatewayGuide({
               <p>{guide.credentials[locale]}</p>
               <p>
                 {t(
-                  "Keep credentials in your password manager until the secure connection form is available. Do not send secrets in chat, screenshots, support tickets or URLs. Provider keys are not entered into this read-only guide.",
-                  "احتفظ بالبيانات في مدير كلمات المرور لحين توفر نموذج الربط الآمن. لا ترسل الأسرار في المحادثات أو الصور أو تذاكر الدعم أو الروابط. هذا الدليل للقراءة فقط ولا يستقبل مفاتيح المزود.",
+                  "Keep credentials in your password manager; enter them only in the separate secure credential draft form. Do not send secrets in chat, screenshots, support tickets or URLs. Provider keys are not entered into this read-only guide.",
+                  "احتفظ بالبيانات في مدير كلمات المرور وأدخلها فقط في نموذج المسودة الآمن المنفصل. لا ترسل الأسرار في المحادثات أو الصور أو تذاكر الدعم أو الروابط. هذا الدليل للقراءة فقط ولا يستقبل مفاتيح المزود.",
                 )}
               </p>
             </li>
