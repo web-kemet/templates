@@ -592,3 +592,15 @@ invoice/provider write, Redis connection or notification. This is not shopper/au
 full checkout, durable native freeze, payment graph fencing, stock/outbox or recovery proof.
 Payment suite 90 tests, extended native-schema suite and typecheck pass. Existing DBs and
 preview builds untouched; no new migrations in this checkpoint and M5 remains incomplete.
+
+### M5 initial native payment graph validation
+
+Native-capture reservation now checks collection/session/raw amounts, exclusive all-history
+cart ownership, unpaid/pending state, unchanged signed session data and absence of existing
+payment effects under temporary SHARE graph locks. The signed projection is retained
+privately with fresh-read provenance, not exposed as signature-bearing journal evidence.
+Eleven actual-native mismatch/history cases reject without journal rows; a competing native
+session writer times out while caller retains locks. Initial path only: authorized/captured
+states and existing payments refuse, not recovery/adoption. Table locks are not durable
+freeze, production contention acceptance or transition policy. Payment 90 tests/typecheck
+and extended native suite pass; no schema changes, activation or preview changes.

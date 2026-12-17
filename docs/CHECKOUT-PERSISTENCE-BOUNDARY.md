@@ -773,3 +773,44 @@ durable per-cart quote freeze, catalog/stock reservations, bound native order di
 notification outbox and crash recovery of that combined flow remain unfinished. A temporary
 table lock still ends at reservation commit. The report explicitly states zero orders
 dispatched, no durable native freeze and `production_accepted=false`. Activation stays false.
+
+## Initial native payment obligation validation under reservation locks
+
+`lock-native-payment.ts` now runs within `reserveCapturedNativeOrderAdmission`, after native
+cart capture and before locked ledger/journal reservation. It takes temporary global SHARE
+locks on cart/collection links, payment collections, sessions, payments, captures and refunds.
+All-history graph checks require exactly one undeleted cart link, one historical owner of
+that collection and one undeleted expected pending session. Shared links and soft-deleted
+extra links/sessions refuse: deletion is not proof an old external obligation expired.
+
+Collection/session fiat currency, scalar and raw amounts must exactly match trusted context.
+Collection must be undeleted, incomplete, `not_paid`, with null/zero authorized/captured/
+refunded totals; raw totals cannot conceal a nonzero amount. Session must be pending,
+not authorized, use the expected provider/session identity and retain the exact signed
+attempt/session/account/signature projection used for the fresh provider read. Existing
+payment records found through **either** collection or session identity refuse, including
+soft-deleted history. Since this is the initial path and payment children FK-reference
+payment records, it does not adopt prior captures/refunds or attempt a recovery transition.
+
+The versioned read resolver retains the signed-session projection in a module-private
+WeakMap keyed by the process-local verified envelope; the journal/envelope does not expose
+the signature. A native session's altered signature now refuses even if its attempt/session/
+account fields still look correct. Read inputs and signed fields are synchronously copied
+before async work; the native-reservation wrapper snapshots primitive context before capture.
+This does not turn signatures into cart-owner authentication or a durable dispatch token.
+
+The combined actual-native Medusa fixture adds eleven rejection cases: changed collection
+amount/authorization, wrong session provider/raw amount/state/signature, deleted link,
+soft-deleted additional link, shared owner, soft-deleted second session and soft-deleted
+payment history. Every failed transaction leaves zero journal rows. A separately connected
+session-state UPDATE times out with `55P03` while the otherwise-valid reservation holds its
+native graph locks; caller abort rolls that reservation back before the final successful one.
+Payment suite remains 90 tests with native cases reported separately; typecheck/native suite pass.
+
+**Policy/coverage limits:** this is a conservative **initial admission only** validator.
+It deliberately refuses already-authorized/captured native sessions and all existing payment
+records rather than guessing safe adoption/refund semantics. SHARE locks are table-wide and
+end with the caller transaction, not a durable native freeze after journal commit. There is
+no native authorize/capture/compensation/recovery transition policy, catalog/stock protection,
+shopper authentication or bound order/outbox dispatcher. No production route calls it;
+merchant/demo DB and running previews are unchanged. M5 remains incomplete and source-gated.

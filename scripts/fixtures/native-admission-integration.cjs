@@ -264,6 +264,117 @@ module.exports = async function ({ container, db }) {
     await db("gateway_connection")
       .where({ id: "nowpayments" })
       .update({ state: connection.state, revision: connection.revision });
+    const rejectNative =
+      /Native (payment obligation unavailable or changed|settlement session data changed)/;
+    for (const mutate of [
+      (trx) =>
+        trx("payment_collection")
+          .where({ id: collection.id })
+          .update({ amount: 23 }),
+      (trx) =>
+        trx("payment_collection")
+          .where({ id: collection.id })
+          .update({ authorized_amount: 1 }),
+      (trx) =>
+        trx("payment_session")
+          .where({ id: session })
+          .update({ provider_id: "pp_nowpayments_other" }),
+      (trx) =>
+        trx("payment_session")
+          .where({ id: session })
+          .update({
+            raw_amount: JSON.stringify({ value: "23", precision: 20 }),
+          }),
+      (trx) =>
+        trx("payment_session")
+          .where({ id: session })
+          .update({ status: "authorized" }),
+      (trx) =>
+        trx("payment_session")
+          .where({ id: session })
+          .update({
+            data: JSON.stringify({ ...data, signature: "0".repeat(64) }),
+          }),
+      (trx) =>
+        trx("cart_payment_collection")
+          .where({ cart_id: cart.id })
+          .update({ deleted_at: trx.fn.now() }),
+      (trx) =>
+        trx("cart_payment_collection").insert({
+          id: "integration-extra-link",
+          cart_id: cart.id,
+          payment_collection_id: "synthetic-other-collection",
+          deleted_at: trx.fn.now(),
+        }),
+      (trx) =>
+        trx("cart_payment_collection").insert({
+          id: "integration-other-owner",
+          cart_id: "cart_other",
+          payment_collection_id: collection.id,
+        }),
+      (trx) =>
+        trx("payment_session").insert({
+          id: "payses_secondintegration",
+          payment_collection_id: collection.id,
+          provider_id: context.provider_id,
+          currency_code: "usd",
+          amount: "22",
+          raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+          data: JSON.stringify(data),
+          deleted_at: trx.fn.now(),
+        }),
+      (trx) =>
+        trx("payment").insert({
+          id: "pay_integrationexisting",
+          payment_collection_id: collection.id,
+          payment_session_id: session,
+          provider_id: context.provider_id,
+          currency_code: "usd",
+          amount: "22",
+          raw_amount: JSON.stringify({ value: "22", precision: 20 }),
+          deleted_at: trx.fn.now(),
+        }),
+    ]) {
+      await assert.rejects(
+        db.transaction(async (trx) => {
+          await mutate(trx);
+          await reserveCapturedNativeOrderAdmission(
+            trx,
+            context,
+            read.evidence,
+          );
+        }),
+        rejectNative,
+      );
+      assert.equal(
+        Number((await db("gateway_order_admission").count("* as n").first()).n),
+        0,
+      );
+    }
+    // Native graph locks are held by the caller, including against phantom children.
+    await db
+      .transaction(async (holder) => {
+        await holder.raw("set local lock_timeout='2s'");
+        await reserveCapturedNativeOrderAdmission(
+          holder,
+          context,
+          read.evidence,
+        );
+        await assert.rejects(
+          db.transaction(async (writer) => {
+            await writer.raw("set local lock_timeout='100ms'");
+            await writer("payment_session")
+              .where({ id: session })
+              .update({ status: "authorized" });
+          }),
+          (e) => e.code === "55P03",
+        );
+        // Caller abort must roll this otherwise valid reservation back too.
+        throw abort;
+      })
+      .catch((error) => {
+        assert.equal(error, abort);
+      });
     const result = await reserve();
     assert.equal(result.state, "reserved");
     const stored = await db("gateway_order_admission")
@@ -295,6 +406,8 @@ module.exports = async function ({ container, db }) {
       connection_disabled_after_provider_read_rejects: true,
       native_capture_to_versioned_journal_succeeds: true,
       duplicate_reservation_rejects: true,
+      initial_native_payment_graph_mismatch_cases_reject: true,
+      concurrent_native_session_writer_blocked: true,
       orders_dispatched: 0,
       durable_native_freeze_installed: false,
       shopper_authentication_exercised: false,

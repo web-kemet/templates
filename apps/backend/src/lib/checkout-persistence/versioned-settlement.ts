@@ -17,6 +17,30 @@ import type { FreshNowpaymentsSettlement } from "./settlement-evidence";
 // required to validate settlement, NOT permission to replay dispatched order creation.
 // Never reconstruct authorization by deserializing an old evidence record.
 const internalReads = new WeakSet<object>();
+const nativeSessionData = new WeakMap<object, string>();
+function signedProjection(value: Record<string, unknown>) {
+  return JSON.stringify([
+    value.attempt_id,
+    value.session_id,
+    value.account_hash,
+    value.signature,
+  ]);
+}
+export function assertInternalSettlementSessionData(
+  evidence: unknown,
+  data: unknown,
+): void {
+  assertInternalVersionedSettlementRead(evidence);
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data) ||
+    nativeSessionData.get(evidence as object) !==
+      signedProjection(data as Record<string, unknown>)
+  )
+    throw Error("Native settlement session data changed");
+}
+
 export function assertInternalVersionedSettlementRead(value: unknown): void {
   if (!value || typeof value !== "object" || !internalReads.has(value))
     throw Error("Settlement evidence is not an internal fresh read");
@@ -56,6 +80,8 @@ export async function readVersionedAdmissionSettlement(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<VersionedAdmissionSettlementResult> {
   try {
+    const readInput = { ...input, data: { ...input.data } };
+    const sessionProjection = signedProjection(readInput.data);
     const vault = vaultConfiguration(env);
     const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
     const captured = await db.transaction(async (trx) => {
@@ -102,7 +128,7 @@ export async function readVersionedAdmissionSettlement(
         fiatCurrencies: [...installationOptions.fiatCurrencies],
       },
     );
-    const result = await provider.verifySettlementForAdmission(input);
+    const result = await provider.verifySettlementForAdmission(readInput);
     await db.transaction(async (trx) => {
       await trx.raw("set local lock_timeout='5s'");
       await lockAdmissionConnectionVersion(
@@ -118,6 +144,7 @@ export async function readVersionedAdmissionSettlement(
       settlement: result.evidence,
     });
     internalReads.add(evidence);
+    nativeSessionData.set(evidence, sessionProjection);
     return { status: "verified", evidence };
   } catch {
     // No provider payload, credentials, ciphertext or configuration detail in failures.

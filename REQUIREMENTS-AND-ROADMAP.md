@@ -748,3 +748,13 @@ The new fourteenth ledger migration is disposable-tested only; merchant/demo DB 
   caller abort, commit one matching reservation and reject duplicate identity.
 - [ ] Full authenticated shopper/order journey with durable native financial/payment freeze,
   order/inventory/outbox dispatch, compensation/recovery and production activation acceptance.
+
+### Initial native payment graph reservation checks
+
+- [x] Under temporary graph locks, validate exclusive all-history link/session identity,
+  exact scalar/raw amounts, unpaid/pending native state and original signed session data;
+  refuse existing payment history through either collection or session association.
+- [x] Eleven actual-native negative cases leave no reservation; competing session writer
+  blocks until caller transaction ends. No authorized/captured/payment-history adoption.
+- [ ] Durable per-cart/payment freeze and native financial transition/compensation/recovery
+  policy, authenticated ownership, inventory/outbox/order dispatch and full acceptance.

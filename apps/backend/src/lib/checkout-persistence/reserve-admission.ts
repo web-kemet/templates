@@ -1,3 +1,4 @@
+import { lockNativePaymentObligation } from "./lock-native-payment";
 import { captureNativeCartQuote } from "./capture-native-cart";
 import { checkoutFiatAmountsEqual } from "./fiat-amount";
 import { createHash } from "node:crypto";
@@ -95,9 +96,11 @@ export async function reserveOrderAdmission(
  */
 export async function reserveCapturedNativeOrderAdmission(
   trx: Knex.Transaction,
-  context: LockedSettlementContext,
+  input: LockedSettlementContext,
   evidence: Evidence,
 ): Promise<Readonly<{ id: string; state: "reserved" }>> {
+  const context = Object.freeze({ ...input });
   const captured = await captureNativeCartQuote(trx, context.cart_id);
+  await lockNativePaymentObligation(trx, context, evidence);
   return reserveOrderAdmission(trx, context, captured.cart, evidence);
 }
