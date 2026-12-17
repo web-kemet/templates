@@ -1,12 +1,16 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **21 payment-ledger + 2 merchantSecurity + 5 gatewaySettings migrations authored; merchant/demo migrations untouched**.
+> Current inventory: **21 payment-ledger + 2 merchantSecurity + 6 gatewaySettings migrations authored; merchant/demo migrations untouched**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
 > New opt-in staging path: [merchant sandbox selection](MERCHANT-SANDBOX-SELECTION.md).
 > Saved account activation is implemented for three conventional gateways in test mode;
 > this is **not** the completed four-gateway milestone or real-provider acceptance.
+
+> NOWPayments now has [merchant-owned isolated-staging checkout and recovery](NOWPAYMENTS-MERCHANT-CHECKOUT.md),
+> including native order admission/accounting and browser acceptance with synthetic I/O.
+> Ordinary production release gates remain closed; real-provider acceptance is still outstanding.
 
 ## Current implementation direction — reuse first
 

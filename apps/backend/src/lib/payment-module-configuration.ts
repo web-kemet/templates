@@ -46,9 +46,16 @@ export function paymentModuleConfiguration(
     return [
       {
         resolve: "@medusajs/medusa/payment",
-        dependencies: ["gatewaySettings", "paymentLedger"],
+        dependencies: ["gatewaySettings", "paymentLedger", "locking"],
         options: {
-          providers: ["stripe", "iyzico", "moyasar"].map((gateway) => ({
+          providers: [
+            "stripe",
+            "iyzico",
+            "moyasar",
+            ...(env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED === "true"
+              ? ["nowpayments"]
+              : []),
+          ].map((gateway) => ({
             resolve: `./src/modules/merchant-payments/${gateway}`,
             id: gateway,
             options: {},

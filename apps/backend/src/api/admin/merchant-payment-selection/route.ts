@@ -65,7 +65,7 @@ export async function GET(
       gateways,
       nowpayments: {
         activation_allowed: false,
-        reason: "native_checkout_release_gate_closed",
+        reason: "use_separate_isolated_staging_controls_when_installed",
       },
     });
   } catch {

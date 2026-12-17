@@ -133,6 +133,14 @@ export async function changeMerchantSelection(
       version = selection.credential_version_id,
       verification = selection.verification_id;
     if (input.operation === "enable") {
+      const crypto = await trx("gateway_connection")
+        .where({ id: "nowpayments" })
+        .forUpdate()
+        .first();
+      if (crypto?.state === "enabled")
+        throw Error(
+          "Drain new crypto invoices before enabling a conventional gateway",
+        );
       if (
         !validGateway(input.gateway) ||
         !Number.isSafeInteger(input.draft_revision)

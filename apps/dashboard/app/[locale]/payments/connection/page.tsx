@@ -1,3 +1,4 @@
+import { NowpaymentsActivation } from "../../../../components/nowpayments-activation";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
@@ -36,6 +37,10 @@ export default async function Page({
   } catch {
     /* Configuration/authorization/storage unavailable, not an empty connection. */
   }
+  let activation: { revision: number; state: string } | undefined;
+  try {
+    activation = await admin("/nowpayments-activation");
+  } catch {}
   const ar = locale === "ar";
   return (
     <MerchantShell locale={locale} active="payments">
@@ -44,9 +49,21 @@ export default async function Page({
       </h1>
       <p>
         {ar
-          ? "الدفع غير مفعّل. يتطلب الإصدار قبول ضوابط إتمام الطلب والتحقق من الحساب قبل التفعيل."
-          : "Payments are not activated. Checkout safeguards and account validation must be accepted before activation."}
+          ? activation
+            ? "تتوفر أدوات الحساب للاختبار أدناه. هذا ليس اعتماداً للدفع الفعلي."
+            : "الدفع غير مفعّل. يتطلب الإصدار قبول ضوابط إتمام الطلب والتحقق من الحساب قبل التفعيل."
+          : activation
+            ? "Staging account controls are available below. This is not production payment approval."
+            : "Payments are not activated. Checkout safeguards and account validation must be accepted before activation."}
       </p>
+      {activation && (
+        <NowpaymentsActivation
+          key={activation.revision}
+          locale={locale}
+          revision={activation.revision}
+          connectionState={activation.state}
+        />
+      )}
       {!draft ? (
         <p role="status">
           {ar

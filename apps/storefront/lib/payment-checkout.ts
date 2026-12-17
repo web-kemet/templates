@@ -14,6 +14,13 @@ export type CheckoutSession = {
   data?: { checkout_url?: string };
 };
 export function paymentCheckoutEnabled() {
+  if (
+    process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true" &&
+    process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED === "true" &&
+    process.env.PAYMENT_CHECKOUT_STAGE === "isolated-staging" &&
+    (process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET || "").length >= 32
+  )
+    return true;
   return (
     storefrontPaymentReleaseAccepted &&
     process.env.NOWPAYMENTS_STOREFRONT_ENABLED === "true" &&
@@ -46,7 +53,10 @@ export async function paymentReturnStatus(): Promise<PaymentReturn> {
     if (!id) return { status: "missing" };
     const owner = await currentCheckoutOwner();
     if (!owner) return { status: "unavailable" };
-    const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+    const bridge =
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+        ? process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET
+        : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { status: "unavailable" };
     return parsePaymentReturn(
       await store<unknown>(

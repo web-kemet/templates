@@ -46,7 +46,7 @@ function checkoutUrl(value: string, id: string): string {
   return url.href;
 }
 /**
- * Internal only; no API route or provider registration calls this yet.
+ * Shared invoice primitive used by the merchant staging provider and recovery path.
  * DB uniqueness admits one creation caller. There is NO automatic lease takeover:
  * a crashed/uncertain attempt requires reconciliation, never a blind second POST.
  */

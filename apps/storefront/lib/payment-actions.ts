@@ -62,7 +62,10 @@ export async function startHostedPayment(
       return { notice: "delivery" };
     const owner = await currentCheckoutOwner();
     if (!owner) return { notice: "disabled" };
-    const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+    const bridge =
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+        ? process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET
+        : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!bridge || bridge.length < 32) return { notice: "disabled" };
     const result = await store<{ checkout_url?: string; status?: string }>(
       "/nowpayments/handoff",
@@ -103,7 +106,10 @@ export async function finalizeHostedPayment(
     const id = await currentCartId();
     const owner = await currentCheckoutOwner();
     if (!owner) return { notice: "unavailable" };
-    const bridge = process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
+    const bridge =
+      process.env.MERCHANT_TEST_CHECKOUT_ENABLED === "true"
+        ? process.env.PAYMENT_CHECKOUT_BRIDGE_SECRET
+        : process.env.NOWPAYMENTS_CHECKOUT_BRIDGE_SECRET;
     if (!id || !bridge || bridge.length < 32) return { notice: "unavailable" };
     const response = await store<unknown>(
       "/nowpayments/native-complete",

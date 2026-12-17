@@ -43,8 +43,8 @@ export function MerchantGatewayActivation({
       </p>
       <p>
         {t(
-          "Read access is not proof of payment readiness, matching publishable keys, domain/webhook setup or wallet approval. These remain separate merchant/provider checks. Live checkout and NOWPayments activation remain blocked.",
-          "صلاحية القراءة لا تثبت جاهزية الدفع أو تطابق المفاتيح العامة أو إعداد النطاق والإشعارات أو اعتماد المحافظ. تظل هذه فحوصاً منفصلة. الدفع الفعلي وتفعيل NOWPayments ما زالا محظورين.",
+          "Read access is not proof of payment readiness, matching publishable keys, domain/webhook setup or wallet approval. These remain separate merchant/provider checks. Live conventional checkout remains blocked. NOWPayments has separate isolated-staging controls when installed.",
+          "صلاحية القراءة لا تثبت جاهزية الدفع أو تطابق المفاتيح العامة أو إعداد النطاق والإشعارات أو اعتماد المحافظ. تظل هذه فحوصاً منفصلة. الدفع الفعلي للبوابات التقليدية محظور. تتوفر أدوات منفصلة لاختبار NOWPayments المعزول عند تثبيتها.",
         )}
       </p>
       {state.notice && (

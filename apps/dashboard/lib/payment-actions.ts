@@ -19,12 +19,35 @@ export async function recoverPaymentInvoice(form: FormData) {
     form.get("confirm") === "on"
   ) {
     try {
-      await admin("/payment-activity/recover", {
-        attempt_id: attempt,
-        payment_id: payment,
-        revision,
-        confirm: true,
-      });
+      const merchant = form.get("merchant_recovery") === "yes";
+      const password = form.get("password"),
+        mfa = form.get("mfa_code") || "";
+      if (
+        merchant &&
+        (typeof password !== "string" ||
+          !password ||
+          password.length > 128 ||
+          typeof mfa !== "string" ||
+          (mfa !== "" && !/^[0-9]{6,8}$/.test(mfa)))
+      )
+        throw Error("Owner confirmation required");
+      await admin(
+        merchant
+          ? "/nowpayments-activation/recover"
+          : "/payment-activity/recover",
+        {
+          attempt_id: attempt,
+          payment_id: payment,
+          revision,
+          ...(merchant
+            ? {
+                password,
+                mfa_code: mfa,
+                confirmation: "verify_existing_payment_only",
+              }
+            : { confirm: true }),
+        },
+      );
       notice = "recovered";
     } catch {}
   }

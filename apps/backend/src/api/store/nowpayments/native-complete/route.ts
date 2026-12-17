@@ -1,3 +1,4 @@
+import { merchantNowpaymentsInstalled } from "../../../../lib/payment-connection/nowpayments-activation";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -9,6 +10,6 @@ export async function POST(
   res: MedusaResponse,
 ) {
   return handleOwnedCheckoutHttp(req, res, "submit", {
-    enabled: checkoutCoordinationEnabled(),
+    enabled: checkoutCoordinationEnabled() || merchantNowpaymentsInstalled(),
   });
 }

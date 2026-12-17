@@ -9,6 +9,7 @@ import { MerchantSubmit } from "../../../../components/merchant-submit";
 
 type Activity = {
   recovery_available: boolean;
+  merchant_recovery?: boolean;
   count: number;
   notifications_truncated: boolean;
   observations_truncated: boolean;
@@ -270,7 +271,8 @@ export default async function Page({
                   : {date(attempt.recovered_at)}
                 </p>
               )}
-              {["creating", "needs_review"].includes(attempt.state) && (
+              {(["creating", "needs_review"].includes(attempt.state) ||
+                (data.merchant_recovery && attempt.state === "ready")) && (
                 <details>
                   <summary>
                     {t(
@@ -280,7 +282,7 @@ export default async function Page({
                   </summary>
                   <p>
                     {t(
-                      "For an uncertain creation only: wait ten minutes after the last update, find the payment in your own NOWPayments dashboard and check its order reference. This action verifies that payment server-side; it does not create a replacement, refund money or mark an order paid.",
+                      "For an uncertain creation, wait ten minutes after the last update. For a missed callback, locate the existing payment in your own NOWPayments dashboard. Check its order reference. This verifies the payment server-side; it does not create a replacement, refund money or mark an order paid. Uncertain native sessions still require operator reconciliation.",
                       "لإنشاء غير مؤكد فقط: انتظر عشر دقائق بعد آخر تحديث، وابحث عن الدفعة في لوحة NOWPayments الخاصة بك وتحقق من مرجع طلبها. يتحقق هذا الإجراء من الدفعة على الخادم؛ ولا ينشئ فاتورة بديلة أو يعيد أموالًا أو يؤكد دفع طلب.",
                     )}
                   </p>
@@ -293,6 +295,38 @@ export default async function Page({
                     </p>
                   ) : (
                     <form action={recoverPaymentInvoice}>
+                      {data.merchant_recovery && (
+                        <>
+                          <input
+                            type="hidden"
+                            name="merchant_recovery"
+                            value="yes"
+                          />
+                          <label>
+                            {t("Staff password", "كلمة مرور الموظف")}
+                            <input
+                              name="password"
+                              type="password"
+                              autoComplete="current-password"
+                              required
+                              maxLength={128}
+                            />
+                          </label>
+                          <label>
+                            {t(
+                              "MFA code if enabled",
+                              "رمز المصادقة إن كانت مفعلة",
+                            )}
+                            <input
+                              name="mfa_code"
+                              type="password"
+                              autoComplete="one-time-code"
+                              pattern="[0-9]{6,8}"
+                              maxLength={8}
+                            />
+                          </label>
+                        </>
+                      )}
                       <input type="hidden" name="locale" value={locale} />
                       <input
                         type="hidden"

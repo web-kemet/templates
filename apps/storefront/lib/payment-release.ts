@@ -34,6 +34,19 @@ export function assertStorefrontPaymentRelease(
     )
   )
     throw Error("iyzico API credentials belong only in backend environment");
+  if (
+    env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED &&
+    !["true", "false"].includes(env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED)
+  )
+    throw Error("Invalid merchant crypto flag");
+  if (
+    env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED === "true" &&
+    (env.MERCHANT_TEST_CHECKOUT_ENABLED !== "true" ||
+      env.PAYMENT_CHECKOUT_STAGE !== "isolated-staging")
+  )
+    throw Error(
+      "Crypto checkout requires explicit isolated staging installation",
+    );
   const merchantFlag = env.MERCHANT_TEST_CHECKOUT_ENABLED;
   if (merchantFlag && !["true", "false"].includes(merchantFlag))
     throw Error("Invalid merchant checkout flag");

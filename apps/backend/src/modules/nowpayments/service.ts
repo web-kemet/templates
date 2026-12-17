@@ -69,7 +69,7 @@ function digest(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-/** Unregistered lifecycle adapter. Live eligibility/activation is a separate release gate. */
+/** Shared lifecycle adapter. Production eligibility/activation remains a separate release gate. */
 export default class NowpaymentsProvider extends AbstractPaymentProvider<Options> {
   static identifier = "nowpayments";
   protected readonly client: NowpaymentsClient;

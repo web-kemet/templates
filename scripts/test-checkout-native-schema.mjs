@@ -240,18 +240,21 @@ try {
   const merchantModule = Object.values(merchantConfigObject.modules).find(
     (mod) => mod.resolve === "@medusajs/medusa/payment",
   );
-  merchantModule.dependencies = ["paymentLedger", "gatewaySettings"];
-  merchantModule.options.providers = ["stripe", "iyzico", "moyasar"].map(
-    (gateway) => ({
-      resolve: resolve(
-        root,
-        "apps/backend/.medusa/server/src/modules/merchant-payments",
-        gateway,
-      ),
-      id: gateway,
-      options: {},
-    }),
-  );
+  merchantModule.dependencies = ["paymentLedger", "gatewaySettings", "locking"];
+  merchantModule.options.providers = [
+    "stripe",
+    "iyzico",
+    "moyasar",
+    "nowpayments",
+  ].map((gateway) => ({
+    resolve: resolve(
+      root,
+      "apps/backend/.medusa/server/src/modules/merchant-payments",
+      gateway,
+    ),
+    id: gateway,
+    options: {},
+  }));
   merchantConfigObject.projectConfig.databaseUrl = databaseUrl;
   merchantConfigObject.projectConfig.http.jwtSecret =
     randomBytes(32).toString("hex");
@@ -264,9 +267,13 @@ try {
     resolve(root, "scripts/fixtures/native-merchant-selection.cjs"),
     resolve(project, "native-merchant-selection.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-nowpayments-merchant.cjs"),
+    resolve(project, "native-nowpayments-merchant.cjs"),
+  );
   await writeFile(
     resolve(project, "merchant-acceptance.cjs"),
-    'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args)};',
+    'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args);await require("./native-nowpayments-merchant.cjs")(args)};',
   );
   await runMedusa(["exec", "./merchant-acceptance.cjs"], "merchant-selection");
   await writeFile(configPath, configOriginal);

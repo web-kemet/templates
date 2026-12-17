@@ -3,8 +3,8 @@
 ## Status — experimental staging, not the completed four-gateway milestone
 
 Stripe, iyzico and Moyasar have a merchant-owned **test-only** selection path.
-NOWPayments activation remains rejected: its native checkout/recovery release gate is
-still closed. Live credentials remain encrypted drafts, never admitted by this path.
+NOWPayments now has a separate [isolated-staging checkout/recovery path](NOWPAYMENTS-MERCHANT-CHECKOUT.md).
+Its ordinary production release gate remains closed. Live credentials remain encrypted drafts, never admitted by this path.
 No actual provider account, transaction, wallet or webhook delivery was verified.
 
 This does not establish production readiness. Existing native completion uncertainty/
@@ -27,7 +27,8 @@ Only one conventional gateway is selected for new sessions per installation.
 Accounts do not need to be created for the other gateways. Wallets use the existing
 gateway experience and eligibility rules. Apple Pay/Google Pay require provider,
 account and domain approval; no readiness claim is inferred from an API read.
-Moyasar currently exposes creditcard/STC Pay only through this staging path.
+Moyasar currently exposes creditcard/STC Pay only through this staging path. NOWPayments
+uses separate account activation and obligation-draining controls, not this test-account form.
 
 Saving, replacing, or disabling a credential **draft** never silently changes the
 selected checkout account. Use the separate checkout selection controls to disable
@@ -70,7 +71,7 @@ The embedded-preview issue remains intentionally untouched.
   commands have one winner; stale dashboard revisions require reload.
 - Enable requires the current configured test draft and latest successful account
   read in the same installation within 15 minutes. Rejected later reads supersede
-  earlier success; live and NOWPayments cannot pass the command parser.
+  earlier success; live and NOWPayments cannot pass this conventional-gateway command parser.
 - Before provider create I/O, an immutable native-session reservation stores the
   credential version, vault key, amount/currency, callback origin and configuration.
   A duplicate/uncertain create cannot replay under another account.
@@ -102,4 +103,5 @@ The embedded-preview issue remains intentionally untouched.
 Mocks are deliberately labelled synthetic. They do not verify real credentials,
 wallets, account approval, webhook endpoint configuration/delivery, or provider
 failure/recovery behavior on a live service. The full requested milestone remains
-open until NOWPayments shopper checkout/recovery and real-provider acceptance close.
+open for real-provider and production acceptance. The separate NOWPayments staging path
+now composes shopper checkout/recovery without changing the ordinary production source gate.

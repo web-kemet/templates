@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 // NOWPayments canonicalization: recursively sort object keys, preserve array order.
-// No route calls this yet; authenticity alone is not payment/order authorization.
+// Authenticity admits an observation only; it is not payment/order authorization.
 function sortedJson(value: unknown, depth = 0): unknown {
   if (depth > 16) throw new Error("IPN nesting limit");
   if (value === null || typeof value === "string" || typeof value === "boolean")

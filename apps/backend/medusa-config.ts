@@ -1,3 +1,4 @@
+import { nowpaymentsMerchantInstallation } from "./src/lib/payment-connection/nowpayments-activation";
 import { merchantCheckoutInstallation } from "./src/lib/payment-connection/merchant-checkout";
 import { nativeIyzicoTestConfiguration } from "./src/lib/native-iyzico-configuration";
 import { nativeMoyasarTestConfiguration } from "./src/lib/native-moyasar-configuration";
@@ -12,6 +13,13 @@ import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 assertNowpaymentsReleaseConfiguration();
+if (
+  process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED &&
+  !["true", "false"].includes(process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED)
+)
+  throw Error("Invalid merchant crypto checkout flag");
+if (process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED === "true")
+  nowpaymentsMerchantInstallation();
 nativeStripeTestConfiguration();
 nativeMoyasarTestConfiguration();
 nativeIyzicoTestConfiguration();

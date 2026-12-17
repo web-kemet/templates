@@ -267,10 +267,7 @@ test("merchant sandbox controls are separate, localized and require explicit ste
     assert.match(html, /value="disable"/);
     assert.doesNotMatch(html, /sk_test|whsec_/);
     if (locale === "en") {
-      assert.match(
-        html,
-        /Live checkout and NOWPayments activation remain blocked/,
-      );
+      assert.match(html, /Live conventional checkout remains blocked/);
       assert.match(html, /not proof of payment readiness/);
     }
   }
@@ -322,4 +319,72 @@ test("merchant enable action rejects missing confirmation and sends exact revisi
       confirmation: "enable_test_checkout",
     },
   });
+});
+
+test("crypto staging activation controls are localized, explicit and obligation-aware", () => {
+  const { NowpaymentsActivation } = load(
+    "apps/dashboard/components/nowpayments-activation.tsx",
+    {
+      "../lib/nowpayments-activation-actions": {
+        nowpaymentsActivationAction: async () => ({ revision: 1, attempt: 0 }),
+      },
+    },
+  );
+  for (const locale of ["en", "ar"]) {
+    const html = renderToStaticMarkup(
+      React.createElement(NowpaymentsActivation, {
+        locale,
+        revision: 1,
+        connectionState: "configured",
+      }),
+    );
+    assert.match(html, /name="password"/);
+    assert.match(html, /name="mfa_code"/);
+    assert.match(html, /name="confirmation"/);
+    assert.match(html, /value="start_drain"/);
+    assert.match(html, /value="finish_drain"/);
+    if (locale === "en") {
+      assert.match(html, /real API, not a sandbox/);
+      assert.match(html, /does not cancel existing payments/);
+    }
+  }
+});
+test("crypto activation server action rejects unconfirmed changes and pins revision/operation", async () => {
+  let call;
+  const { nowpaymentsActivationAction } = load(
+    "apps/dashboard/lib/nowpayments-activation-actions.ts",
+    {
+      "./medusa-admin": {
+        requireMerchant: async () => {},
+        admin: async (path, body) => {
+          call = { path, body };
+          return { revision: 2, state: "draining" };
+        },
+      },
+      "next/cache": { revalidatePath: () => {} },
+    },
+  );
+  const form = new FormData();
+  for (const [key, value] of Object.entries({
+    locale: "en",
+    operation: "start_drain",
+    revision: "1",
+    password: "synthetic",
+  }))
+    form.set(key, value);
+  assert.equal(
+    (await nowpaymentsActivationAction({ revision: 1, attempt: 0 }, form))
+      .notice,
+    "review",
+  );
+  assert.equal(call, undefined);
+  form.set("confirmation", "yes");
+  assert.equal(
+    (await nowpaymentsActivationAction({ revision: 1, attempt: 0 }, form))
+      .notice,
+    "changed",
+  );
+  assert.equal(call.path, "/nowpayments-activation");
+  assert.equal(call.body.confirmation, "isolated_staging_external_crypto");
+  assert.equal(call.body.revision, 1);
 });

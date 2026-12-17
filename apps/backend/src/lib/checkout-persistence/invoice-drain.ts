@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { lockAdmissionConnectionVersion } from "./connection-version";
-/** Internal only: merchant HTTP/step-up/activation wiring remains closed. */
+/** Obligation-aware drain primitive; merchant staging HTTP requires owner step-up. */
 export async function changeInvoiceDrain(
   scope: MedusaContainer,
   actorId: string,

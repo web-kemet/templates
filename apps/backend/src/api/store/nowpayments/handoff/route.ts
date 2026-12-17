@@ -1,3 +1,4 @@
+import { merchantNowpaymentsInstalled } from "../../../../lib/payment-connection/nowpayments-activation";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { assertCheckoutOwner } from "../../../../lib/checkout-persistence/checkout-owner";
@@ -13,7 +14,7 @@ export async function POST(
   res: MedusaResponse,
 ) {
   res.setHeader("Cache-Control", "no-store");
-  if (!checkoutCoordinationEnabled())
+  if (!(checkoutCoordinationEnabled() || merchantNowpaymentsInstalled()))
     return res.status(503).json({ code: "payment_unavailable" });
   if (!checkoutBridgeAuthenticated(req.headers["x-checkout-bridge"]))
     return res.status(403).json({ code: "payment_unavailable" });

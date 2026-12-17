@@ -1,3 +1,4 @@
+import { merchantNowpaymentsInstalled } from "../../../lib/payment-connection/nowpayments-activation";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { invoiceRecoveryRevision } from "../../../lib/nowpayments-recovery";
 import { ledger } from "../../../lib/payment-ledger";
@@ -34,16 +35,18 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       )
     : [];
   res.json({
+    merchant_recovery: merchantNowpaymentsInstalled(),
     recovery_available:
-      process.env.NOWPAYMENTS_RECOVERY_ENABLED === "true" &&
-      Boolean(
-        process.env.REDIS_URL &&
-        process.env.NOWPAYMENTS_ACCOUNT_HASH &&
-        process.env.NOWPAYMENTS_API_KEY &&
-        process.env.NOWPAYMENTS_IPN_URL &&
-        process.env.NOWPAYMENTS_SUCCESS_URL &&
-        process.env.NOWPAYMENTS_CANCEL_URL,
-      ),
+      merchantNowpaymentsInstalled() ||
+      (process.env.NOWPAYMENTS_RECOVERY_ENABLED === "true" &&
+        Boolean(
+          process.env.REDIS_URL &&
+          process.env.NOWPAYMENTS_ACCOUNT_HASH &&
+          process.env.NOWPAYMENTS_API_KEY &&
+          process.env.NOWPAYMENTS_IPN_URL &&
+          process.env.NOWPAYMENTS_SUCCESS_URL &&
+          process.env.NOWPAYMENTS_CANCEL_URL,
+        )),
     count,
     offset,
     limit: 20,

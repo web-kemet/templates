@@ -18,6 +18,12 @@ export async function reconcileNowpaymentsInbox(
   scope: MedusaContainer,
   client: Pick<NowpaymentsClient, "payment">,
   accountHash: string,
+  resolvePinned?: (
+    session: string,
+  ) => Promise<{
+    accountHash: string;
+    client: Pick<NowpaymentsClient, "payment">;
+  }>,
 ) {
   if (!/^[a-f0-9]{64}$/.test(accountHash))
     throw new Error("Invalid reconciliation account namespace");
@@ -73,9 +79,12 @@ export async function reconcileNowpaymentsInbox(
           const attempt = await service.retrieveGatewayAttempt(
             notification.attempt_id,
           );
+          const pinned = resolvePinned
+            ? await resolvePinned(attempt.session_id)
+            : { accountHash, client };
           if (
-            binding.account_hash !== accountHash ||
-            attempt.account_hash !== accountHash
+            binding.account_hash !== pinned.accountHash ||
+            attempt.account_hash !== pinned.accountHash
           ) {
             // One configured NOWPayments account per independent installation.
             // Old/wrong-account rows need review, not endless oldest-row starvation.
@@ -95,7 +104,7 @@ export async function reconcileNowpaymentsInbox(
             !attempt.invoice_id
           )
             throw new BindingMismatch();
-          const remote = await client.payment(binding.payment_id);
+          const remote = await pinned.client.payment(binding.payment_id);
           signal?.throwIfAborted();
           const digits = nowpaymentsFiatPrecision[attempt.currency];
           if (

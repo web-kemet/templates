@@ -78,7 +78,7 @@ export async function pinnedInvoiceOptions(
 
 /**
  * Internal invoice issuance with immutable pre-POST credential/config reservation.
- * Not yet the native handoff workflow/registered provider. Existing uncertain attempts
+ * Used by the merchant-owned isolated-staging native provider. Existing uncertain attempts
  * are reconciled by the established one-attempt ledger; never a blind second POST.
  */
 export async function createVersionedInvoice(
@@ -86,6 +86,7 @@ export async function createVersionedInvoice(
   options: AdmissionInstallationOptions,
   input: { session_id: string; amount: unknown; currency_code: string },
   env: NodeJS.ProcessEnv = process.env,
+  expectedCredentialVersionId?: string,
 ) {
   const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION),
     vault = vaultConfiguration(env);
@@ -107,6 +108,13 @@ export async function createVersionedInvoice(
       undefined,
       pin ? input.session_id : undefined,
     );
+    // Merchant option derivation happens outside this transaction. Never combine an
+    // old account namespace/binding configuration with a newly activated credential.
+    if (
+      expectedCredentialVersionId !== undefined &&
+      connection.credential_version_id !== expectedCredentialVersionId
+    )
+      throw Error("Selected invoice credential changed");
     // Re-read after connection serialization; another issuer may have just won this session.
     pin = await trx("gateway_invoice_configuration")
       .where({ session_id: input.session_id })

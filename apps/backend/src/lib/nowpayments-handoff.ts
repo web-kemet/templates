@@ -1,3 +1,4 @@
+import { merchantNowpaymentsInstalled } from "./payment-connection/nowpayments-activation";
 import { checkoutFiatAmountsEqual } from "./checkout-persistence/fiat-amount";
 import {
   checkoutDisplayedPriceRevision,
@@ -42,7 +43,9 @@ export async function coordinatedNowpaymentsHandoff(
       signal,
       async (markDispatched) => {
         const query = scope.resolve(ContainerRegistrationKeys.QUERY);
-        const provider = process.env.NOWPAYMENTS_PROVIDER_ID || "";
+        const provider = merchantNowpaymentsInstalled()
+          ? "pp_nowpayments_nowpayments"
+          : process.env.NOWPAYMENTS_PROVIDER_ID || "";
         if (!/^pp_nowpayments_[A-Za-z0-9_-]+$/.test(provider))
           checkoutConflict();
         const read = async () => {
@@ -74,7 +77,9 @@ export async function coordinatedNowpaymentsHandoff(
             filters: { id: input.cart_id },
           });
           if (data.length !== 1) checkoutConflict();
-          return data[0];
+          // Native Medusa amounts are BigNumber objects; normalize its public DTO
+          // before comparing exact/display evidence, as in the iyzico owned path.
+          return JSON.parse(JSON.stringify(data[0])) as (typeof data)[0];
         };
         let cart = await read();
         if (!checkoutPricingEvidenceValid(cart)) checkoutConflict();

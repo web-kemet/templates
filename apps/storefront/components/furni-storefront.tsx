@@ -825,7 +825,8 @@ async function Checkout({
               {((!nativeStripeTestRequested(process.env) &&
                 !nativeMoyasarTestRequested(process.env) &&
                 !nativeIyzicoTestRequested(process.env)) ||
-                paymentCheckoutEnabled()) && (
+                (paymentCheckoutEnabled() &&
+                  (!merchantMode || selectedGateway === "nowpayments"))) && (
                 <CheckoutPaymentForm
                   locale={locale}
                   revision={revision}
