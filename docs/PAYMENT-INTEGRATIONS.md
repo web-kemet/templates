@@ -546,3 +546,14 @@ A deployment-only native Moyasar test checkout now accompanies the Stripe refere
 See [setup, evidence and limitations](NATIVE-MOYASAR-CHECKOUT.md). It does not consume
 merchant draft credentials and is not live activation. Four-gateway merchant
 selection remains incomplete; real provider checkout/webhook verification is pending.
+
+### iyzico lifecycle progress (not shopper-ready)
+
+An unregistered Medusa Checkout Form lifecycle adapter now verifies signed trusted
+cart projections and native sessions, re-fetches settlement and fraud status, and
+models Checkout Form as auto-captured (not authorization-only). Unsupported refunds,
+cancellation and hosted-form deletion fail closed without monetary API calls.
+Tests use mocked transport; no sandbox checkout was performed. Trusted projection
+allocation, protected hosted handoff/callback/recovery, transaction-level refunds
+and native workflow acceptance remain required. See
+`apps/backend/src/modules/iyzico/README.md`. Registration remains intentionally off.
