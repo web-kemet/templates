@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import { saveBlog, type BlogState } from "../lib/blog-actions";
 export function MerchantBlogEditor({
   id,
@@ -11,29 +11,45 @@ export function MerchantBlogEditor({
   initial: BlogState;
 }) {
   const [state, action, pending] = useActionState(saveBlog, initial);
+  const [values, setValues] = useState(initial.values);
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => { setValues(state.values); setDirty(JSON.stringify(state.values) !== JSON.stringify(state.savedValues)); }, [state]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const [preview, setPreview] = useState(false);
   const ar = locale === "ar";
   const t = (en: string, a: string) => (ar ? a : en);
   return (
     <form
       action={action}
+      onChange={(event) => {
+        const target = event.target;
+        if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.name in values) {
+          setValues(v => ({...v,[target.name]:target.value})); setDirty(true);
+        }
+      }}
       className="m-panel m-content m-shipping"
       aria-busy={pending}
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="locale" value={locale} />
+      <p role="status">{state.publishedSlug ? t("Published", "منشور") + ` · /${locale}/blog/${state.publishedSlug}` : t("Draft — not public", "مسودة — غير منشورة")}{dirty ? t(" · Unsaved edits", " · تعديلات غير محفوظة") : ""}</p>
       <p>
         {t(
-          "Save draft keeps the public article unchanged. Publish replaces its public snapshot. Changing a published slug changes its URL; old URLs will return not found. Unpublish preserves the saved draft, not unsaved form edits.",
-          "حفظ المسودة لا يغيّر المقال المنشور. النشر يستبدل نسخته العامة. تغيير الرابط المنشور يغيّر عنوان المقال؛ وتصبح الروابط القديمة غير موجودة. إلغاء النشر يحفظ المسودة المحفوظة لا التعديلات غير المحفوظة.",
+          "Save draft keeps the public article unchanged. Publish replaces its public snapshot. Changing a published slug changes its URL; old URLs will return not found. Unpublish keeps the saved draft; unsaved edits remain in this form.",
+          "حفظ المسودة لا يغيّر المقال المنشور. النشر يستبدل نسخته العامة. تغيير الرابط المنشور يغيّر عنوان المقال؛ وتصبح الروابط القديمة غير موجودة. إلغاء النشر يبقي المسودة المحفوظة والتعديلات غير المحفوظة في النموذج.",
         )}
       </p>
       {state.notice && (
         <p
-          role={state.notice === "error" ? "alert" : "status"}
+          role={["error","invalid","conflict"].includes(state.notice) ? "alert" : "status"}
           className="m-notice"
         >
-          {state.notice === "error"
+          {["error","invalid","conflict"].includes(state.notice)
             ? t(
                 "Could not save. Check values, confirmation and slug uniqueness. If another editor saved, copy your work then reload.",
                 "تعذّر الحفظ. تحقق من القيم والتأكيد وعدم تكرار الرابط. إذا عدّل مستخدم آخر المقال، انسخ عملك ثم أعد التحميل.",
@@ -52,7 +68,8 @@ export function MerchantBlogEditor({
         {t("URL slug", "اسم الرابط")}
         <input
           name="slug"
-          defaultValue={state.values.slug}
+          value={values.slug}
+          onChange={() => {}}
           maxLength={160}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           dir="ltr"
@@ -93,13 +110,15 @@ export function MerchantBlogEditor({
                     name={`${key}_${lang}`}
                     rows={key === "body" ? 16 : 3}
                     maxLength={Number(max)}
-                    defaultValue={state.values[`${key}_${lang}`]}
+                    onChange={() => {}}
+                    value={values[`${key}_${lang}`]}
                   />
                 ) : (
                   <input
                     name={`${key}_${lang}`}
                     maxLength={Number(max)}
-                    defaultValue={state.values[`${key}_${lang}`]}
+                    onChange={() => {}}
+                    value={values[`${key}_${lang}`]}
                   />
                 )}
               </label>
@@ -112,7 +131,8 @@ export function MerchantBlogEditor({
         <input
           name="cover"
           maxLength={2000}
-          defaultValue={state.values.cover}
+          value={values.cover}
+          onChange={() => {}}
           dir="ltr"
         />
         <small>
@@ -134,7 +154,8 @@ export function MerchantBlogEditor({
               name={`alt_${lang}`}
               maxLength={300}
               dir={lang === "ar" ? "rtl" : "ltr"}
-              defaultValue={state.values[`alt_${lang}`]}
+              value={values[`alt_${lang}`]}
+              onChange={() => {}}
             />
           </label>
         ))}
@@ -146,24 +167,24 @@ export function MerchantBlogEditor({
         aria-expanded={preview}
       >
         {t(
-          "Toggle saved-draft text preview",
-          "عرض/إخفاء معاينة نص المسودة المحفوظة",
+          "Toggle current text preview",
+          "عرض/إخفاء معاينة النص الحالي",
         )}
       </button>
       {preview && (
         <article className="m-panel">
           <h2>
-            {state.values[`title_${locale}`] ||
+            {values[`title_${locale}`] ||
               t("Untitled draft", "مسودة دون عنوان")}
           </h2>
-          <p>{state.values[`excerpt_${locale}`]}</p>
+          <p>{values[`excerpt_${locale}`]}</p>
           <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {state.values[`body_${locale}`]}
+            {values[`body_${locale}`]}
           </div>
           <small>
             {t(
-              "Saved text only — save first to preview edits. Not a full storefront preview.",
-              "النص المحفوظ فقط — احفظ التعديلات أولاً لمعاينتها. ليست معاينة كاملة للمتجر.",
+              "Current form text — not saved or published by previewing. Not a full storefront preview.",
+              "نص النموذج الحالي — المعاينة لا تحفظ ولا تنشر. ليست معاينة كاملة للمتجر.",
             )}
           </small>
         </article>
@@ -196,7 +217,7 @@ export function MerchantBlogEditor({
           className="m-button m-outline"
           name="operation"
           value="unpublish"
-          disabled={pending}
+          disabled={pending || !state.publishedSlug}
         >
           {t("Unpublish (keep draft)", "إلغاء النشر (مع حفظ المسودة)")}
         </button>

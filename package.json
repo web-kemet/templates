@@ -59,7 +59,8 @@
     "test:payment-gateway-ux": "node --test tests/payment-gateway-guide.test.cjs",
     "test:iyzico-browser": "node scripts/test-iyzico-browser.mjs",
     "test:nowpayments-browser": "node scripts/test-nowpayments-browser.mjs",
-    "test:order-operations": "pnpm --filter @bubbles/backend build && node --test tests/order-operations.test.mjs tests/order-refunds.test.cjs"
+    "test:order-operations": "pnpm --filter @bubbles/backend build && node --test tests/order-operations.test.mjs tests/order-refunds.test.cjs",
+    "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

@@ -1,6 +1,18 @@
 # Overall project progress
 
-**Overall estimate: approximately 47% complete. Not production-ready.**
+## Current scope and precedence
+
+Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.
+
+- One merchant dashboard account only. Keep authentication, recovery and access protections; staff invitations, role management and agency RBAC are out of scope.
+- One shipping point only; simple merchant confirmation that an order was sent. No multi-warehouse management.
+- Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.
+- Payments are parked at implemented staging scope: Stripe, Moyasar, iyzico and NOWPayments paths; native regional synthetic refund/cancellation verification passed. This is not real-provider or production acceptance. See ORDER-REFUNDS.md (under docs/ from the repository root).
+- All user-dependent accounts, API keys, DNS/domain setup and provider approvals are deferred until immediately before test deployment. No user action required during this development pass.
+- Blog development checkpoint: PostgreSQL row-lock revision writes and unique-slug races tested; draft/public snapshot isolation and unpublish preservation tested locally. Populated browser/editor, authorization and deployment/restart/backup acceptance remain open. Brevo delivery remains unverified.
+
+
+**Overall estimate: approximately 53% complete. Not production-ready.**
 
 This covers the **whole merchant-platform project**, not just payment integrations.
 It is a rough engineering estimate based on the existing nine-milestone roadmap,
@@ -23,7 +35,7 @@ while its relevant deployment gates are open.
 | 8. Compliance/security | 15% | ZATCA implementation/qualified review, broader permissions and security acceptance |
 | 9. Deployment/onboarding/upgrades | 25% | Runtime packaging validation, clean install, backup/restore, upgrades and handover |
 
-Equal-weight arithmetic: `(90+80+75+45+50+35+5+15+25)/9 ≈ 47%`.
+Historical equal-weight arithmetic (superseded): `(90+80+75+45+50+35+5+15+25)/9 ≈ 47%`. The current ~53% estimate incorporates later payment milestones; the older inputs below are not a current measured score.
 These inputs are explicitly subjective milestone estimates, not audited earned value.
 See `REQUIREMENTS-AND-ROADMAP.md` for the full scope and `PLATFORM-PROGRESS.md`
 for evidence and historical checkpoints. Revise estimates when a substantive
@@ -49,6 +61,6 @@ milestone or acceptance gate changes, not merely when code or documentation grow
 ## Tiny report format
 
 Future development replies should include a short overall-project line, for example:
-**Overall project: ~47% (estimate; not production-ready).**
+**Overall project: ~53% (estimate; not production-ready).**
 Keep changes, next step and untested/action notes brief. Do not label incomplete
 payments, compliance, deployment or shopper flows finished to increase this estimate.

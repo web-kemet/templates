@@ -55,3 +55,11 @@ Per the current testing policy, **do not run these server-side checks now unless
 - Actual S3/CDN cover images; database + object-storage backup/restore; production shared locking; permissions/security review.
 
 Milestone 4 is not labeled fully accepted at this checkpoint. Payments, order completion and messaging have not been started as part of this change.
+
+## Latest hardening checkpoint
+
+- Article commands now use a PostgreSQL transaction and `SELECT ... FOR UPDATE` on the article row. Revision comparison and write are atomic across processes/tabs; no expiring in-memory lock is relied on. The partial unique index arbitrates competing publications; a duplicate public slug returns conflict. The existing migration is unchanged.
+- Reject unknown command/draft fields, malformed identities/revisions and invalid pagination. Public routes explicitly disable caching; admin responses are private/no-store.
+- Editor displays saved publication status, previews current form text and warns on browser unload with unsaved edits. Unpublishing preserves unsaved form values separately from the actual saved draft. Preview never publishes and remains escaped plain text, not rich HTML.
+- `pnpm test:blog-cms`: actual blog migration on disposable PostgreSQL, draft isolation, public summary omission, stale revisions, simultaneous same-row writes, competing slug claims, URL change, unpublish and reconnect/read persistence; validation/pagination cases. Passed locally. This reconnect test is NOT a database/server restart or restore acceptance test.
+- Workspace typecheck and backend build passed. Populated editor/browser/mobile/RTL/axe, actual admin/store HTTP authorization, real restart/backup/restore and deployed security acceptance remain open. Do not treat this checkpoint as complete CMS acceptance. No credentials or DNS action is needed yet.

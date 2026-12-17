@@ -1,8 +1,20 @@
 # Merchant platform — requirements and completion roadmap
 
+## Current scope and precedence
+
+Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.
+
+- One merchant dashboard account only. Keep authentication, recovery and access protections; staff invitations, role management and agency RBAC are out of scope.
+- One shipping point only; simple merchant confirmation that an order was sent. No multi-warehouse management.
+- Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.
+- Payments are parked at implemented staging scope: Stripe, Moyasar, iyzico and NOWPayments paths; native regional synthetic refund/cancellation verification passed. This is not real-provider or production acceptance. See ORDER-REFUNDS.md (under docs/ from the repository root).
+- All user-dependent accounts, API keys, DNS/domain setup and provider approvals are deferred until immediately before test deployment. No user action required during this development pass.
+- Blog development checkpoint: PostgreSQL row-lock revision writes and unique-slug races tested; draft/public snapshot isolation and unpublish preservation tested locally. Populated browser/editor, authorization and deployment/restart/backup acceptance remain open. Brevo delivery remains unverified.
+
+
 Living requirements register. Update during development when scope, implementation, verification or blockers change. This file consolidates confirmed user requirements; detailed technical evidence stays in the linked documents. Do not treat a planned item, scaffold or successful build as production acceptance.
 
-**Overall project estimate: ~47% complete**, not production-ready. This is a rough
+**Overall project estimate: ~53% complete**, not production-ready. This is a rough
 whole-project engineering estimate, not a payment-only percentage or release score.
 See [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) for the stable milestone basis.
 
@@ -895,4 +907,4 @@ synthetic provider traffic; typecheck and storefront production build passed.
 This is a real local development milestone, not real-account sandbox verification,
 merchant saved-account activation or completion of payments/M5. See
 `docs/NATIVE-IYZICO-CHECKOUT.md` for exact safety and deployment limitations.
-Overall whole-project estimate: ~47%; production gates remain open.
+Overall whole-project estimate: ~53%; production gates remain open.
