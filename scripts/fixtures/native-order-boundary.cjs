@@ -24,6 +24,10 @@ exports.default = async function probe({ container }) {
     "select current_user as actor, current_database() as database",
   );
   assert.deepEqual(who, { actor: "schema_test", database: "postgres" });
+  const nativeStripeCheckout = await require("./native-stripe-checkout.cjs")({
+    container,
+    db,
+  });
   const service = container.resolve(Modules.ORDER);
   const metadata = { synthetic_boundary_attempt: "native_order_probe" };
   const input = () => ({
@@ -151,6 +155,7 @@ exports.default = async function probe({ container }) {
     JSON.stringify(
       {
         real_order_module_invoked: true,
+        native_stripe_checkout: nativeStripeCheckout,
         admission_prototype: admissionPrototype,
         cart_freeze_prototype: cartFreeze,
         integrated_admission_reservation: integratedAdmission,

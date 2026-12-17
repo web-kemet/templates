@@ -26,6 +26,9 @@ const CheckoutFormsContext = createContext({
   dirty: false,
   setDirty: (_dirty: boolean) => {},
 });
+export function useCheckoutDirty() {
+  return useContext(CheckoutFormsContext).dirty;
+}
 export function CheckoutFormsProvider({ children }: { children: ReactNode }) {
   const [dirty, setDirty] = useState(false);
   const value = useMemo(() => ({ dirty, setDirty }), [dirty]);

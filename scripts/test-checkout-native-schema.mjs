@@ -99,7 +99,7 @@ try {
   // No loadEnv call; scratch directory contains no .env. Only an explicit synthetic env is passed.
   await writeFile(
     resolve(project, "medusa-config.js"),
-    `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/gateway-settings"))}}]});`,
+    `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:"@medusajs/medusa/payment",options:{providers:[{resolve:${JSON.stringify(backend.resolve("@medusajs/payment-stripe"))},id:"stripe",options:{apiKey:"sk_test_syntheticNative",webhookSecret:"whsec_syntheticNative",capture:false,automaticPaymentMethods:true}}]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/gateway-settings"))}}]});`,
   );
   async function runMedusa(args, name) {
     const logs = [];
@@ -207,6 +207,10 @@ try {
   await copyFile(
     resolve(root, "scripts/fixtures/native-freeze-reconnect.cjs"),
     resolve(project, "native-freeze-reconnect.cjs"),
+  );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-stripe-checkout.cjs"),
+    resolve(project, "native-stripe-checkout.cjs"),
   );
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   const nativeOrderProbe = JSON.parse(

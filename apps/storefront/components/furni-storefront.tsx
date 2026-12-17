@@ -1,3 +1,5 @@
+import { NativeStripeCheckout } from "./native-stripe-checkout";
+import { nativeStripeTestRequested } from "../lib/native-stripe-policy";
 import { AddToCartForm } from "./add-to-cart-form";
 import { paymentCheckoutEnabled } from "../lib/payment-checkout";
 import { BlogJournal } from "./blog-journal";
@@ -769,13 +771,25 @@ async function Checkout({
                 </p>
               )}
               <h3>{ar ? "الدفع" : "Payment"}</h3>
-              <CheckoutPaymentForm
-                locale={locale}
-                revision={revision}
-                priceRevision={checkoutDisplayedPriceRevision(cart)}
-                confirmed={confirmed}
-                enabled={paymentCheckoutEnabled()}
-              />
+              {nativeStripeTestRequested(process.env) && (
+                <NativeStripeCheckout
+                  key={`${revision}:${checkoutDisplayedPriceRevision(cart)}`}
+                  locale={locale}
+                  revision={revision}
+                  priceRevision={checkoutDisplayedPriceRevision(cart)}
+                  confirmed={confirmed}
+                />
+              )}
+              {(!nativeStripeTestRequested(process.env) ||
+                paymentCheckoutEnabled()) && (
+                <CheckoutPaymentForm
+                  locale={locale}
+                  revision={revision}
+                  priceRevision={checkoutDisplayedPriceRevision(cart)}
+                  confirmed={confirmed}
+                  enabled={paymentCheckoutEnabled()}
+                />
+              )}
             </div>
           </div>
         </div>

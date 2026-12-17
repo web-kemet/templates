@@ -856,3 +856,13 @@ No new queue/platform/wallet framework. Existing safety gates remain closed.
   lifecycle, region activation and safe disable/drain. Draft storage is not account verification.
 Validation: payment106, merchant UX/actions7, native regression, typecheck, dashboard build.
 Migration 20261218110100 authored/scratch-tested only; no merchant/demo changes or provider calls.
+
+### Native Stripe reference slice
+- [x] Official Payment Element and native collection/session/complete-cart storefront path.
+- [x] Test-only deployment configuration, region validation, fixed provider, no client prices.
+- [x] Actual installed official provider + real native modules/core workflows in disposable
+  acceptance fixture (SDK network stubbed), including order replay/capture/partial refund.
+- [x] Tested unregistered iyzico CF initialize/retrieve transport with signature/amount binding.
+- [ ] Merchant-version binding/activation; browser/3DS/webhook/provider sandbox acceptance.
+- [ ] Moyasar checkout integration, iyzico lifecycle and NOWPayments handoff completion.
+No overall completion claim; see docs/NATIVE-STRIPE-CHECKOUT.md.

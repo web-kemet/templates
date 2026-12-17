@@ -760,3 +760,17 @@ Validation: payment106, guide/form/actions7, native schema/integration, workspac
 and dashboard production build passed. No gateway requests or payment activation.
 See [merchant gateway drafts](MERCHANT-GATEWAY-DRAFTS.md) for exact boundaries and remaining
 provider/checkout/activation work. All-four-gateways completion remains unachieved.
+
+### Native Stripe reference checkout (test mode only)
+
+Added actual storefront Stripe Payment Element, server-derived native collection/session
+creation, server-side native completion and allowlisted order receipt. This intentionally
+uses existing deployment test credentials, not merchant drafts; live keys are refused and
+default UI remains disabled. Native test fixture now exercises the installed official
+Stripe provider with stubbed SDK network, real core workflows and native DB records:
+unpaid rejection/compensation, authorized order, completion replay, capture and partial refund.
+Added tested unregistered iyzico CF API transport, not a complete Medusa adapter.
+See [native Stripe checkout](NATIVE-STRIPE-CHECKOUT.md) for setup/remaining boundaries.
+Validation: payment117, native schema/workflow, merchant UX7, typecheck, storefront build.
+No real provider/browser acceptance, merchant migration or live activation. Overall four-
+gateway integration is still incomplete; do not equate this reference slice with delivery.

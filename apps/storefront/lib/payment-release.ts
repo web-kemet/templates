@@ -16,6 +16,13 @@ export function assertStorefrontPaymentRelease(
     throw Error(
       "Provider secrets/public payment configuration are not allowed in the storefront environment",
     );
+  if (["STRIPE_API_KEY", "STRIPE_WEBHOOK_SECRET"].some((key) => env[key]))
+    throw Error(
+      "Stripe secret credentials belong only in the backend environment",
+    );
+  const stripeFlag = env.STRIPE_NATIVE_TEST_CHECKOUT_ENABLED;
+  if (stripeFlag && !["true", "false"].includes(stripeFlag))
+    throw Error("Invalid native Stripe test checkout flag");
   const value = env.NOWPAYMENTS_STOREFRONT_ENABLED;
   if (value !== undefined && value !== "" && !["true", "false"].includes(value))
     throw Error("Invalid NOWPayments storefront flag");

@@ -1,0 +1,27 @@
+# iyzico Checkout Form API transport (not registered)
+
+Uses the official API contract directly with built-in crypto/fetch; no extra SDK or copied
+community plugin dependency. References:
+- https://docs.iyzico.com/en/payment-methods/checkoutform/cf-implementation/cf-initialize
+- https://docs.iyzico.com/en/payment-methods/checkoutform/cf-implementation/cf-retrieve
+- Official IYZWSv2/signature reference: https://github.com/iyzico/iyzipay-node/tree/1ad9c52e99ac40b73cb134624251735d5cec0f1b
+
+Implements fixed test/live API origins, trusted fixed HTTPS callback, exact-byte IYZWSv2
+request signing, bounded timeout/body/response, no redirects or blind write retry, exact
+basket totals without rounding, no invented buyer identity, and signed initialize/retrieve
+response verification. Retrieve binds token/session/basket/currency/amount; fraud review
+or rejection is never settled. Only allowlisted projections leave the client; raw scripts,
+card/buyer data and upstream error messages are not returned. Single-installment and a
+limited explicit TRY/USD/EUR/GBP currency set are implementation restrictions, not an
+eligibility promise. Checkout destination hosts are restricted by environment.
+
+Initialization is a money-related external write. A future caller MUST reserve a durable
+attempt before invoking it and reconcile uncertain outcomes; this transport intentionally
+does not claim idempotent issuance. It has no public route/provider registration and no
+native order effect. Inputs must be reconstructed server-side; typed inputs do not prove
+ownership. The returned `settled` boolean is not native accounting/admission evidence.
+
+Six mocked tests run in `test:payment-connection`. No sandbox/live requests occurred.
+Remaining: native session/version/attempt association, Medusa provider lifecycle, callbacks/
+authenticated webhooks, cancel/refund/recovery and browser/provider acceptance. Do not
+activate iyzico based on transport tests or saved credential drafts alone.

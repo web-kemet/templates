@@ -1,3 +1,4 @@
+import { nativeStripeTestConfiguration } from "./native-stripe-configuration";
 import { Modules } from "@medusajs/framework/utils";
 import {
   checkoutCoordinationReleaseAccepted,
@@ -42,6 +43,9 @@ export function paymentModuleConfiguration(
       options: {
         apiKey: env.STRIPE_API_KEY,
         webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        ...(nativeStripeTestConfiguration(env).enabled
+          ? { automaticPaymentMethods: true }
+          : {}),
       },
     });
   }
