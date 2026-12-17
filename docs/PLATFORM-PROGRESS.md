@@ -720,3 +720,14 @@ suite and workspace typecheck passed. No live provider traffic or merchant migra
 This does NOT wire legacy handoff/native session creation or activate the provider.
 Remaining: handoff integration/native amount derivation, legacy obligation reconciliation,
 manual review/rotation acceptance, reliable event delivery, JWT/browser acceptance.
+
+### Approved gateway reuse audit
+
+Recorded the four-gateway merchant activation direction and inspected pinned source/registry
+evidence in [PAYMENT-GATEWAY-REUSE-AUDIT.md](PAYMENT-GATEWAY-REUSE-AUDIT.md). Reuse installed
+official Stripe; evaluate official Moyasar v2 source before extending the local adapter.
+Moyasar's advertised npm package returned 404, but official source exists and already
+underlies the local transport. iyzico community candidate has package/peer-version and
+webhook trust gaps; not approved unchanged. NOWPayments SDK is not a Medusa adapter.
+Next bounded implementation is an official-Stripe native reference slice, then minimal
+dashboard credential integration. No runtime/provider/migration changes in this audit.

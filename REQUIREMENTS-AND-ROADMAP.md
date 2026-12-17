@@ -825,3 +825,15 @@ public event delivery and lifecycle/review recovery still block M5; no user depl
 - [ ] Reliable downstream order events; lifecycle/manual review; deployment/JWT/browser acceptance.
 All source activation gates stay closed. Migration 20261217170100 authored/scratch-tested
 only; merchant/demo databases unchanged.
+
+### Approved merchant-selectable gateways — reuse-first sequence
+- Immediate gateway set: Stripe, iyzico, Moyasar, NOWPayments; wallets/local methods through
+  supported gateway checkout, subject to account/domain/region requirements.
+- [x] Record source/registry audit and reuse decisions in `docs/PAYMENT-GATEWAY-REUSE-AUDIT.md`.
+- [ ] Official Stripe native reference checkout and lifecycle acceptance (not custom crypto workflow).
+- [ ] Minimal dashboard/vault setup for Stripe; no merchant env/redeploy requirement as target.
+- [ ] Compile/test pinned official Moyasar Medusa provider and compare with local adapter.
+- [ ] Resolve iyzico integration compatibility/authenticity and official Checkout Form contract.
+- [ ] Finish NOWPayments native handoff/recovery independently; retain safe uncertain writes.
+- [ ] Gateway-by-gateway staging, region activation, wallet/domain and lifecycle acceptance.
+No new queue/platform/wallet framework. Existing safety gates remain closed.

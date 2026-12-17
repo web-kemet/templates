@@ -1,10 +1,24 @@
 # Payment integrations — Milestone 5 checkpoint
 
-> Current inventory: **13 payment-ledger + 2 merchantSecurity + 3 gatewaySettings migrations unapplied**.
+> Current inventory: **21 payment-ledger + 2 merchantSecurity + 3 gatewaySettings migrations authored; merchant/demo migrations untouched**.
 > M5 remains incomplete; [latest native boundary findings](CHECKOUT-PERSISTENCE-BOUNDARY.md).
 > Earlier checkpoint counts below are historical. Turkish merchant UI is planned.
 
-## Agreed scope
+## Current implementation direction — reuse first
+
+The approved immediate gateway scope is **Stripe, iyzico, Moyasar and NOWPayments**.
+Apple Pay, Google Pay and STC Pay are methods through eligible gateway integrations,
+not standalone adapters or automatically available on every connected account.
+The older scope and checkpoints below are historical, not a claim of current activation.
+
+See [gateway reuse audit and implementation sequence](PAYMENT-GATEWAY-REUSE-AUDIT.md).
+Prefer installed official Stripe and evaluate the official Moyasar Medusa v2 source
+before extending local replacements. The reviewed iyzico community candidate is not
+approved unchanged. Source/registry inspection is not sandbox certification. Merchant
+setup should use dashboard-managed encrypted credentials, not require env edits; this
+is a target, not functionality already available for all four gateways.
+
+## Earlier scope (historical)
 
 Providers: Stripe, Moyasar, Tabby, Tamara, iyzico, PayTR. Methods: Apple Pay, mada, STC Pay, subject to verified provider capabilities and merchant eligibility. Built-in ZATCA e-invoicing is required separately; optional 15% VAT is configured in Markets & tax. Each brand has independent deployment secrets/accounts; no shared platform merchant account.
 
