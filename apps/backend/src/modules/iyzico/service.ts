@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import type PaymentLedgerService from "../payment-ledger/service";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   AbstractPaymentProvider,
   PaymentActions,
@@ -40,6 +41,7 @@ type Options = {
 };
 type Binding = {
   session_id: string;
+  stage: "awaiting_details" | "ready";
   token: string;
   reference: string;
   basket_id: string;
@@ -55,6 +57,7 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
   static identifier = "iyzico";
   protected readonly client_: IyzicoClient;
   private readonly options_: Options;
+  private readonly ledger_: PaymentLedgerService;
   static validateOptions(options: Record<string, unknown>) {
     if (
       options.environment !== "test" ||
@@ -69,6 +72,9 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
   constructor(container: Record<string, unknown>, options: Options) {
     super(container, options);
     IyzicoProvider.validateOptions(options);
+    if (!container.paymentLedger)
+      throw Error("iyzico requires durable paymentLedger reservations");
+    this.ledger_ = container.paymentLedger as PaymentLedgerService;
     this.options_ = options;
     this.client_ = new IyzicoClient(options);
   }
@@ -77,6 +83,7 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
       .update(
         JSON.stringify([
           data.session_id,
+          data.stage,
           data.token,
           data.reference,
           data.basket_id,
@@ -96,6 +103,7 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
       typeof d.session_id !== "string" ||
       !/^payses_[A-Za-z0-9]+$/.test(d.session_id) ||
       d.reference !== d.session_id ||
+      !["awaiting_details", "ready"].includes(d.stage) ||
       typeof d.token !== "string" ||
       typeof d.basket_id !== "string" ||
       typeof d.amount_minor !== "string" ||
@@ -112,6 +120,7 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
     // Return an allowlisted projection; never preserve customer/card payload fields.
     return {
       session_id: d.session_id,
+      stage: d.stage,
       token: d.token,
       reference: d.reference,
       basket_id: d.basket_id,
@@ -124,20 +133,40 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
   async initiatePayment(
     input: InitiatePaymentInput,
   ): Promise<InitiatePaymentOutput> {
-    // checkout_input must be assembled by a trusted native-cart server workflow.
-    // It must never come directly from the public payment-session data payload.
     const sessionId = input.data?.session_id;
+    if (
+      typeof sessionId !== "string" ||
+      !/^payses_[A-Za-z0-9]+$/.test(sessionId)
+    )
+      throw Error("Native iyzico session ID required");
+    const data = {
+      session_id: sessionId,
+      stage: "awaiting_details" as const,
+      token: "",
+      reference: sessionId,
+      basket_id: "",
+      amount_minor: iyzicoMinorUnits(String(input.amount)).toString(),
+      currency: input.currency_code.toUpperCase(),
+      checkout_url: "",
+    };
+    if (!["TRY", "USD", "EUR", "GBP"].includes(data.currency))
+      throw Error("Unsupported iyzico currency");
+    // Allocate the native session first, without an external write. The trusted
+    // server then signs actual cart details against the allocated session ID.
+    return { id: sessionId, data: { ...data, binding: this.signature(data) } };
+  }
+  private async initialize(
+    data: Binding,
+    input: UpdatePaymentInput,
+  ): Promise<Binding> {
     const projection = input.data?.iyzico_checkout as
       | IyzicoCheckoutInput
       | undefined;
     if (
-      typeof sessionId !== "string" ||
-      !/^payses_[A-Za-z0-9]+$/.test(sessionId) ||
       !projection ||
-      projection.reference !== sessionId ||
-      iyzicoMinorUnits(projection.amount) !==
-        iyzicoMinorUnits(String(input.amount)) ||
-      projection.currency !== input.currency_code.toUpperCase()
+      projection.reference !== data.session_id ||
+      iyzicoMinorUnits(projection.amount).toString() !== data.amount_minor ||
+      projection.currency !== data.currency
     )
       throw Error("Trusted iyzico cart projection required");
     const supplied = input.data?.iyzico_projection_signature;
@@ -150,15 +179,66 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
       !timingSafeEqual(expected, Buffer.from(supplied, "hex"))
     )
       throw Error("Trusted iyzico cart projection signature required");
+    const id =
+      "iyzat_" + createHash("sha256").update(data.session_id).digest("hex");
+    // Hash the authenticated request without storing buyer identity/IP in the ledger.
+    const requestHash = createHmac("sha256", this.options_.bindingSecret)
+      .update(
+        JSON.stringify([
+          projection,
+          this.options_.apiKey,
+          this.options_.callbackUrl,
+        ]),
+      )
+      .digest("hex");
+    try {
+      await this.ledger_.createIyzicoCheckoutAttempts({
+        id,
+        session_id: data.session_id,
+        request_hash: requestHash,
+        state: "creating",
+      });
+    } catch {
+      const attempt = await this.ledger_.retrieveIyzicoCheckoutAttempt(id);
+      if (
+        attempt.deleted_at ||
+        attempt.session_id !== data.session_id ||
+        attempt.request_hash !== requestHash ||
+        attempt.state !== "ready" ||
+        !attempt.session_data
+      )
+        throw Error(
+          "iyzico initialization requires reconciliation; do not retry the provider write",
+        );
+      const ready = this.checked(attempt.session_data);
+      if (
+        ready.stage !== "ready" ||
+        ready.session_id !== data.session_id ||
+        ready.amount_minor !== data.amount_minor ||
+        ready.currency !== data.currency
+      )
+        throw Error("iyzico attempt binding mismatch");
+      return ready;
+    }
+    // A crash/timeout leaves 'creating' durable. No second provider write is allowed.
     const result = await this.client_.initialize(projection);
-    const data = { session_id: sessionId, ...result };
-    return {
-      id: result.token,
-      data: { ...data, binding: this.signature(data) },
+    const bound = {
+      session_id: data.session_id,
+      stage: "ready" as const,
+      ...result,
     };
+    const ready = { ...bound, binding: this.signature(bound) };
+    await this.ledger_.updateIyzicoCheckoutAttempts({
+      id,
+      state: "ready",
+      session_data: ready,
+    });
+    return ready;
   }
   private async state(data: unknown) {
     const bound = this.checked(data);
+    if (bound.stage === "awaiting_details")
+      return { data: bound, status: PaymentSessionStatus.PENDING };
     const remote = await this.client_.retrieve(bound);
     return {
       data: bound,
@@ -203,7 +283,9 @@ export default class IyzicoProvider extends AbstractPaymentProvider<Options> {
       throw Error(
         "iyzico amount changes require reconciliation before replacement",
       );
-    return { data };
+    return {
+      data: data.stage === "ready" ? data : await this.initialize(data, input),
+    };
   }
   async cancelPayment(
     _input: CancelPaymentInput,

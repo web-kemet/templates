@@ -557,3 +557,16 @@ Tests use mocked transport; no sandbox checkout was performed. Trusted projectio
 allocation, protected hosted handoff/callback/recovery, transaction-level refunds
 and native workflow acceptance remain required. See
 `apps/backend/src/modules/iyzico/README.md`. Registration remains intentionally off.
+
+### iyzico native workflow and recovery acceptance
+
+Native iyzico sessions now allocate before server-signed cart initialization. A
+new durable, unique-session attempt reservation prevents duplicate hosted-form
+writes and blocks uncertain outcomes for reconciliation; ready results replay
+without another external call. Graph-derived cart projection validates actual
+item/shipping totals, buyer identity, explicit billing choice and trusted IP.
+Disposable native Medusa tests now cover unpaid rejection, order/replay, native
+auto-capture, initialization replay/concurrency and attempt immutability with
+provider transport stubbed. Deployment registration, protected shopper handoff,
+callback/recovery UI, refunds and real sandbox checks remain unfinished. This does
+not change merchant no-env activation status or the overall four-gateway release gate.
