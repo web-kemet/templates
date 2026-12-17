@@ -261,7 +261,8 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
     const session = this.sessionData(data),
       payment = await this.requirePayment(session.payment_id);
     this.requireMatch(payment, session);
-    if (["paid", "captured"].includes(payment.status)) return { data: session };
+    if (["paid", "captured"].includes(payment.status))
+      return { data: { ...session, status: payment.status } };
     if (payment.status !== "authorized")
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
@@ -275,7 +276,7 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
         MedusaError.Types.NOT_ALLOWED,
         "Moyasar capture requires review",
       );
-    return { data: session };
+    return { data: { ...session, status: current.status } };
   }
 
   async cancelPayment({

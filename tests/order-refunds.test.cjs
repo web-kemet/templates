@@ -154,3 +154,106 @@ test("direct native fulfillment mutations are coordinated with refund barriers",
     adminCheckoutWriteTarget("/admin/fulfillments/other/cancel"),
   );
 });
+test("merchant lifecycle signs the full Medusa-merged projection, including sparse/undefined provider results", async () => {
+  const { MerchantMoyasarProvider } = require(
+    root + "modules/merchant-payments/service.js",
+  );
+  const { createHmac } = require("node:crypto");
+  const wrapper = Object.create(MerchantMoyasarProvider.prototype);
+  const binding = {
+    bindingSecret: "synthetic-binding-secret-for-unit-only",
+    pin: {
+      session_id: "payses_synthetic",
+      gateway: "moyasar",
+      credential_version_id: "synthetic_version",
+      amount_minor: "2200",
+      currency: "sar",
+    },
+  };
+  const prior = {
+    payment_id: "synthetic_payment",
+    status: "authorized",
+    retained: "verified-old-field",
+  };
+  wrapper.bound = async () => ({
+    binding,
+    signedPrior: prior,
+    data: prior,
+    provider: {
+      capturePayment: async () => ({ data: { status: undefined } }),
+      getPaymentStatus: async () => ({ status: "captured" }),
+    },
+  });
+  const output = await wrapper.capturePayment({ data: {} });
+  const persisted = JSON.parse(JSON.stringify({ ...prior, ...output.data }));
+  assert.equal(persisted.retained, prior.retained);
+  assert.equal(persisted.status, "authorized");
+  const { merchant_signature, merchant_session_id, ...signed } = persisted;
+  function canonical(v) {
+    if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+    if (v && typeof v === "object")
+      return (
+        "{" +
+        Object.keys(v)
+          .sort()
+          .map((k) => JSON.stringify(k) + ":" + canonical(v[k]))
+          .join(",") +
+        "}"
+      );
+    return JSON.stringify(v);
+  }
+  const expected = createHmac("sha256", binding.bindingSecret)
+    .update(
+      canonical([
+        binding.pin.session_id,
+        binding.pin.gateway,
+        binding.pin.credential_version_id,
+        binding.pin.amount_minor,
+        binding.pin.currency,
+        signed,
+      ]),
+    )
+    .digest("hex");
+  assert.equal(merchant_session_id, binding.pin.session_id);
+  assert.equal(merchant_signature, expected);
+  const status = await wrapper.getPaymentStatus({ data: {} });
+  assert.equal(status.status, "captured");
+  assert.equal(status.data.merchant_signature, expected);
+});
+test("merchant update output never retains unsigned shopper initialization projections", async () => {
+  const { MerchantIyzicoProvider } = require(
+    root + "modules/merchant-payments/service.js",
+  );
+  const wrapper = Object.create(MerchantIyzicoProvider.prototype);
+  const binding = {
+    bindingSecret: "synthetic-binding-secret-for-unit-only",
+    pin: {
+      session_id: "payses_synthetic",
+      gateway: "iyzico",
+      credential_version_id: "synthetic_version",
+      amount_minor: "2200",
+      currency: "try",
+    },
+  };
+  wrapper.bound = async () => ({
+    binding,
+    signedPrior: { stage: "awaiting_details" },
+    data: {
+      stage: "awaiting_details",
+      iyzico_checkout: {
+        buyer: { identityNumber: "synthetic-sensitive-do-not-persist" },
+      },
+      iyzico_projection_signature: "synthetic-projection",
+    },
+    provider: { updatePayment: async () => ({ data: { stage: "ready" } }) },
+  });
+  const result = await wrapper.updatePayment({
+    amount: 22,
+    currency_code: "try",
+    data: {},
+  });
+  assert.equal(result.data.stage, "ready");
+  assert.equal(JSON.stringify(result).includes("synthetic-sensitive"), false);
+  assert.equal("iyzico_checkout" in result.data, false);
+  assert.equal("iyzico_projection_signature" in result.data, false);
+});

@@ -62,10 +62,29 @@ backup security and eventual retention policy are still required.
 | iyzico      | Existing signed Refund V2 provider with trusted configured refund IP | A durable `ready` receipt already verified by the iyzico client can recover local accounting. A `creating`/missing uncertain receipt is NOT permission to call Refund V2 again. **No remote lookup for unknown iyzico Refund V2 outcomes is implemented**: these remain provider/operator review. The app accepts no merchant-entered receipt to fabricate success. |
 | NOWPayments | Unsupported                                                          | Approved external/manual procedure and separate accounting review only; no automatic refund/cancel invocation.                                                                                                                                                                                                                                                      |
 
-The full new native lifecycle acceptance is Stripe with synthetic SDK/GET responses.
-Moyasar/iyzico additionally have signed-wrapper inspection contract tests plus the
-existing provider tests; that is **not** new end-to-end native acceptance for each
-provider, nor real provider verification.
+Native full-refund/cancellation acceptance now covers **Stripe, Moyasar and iyzico**
+with synthetic provider traffic. Moyasar and iyzico use their real HTTP client code
+and signed merchant wrapper (iyzico fixtures validate request authorization and generate
+signed synthetic responses). Tests create native carts/sessions/orders/captures and
+tracked reservations, then exercise full cancellation, shipped full refund, original
+account recovery after disable/rotation, duplicate actions and uncertain outcomes.
+This is **not real provider verification**, card entry/wallet acceptance, or proof of
+an actual bank/processor refund.
+
+### Native payment-data merge compatibility
+
+Medusa shallow-merges provider response data with the prior stored payment/session
+data. The wrapper signs the same complete projection: verified prior fields plus
+JSON-normalized provider output. Sparse/undefined response fields cannot silently
+invalidate the next lifecycle call. Status reads return signed data, and Moyasar
+capture explicitly reports the captured status. Unsigned iyzico shopper initialization
+projections are excluded, not retained in the stored payment data.
+
+The new lifecycle tests exposed this boundary bug in the earlier staging wrapper.
+This fix prevents new inconsistent signatures; it does **not** relax signature
+verification or automatically re-sign older inconsistent/tampered native records.
+Any existing proof mismatch must remain review-required; do not replace credentials,
+edit native JSON or issue another payment/refund to bypass it.
 
 ## Recovery controls
 
@@ -125,11 +144,15 @@ credentials stays unknown/review; never fall back to the currently selected acco
   read-only recovery during current gateway switch + credential rotation, forced
   local precommit rollback, scheduled local recovery and exact single native accounting
   effects. Also provider-specific read inspection contracts and native admin bypass
-  rejection. All provider traffic is synthetic.
+  rejection. Regional native fixtures additionally exercise real Moyasar/iyzico HTTP
+  transports, signed status-read round trips, signature tamper rejection, iyzico
+  verified-receipt recovery after a journal acknowledgement failure, and keeping
+  receipt-less iyzico uncertainty in review without releasing stock. All provider
+  traffic is synthetic.
 - `pnpm test:payment-connection`: existing payment regression suite.
 - Full typecheck and dashboard production build.
 
-Outstanding: real-provider acceptance for every gateway and refund status, native
-per-gateway full lifecycle tests beyond Stripe, iyzico remote-unknown resolution,
+Outstanding: real-provider acceptance for every gateway and refund status, iyzico
+remote-unknown resolution,
 uncaptured/partial/return scenarios, customer notifications/event compatibility,
 production permissions/concurrency/failover and operational release sign-off.

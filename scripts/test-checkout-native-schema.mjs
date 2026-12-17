@@ -275,9 +275,13 @@ try {
     resolve(root, "scripts/fixtures/native-merchant-refunds.cjs"),
     resolve(project, "native-merchant-refunds.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-regional-refunds.cjs"),
+    resolve(project, "native-regional-refunds.cjs"),
+  );
   await writeFile(
     resolve(project, "merchant-acceptance.cjs"),
-    'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args);await require("./native-nowpayments-merchant.cjs")(args);await require("./native-merchant-refunds.cjs")(args)};',
+    'exports.default=async function(args){await require("./native-merchant-selection.cjs")(args);await require("./native-nowpayments-merchant.cjs")(args);await require("./native-merchant-refunds.cjs")(args);await require("./native-regional-refunds.cjs")(args)};',
   );
   await runMedusa(["exec", "./merchant-acceptance.cjs"], "merchant-selection");
   await writeFile(configPath, configOriginal);

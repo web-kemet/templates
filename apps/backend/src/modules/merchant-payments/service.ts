@@ -135,8 +135,16 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
   private output<T extends { data?: Record<string, unknown> }>(
     binding: Binding,
     result: T,
+    signedPrior: Record<string, unknown> = {},
   ) {
-    const data = JSON.parse(JSON.stringify(result.data || {}));
+    // Native Medusa shallow-merges provider outputs into persisted data. Sign that
+    // same full projection, not only the latest provider's sparse response. Only
+    // already-verified prior fields may survive; shopper initialization projections
+    // are deliberately excluded from signedPrior.
+    const providerData = JSON.parse(JSON.stringify(result.data || {}));
+    const data = JSON.parse(
+      JSON.stringify({ ...signedPrior, ...providerData }),
+    );
     return {
       ...result,
       data: {
@@ -182,6 +190,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       throw Error("Merchant session proof mismatch");
     return {
       binding,
+      signedPrior: { ...data },
       data:
         allowProjection && this.gateway === "iyzico"
           ? { ...data, ...projection }
@@ -213,6 +222,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.authorizePayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async updatePayment(input: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
@@ -226,6 +236,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.updatePayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async capturePayment(
@@ -235,6 +246,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.capturePayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   /** Read-only recovery through the ORIGINAL signed session/version, never current selection. */
@@ -341,6 +353,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.refundPayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async cancelPayment(input: CancelPaymentInput): Promise<CancelPaymentOutput> {
@@ -348,6 +361,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.cancelPayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async deletePayment(input: DeletePaymentInput): Promise<DeletePaymentOutput> {
@@ -355,6 +369,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.deletePayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async retrievePayment(
@@ -364,13 +379,18 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     return this.output(
       b.binding,
       await b.provider.retrievePayment({ ...input, data: b.data }),
+      b.signedPrior,
     );
   }
   async getPaymentStatus(
     input: GetPaymentStatusInput,
   ): Promise<GetPaymentStatusOutput> {
     const b = await this.bound(input);
-    return b.provider.getPaymentStatus({ ...input, data: b.data });
+    return this.output(
+      b.binding,
+      await b.provider.getPaymentStatus({ ...input, data: b.data }),
+      b.signedPrior,
+    );
   }
   async getWebhookActionAndData(
     payload: ProviderWebhookPayload["payload"],
