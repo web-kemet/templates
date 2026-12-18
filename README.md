@@ -1,18 +1,6 @@
 # bubbles commerce
 
-> **Turkish item-list import:** recognized Turkish XLSX/UTF-8 CSV headers, semicolon/decimal-comma conventions, Turkish SKU/source text, full preview and confirmed native draft creation are locally verified. Turkish text is not mislabeled as English/Arabic; translations remain a separate edit before dashboard publication. 9 focused tests, 47 broader regressions, disposable native acceptance and synthetic browser checks pass; deployed acceptance and Turkish UI remain deferred. Overall **~53%, not production-ready**. See [import contract](docs/BULK-PRODUCT-IMPORT.md).
-
-
-> **Bulk upload v1 checkpoint:** EN/AR XLSX/CSV template → validation/full preview → explicit confirmation → background native draft products/variants/prices/initial stock → per-row results. Create-only, bounded, actor-owned, no publication or existing stock changes; native/schema and isolated browser checks pass. [Scope, security and deployment gates](docs/BULK-PRODUCT-IMPORT.md). Stats exports and Turkish UI are still separate unfinished slices. Overall **~53%, not production-ready**.
-
-> **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](docs/NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Overall **~53%, not production-ready**. This supersedes older notification checkpoint statements below.
-
-
-> Shipment email checkpoint: committed full-order manual “mark as sent” facts now produce EN/AR notifications through the selected Medusa email provider, with a separate explicit enable flag/watermark, durable duplicate prevention and labeled Orders status. Rollback/no-send and committed native shipment acceptance pass with synthetic delivery. See [scope and rollout](docs/SHIPMENT-NOTIFICATIONS.md). Overall **~53%, not production-ready**.
-
-
-> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](docs/NOTIFICATION-PROVIDERS.md). Guarded manual-shipment receipts now have local synthetic verification; native captured-card and confirmed full-refund/cancellation notices now pass local synthetic verification; real delivery remains unverified. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
-
+> **Current status: ~60% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 
@@ -30,28 +18,13 @@ Current repository M5 work is **not** included in the older M4 standalone ZIP.
 
 ## Status
 
-**Milestone 5 is in development and source-gated off:** NOWPayments lifecycle, checkout/completion scaffolding, diagnostics and pricing checks exist but the provider is unregistered and runtime acceptance is deferred. Eleven ledger migrations are unapplied; see [payment-slice review](docs/PAYMENT-SLICE-REVIEW.md).
+See [Current checklist](docs/CURRENT-CHECKLIST.md). Core local slices include branding/content/media/commerce setup, Blog CMS, gated payment/order operations, transactional notifications and Turkish supplier-list upload. Turkish dashboard localization, complete analytics, legal invoices/compliance and deployment acceptance are not complete. One merchant account; one shipping point; no staff hierarchy or multi-warehouse scope.
 
-**Blog CMS local development checkpoint:** bilingual draft/publish/unpublish, PostgreSQL concurrency and populated isolated editor/public-component browser checks pass. Actual authenticated deployment, restart and backup/restore acceptance remain open; see [Blog CMS checks and boundaries](docs/BLOG-CMS.md). Apply its additive migration before use; never reseed merchant content.
-
-**Current scope:** one merchant account, one shipping point and simple mark-as-sent fulfillment; no staff invitations/roles or multi-warehouse management. Brevo paid-admission receipts now have a disabled staging consumer and read-only Orders status; [scope and verification](docs/ORDER-NOTIFICATIONS.md). Native captured-card and confirmed full-refund/cancellation notices now pass local synthetic checks; non-admission shipment operations remain outside this email slice. Overall ~53%, not production-ready; user-dependent keys/accounts/DNS are deferred until immediately before test deployment.
-
-**Self-hosted platform milestones 1–3: core implementation and local acceptance delivered; deployment gates remain.** Branding, media/content, shipping/readiness and market/currency/tax controls are documented in [platform progress](docs/PLATFORM-PROGRESS.md) and [commerce configuration](docs/COMMERCE-CONFIGURATION.md). This is not a production-ready checkout: payments/orders, ZATCA, production security, actual S3/CDN, deployed backup/restore and shared multi-process locking remain incomplete/unverified. Earlier [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [visual-gate findings](docs/M2-DESIGN-GATE.md) are historical foundation-phase records, not the current platform milestone status.
-
-Implemented:
-- pnpm/Turbo workspace; Medusa 2.23.2, with built-in admin bundling disabled.
-- 12 bilingual Arabic/English demo soaps, 24 variants, three collections.
-- Proposed development regions: Saudi Arabia/SAR, Turkey/TRY, US/USD; SAR store default.
-- One stock location with 100 units per variant, a manual shipping option, publishable API key/channel links, `WELCOME10` percentage promotion.
-- Opt-in Saudi 15% VAT (tax-exclusive demo prices); product and shipping VAT verified against live cart totals.
-- Local admin/customer provisioning with random, ignored credentials.
-- Conditional official Stripe provider configuration. No Stripe credentials or payment processing tests yet.
-- ZATCA invoice persistence model + migration **only**; no signing, submission, or legal invoice issuance.
-- Development notification sink (discards messages without logging personal data; never sends email). Local file/event/locking defaults are development infrastructure only.
+Demo seed data is optional development data, not a migration or live merchant inventory. Provider I/O in acceptance fixtures is synthetic unless explicitly documented otherwise. No legal invoices may be issued from the ZATCA persistence scaffold.
 
 ## Template refresh
 
-The storefront root now uses the local **Furni** layout seed; the merchant root uses **InApp**, both rebuilt with shared Nova-derived React/Tailwind primitives and the six-color bubbles palette. Component labs remain at `/en/dev/components` and `/ar/dev/components`. See [provenance and verification](docs/TEMPLATE-REFRESH.md). The storefront has since been corrected to a Furni-first port with a live Medusa catalog and guest cart; see [Furni port details](docs/FURNI-PORT.md). The merchant now has authenticated product CRUD/publication controls; see [merchant product slice](docs/MERCHANT-PRODUCTS.md). Other merchant areas remain planned. Payment and completed orders remain unavailable.
+The storefront root now uses the local **Furni** layout seed; the merchant root uses **InApp**, both rebuilt with shared Nova-derived React/Tailwind primitives and the six-color bubbles palette. Component labs remain at `/en/dev/components` and `/ar/dev/components`. See [provenance and verification](docs/TEMPLATE-REFRESH.md). The storefront has since been corrected to a Furni-first port with a live Medusa catalog and guest cart; see [Furni port details](docs/FURNI-PORT.md). The merchant now has authenticated product CRUD/publication controls; see [merchant product slice](docs/MERCHANT-PRODUCTS.md). These are historical layout checkpoints; use the current checklist for later merchant/payment/order implementation and its remaining gates.
 
 ## Toolchain
 

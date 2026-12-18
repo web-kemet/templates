@@ -1,5 +1,7 @@
 # Docker Compose staging — implementation checkpoint, runtime acceptance pending
 
+> Current delivery gates: [Current checklist](CURRENT-CHECKLIST.md). Run [consolidated local acceptance](CONSOLIDATED-ACCEPTANCE.md) before target deployment; it does not replace deployed acceptance.
+
 > For the current combined local/production instructions, start at
 > [Deployment](DEPLOYMENT.md). This document retains the detailed staging packaging
 > procedure; it is not production certification. The standalone M4 ZIP is not the
@@ -17,7 +19,7 @@ later after concurrency/deployment verification. Do not scale backend replicas y
 No blockchain node, BTCPay, Lightning operator or wallet infrastructure is included.
 Crypto processing remains external NOWPayments. An unregistered development adapter
 and gated checkout/completion code exist, but both source release gates remain closed
-and runtime/provider acceptance is pending. Eleven ledger migrations remain unapplied.
+and runtime/provider acceptance is pending. Migration state is installation-specific, not a fixed pending count.
 All external payment credentials are omitted. NOWPayments inbox/reconciliation/recovery/
 coordination and storefront activation, plus Moyasar inbox activation, are forced off
 in this stack. No legal invoice or production-payment claim is implied.
@@ -42,7 +44,7 @@ available; do not run Docker PostgreSQL against `.local/postgres`.
   Existing local-upload URLs/media must be migrated or made available deliberately;
   copying code does not transfer runtime uploaded media.
 - For an existing merchant clone, its Store API publishable key linked to the correct
-  channel, staff credentials and catalog/channel/region configuration. The stack
+  channel, merchant credentials and catalog/channel/region configuration. The stack
   does not auto-seed, reset accounts or invent merchant data.
 - An installation-specific Compose project name, secrets and image tag. Keep the
   project name stable: changing it selects different volumes and can look like data

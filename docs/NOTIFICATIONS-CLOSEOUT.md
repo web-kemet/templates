@@ -1,6 +1,6 @@
 # Transactional notifications — local slice closeout
 
-**Disposition: local implementation/synthetic acceptance closed for the existing supported operations; move on to the next development slice. Not deployment or production approval. Overall project ~53%, not production-ready.** No live provider requests, user-database migrations, account changes, credentials or DNS actions were performed. Earlier checkpoint notes are historical; use this coverage matrix as the current scope.
+**Disposition: local implementation/synthetic acceptance closed for the existing supported operations; move on to the next development slice. Not deployment or production approval. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).** No live provider requests, user-database migrations, account changes, credentials or DNS actions were performed. Earlier checkpoint notes are historical; use this coverage matrix as the current scope.
 
 ## Coverage matrix
 

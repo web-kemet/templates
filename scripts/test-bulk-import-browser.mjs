@@ -12,13 +12,15 @@ import {
 import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { launchBrowser } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
 await mkdir(resolve(root, ".local"), { recursive: true });
 const temp = await mkdtemp(resolve(root, ".local/import-browser-"));
-let child, browser;
+let child, browser, reportBackend;
+let reportCalls = 0;
 const logs = [];
 try {
   await symlink(
@@ -73,6 +75,28 @@ try {
     resolve(temp, "app/[locale]/source/page.tsx"),
     `import {ProductForm,ProductLifecycle} from '../../../components/merchant-product-form';export default async function Page({params}:{params:Promise<{locale:string}>}){const {locale:l}=await params;const locale=l==='ar'?'ar':'en';const product={id:'prod_turkish',title:'Çilek sabunu',handle:'source-test',description:'Türkçe açıklama',metadata:{title_tr:'Çilek sabunu',description_tr:'Türkçe açıklama',title_ar:'',title_en:'',bulk_import_language:'tr'},status:'draft',options:[],variants:[],images:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><h1>Turkish source fixture</h1><ProductForm locale={locale} product={product}/><ProductLifecycle locale={locale} product={product}/></main>}`,
   );
+  await mkdir(resolve(temp, "app/[locale]/reports"), { recursive: true });
+  await mkdir(resolve(temp, "app/api/merchant/reports"), { recursive: true });
+  await copyFile(
+    resolve(root, "apps/dashboard/app/[locale]/reports/page.tsx"),
+    resolve(temp, "app/[locale]/reports/page.tsx"),
+  );
+  await copyFile(
+    resolve(root, "apps/dashboard/app/api/merchant/reports/route.ts"),
+    resolve(temp, "app/api/merchant/reports/route.ts"),
+  );
+  await writeFile(
+    resolve(temp, "components/merchant-shell.tsx"),
+    `export function MerchantShell({children,locale}:{children:React.ReactNode;locale:string;active:string}){return <main dir={locale==='ar'?'rtl':'ltr'}>{children}</main>}`,
+  );
+  reportBackend = createHttpServer((req, res) => {
+    reportCalls++;
+    assert.equal(req.headers.authorization, "Bearer synthetic-report-token");
+    assert.ok(req.url.startsWith("/admin/merchant-reports?"));
+    res.setHeader("Content-Type", "text/csv");
+    res.end("currency,paid_total\\r\\nusd,10.25");
+  });
+  await new Promise((ok) => reportBackend.listen(0, "127.0.0.1", ok));
   const probe = createServer();
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
   const port = probe.address().port;
@@ -86,6 +110,7 @@ try {
         ...process.env,
         NODE_ENV: "development",
         NEXT_TELEMETRY_DISABLED: "1",
+        MEDUSA_BACKEND_URL: `http://127.0.0.1:${reportBackend.address().port}`,
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -187,6 +212,63 @@ try {
       "Çilek sabunu",
     );
   }
+  const reportUrl = `http://127.0.0.1:${port}`;
+  assert.equal(
+    (
+      await page.request.get(reportUrl + "/api/merchant/reports?format=csv")
+    ).status(),
+    401,
+  );
+  await page
+    .context()
+    .addCookies([
+      {
+        name: "bubbles-merchant",
+        value: "synthetic-report-token",
+        url: reportUrl,
+        httpOnly: true,
+      },
+    ]);
+  assert.equal(
+    (
+      await page.request.get(
+        reportUrl + "/api/merchant/reports?format=csv&format=xlsx",
+      )
+    ).status(),
+    400,
+  );
+  const exported = await page.request.get(
+    reportUrl +
+      "/api/merchant/reports?format=csv&from=2026-12-01&to=2026-12-09",
+  );
+  assert.equal(exported.status(), 200);
+  assert.equal(exported.headers()["cache-control"], "private, no-store");
+  assert.ok((await exported.text()).includes("10.25"));
+  assert.equal(reportCalls, 1);
+  for (const locale of ["en", "ar"]) {
+    await page.goto(reportUrl + `/${locale}/reports`);
+    await expect(
+      page.locator('form[action="/api/merchant/reports"]'),
+    ).toBeVisible();
+    await expect(page.locator("[name=from]")).toHaveAttribute("required", "");
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    assert.deepEqual(
+      axe.violations.map((v) => v.id),
+      [],
+    );
+  }
+  console.log(
+    "PASS accounting report EN/AR page, mobile/axe, authenticated private BFF download, rejected anonymous/duplicate filters; synthetic admin/backend, not deployed authentication",
+  );
   const nojs = await browser.newContext({ javaScriptEnabled: false });
   const p = await nojs.newPage();
   await p.goto(`http://127.0.0.1:${port}/en/products/import`);
@@ -211,6 +293,7 @@ try {
   );
 } finally {
   if (browser) await browser.close();
+  if (reportBackend) await new Promise((ok) => reportBackend.close(ok));
   if (child && child.exitCode === null) {
     child.kill("SIGTERM");
     await new Promise((ok) => {

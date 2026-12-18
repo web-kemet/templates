@@ -1,6 +1,6 @@
 # Bulk product upload v1 — local implementation and acceptance
 
-**Implemented, locally verified, not production/deployment acceptance.** One merchant account, one linked shipping point. Overall project remains approximately 53%, not production-ready. No user data, accounts, API keys, DNS or deployed database was changed.
+**Implemented, locally verified, not production/deployment acceptance.** One merchant account, one linked shipping point. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). No user data, accounts, API keys, DNS or deployed database was changed.
 
 ## Merchant journey
 

@@ -1,6 +1,6 @@
 # Merchant spreadsheet import and performance export
 
-**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. Business-performance/statistics spreadsheet exports and Turkish dashboard localization remain planned, not implemented. No real merchant data or deployment was changed. Overall ~53%, not production-ready.
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, large-history jobs, merchant-timezone presets and Turkish dashboard localization remain unfinished. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
 
 ## Bulk product/item upload — locally implemented v1
 
@@ -17,7 +17,16 @@ See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) f
 - [ ] Real authenticated deployed HTTP, worker restart/reconciliation, target-server load, and restored-copy upgrade/backup acceptance. These are deferred deployment checks, not additional spreadsheet scope.
 - [ ] Turkish merchant UI: remains its own planned localization slice; no partially translated route is exposed.
 
-## Download business-performance data as spreadsheets
+## Bounded order-accounting extract — locally verified, partial reporting delivery
+
+See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticated EN/AR reports download actual native summaries as XLSX/CSV, with exact currency-separated current accounting totals and UTC custom/all-retained-history ranges. Reports exceeding 5,000 orders or containing incomplete/ambiguous accounting reject instead of truncating. No customer contact/address data is selected. This is not gross/net sales, profit, movement-period reporting or a legal invoice.
+
+- [x] Actual native current-accounting records, structured XLSX/CSV, metadata/cutoff, separate currency totals and exact decimal text.
+- [x] Authenticated private bounded downloads, CSV formula neutralization, typed-string XLSX and generic errors.
+- [x] Focused tests, actual disposable native summaries, and EN/AR populated synthetic report-page/BFF mobile/axe acceptance.
+- [ ] Full performance-report contract below remains open; the extract is not completion of that broader requirement.
+
+## Full business-performance reporting — remaining requirements
 
 - [ ] Provide `.xlsx` report downloads; consider CSV for individual datasets. Do not export
       a screenshot/chart image in place of structured data. Use actual Medusa records.
@@ -42,4 +51,4 @@ See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) f
 - [ ] Verify authorization/cross-job access, signed-link expiry, formula injection, statuses,
       refunds, multicurrency, missing history, empty/all-time/large reports and AR/EN/TR labels.
 
-ExcelJS 4.4.0 (MIT) is selected for the import templates/reader, with bounded parsing and scoped patched transitive overrides documented in `BULK-PRODUCT-IMPORT.md`. This is not a selection/implementation of the planned reporting engine. No existing merchant uploads or business reports were run.
+ExcelJS 4.4.0 (MIT) is selected for the import templates/reader, with bounded parsing and scoped patched transitive overrides documented in `BULK-PRODUCT-IMPORT.md`. It is also used for the bounded accounting writer. Large-history reporting remains unimplemented. No existing merchant uploads or business reports were run.

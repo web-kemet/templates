@@ -28,4 +28,4 @@ Local, synthetic only:
 - Full disposable native Medusa schema suite: confirmed cancellation and shipped full refund notices for Stripe/Moyasar/iyzico; concurrent ticks/replay; future cutoff no-send; forged source-hash rejection; protected journal history; pending/unknown refund no-send; rolled-back local accounting no-send; lost email response and lost local email acknowledgment remain unknown without resend. Native notifications and HTTP transports are synthetic.
 - Backend/dashboard builds and workspace typecheck.
 
-No real payments, emails, inbox delivery, production activation or deployment acceptance. Broader cancellation/refund lifecycle coverage and real staging acceptance remain unfinished. Overall project approximately 53%, not production-ready.
+No real payments, emails, inbox delivery, production activation or deployment acceptance. Broader cancellation/refund lifecycle coverage and real staging acceptance remain unfinished. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).

@@ -1,10 +1,12 @@
 # Local and production deployment
 
+> Current delivery gates: [Current checklist](CURRENT-CHECKLIST.md). Run [consolidated local acceptance](CONSOLIDATED-ACCEPTANCE.md) before target deployment; it does not replace deployed acceptance.
+
 This is the primary deployment entry point for the current repository source.
 
 **Release status:** development candidate, not a production-approved commerce release.
 M5 payment code exists but NOWPayments is unregistered, both source release gates are
-closed, and thirteen payment-ledger migrations are unapplied in the development environment.
+closed. Migration state is installation-specific; inventory and apply additive migrations only through the documented upgrade procedure.
 Blog/payment/runtime acceptance is still deferred. Nothing in this guide authorizes
 payment activation or claims completed security, legal, ZATCA, S3/CDN or restore checks.
 
@@ -126,7 +128,7 @@ Those can contain the only copy of local data. Back up before intentional resets
   Medusa scripts/link/search synchronization; review these effects before use.
 - Manually maintain `apps/backend/.env`, `apps/storefront/.env.local` and
   `apps/dashboard/.env.local` from their respective `.env.example` contracts. Use existing
-  staff credentials and the correct installation's Store publishable key. No admin
+  merchant credentials and the correct installation's Store publishable key. No admin
   bearer/password belongs in storefront configuration.
 - Start the three app dev commands after migration success. Recheck media URLs and
   commerce/channel/region configuration; code updates do not transfer media or data.

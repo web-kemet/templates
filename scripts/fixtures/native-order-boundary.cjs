@@ -58,6 +58,34 @@ exports.default = async function probe({ container }) {
   const one = await service.createOrders(input());
   const two = await service.createOrders(input());
   assert.notEqual(one.id, two.id);
+  // Read actual native accounting; no provider I/O or order mutation.
+  const reportService = require(
+    process.env.CHECKOUT_MERCHANT_MODULE_ROOT + "/lib/merchant-reports.js",
+  );
+  const accountingCsv = (
+    await reportService.orderAccountingReport(container, { format: "csv" })
+  ).toString("utf8");
+  assert.ok(accountingCsv.includes(one.id));
+  assert.ok(accountingCsv.includes(two.id));
+  assert.ok(accountingCsv.includes('"10.01"'));
+  assert.ok(accountingCsv.includes("order-accounting-v1"));
+  const emptyAccounting = (
+    await reportService.orderAccountingReport(container, {
+      format: "csv",
+      from: "1900-01-01",
+      to: "1900-01-01",
+    })
+  ).toString("utf8");
+  assert.ok(!emptyAccounting.includes(one.id));
+  const nativeReportXlsx = await reportService.orderAccountingReport(
+    container,
+    { format: "xlsx" },
+  );
+  assert.ok(nativeReportXlsx.length > 0);
+  console.log(
+    "Native order accounting reports PASS: real summaries, exact money, CSV/XLSX, empty UTC range; no customer PII requested",
+  );
+
   const repeated = await db("order").whereRaw(
     "metadata->>'synthetic_boundary_attempt' = ?",
     ["native_order_probe"],

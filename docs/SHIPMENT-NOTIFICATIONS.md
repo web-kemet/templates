@@ -1,6 +1,6 @@
 # Manual shipment email — staging checkpoint
 
-**Implemented:** an EN/AR email after a committed full-order merchant “mark as sent” action for the existing admission-accounted manual-dispatch path. Uses the same Medusa notification providers, templates boundary and durable dispatch policy as payment receipts. Overall ~53%, not production-ready. No live delivery, merchant migration, credential or DNS changes were performed.
+**Implemented:** an EN/AR email after a committed full-order merchant “mark as sent” action for the existing admission-accounted manual-dispatch path. Uses the same Medusa notification providers, templates boundary and durable dispatch policy as payment receipts. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). No live delivery, merchant migration, credential or DNS changes were performed.
 
 ## What qualifies
 

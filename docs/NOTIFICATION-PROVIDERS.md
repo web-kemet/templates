@@ -1,9 +1,9 @@
 # Merchant email provider options
 
-> **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Overall **~53%, not production-ready**. This supersedes older notification checkpoint statements below.
+> **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). This supersedes older notification checkpoint statements below.
 
 
-**Implemented:** deployment-selected Brevo or SendGrid, one email provider per independent installation, using Medusa's notification-provider abstraction. **Not production verified.** Overall project remains ~53%, not production-ready. No account, key or DNS action is needed from the user until immediately before test deployment.
+**Implemented:** deployment-selected Brevo or SendGrid, one email provider per independent installation, using Medusa's notification-provider abstraction. **Not production verified.** Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). No account, key or DNS action is needed from the user until immediately before test deployment.
 
 ## Options offered to the merchant
 

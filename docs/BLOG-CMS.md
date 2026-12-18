@@ -1,6 +1,6 @@
 # Blog CMS — development checkpoint
 
-**Core CMS implemented with local lifecycle/editor checks passing; deployment acceptance remains open.** Whole project ~53%, not production-ready. No migration, seed, merchant content or credentials are changed by the isolated tests below.
+**Core CMS implemented with local lifecycle/editor checks passing; deployment acceptance remains open.** Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). No migration, seed, merchant content or credentials are changed by the isolated tests below.
 
 ## Scope and implementation
 
