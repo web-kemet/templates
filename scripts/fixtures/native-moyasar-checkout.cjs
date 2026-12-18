@@ -190,6 +190,12 @@ module.exports = async function ({ container, db }) {
       .where({ payment_session_id: session.id })
       .first();
     assert.ok(payment);
+    await require("./native-captured-email.cjs")({
+      container,
+      db,
+      orderId: order.id,
+      expected: false,
+    });
     await capturePaymentWorkflow(container).run({
       input: { payment_id: payment.id },
     });
@@ -198,6 +204,11 @@ module.exports = async function ({ container, db }) {
       (await db("capture").where({ payment_id: payment.id })).length,
       1,
     );
+    await require("./native-captured-email.cjs")({
+      container,
+      db,
+      orderId: order.id,
+    });
     await refundPaymentWorkflow(container).run({
       input: {
         payment_id: payment.id,

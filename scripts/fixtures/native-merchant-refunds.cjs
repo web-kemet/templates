@@ -208,6 +208,11 @@ module.exports = async function ({ container }) {
       await capturePaymentWorkflow(container).run({
         input: { payment_id: p.id },
       });
+      await require("./native-captured-email.cjs")({
+        container,
+        db,
+        orderId: order.id,
+      });
       const lines = await db("order_item").where({ order_id: order.id });
       const reservations = await db("reservation_item")
         .whereIn(

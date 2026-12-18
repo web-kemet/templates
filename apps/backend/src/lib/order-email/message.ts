@@ -40,9 +40,33 @@ export function paidOrderMessage(row: PaidEmailSource, storeName: string) {
     q.header.currency_code !== row.currency_code
   )
     throw Error("Invalid paid order message source");
-  const to = merchantEmail(q.header.email),
-    currency = q.header.currency_code,
-    amount = q.totals.total;
+  return originalPaymentMessage(
+    {
+      order_id: row.order_id,
+      display_id: row.display_id,
+      email: q.header.email,
+      currency: q.header.currency_code,
+      amount: q.totals.total,
+      locale: q.header.locale,
+    },
+    storeName,
+  );
+}
+export type OriginalPaymentSource = {
+  order_id: string;
+  display_id: string | number | null;
+  email: unknown;
+  currency: unknown;
+  amount: unknown;
+  locale: unknown;
+};
+export function originalPaymentMessage(
+  row: OriginalPaymentSource,
+  storeName: string,
+) {
+  const to = merchantEmail(row.email),
+    currency = row.currency,
+    amount = row.amount;
   if (typeof currency !== "string" || typeof amount !== "string")
     throw Error("Invalid paid order message source");
   const units = checkoutFiatMinorUnits(amount, currency);
@@ -52,7 +76,7 @@ export function paidOrderMessage(row: PaidEmailSource, storeName: string) {
     !/^order_[A-Za-z0-9]+$/.test(row.order_id)
   )
     throw Error("Invalid paid order message source");
-  const ar = String(q.header.locale || "").split("-")[0] === "ar";
+  const ar = String(row.locale || "").split("-")[0] === "ar";
   const ref = String(row.display_id || row.order_id);
   if (ref.length > 160 || /[\x00-\x1f]/.test(ref))
     throw Error("Invalid paid order reference");

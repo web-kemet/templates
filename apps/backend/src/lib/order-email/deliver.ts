@@ -9,7 +9,10 @@ import type { EmailProvider } from "../email-provider-configuration";
 /** Caller has already committed its unique dispatch. Never retry this function after uncertainty. */
 export async function deliverClaimedEmail(
   scope: MedusaContainer,
-  table: "merchant_order_email" | "merchant_shipment_email",
+  table:
+    | "merchant_order_email"
+    | "merchant_shipment_email"
+    | "merchant_native_order_email",
   kind: "paid-receipt-v1" | "shipment-receipt-v1",
   orderId: string,
   payload: { to: string; message: RenderedEmail },

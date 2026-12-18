@@ -398,6 +398,11 @@ module.exports = async function ({ container }) {
           await inv.deleteReservationItems(reservations.map((r) => r.id));
           await inv.adjustInventory(item.id, location.id, -2);
         }
+        await require("./native-captured-email.cjs")({
+          container,
+          db,
+          orderId: order.id,
+        });
         return { order, p, remoteId, reservations, session };
       }
       const canceled = await paid(),

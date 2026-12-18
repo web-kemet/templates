@@ -238,6 +238,11 @@ module.exports = async function ({ container, db }) {
       (await db("capture").where({ payment_id: payment.id })).length,
       1,
     );
+    await require("./native-captured-email.cjs")({
+      container,
+      db,
+      orderId: order.id,
+    });
     const refundInput = {
       payment_id: payment.id,
       amount: 5.5,
