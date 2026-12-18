@@ -4775,6 +4775,171 @@ export const merchantMessages = {
     ar: "العودة إلى لوحة الإدارة",
     tr: "Yönetim paneline dön",
   },
+  taxonomyTitle: {
+    en: "Collections & categories",
+    ar: "المجموعات والتصنيفات",
+    tr: "Koleksiyonlar ve kategoriler",
+  },
+  taxonomyIntro: {
+    en: "Organize native catalog records. Names are merchant content, not automatic translations. Handle, membership and category visibility changes can affect live storefront links and browsing.",
+    ar: "نظّم سجلات الكتالوج الأصلية. الأسماء محتوى التاجر وليست ترجمات آلية. قد تؤثر تغييرات الروابط والعضوية وظهور التصنيفات في المتجر مباشرة.",
+    tr: "Yerel katalog kayıtlarını düzenleyin. Adlar satıcı içeriğidir, otomatik çeviri değildir. Kısa ad, üyelik ve kategori görünürlüğü değişiklikleri canlı mağaza bağlantılarını ve gezinmeyi etkileyebilir.",
+  },
+  taxonomyCollections: {
+    en: "Collections",
+    ar: "المجموعات",
+    tr: "Koleksiyonlar",
+  },
+  taxonomyCategories: {
+    en: "Categories",
+    ar: "التصنيفات",
+    tr: "Kategoriler",
+  },
+  taxonomyCreateCollection: {
+    en: "Create collection",
+    ar: "إنشاء مجموعة",
+    tr: "Koleksiyon oluştur",
+  },
+  taxonomyCreateCategory: {
+    en: "Create category",
+    ar: "إنشاء تصنيف",
+    tr: "Kategori oluştur",
+  },
+  taxonomyName: {
+    en: "Native name / title",
+    ar: "الاسم / العنوان الأصلي",
+    tr: "Yerel ad / başlık",
+  },
+  taxonomyHandle: {
+    en: "URL handle",
+    ar: "معرّف الرابط",
+    tr: "URL kısa adı",
+  },
+  taxonomyDescription: {
+    en: "Category description",
+    ar: "وصف التصنيف",
+    tr: "Kategori açıklaması",
+  },
+  taxonomyParent: {
+    en: "Parent category",
+    ar: "التصنيف الأب",
+    tr: "Üst kategori",
+  },
+  taxonomyRoot: {
+    en: "No parent (root)",
+    ar: "بلا تصنيف أب (جذر)",
+    tr: "Üst kategori yok (kök)",
+  },
+  taxonomyRank: {
+    en: "Sibling display rank",
+    ar: "ترتيب العرض بين الأشقاء",
+    tr: "Aynı düzeydeki gösterim sırası",
+  },
+  taxonomyActive: {
+    en: "Active category",
+    ar: "تصنيف نشط",
+    tr: "Etkin kategori",
+  },
+  taxonomyInternal: {
+    en: "Internal category (not public)",
+    ar: "تصنيف داخلي (غير عام)",
+    tr: "Dahili kategori (herkese açık değil)",
+  },
+  taxonomyConfirm: {
+    en: "I confirm this catalog organization change.",
+    ar: "أؤكد تغيير تنظيم الكتالوج هذا.",
+    tr: "Bu katalog düzenleme değişikliğini onaylıyorum.",
+  },
+  taxonomySave: {
+    en: "Save organization",
+    ar: "حفظ التنظيم",
+    tr: "Düzenlemeyi kaydet",
+  },
+  taxonomySaved: {
+    en: "Catalog organization saved.",
+    ar: "تم حفظ تنظيم الكتالوج.",
+    tr: "Katalog düzenlemesi kaydedildi.",
+  },
+  taxonomyError: {
+    en: "Change not confirmed. Refresh and check fields, handle uniqueness, parent hierarchy and existing references before retrying. An uncertain creation must be checked in the list first.",
+    ar: "لم يُؤكد التغيير. حدّث وافحص الحقول وفرادة الرابط والتسلسل الهرمي والارتباطات قبل المحاولة. تحقق من القائمة أولاً إذا كانت نتيجة الإنشاء غير مؤكدة.",
+    tr: "Değişiklik doğrulanmadı. Tekrar denemeden önce yenileyip alanları, kısa adın benzersizliğini, üst kategori ağacını ve mevcut bağlantıları kontrol edin. Belirsiz oluşturmada önce listeyi kontrol edin.",
+  },
+  taxonomyUnavailable: {
+    en: "Catalog organization unavailable. The bounded editor supports up to 500 collections and 500 categories; unsupported or broken native records require native administration review. No records were changed.",
+    ar: "تنظيم الكتالوج غير متاح. يدعم المحرر حتى ٥٠٠ مجموعة و٥٠٠ تصنيف؛ تحتاج السجلات الأصلية غير المدعومة أو المعيبة إلى مراجعة الإدارة الأصلية. لم تتغير سجلات.",
+    tr: "Katalog düzenlemesi kullanılamıyor. Sınırlı düzenleyici en fazla 500 koleksiyon ve 500 kategori destekler; desteklenmeyen veya bozuk yerel kayıtlar yerel yönetim incelemesi gerektirir. Kayıtlar değiştirilmedi.",
+  },
+  taxonomyEmpty: {
+    en: "No records on this page.",
+    ar: "لا توجد سجلات في هذه الصفحة.",
+    tr: "Bu sayfada kayıt yok.",
+  },
+  taxonomyEdit: {
+    en: "Edit native record",
+    ar: "تحرير السجل الأصلي",
+    tr: "Yerel kaydı düzenle",
+  },
+  taxonomyDelete: {
+    en: "Delete empty record",
+    ar: "حذف السجل الفارغ",
+    tr: "Boş kaydı sil",
+  },
+  taxonomyDeleteHint: {
+    en: "Deletion requires no product references and no live child categories. Type the exact handle and confirm. Products are never deleted or silently detached. There is no restore control here.",
+    ar: "يتطلب الحذف عدم وجود ارتباطات منتجات أو تصنيفات فرعية حية. اكتب الرابط بدقة وأكّد. لا تُحذف المنتجات ولا تُفصل بصمت. لا يوجد استرجاع هنا.",
+    tr: "Silmek için ürün bağlantısı ve etkin alt kategori bulunmamalıdır. Kısa adı aynen yazıp onaylayın. Ürünler silinmez veya sessizce ayrılmaz. Burada geri yükleme yoktur.",
+  },
+  taxonomyConfirmHandle: {
+    en: "Exact handle to confirm deletion",
+    ar: "الرابط الدقيق لتأكيد الحذف",
+    tr: "Silmeyi onaylamak için tam kısa ad",
+  },
+  taxonomyReferences: {
+    en: "Product references (including archived products)",
+    ar: "ارتباطات المنتجات (بما فيها المؤرشفة)",
+    tr: "Ürün bağlantıları (arşivlenmiş ürünler dahil)",
+  },
+  taxonomyChildren: {
+    en: "Direct child categories",
+    ar: "التصنيفات الفرعية المباشرة",
+    tr: "Doğrudan alt kategoriler",
+  },
+  taxonomyPages: {
+    en: "Catalog organization pages",
+    ar: "صفحات تنظيم الكتالوج",
+    tr: "Katalog düzenleme sayfaları",
+  },
+  taxonomyAssignment: {
+    en: "Product collections & categories",
+    ar: "مجموعات المنتج وتصنيفاته",
+    tr: "Ürün koleksiyonu ve kategorileri",
+  },
+  taxonomyAssignmentHint: {
+    en: "Choose one collection and up to 100 categories. Saving replaces only this product’s memberships, not its content, prices, stock or publication status. Internal/inactive categories remain native assignments, not a promise of storefront visibility.",
+    ar: "اختر مجموعة واحدة وحتى ١٠٠ تصنيف. يستبدل الحفظ عضويات هذا المنتج فقط دون المحتوى والأسعار والمخزون وحالة النشر. التصنيفات الداخلية أو غير النشطة ارتباطات أصلية وليست ضماناً للظهور.",
+    tr: "Bir koleksiyon ve en fazla 100 kategori seçin. Kaydetmek yalnızca bu ürünün üyeliklerini değiştirir; içerik, fiyat, stok veya yayın durumunu değiştirmez. Dahili/etkin olmayan kategoriler yerel atamalardır; mağazada görünürlük taahhüdü değildir.",
+  },
+  taxonomyNone: {
+    en: "No collection",
+    ar: "بلا مجموعة",
+    tr: "Koleksiyon yok",
+  },
+  taxonomyAssignSave: {
+    en: "Save product memberships",
+    ar: "حفظ عضويات المنتج",
+    tr: "Ürün üyeliklerini kaydet",
+  },
+  taxonomyManage: {
+    en: "Manage collections & categories",
+    ar: "إدارة المجموعات والتصنيفات",
+    tr: "Koleksiyonları ve kategorileri yönet",
+  },
+  taxonomyPage: {
+    en: "Page",
+    ar: "الصفحة",
+    tr: "Sayfa",
+  },
 } as const satisfies Record<string, { en: string; ar: string; tr: string }>;
 export type MerchantMessageKey = keyof typeof merchantMessages;
 export function message(

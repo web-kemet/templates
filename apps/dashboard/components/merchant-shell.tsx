@@ -31,7 +31,8 @@ export async function MerchantShell({
     | "payments"
     | "orders"
     | "reports"
-    | "customers";
+    | "customers"
+    | "taxonomy";
   children: React.ReactNode;
 }) {
   const user = await requireMerchant(locale);
@@ -41,6 +42,12 @@ export async function MerchantShell({
   );
   const storeName = settings[ar ? "name_ar" : "name_en"];
   const sections = [
+    {
+      id: "taxonomy",
+      label: message(locale, "taxonomyTitle"),
+      href: `/${locale}/taxonomy`,
+      Icon: Package,
+    },
     {
       id: "customers",
       label: message(locale, "m0137"),

@@ -1,6 +1,6 @@
 # Merchant platform — requirements and completion roadmap
 
-> Delivery status, evidence and open gates: [single current checklist](docs/CURRENT-CHECKLIST.md). Overall **~66% estimate, not production-ready**. This document defines requirements, not a second progress ledger.
+> Delivery status, evidence and open gates: [single current checklist](docs/CURRENT-CHECKLIST.md). Overall **~67% estimate, not production-ready**. This document defines requirements, not a second progress ledger.
 
 ## 1. Product and merchant ownership
 

@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 // Synthetic adapter used ONLY by the isolated localization browser harness.
 import { cookies, headers } from "next/headers";
 export type AdminProduct = any;
@@ -121,9 +122,130 @@ export async function admin<T = any>(
   const result = await read(path, body);
   return result as T;
 }
+const taxPath = () => process.cwd() + "/taxonomy-state.json";
+async function taxonomyFixture(body?: any, productId?: string) {
+  let state: any;
+  try {
+    state = JSON.parse(await readFile(taxPath(), "utf8"));
+  } catch {
+    state = {
+      collections: Array.from({ length: 26 }, (_, i) => ({
+        id: i ? "pcol_fixture" + i : "pcol_fixture",
+        name: i ? "Collection " + i : "Merchant collection",
+        handle: "collection-" + i,
+        product_count: i ? 0 : 1,
+        updated_at: "2026-12-09T00:00:00Z",
+      })),
+      categories: [
+        {
+          id: "pcat_fixture",
+          name: "Merchant category ıİşğçöü",
+          handle: "category",
+          description: "Original description",
+          parent_category_id: null,
+          is_active: true,
+          is_internal: false,
+          rank: 0,
+          product_count: 1,
+          child_count: 1,
+        },
+        {
+          id: "pcat_child",
+          name: "Child category",
+          handle: "child",
+          description: "",
+          parent_category_id: "pcat_fixture",
+          is_active: false,
+          is_internal: true,
+          rank: 1,
+          product_count: 0,
+          child_count: 0,
+        },
+      ],
+      revision: "a".repeat(64),
+      product: {
+        id: "prod_fixture",
+        collection_id: "pcol_fixture",
+        category_ids: ["pcat_fixture"],
+        revision: "a".repeat(64),
+      },
+      limit: 500,
+    };
+  }
+  if (body) {
+    if (
+      body.confirm !== true ||
+      body.revision !==
+        (body.kind === "product" ? state.product.revision : state.revision)
+    )
+      throw new AdminError(409);
+    let history = [];
+    try {
+      history = JSON.parse(
+        await readFile(process.cwd() + "/taxonomy-commands.json", "utf8"),
+      );
+    } catch {}
+    history.push(body);
+    await writeFile(
+      process.cwd() + "/taxonomy-commands.json",
+      JSON.stringify(history),
+    );
+    if (body.kind === "product") {
+      state.product.collection_id = body.collection_id;
+      state.product.category_ids = body.category_ids;
+    } else {
+      const rows =
+        body.kind === "category" ? state.categories : state.collections;
+      if (body.operation === "create")
+        rows.unshift({
+          id: body.kind === "category" ? "pcat_created" : "pcol_created",
+          name: body.name,
+          handle: body.handle,
+          description: body.description,
+          parent_category_id: body.parent_category_id,
+          rank: body.rank,
+          is_active: body.is_active,
+          is_internal: body.is_internal,
+          product_count: 0,
+          child_count: 0,
+        });
+      else if (body.operation === "delete") {
+        const row = rows.find((r: any) => r.id === body.id);
+        if (
+          row.product_count ||
+          row.child_count ||
+          row.handle !== body.confirm_handle
+        )
+          throw new AdminError(409);
+        rows.splice(rows.indexOf(row), 1);
+      } else
+        Object.assign(
+          rows.find((r: any) => r.id === body.id),
+          {
+            name: body.name,
+            handle: body.handle,
+            description: body.description,
+            parent_category_id: body.parent_category_id,
+            rank: body.rank,
+            is_active: body.is_active,
+            is_internal: body.is_internal,
+          },
+        );
+    }
+    state.revision = String(history.length).padStart(64, "0");
+    state.product.revision = state.revision;
+    await writeFile(taxPath(), JSON.stringify(state));
+    return { id: body.id || "created" };
+  }
+  return { ...state, product: productId ? state.product : null };
+}
+
 async function read(path: string, body?: any): Promise<any> {
   const u = new URL("http://fixture.test" + path),
     p = u.pathname;
+  if (p === "/merchant-taxonomy") return taxonomyFixture(body);
+  if (p === "/merchant-taxonomy/product/prod_fixture")
+    return taxonomyFixture(undefined, "prod_fixture");
   if (body) {
     if (p === "/brand-settings") return { revision };
     if (p === "/blog-posts/fixture" || p.startsWith("/blog-posts"))

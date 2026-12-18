@@ -1,6 +1,6 @@
 # bubbles commerce
 
-> **Current status: ~66% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
+> **Current status: ~67% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 
@@ -170,4 +170,6 @@ Native captured-card staging receipt scope and verification: [NATIVE-CARD-RECEIP
 
 Guarded full-refund/cancellation staging notices: [REFUND-CANCELLATION-NOTICES.md](docs/REFUND-CANCELLATION-NOTICES.md).
 
-Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~66%, not production-ready.
+Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~67%, not production-ready.
+
+Catalog organization: [native collection/category CRUD and product memberships](docs/MERCHANT-TAXONOMY.md) are locally verified in EN/AR/TR, with bounded hierarchy/reference protection. This does not complete customer mutations or advanced promotion management.

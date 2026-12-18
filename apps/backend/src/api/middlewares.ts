@@ -107,6 +107,11 @@ export default defineMiddlewares({
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },
     },
+    {
+      matcher: "/admin/merchant-taxonomy",
+      method: "POST",
+      bodyParser: { sizeLimit: "16kb" },
+    },
     { matcher: "/admin/*", middlewares: [merchantSessionFence] },
     {
       matcher: "/auth/token/refresh",

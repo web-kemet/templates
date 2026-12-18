@@ -178,6 +178,9 @@ try {
     ["products/import", "Toplu ürün yükleme"],
     ["products/import?id=imp_" + "a".repeat(32), "Toplu ürün yükleme"],
     ["discounts", "İndirimler ve teklifler"],
+    ["taxonomy", "Koleksiyonlar ve kategoriler"],
+    ["taxonomy?kind=category", "Koleksiyonlar ve kategoriler"],
+    ["taxonomy?kind=collection&page=2", "Koleksiyonlar ve kategoriler"],
     ["customers", "Müşteriler"],
     ["customers/cus_fixture", "Müşteri kaydı"],
     ["settings", "Mağaza markası"],
@@ -253,6 +256,111 @@ try {
     }
     console.log("PASS Turkish populated route /tr/" + path);
   }
+  // Real taxonomy server actions against stateful synthetic native-shaped records.
+  await page.goto(origin + "/tr/taxonomy");
+  const createCollection = page.locator("main .m-taxonomy-form").first();
+  await createCollection
+    .locator("[name=name]")
+    .fill("Yeni koleksiyon ıİşğçöü <img src=x>");
+  await createCollection.locator("[name=handle]").fill("new-native-collection");
+  await createCollection.locator("[name=confirm]").check();
+  await createCollection
+    .getByRole("button", { name: "Koleksiyon oluştur", exact: true })
+    .click();
+  await expect(page.locator("main [role=status]")).toContainText(
+    "Katalog düzenlemesi kaydedildi.",
+  );
+  await expect(page.locator(".m-taxonomy-record").first()).toContainText(
+    "Yeni koleksiyon ıİşğçöü <img src=x>",
+  );
+  assert.equal(await page.locator("img[src=x]").count(), 0);
+  let entry = page
+    .locator(".m-taxonomy-record")
+    .filter({ hasText: "new-native-collection" });
+  await entry.locator("summary").first().click();
+  await entry.locator("[name=name]").fill("Edited collection");
+  await entry.locator(".m-taxonomy-form [name=confirm]").check();
+  await entry
+    .getByRole("button", { name: "Düzenlemeyi kaydet", exact: true })
+    .click();
+  await expect(
+    page.locator(".m-taxonomy-record").first().locator("h2"),
+  ).toHaveText("Edited collection");
+  entry = page
+    .locator(".m-taxonomy-record")
+    .filter({ hasText: "new-native-collection" });
+  await entry.locator("summary").nth(1).click();
+  const deletion = entry.locator("details").nth(1).locator("form");
+  await deletion.locator("[name=confirm_handle]").fill("new-native-collection");
+  await deletion.locator("[name=confirm]").check();
+  await deletion
+    .getByRole("button", { name: "Boş kaydı sil", exact: true })
+    .click();
+  await expect(page.locator("main [role=status]")).toContainText(
+    "Katalog düzenlemesi kaydedildi.",
+  );
+  await expect(
+    page
+      .locator(".m-taxonomy-record h2")
+      .filter({ hasText: "Edited collection" }),
+  ).toHaveCount(0);
+  await page.goto(origin + "/tr/taxonomy?kind=category");
+  const createCategory = page.locator("main .m-taxonomy-form").first();
+  await createCategory.locator("[name=name]").fill("Yeni alt kategori");
+  await createCategory.locator("[name=handle]").fill("new-native-category");
+  await createCategory.locator("[name=description]").fill("Original source");
+  await createCategory
+    .locator("[name=parent_category_id]")
+    .selectOption("pcat_fixture");
+  await createCategory.locator("[name=rank]").fill("2");
+  await createCategory.locator("[name=is_internal]").check();
+  await createCategory.locator("[name=confirm]").check();
+  await createCategory
+    .getByRole("button", { name: "Kategori oluştur", exact: true })
+    .click();
+  await expect(page.locator("main [role=status]")).toContainText(
+    "Katalog düzenlemesi kaydedildi.",
+  );
+  await page.goto(origin + "/tr/products/prod_fixture");
+  const membership = page.locator("#product-taxonomy");
+  await membership
+    .locator("[name=collection_id]")
+    .selectOption("pcol_fixture1");
+  await membership.locator("[name=category_ids][value=pcat_created]").check();
+  await membership.locator("[name=confirm]").check();
+  await membership
+    .getByRole("button", { name: "Ürün üyeliklerini kaydet", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/tr\/products\/prod_fixture\?taxonomy=saved/);
+  await expect(page.locator("#product-taxonomy [role=status]")).toContainText(
+    "Katalog düzenlemesi kaydedildi.",
+  );
+  await expect(
+    page.locator("#product-taxonomy [name=category_ids][value=pcat_fixture]"),
+  ).toBeChecked();
+  await expect(
+    page.locator("#product-taxonomy [name=category_ids][value=pcat_created]"),
+  ).toBeChecked();
+  const commands = JSON.parse(
+    await readFile(resolve(temp, "taxonomy-commands.json"), "utf8"),
+  );
+  assert.deepEqual(
+    commands.map((c) => c.operation),
+    ["create", "update", "delete", "create", "assign"],
+  );
+  assert.equal(commands[3].parent_category_id, "pcat_fixture");
+  assert.equal(commands[3].is_internal, true);
+  assert.equal(commands[3].is_active, false);
+  assert.deepEqual([...commands[4].category_ids].sort(), [
+    "pcat_created",
+    "pcat_fixture",
+  ]);
+  for (const locale of ["en", "ar"]) {
+    await page.goto(origin + `/${locale}/taxonomy`);
+    await expect(page.locator("h1")).toContainText(
+      locale === "ar" ? "المجموعات والتصنيفات" : "Collections & categories",
+    );
+  }
   const missing = await page.goto(origin + "/tr/blog/invalid!");
   assert.equal(missing.status(), 404);
   await expect(page.locator("h1")).toContainText("Sayfa bulunamadı");
@@ -291,6 +399,7 @@ try {
     "shipping",
     "commerce",
     "reports/jobs",
+    "taxonomy",
   ]) {
     await page.goto(origin + "/tr/" + path);
     await expect(page.locator("main [role=alert]").first()).toBeVisible();

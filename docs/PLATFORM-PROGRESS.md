@@ -1,11 +1,12 @@
 # Platform evidence index
 
-Current delivery status: [single current checklist](CURRENT-CHECKLIST.md). Overall **~66% estimate, not production-ready**.
+Current delivery status: [single current checklist](CURRENT-CHECKLIST.md). Overall **~67% estimate, not production-ready**.
 
 The previous append-only platform log is retained as [historical checkpoints](archive/PLATFORM-CHECKPOINTS.md). Its old counts, staff-role suggestions, percentages and “latest” labels are not active requirements or current status.
 
 Technical evidence by slice:
 - [Brand/media](BRAND-MEDIA.md), [content/navigation](STOREFRONT-CONTENT.md), [media library](MEDIA-LIBRARY.md)
+- [Collection/category management](MERCHANT-TAXONOMY.md)
 - [Commerce configuration](COMMERCE-CONFIGURATION.md), [products](MERCHANT-PRODUCTS.md), [variants and stock](MERCHANT-VARIANTS-STOCK.md)
 - [Blog](BLOG-CMS.md), [bulk imports](BULK-PRODUCT-IMPORT.md), [spreadsheet exports](SPREADSHEET-IMPORT-EXPORT.md), [private report jobs](PRIVATE-REPORT-JOBS.md), [capture/refund movements](PAYMENT-MOVEMENT-REPORTS.md)
 - [Payments](PAYMENT-SLICE-REVIEW.md), [order operations](PAID-ORDER-OPERATIONS.md), [refunds](ORDER-REFUNDS.md)

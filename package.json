@@ -71,7 +71,8 @@
     "test:acceptance:local": "node scripts/test-consolidated-acceptance.mjs",
     "test:acceptance:release": "node scripts/test-consolidated-acceptance.mjs --require-deployment",
     "test:merchant-customers": "pnpm --filter @bubbles/backend build && node --test tests/merchant-customers.test.cjs && node --experimental-strip-types scripts/test-merchant-customers-browser.mjs",
-    "test:merchant-localization": "node --experimental-strip-types --test tests/merchant-localization.test.mjs && node scripts/test-turkish-dashboard-browser.mjs"
+    "test:merchant-localization": "node --experimental-strip-types --test tests/merchant-localization.test.mjs && node scripts/test-turkish-dashboard-browser.mjs",
+    "test:merchant-taxonomy": "pnpm --filter @bubbles/backend build && node --test tests/merchant-taxonomy.test.cjs && node scripts/test-turkish-dashboard-browser.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

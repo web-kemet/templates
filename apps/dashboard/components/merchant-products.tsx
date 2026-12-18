@@ -1,3 +1,4 @@
+import { ProductTaxonomy } from "./merchant-taxonomy";
 import { message } from "@bubbles/locale/merchant-messages";
 import { ProductCommerceSetup } from "./product-commerce-setup";
 import { MerchantMedia } from "./merchant-media";
@@ -260,6 +261,11 @@ export async function MerchantProductDetail({
             id={product.id}
             locale={locale}
             notice={query.setup}
+          />
+          <ProductTaxonomy
+            locale={locale}
+            id={product.id}
+            result={query.taxonomy}
           />
           <ProductLifecycle locale={locale} product={product} />
         </>

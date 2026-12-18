@@ -672,3 +672,9 @@
 .m-languagebar { position: relative; z-index: 40; background: var(--color-background); border-color: var(--color-border); }
 .m-language-switcher a { color: var(--color-foreground); }
 body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
+
+.m-taxonomy-form { display:grid; gap:1rem; margin-block:1rem; }
+.m-taxonomy-record, #product-taxonomy { min-width:0; overflow-wrap:anywhere; }
+.m-taxonomy-options { min-width:0; max-height:24rem; overflow:auto; display:grid; gap:.6rem; }
+.m-taxonomy-options label { overflow-wrap:anywhere; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.m-taxonomy-form select, #product-taxonomy select { max-width:100%; }
