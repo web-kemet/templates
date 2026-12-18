@@ -1,0 +1,74 @@
+import { NextRequest } from "next/server";
+import { cookies } from "next/headers";
+const headers = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+export async function GET(req: NextRequest) {
+  const q = req.nextUrl.searchParams,
+    format = q.get("template"),
+    id = q.get("id"),
+    reference = q.get("reference") === "1";
+  if (
+    q.size !== 1 ||
+    !(
+      reference ||
+      format === "csv" ||
+      format === "xlsx" ||
+      (!format && id && /^imp_[a-f0-9]{32}$/.test(id))
+    )
+  )
+    return new Response("Unavailable", { status: 400, headers });
+  const token = (await cookies()).get("bubbles-merchant")?.value;
+  if (!token) return new Response("Unavailable", { status: 401, headers });
+  try {
+    const path = reference
+      ? "reference"
+      : format
+        ? `template?format=${format}`
+        : `${id}/results`;
+    const response = await fetch(
+      `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/product-imports/${path}`,
+      {
+        headers: { authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+        redirect: "error",
+      },
+    );
+    if (!response.ok)
+      return new Response("Unavailable", {
+        status: response.status === 404 ? 404 : 403,
+        headers,
+      });
+    // Small bounded authenticated downloads only, not an arbitrary backend proxy.
+    const reader = response.body?.getReader();
+    if (!reader) throw Error("Empty");
+    let size = 0;
+    const chunks: Uint8Array[] = [];
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > 1024 * 1024) throw Error("Too large");
+        chunks.push(value);
+      }
+    } finally {
+      await reader.cancel();
+    }
+    const bytes = Buffer.concat(chunks);
+    const xlsx = format === "xlsx";
+    return new Response(bytes, {
+      headers: {
+        ...headers,
+        "Content-Type": xlsx
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${reference ? "product-import-reference-v1" : format ? "products-v1" : "product-import-results-v1"}.${xlsx ? "xlsx" : "csv"}"`,
+      },
+    });
+  } catch {
+    return new Response("Unavailable", { status: 503, headers });
+  }
+}

@@ -1,32 +1,20 @@
 # Merchant spreadsheet import and performance export
 
-Status: confirmed requirements, **planned — not implemented/accepted**. Covers the
-merchant dashboard, including planned English/Arabic/Turkish localization. These are
-not claims that existing native import/export endpoints deliver this full workflow.
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR. Business-performance/statistics spreadsheet exports and Turkish dashboard localization remain planned, not implemented. No real merchant data or deployment was changed. Overall ~53%, not production-ready.
 
-## Bulk product/item upload
+## Bulk product/item upload — locally implemented v1
 
-- [ ] Download a versioned `.xlsx` template with sample rows, required columns and
-      instructions. Offer CSV compatibility with explicit UTF-8/delimiter rules; confirm
-      final supported formats during implementation rather than accepting arbitrary files.
-- [ ] Support products and variants, SKUs, merchant-provided localized content, currency
-      prices, categories/collections and location-specific stock through Medusa workflows.
-      Define row grouping and references explicitly. No invented content/prices/claims.
-- [ ] Upload -> parse -> validate -> preview create/update/error counts and per-row issues
-      -> explicit confirmation -> background import -> downloadable result/error report.
-- [ ] Create-only default; updates require explicit mode and stable merchant-owned IDs/SKUs
-      plus revision/conflict checks. Duplicate/missing identities reject; no silent matching
-      by title, deletion of omitted products, inventory resets or publication by accident.
-- [ ] Define inventory absolute-vs-adjustment semantics and location mapping before apply.
-      Report partial success honestly with stable row/job identity, bounded batches, safe
-      retry and audit; do not claim a multi-module workbook is one atomic transaction.
-- [ ] Separate validate/import permissions, bounded file/uncompressed ZIP/row/cell sizes,
-      malicious/corrupt workbook handling, no macros/formula execution or arbitrary remote
-      image fetches. Review image handling and SSRF policy before adding URL-based imports.
-- [ ] Respect active payment quote/inventory protections. Bulk uploads cannot bypass the
-      same authoritative writer controls required for admin/native/background operations.
-- [ ] Verify restored-copy upgrade/non-destructive behavior, duplicates, stale revisions,
-      mixed currencies/variants, AR/TR characters, large jobs, cancellation and job access.
+See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) for the authoritative contract.
+
+- [x] Versioned XLSX/UTF-8 CSV templates and authenticated store/category/collection reference CSV.
+- [x] New draft products and variants, merchant-supplied EN/AR content, unique handles/SKUs, one enabled currency/price per variant, existing category/collection links, and tracked initial stock at the one linked shipping point.
+- [x] Upload → bounded parser → row validation → complete-field preview → explicit unchanged-preview confirmation → durable background job → downloadable per-row CSV validation/results.
+- [x] Create-only, no update mode or title matching, no publication, stock resets, silent deletions, backorders or remote media fetches. Multi-option-axis mapping and multiple price rows per SKU are deliberately unsupported in v1.
+- [x] Same authenticated merchant owns every preview/job/action/download. No staff or role hierarchy. File/ZIP/cell/row/product limits, upload budgets, resource-limited parser, formula-safe CSV, canonical hashes and append-only audit.
+- [x] Duplicate/expired/stale preview and catalog change checks; concurrent confirmation/workers, cancellation, crash/no-takeover, honest partial failure and independent product outcomes. Native workflows create new entities without bypassing existing checkout/payment protections.
+- [x] Local parser/security tests, actual disposable native catalog/stock/schema acceptance and isolated populated EN/AR browser/action, mobile/RTL/axe/no-JavaScript checks.
+- [ ] Real authenticated deployed HTTP, worker restart/reconciliation, target-server load, and restored-copy upgrade/backup acceptance. These are deferred deployment checks, not additional spreadsheet scope.
+- [ ] Turkish merchant UI: remains its own planned localization slice; no partially translated route is exposed.
 
 ## Download business-performance data as spreadsheets
 
@@ -53,6 +41,4 @@ not claims that existing native import/export endpoints deliver this full workfl
 - [ ] Verify authorization/cross-job access, signed-link expiry, formula injection, statuses,
       refunds, multicurrency, missing history, empty/all-time/large reports and AR/EN/TR labels.
 
-No library selected/installed yet. Choose a maintained parser/writer with appropriate
-license/security review; do not add a conflicting UI stack or assume XLSX is safe because
-it is “just a spreadsheet”. No merchant uploads, reports or data changes occurred here.
+ExcelJS 4.4.0 (MIT) is selected for the import templates/reader, with bounded parsing and scoped patched transitive overrides documented in `BULK-PRODUCT-IMPORT.md`. This is not a selection/implementation of the planned reporting engine. No existing merchant uploads or business reports were run.

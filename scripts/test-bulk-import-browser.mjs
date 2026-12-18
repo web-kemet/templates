@@ -1,0 +1,202 @@
+// Isolated Next fixture with real component/server actions, synthetic authenticated adapter only.
+import assert from "node:assert/strict";
+import {
+  mkdtemp,
+  mkdir,
+  copyFile,
+  writeFile,
+  readFile,
+  symlink,
+  rm,
+} from "node:fs/promises";
+import { resolve } from "node:path";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { launchBrowser } from "./browser.mjs";
+const root = resolve(import.meta.dirname, "..");
+await mkdir(resolve(root, ".local"), { recursive: true });
+const temp = await mkdtemp(resolve(root, ".local/import-browser-"));
+let child, browser;
+const logs = [];
+try {
+  await symlink(
+    resolve(root, "apps/dashboard/node_modules"),
+    resolve(temp, "node_modules"),
+    "dir",
+  );
+  for (const d of ["app/[locale]/products/import", "components", "lib"])
+    await mkdir(resolve(temp, d), { recursive: true });
+  for (const p of [
+    "components/merchant-import.tsx",
+    "components/merchant-submit.tsx",
+    "lib/import-actions.ts",
+    "app/merchant.css",
+  ])
+    await copyFile(resolve(root, "apps/dashboard", p), resolve(temp, p));
+  await writeFile(
+    resolve(temp, "package.json"),
+    JSON.stringify({
+      name: "isolated-import-browser",
+      private: true,
+      dependencies: { next: "16.2.11", react: "19.2.4", "react-dom": "19.2.4" },
+    }),
+  );
+  await writeFile(
+    resolve(temp, "next.config.mjs"),
+    `export default {allowedDevOrigins:['127.0.0.1'],outputFileTracingRoot:${JSON.stringify(root)}}`,
+  );
+  const theme = (
+    await readFile(resolve(root, "packages/ui/src/styles/globals.css"), "utf8")
+  ).match(/@theme \{([\s\S]*?)\n\}/)[1];
+  await writeFile(
+    resolve(temp, "app/layout.tsx"),
+    `import './merchant.css';export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><head><title>Import fixture</title></head><body style={{margin:0,fontFamily:'Arial',background:'#FCFDFD',color:'#123C42'}}><style>{${JSON.stringify(":root{" + theme + "}*{box-sizing:border-box}main{padding:16px;max-width:1100px;margin:auto;min-width:0}input{max-width:100%}table{border-collapse:collapse}td,th{padding:8px;border:1px solid #557479}label{display:block}")}}</style>{children}</body></html>}`,
+  );
+  await writeFile(
+    resolve(temp, "lib/medusa-admin.ts"),
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+  );
+  await writeFile(
+    resolve(temp, "app/[locale]/products/import/page.tsx"),
+    `import {fixtureState} from '../../../../lib/medusa-admin';import {MerchantImport} from '../../../../components/merchant-import';export default async function Page({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{id?:string;error?:string}>}){const {locale:l}=await params;const q=await searchParams;const locale=l==='ar'?'ar':'en';const id='imp_'+'a'.repeat(32);const row={line:2,handle:'sample-soap',title_en:'<img src=x onerror="window.importXss=true">',title_ar:'صابون تجريبي',description_en:'Merchant description',description_ar:'وصف آمن',option_name:'Size',option_value:'100 g',sku:'SKU-100',currency_code:'usd',price:'7.50',stock_quantity:'3',category_ids:'',collection_id:'',errors:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><MerchantImport locale={locale} error={q.error} jobs={[]} job={q.id?{id,state:await fixtureState(),preview_hash:'b'.repeat(64),created_at:'2026-12-01T00:00:00Z',expires_at:'2026-12-02T00:00:00Z',setup:{location_name:'Single shipping point'},product_count:1,rows:[row],items:[]}:undefined}/></main>}`,
+  );
+  const probe = createServer();
+  await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
+  const port = probe.address().port;
+  await new Promise((ok) => probe.close(ok));
+  child = spawn(
+    resolve(root, "apps/dashboard/node_modules/.bin/next"),
+    ["dev", "--webpack", "--hostname", "0.0.0.0", "--port", String(port)],
+    {
+      cwd: temp,
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  await new Promise((ok, fail) => {
+    const timer = setTimeout(() => fail(Error("Next timeout")), 60000);
+    for (const s of [child.stdout, child.stderr])
+      s.on("data", (chunk) => {
+        logs.push(chunk.toString());
+        if (chunk.toString().includes("Ready in")) {
+          clearTimeout(timer);
+          ok();
+        }
+      });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      fail(Error("Next exited " + code));
+    });
+  });
+  browser = await launchBrowser();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const locale of ["en", "ar"]) {
+    const url = `http://127.0.0.1:${port}/${locale}/products/import`;
+    await page.goto(url);
+    await page
+      .locator("[name=file]")
+      .setInputFiles({
+        name: "products.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("fixture"),
+      });
+    await page
+      .getByRole("button", {
+        name: locale === "en" ? "Validate and preview" : "التحقق والمعاينة",
+        exact: true,
+      })
+      .click();
+    await expect(page).toHaveURL(/id=imp_/);
+    await expect(page.locator("table tbody tr")).toHaveCount(1);
+    assert.equal(await page.locator("table img").count(), 0);
+    assert.equal(await page.evaluate(() => window.importXss), undefined);
+    assert.equal(
+      await page.locator("main").getAttribute("dir"),
+      locale === "ar" ? "rtl" : "ltr",
+    );
+    const confirm = page.getByRole("button", {
+      name:
+        locale === "en"
+          ? "Confirm and queue import"
+          : "تأكيد وإضافة الاستيراد لقائمة الانتظار",
+      exact: true,
+    });
+    await confirm.click();
+    assert.equal(await page.locator("[name=confirm]").isChecked(), false);
+    await page.locator("[name=confirm]").check();
+    await confirm.click();
+    await expect(page).not.toHaveURL(/error=/);
+    await expect(confirm).toHaveCount(0);
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `${locale} overflow ${width}`,
+      );
+    }
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      axe.violations.map((v) => ({
+        id: v.id,
+        nodes: v.nodes.map((n) => n.target),
+      })),
+      [],
+    );
+    await page.screenshot({
+      path: resolve(root, `.local/import-browser-${locale}.png`),
+      fullPage: true,
+    });
+  }
+  const nojs = await browser.newContext({ javaScriptEnabled: false });
+  const p = await nojs.newPage();
+  await p.goto(`http://127.0.0.1:${port}/en/products/import`);
+  await p
+    .locator("[name=file]")
+    .setInputFiles({
+      name: "products.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("fixture"),
+    });
+  await p
+    .getByRole("button", { name: "Validate and preview", exact: true })
+    .click();
+  await expect(p).toHaveURL(/id=imp_/);
+  await p.locator("[name=confirm]").check();
+  await p
+    .getByRole("button", { name: "Confirm and queue import", exact: true })
+    .click();
+  await expect(p).not.toHaveURL(/error=/);
+  await nojs.close();
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS bulk import real component/actions with synthetic admin: EN/AR upload -> populated preview -> explicit confirmation, escaped text, 320–1440px/RTL/axe and no-JavaScript path. Not real login/deployment acceptance.",
+  );
+} finally {
+  if (browser) await browser.close();
+  if (child && child.exitCode === null) {
+    child.kill("SIGTERM");
+    await new Promise((ok) => {
+      child.once("exit", ok);
+      setTimeout(() => {
+        child.kill("SIGKILL");
+        ok();
+      }, 5000).unref();
+    });
+  }
+  await writeFile(resolve(root, ".local/import-browser.log"), logs.join(""));
+  await rm(temp, { recursive: true, force: true });
+}

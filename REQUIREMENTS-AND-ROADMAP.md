@@ -1,5 +1,7 @@
 # Merchant platform — requirements and completion roadmap
 
+> **Bulk upload v1 checkpoint:** EN/AR XLSX/CSV template → validation/full preview → explicit confirmation → background native draft products/variants/prices/initial stock → per-row results. Create-only, bounded, actor-owned, no publication or existing stock changes; native/schema and isolated browser checks pass. [Scope, security and deployment gates](docs/BULK-PRODUCT-IMPORT.md). Stats exports and Turkish UI are still separate unfinished slices. Overall **~53%, not production-ready**.
+
 > **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](docs/NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Overall **~53%, not production-ready**. This supersedes older notification checkpoint statements below.
 
 
@@ -552,9 +554,12 @@ real provider acceptance and real S3/CDN verification remain outstanding.
 ## Confirmed merchant spreadsheet capabilities
 
 - [x] Record requirement: **bulk product/item upload from a spreadsheet file**.
-- [ ] Deliver versioned spreadsheet template, upload/validation/preview, explicit create
-  or update confirmation, bounded background jobs and per-row error/result downloads.
-  Preserve merchant prices/content/inventory/publication; no destructive default updates.
+- [x] Deliver bounded **create-only v1** XLSX/CSV templates, upload/validation/full preview,
+  explicit confirmation, background jobs and per-row result/error CSV. Native draft
+  products/variants/prices/category/collection/initial stock are locally verified. No
+  existing product updates, stock resets or publication. See `docs/BULK-PRODUCT-IMPORT.md`.
+- [ ] Real authenticated deployment, worker restart/reconciliation, load and backup/restore
+  acceptance. Update imports and broader workbook mappings are not part of create-only v1.
 - [x] Record requirement: **business-performance spreadsheet downloads with date options,
   including all-time**.
 - [ ] Deliver structured XLSX reports, presets/custom dates/all-time, merchant timezone and
@@ -563,8 +568,9 @@ real provider acceptance and real S3/CDN verification remain outstanding.
 - [ ] Localize both workflows for planned Arabic/English/Turkish merchant UI. No storefront
   locale expansion. See [spreadsheet scope and acceptance](docs/SPREADSHEET-IMPORT-EXPORT.md).
 
-Both spreadsheet features are **planned, not implemented**. They do not replace the ongoing
-M5 native payment boundary, merchant setup/activation or isolated full-journey work.
+Bulk upload **create-only v1 is locally implemented/tested in EN/AR**. Performance exports
+remain **planned, not implemented**; Turkish remains planned. Neither is production acceptance
+or a replacement for payment/merchant activation and deployed full-journey verification.
 
 ### Payment continuation alongside spreadsheet planning
 
@@ -598,8 +604,9 @@ M5 native payment boundary, merchant setup/activation or isolated full-journey w
   simulated journey remain incomplete. Current checkout does NOT consume draft credentials.
   See [draft implementation and limits](docs/PAYMENT-CONNECTION-DRAFT.md).
 
-Turkish dashboard, bulk spreadsheet imports and dated/all-time performance spreadsheet
-exports remain confirmed planned requirements, not delivered by this connection draft.
+Historical connection-draft boundary: it did not deliver these spreadsheet/localization
+features. Current bulk upload v1 is now locally implemented; Turkish dashboard and dated/all-time
+performance exports remain planned. See `docs/BULK-PRODUCT-IMPORT.md`.
 
 
 ## iyzico optional merchant activation plan and settings HTTP checkpoint

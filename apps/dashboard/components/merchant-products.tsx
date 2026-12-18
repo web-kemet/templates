@@ -84,6 +84,9 @@ export async function MerchantProducts({
               : "The live Medusa catalog, not sample table rows."}
           </p>
         </div>
+        <a href={`/${locale}/products/import`} className="m-button">
+          {ar ? "رفع بالجملة" : "Bulk upload"}
+        </a>
         <a href={`/${locale}/products/new`} className="m-button">
           {ar ? "إضافة منتج" : "Add product"}
         </a>
