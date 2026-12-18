@@ -1,6 +1,7 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
 type Diagnostics = {
@@ -28,7 +29,6 @@ export default async function Page({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
-  const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   const query = await searchParams;
   const cart = typeof query.cart_id === "string" ? query.cart_id.trim() : "";
   const valid = !cart || /^cart_[A-Za-z0-9]+$/.test(cart);
@@ -47,31 +47,25 @@ export default async function Page({
     `/${locale}/payments/completions?page=${p}${cart ? `&cart_id=${encodeURIComponent(cart)}` : ""}`;
   const state = (s: string) =>
     ({
-      completing: t(
-        "Dispatch recorded — outcome not confirmed",
-        "سُجّل بدء التنفيذ — النتيجة غير مؤكدة",
-      ),
-      finished: t("Completion recorded", "إتمام الطلب مسجّل"),
-      needs_review: t("Reconciliation required", "تتطلب مطابقة"),
-    })[s] || t("Unknown — review required", "غير معروف — يتطلب مراجعة");
+      completing: message(locale, "m0698"),
+      finished: message(locale, "m0699"),
+      needs_review: message(locale, "m0700"),
+    })[s] || message(locale, "m0518");
   return (
     <MerchantShell locale={locale} active="payments">
       <div className="space-y-6">
         <div>
-          <Link href={`/${locale}/payments`}>{t("Payments", "المدفوعات")}</Link>
+          <Link href={`/${locale}/payments`}>{message(locale, "m0701")}</Link>
           <h1 className="mt-3 text-2xl font-semibold">
-            {t("Checkout completion diagnostics", "تشخيص إتمام الطلبات")}
+            {message(locale, "m0702")}
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            {t(
-              "Read-only local records. Occupied does not mean orphaned; recorded completion is not a fresh settlement or fulfillment check.",
-              "سجلات محلية للقراءة فقط. الحاجز المشغول لا يعني توقف صاحبه، وتسجيل الإتمام ليس فحصاً حديثاً للتسوية أو التنفيذ.",
-            )}
+            {message(locale, "m0703")}
           </p>
         </div>
         <form method="get" className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
-            {t("Cart ID (optional)", "معرّف السلّة (اختياري)")}
+            {message(locale, "m0704")}
             <input
               className="mt-1 block rounded-lg border p-2"
               name="cart_id"
@@ -81,27 +75,15 @@ export default async function Page({
             />
           </label>
           <button className="rounded-lg border px-4 py-2">
-            {t("Filter", "تصفية")}
+            {message(locale, "m0705")}
           </button>
         </form>
         {!valid ? (
-          <p role="alert">
-            {t("Enter a valid cart ID.", "أدخل معرّف سلّة صالحاً.")}
-          </p>
+          <p role="alert">{message(locale, "m0706")}</p>
         ) : !data ? (
-          <p role="alert">
-            {t(
-              "Diagnostics unavailable. Do not infer success or retry an uncertain completion.",
-              "التشخيص غير متاح. لا تفترض النجاح ولا تكرر عملية إتمام غير مؤكدة.",
-            )}
-          </p>
+          <p role="alert">{message(locale, "m0707")}</p>
         ) : !data.enabled ? (
-          <p>
-            {t(
-              "Checkout coordination is disabled. No pending tables were queried.",
-              "تنسيق الدفع معطّل. لم تُقرأ الجداول التي تنتظر الترحيل.",
-            )}
-          </p>
+          <p>{message(locale, "m0708")}</p>
         ) : (
           <>
             <div className="overflow-x-auto rounded-xl border">
@@ -109,10 +91,10 @@ export default async function Page({
                 <thead>
                   <tr>
                     {[
-                      t("Cart / completion", "السلّة / الإتمام"),
-                      t("State", "الحالة"),
-                      t("Local evidence", "الأدلة المحلية"),
-                      t("Updated", "آخر تحديث"),
+                      message(locale, "m0709"),
+                      message(locale, "m0710"),
+                      message(locale, "m0711"),
+                      message(locale, "m0712"),
                     ].map((h) => (
                       <th className="p-3 text-start" key={h}>
                         {h}
@@ -134,34 +116,18 @@ export default async function Page({
                       </td>
                       <td className="p-3">
                         {state(row.state)}
-                        {row.deleted && (
-                          <p>
-                            {t(
-                              "Soft-deleted record — review",
-                              "سجل محذوف منطقياً — يتطلب مراجعة",
-                            )}
-                          </p>
-                        )}
+                        {row.deleted && <p>{message(locale, "m0713")}</p>}
                       </td>
                       <td className="p-3">
                         <p>
                           {row.barrier_occupied
-                            ? t("Cart barrier occupied", "حاجز السلّة مشغول")
-                            : t(
-                                "No occupied cart barrier found",
-                                "لم يُعثر على حاجز سلّة مشغول",
-                              )}
+                            ? message(locale, "m0714")
+                            : message(locale, "m0715")}
                         </p>
                         <p>
                           {row.order_recorded
-                            ? t(
-                                "Order identity recorded locally",
-                                "هوية الطلب مسجّلة محلياً",
-                              )
-                            : t(
-                                "No order identity recorded",
-                                "لم تُسجّل هوية طلب",
-                              )}
+                            ? message(locale, "m0716")
+                            : message(locale, "m0717")}
                         </p>
                       </td>
                       <td className="p-3" dir="ltr">
@@ -172,47 +138,25 @@ export default async function Page({
                 </tbody>
               </table>
               {!data.completions.length && (
-                <p className="p-4">
-                  {t(
-                    "No completion records in this view.",
-                    "لا توجد سجلات إتمام في هذا العرض.",
-                  )}
-                </p>
+                <p className="p-4">{message(locale, "m0718")}</p>
               )}
             </div>
             <nav className="flex gap-4">
               {page > 1 && (
-                <Link href={href(page - 1)}>{t("Previous", "السابق")}</Link>
+                <Link href={href(page - 1)}>{message(locale, "m0154")}</Link>
               )}
               {data.has_more && page < 5001 && (
-                <Link href={href(page + 1)}>{t("Next", "التالي")}</Link>
+                <Link href={href(page + 1)}>{message(locale, "m0155")}</Link>
               )}
             </nav>
           </>
         )}
         <section className="rounded-xl border p-4">
-          <h2 className="font-semibold">
-            {t("Before any recovery", "قبل أي استرداد تشغيلي")}
-          </h2>
+          <h2 className="font-semibold">{message(locale, "m0719")}</h2>
           <ol className="mt-2 list-inside list-decimal space-y-2 text-sm">
-            <li>
-              {t(
-                "Stop and identify all original writers and workflow continuations.",
-                "أوقف وحدد جميع عمليات الكتابة الأصلية واستمرارات سير العمل.",
-              )}
-            </li>
-            <li>
-              {t(
-                "Reconcile the provider payment, cart snapshot, native order links and inventory effects.",
-                "طابق دفعة المزوّد ولقطة السلّة وروابط الطلب وآثار المخزون.",
-              )}
-            </li>
-            <li>
-              {t(
-                "Use the approved audited deployment recovery procedure. Do not clear barriers, adopt partial orders or retry from this page.",
-                "استخدم إجراء الاسترداد التشغيلي المعتمد والمدقّق. لا تفرّغ الحواجز ولا تعتمد طلبات جزئية ولا تكرر التنفيذ من هذه الصفحة.",
-              )}
-            </li>
+            <li>{message(locale, "m0720")}</li>
+            <li>{message(locale, "m0721")}</li>
+            <li>{message(locale, "m0722")}</li>
           </ol>
         </section>
       </div>

@@ -19,7 +19,7 @@ import {
   TableSpecimen,
 } from "./specimens";
 
-type Locale = "ar" | "en";
+type Locale = "ar" | "en" | "tr";
 export function Navbar({
   locale,
   surface,

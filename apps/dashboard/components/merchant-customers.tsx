@@ -1,16 +1,17 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantShell } from "./merchant-shell";
 import type {
   CustomerDirectoryData,
   CustomerDetailData,
   CustomerProfile,
 } from "../lib/customer-types";
-type Locale = "en" | "ar";
-function name(customer: CustomerProfile, ar: boolean) {
+type Locale = "en" | "ar" | "tr";
+function name(customer: CustomerProfile, locale: Locale) {
   return (
     [customer.first_name, customer.last_name].filter(Boolean).join(" ") ||
     customer.company_name ||
     customer.email ||
-    (ar ? "عميل بلا اسم" : "Unnamed customer")
+    message(locale, "m0135")
   );
 }
 function date(value: string, locale: Locale) {
@@ -24,14 +25,8 @@ function date(value: string, locale: Locale) {
       }).format(date)
     : "—";
 }
-function Shortened({ ar }: { ar: boolean }) {
-  return (
-    <p role="status">
-      {ar
-        ? "تم اختصار أو تنقية بعض حقول العرض؛ لم تتغير البيانات الأصلية."
-        : "Some display fields were shortened or cleaned; original records were not changed."}
-    </p>
-  );
+function Shortened({ locale }: { locale: Locale }) {
+  return <p role="status">{message(locale, "m0136")}</p>;
 }
 export function MerchantCustomerDirectory({
   locale,
@@ -52,19 +47,13 @@ export function MerchantCustomerDirectory({
   return (
     <MerchantShell locale={locale} active="customers">
       <div className="m-page-heading">
-        <h1>{ar ? "العملاء" : "Customers"}</h1>
+        <h1>{message(locale, "m0137")}</h1>
       </div>
       <section className="m-panel m-customer-panel">
-        <p>
-          {ar
-            ? "دليل للقراءة فقط من سجلات Medusa الأصلية. لا يغير الحسابات أو كلمات المرور أو الموافقات التسويقية. طلبات الضيوف بلا سجل عميل لا تنشئ صفوفًا وهمية هنا."
-            : "Read-only directory of native Medusa records. No account, password or marketing-consent changes. Guest orders without a customer record do not create fictional customer rows here."}
-        </p>
+        <p>{message(locale, "m0138")}</p>
         <form action={`/${locale}/customers`} method="get">
           <label>
-            {ar
-              ? "بحث بالاسم أو الشركة أو البريد"
-              : "Search name, company or email"}
+            {message(locale, "m0139")}
             <input
               name="q"
               maxLength={80}
@@ -72,7 +61,7 @@ export function MerchantCustomerDirectory({
             />
           </label>
           <label>
-            {ar ? "نوع السجل الأصلي" : "Native record type"}
+            {message(locale, "m0140")}
             <select
               name="account"
               defaultValue={
@@ -81,49 +70,35 @@ export function MerchantCustomerDirectory({
                   : "all"
               }
             >
-              <option value="all">{ar ? "الكل" : "All"}</option>
-              <option value="registered">
-                {ar ? "سجل حساب" : "Account record"}
-              </option>
-              <option value="guest">{ar ? "سجل ضيف" : "Guest record"}</option>
+              <option value="all">{message(locale, "m0141")}</option>
+              <option value="registered">{message(locale, "m0142")}</option>
+              <option value="guest">{message(locale, "m0143")}</option>
             </select>
           </label>
           <button type="submit" className="m-button">
-            {ar ? "بحث" : "Search"}
+            {message(locale, "m0144")}
           </button>
         </form>
         {!data ? (
-          <p role="alert">
-            {ar
-              ? "تعذر تحميل العملاء. تحقق من المرشحات ثم أعد المحاولة."
-              : "Customers unavailable. Check filters and try again."}
-          </p>
+          <p role="alert">{message(locale, "m0145")}</p>
         ) : (
           <>
             <p>
-              {ar ? "السجلات المطابقة:" : "Matching records:"}{" "}
+              {message(locale, "m0146")}{" "}
               {new Intl.NumberFormat(locale).format(data.count)}
             </p>
             {data.customers.length === 0 ? (
-              <p>{ar ? "لا توجد سجلات مطابقة." : "No matching records."}</p>
+              <p>{message(locale, "m0147")}</p>
             ) : (
               <div className="m-table-scroll">
                 <table className="m-table">
-                  <caption>
-                    {ar
-                      ? "سجلات العملاء — لا تعرض حالات التحقق من الحساب"
-                      : "Customer records — account verification is not shown"}
-                  </caption>
+                  <caption>{message(locale, "m0148")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{ar ? "العميل" : "Customer"}</th>
-                      <th scope="col">
-                        {ar ? "البريد والهاتف" : "Email and phone"}
-                      </th>
-                      <th scope="col">{ar ? "نوع السجل" : "Record type"}</th>
-                      <th scope="col">
-                        {ar ? "تاريخ الإنشاء (UTC)" : "Created (UTC)"}
-                      </th>
+                      <th scope="col">{message(locale, "m0149")}</th>
+                      <th scope="col">{message(locale, "m0150")}</th>
+                      <th scope="col">{message(locale, "m0151")}</th>
+                      <th scope="col">{message(locale, "m0152")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -134,12 +109,12 @@ export function MerchantCustomerDirectory({
                             <a
                               href={`/${locale}/customers/${encodeURIComponent(c.id)}`}
                             >
-                              <bdi>{name(c, ar)}</bdi>
+                              <bdi>{name(c, locale)}</bdi>
                             </a>
                           ) : (
-                            <bdi>{name(c, ar)}</bdi>
+                            <bdi>{name(c, locale)}</bdi>
                           )}
-                          {c.display_shortened && <Shortened ar={ar} />}
+                          {c.display_shortened && <Shortened locale={locale} />}
                         </td>
                         <td>
                           <bdi>{c.email || "—"}</bdi>
@@ -148,12 +123,8 @@ export function MerchantCustomerDirectory({
                         </td>
                         <td>
                           {c.has_account
-                            ? ar
-                              ? "سجل حساب"
-                              : "Account record"
-                            : ar
-                              ? "سجل ضيف"
-                              : "Guest record"}
+                            ? message(locale, "m0142")
+                            : message(locale, "m0143")}
                         </td>
                         <td>
                           <bdi>{date(c.created_at, locale)}</bdi>
@@ -164,26 +135,20 @@ export function MerchantCustomerDirectory({
                 </table>
               </div>
             )}
-            <nav aria-label={ar ? "صفحات العملاء" : "Customer pages"}>
+            <nav aria-label={message(locale, "m0153")}>
               {data.offset > 0 && (
                 <a href={href(Math.max(0, data.offset - data.limit))}>
-                  {ar ? "السابق" : "Previous"}
+                  {message(locale, "m0154")}
                 </a>
               )}{" "}
               {data.offset + data.limit < data.count &&
                 data.offset + data.limit <= 10000 && (
                   <a href={href(data.offset + data.limit)}>
-                    {ar ? "التالي" : "Next"}
+                    {message(locale, "m0155")}
                   </a>
                 )}
             </nav>
-            {data.count > 10000 && (
-              <p>
-                {ar
-                  ? "إزاحات الصفحات محدودة بـ ١٠٠٠٠؛ ضيّق البحث للوصول إلى سجلات أقدم."
-                  : "Page offsets are capped at 10,000; narrow the search for older records."}
-              </p>
-            )}
+            {data.count > 10000 && <p>{message(locale, "m0156")}</p>}
           </>
         )}
       </section>
@@ -210,55 +175,43 @@ export function MerchantCustomerDetail({
   return (
     <MerchantShell locale={locale} active="customers">
       <div className="m-page-heading">
-        <h1>{ar ? "سجل العميل" : "Customer record"}</h1>
-        <a href={`/${locale}/customers`}>
-          {ar ? "العودة إلى العملاء" : "Back to customers"}
-        </a>
+        <h1>{message(locale, "m0157")}</h1>
+        <a href={`/${locale}/customers`}>{message(locale, "m0158")}</a>
       </div>
       {!data || !c ? (
-        <p role="alert">
-          {ar ? "سجل العميل غير متاح." : "Customer record unavailable."}
-        </p>
+        <p role="alert">{message(locale, "m0159")}</p>
       ) : (
         <>
           <section className="m-panel m-customer-panel">
             <h2 style={{ overflowWrap: "anywhere" }}>
-              <bdi>{name(c, ar)}</bdi>
+              <bdi>{name(c, locale)}</bdi>
             </h2>
-            <p>
-              {ar
-                ? "عرض للقراءة فقط. نوع السجل لا يثبت التحقق من البريد أو الهوية ولا الموافقة التسويقية."
-                : "Read-only view. Record type does not prove email/identity verification or marketing consent."}
-            </p>
-            {c.display_shortened && <Shortened ar={ar} />}
+            <p>{message(locale, "m0160")}</p>
+            {c.display_shortened && <Shortened locale={locale} />}
             <dl>
-              <dt>{ar ? "المعرّف" : "ID"}</dt>
+              <dt>{message(locale, "m0161")}</dt>
               <dd>
                 <bdi>{c.id}</bdi>
               </dd>
-              <dt>{ar ? "الشركة" : "Company"}</dt>
+              <dt>{message(locale, "m0162")}</dt>
               <dd>
                 <bdi>{c.company_name || "—"}</bdi>
               </dd>
-              <dt>{ar ? "البريد" : "Email"}</dt>
+              <dt>{message(locale, "m0163")}</dt>
               <dd>
                 <bdi>{c.email || "—"}</bdi>
               </dd>
-              <dt>{ar ? "الهاتف" : "Phone"}</dt>
+              <dt>{message(locale, "m0164")}</dt>
               <dd>
                 <bdi>{c.phone || "—"}</bdi>
               </dd>
-              <dt>{ar ? "نوع السجل" : "Record type"}</dt>
+              <dt>{message(locale, "m0151")}</dt>
               <dd>
                 {c.has_account
-                  ? ar
-                    ? "سجل حساب"
-                    : "Account record"
-                  : ar
-                    ? "سجل ضيف"
-                    : "Guest record"}
+                  ? message(locale, "m0142")
+                  : message(locale, "m0143")}
               </dd>
-              <dt>{ar ? "آخر تحديث (UTC)" : "Updated (UTC)"}</dt>
+              <dt>{message(locale, "m0165")}</dt>
               <dd>
                 <bdi>{date(c.updated_at, locale)}</bdi>
               </dd>
@@ -266,29 +219,18 @@ export function MerchantCustomerDetail({
           </section>
           <section className="m-panel m-customer-panel">
             <h2>
-              {ar ? "العناوين المحفوظة" : "Saved addresses"} (
-              {data.addresses.count})
+              {message(locale, "m0166")} ({data.addresses.count})
             </h2>
-            <p>
-              {ar
-                ? "هذه عناوين السجل الحالية، وليست تعديلًا لعناوين الطلبات السابقة."
-                : "These are current saved addresses, not changes to historical order addresses."}
-            </p>
+            <p>{message(locale, "m0167")}</p>
             {data.addresses.items.length === 0 ? (
-              <p>
-                {ar
-                  ? "لا توجد عناوين في هذه الصفحة."
-                  : "No addresses on this page."}
-              </p>
+              <p>{message(locale, "m0168")}</p>
             ) : (
               data.addresses.items.map((a) => (
                 <article key={a.id} className="m-panel m-customer-panel">
                   <h3>
-                    <bdi>
-                      {a.address_name || (ar ? "عنوان محفوظ" : "Saved address")}
-                    </bdi>
+                    <bdi>{a.address_name || message(locale, "m0169")}</bdi>
                   </h3>
-                  {a.display_shortened && <Shortened ar={ar} />}
+                  {a.display_shortened && <Shortened locale={locale} />}
                   <p>{[a.first_name, a.last_name].filter(Boolean).join(" ")}</p>
                   {[
                     a.company,
@@ -306,24 +248,12 @@ export function MerchantCustomerDetail({
                         <bdi>{v}</bdi>
                       </div>
                     ))}
-                  {a.is_default_shipping && (
-                    <p>
-                      {ar
-                        ? "عنوان الشحن الافتراضي"
-                        : "Default shipping address"}
-                    </p>
-                  )}
-                  {a.is_default_billing && (
-                    <p>
-                      {ar
-                        ? "عنوان الفوترة الافتراضي"
-                        : "Default billing address"}
-                    </p>
-                  )}
+                  {a.is_default_shipping && <p>{message(locale, "m0170")}</p>}
+                  {a.is_default_billing && <p>{message(locale, "m0171")}</p>}
                 </article>
               ))
             )}
-            <nav aria-label={ar ? "صفحات العناوين" : "Address pages"}>
+            <nav aria-label={message(locale, "m0172")}>
               {data.addresses.offset > 0 && (
                 <a
                   href={href(
@@ -331,7 +261,7 @@ export function MerchantCustomerDetail({
                     Math.max(0, data.addresses.offset - data.addresses.limit),
                   )}
                 >
-                  {ar ? "السابق" : "Previous"}
+                  {message(locale, "m0154")}
                 </a>
               )}{" "}
               {data.addresses.offset + data.addresses.limit <
@@ -343,49 +273,28 @@ export function MerchantCustomerDetail({
                       data.addresses.offset + data.addresses.limit,
                     )}
                   >
-                    {ar ? "التالي" : "Next"}
+                    {message(locale, "m0155")}
                   </a>
                 )}
             </nav>
           </section>
           <section className="m-panel m-customer-panel">
             <h2>
-              {ar
-                ? "الطلبات المرتبطة بالعميل"
-                : "Orders linked to this customer"}{" "}
-              ({data.orders.count})
+              {message(locale, "m0173")} ({data.orders.count})
             </h2>
-            <p>
-              {ar
-                ? "الربط بمعرّف العميل فقط، وليس بتطابق البريد. تُستبعد المسودات والطلبات المحذوفة. المبالغ من المحاسبة الحالية لكل عملة دون جمع عملات مختلفة. لا تعني حالة الطلب حالة الدفع أو الشحن."
-                : "Linked by customer ID only, never by email matching. Draft/deleted orders are excluded. Amounts are current accounting per currency; unlike currencies are not combined. Order status is not payment or shipping status."}
-            </p>
+            <p>{message(locale, "m0174")}</p>
             {data.orders.items.length === 0 ? (
-              <p>
-                {ar
-                  ? "لا توجد طلبات في هذه الصفحة."
-                  : "No orders on this page."}
-              </p>
+              <p>{message(locale, "m0175")}</p>
             ) : (
               <div className="m-table-scroll">
                 <table className="m-table">
-                  <caption>
-                    {ar
-                      ? "طلبات العميل والمحاسبة الحالية"
-                      : "Customer orders and current accounting"}
-                  </caption>
+                  <caption>{message(locale, "m0176")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{ar ? "الطلب" : "Order"}</th>
-                      <th scope="col">
-                        {ar ? "الحالة الأصلية" : "Native status"}
-                      </th>
-                      <th scope="col">
-                        {ar ? "التاريخ (UTC)" : "Created (UTC)"}
-                      </th>
-                      <th scope="col">
-                        {ar ? "المحاسبة الحالية" : "Current accounting"}
-                      </th>
+                      <th scope="col">{message(locale, "m0177")}</th>
+                      <th scope="col">{message(locale, "m0178")}</th>
+                      <th scope="col">{message(locale, "m0152")}</th>
+                      <th scope="col">{message(locale, "m0179")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -397,37 +306,44 @@ export function MerchantCustomerDetail({
                           <bdi>{o.id}</bdi>
                         </td>
                         <td>
-                          <bdi>{o.status}</bdi>
+                          <bdi>
+                            {(
+                              {
+                                pending: message(locale, "orderPending"),
+                                completed: message(locale, "orderCompleted"),
+                                canceled: message(locale, "orderCanceled"),
+                                archived: message(locale, "orderArchived"),
+                                requires_action: message(
+                                  locale,
+                                  "orderRequiresAction",
+                                ),
+                              } as Record<string, string>
+                            )[o.status] || message(locale, "orderUnknown")}
+                          </bdi>
                         </td>
                         <td>
                           <bdi>{date(o.created_at, locale)}</bdi>
                         </td>
                         <td>
                           {!o.accounting ? (
-                            <span>
-                              {ar
-                                ? "المحاسبة غير متاحة؛ ليست صفرًا."
-                                : "Accounting unavailable; not zero."}
-                            </span>
+                            <span>{message(locale, "m0180")}</span>
                           ) : (
                             <dl>
-                              <dt>
-                                {ar ? "الإجمالي الحالي" : "Current total"}
-                              </dt>
+                              <dt>{message(locale, "m0181")}</dt>
                               <dd>
                                 <bdi>
                                   {o.accounting.current_order_total}{" "}
                                   {o.currency_code.toUpperCase()}
                                 </bdi>
                               </dd>
-                              <dt>{ar ? "المدفوع" : "Paid"}</dt>
+                              <dt>{message(locale, "m0182")}</dt>
                               <dd>
                                 <bdi>
                                   {o.accounting.paid_total}{" "}
                                   {o.currency_code.toUpperCase()}
                                 </bdi>
                               </dd>
-                              <dt>{ar ? "المسترد" : "Refunded"}</dt>
+                              <dt>{message(locale, "m0183")}</dt>
                               <dd>
                                 <bdi>
                                   {o.accounting.refunded_total}{" "}
@@ -443,9 +359,7 @@ export function MerchantCustomerDetail({
                 </table>
               </div>
             )}
-            <nav
-              aria-label={ar ? "صفحات طلبات العميل" : "Customer order pages"}
-            >
+            <nav aria-label={message(locale, "m0184")}>
               {data.orders.offset > 0 && (
                 <a
                   href={href(
@@ -453,7 +367,7 @@ export function MerchantCustomerDetail({
                     Math.max(0, data.orders.offset - data.orders.limit),
                   )}
                 >
-                  {ar ? "السابق" : "Previous"}
+                  {message(locale, "m0154")}
                 </a>
               )}{" "}
               {data.orders.offset + data.orders.limit < data.orders.count &&
@@ -464,7 +378,7 @@ export function MerchantCustomerDetail({
                       data.orders.offset + data.orders.limit,
                     )}
                   >
-                    {ar ? "التالي" : "Next"}
+                    {message(locale, "m0155")}
                   </a>
                 )}
             </nav>

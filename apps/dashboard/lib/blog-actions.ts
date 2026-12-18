@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant, AdminError } from "./medusa-admin";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -16,7 +18,7 @@ export type BlogState = {
     | "invalid";
 };
 export async function createBlog(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   let id = "";
   try {
@@ -34,7 +36,7 @@ export async function saveBlog(
   previous: BlogState,
   form: FormData,
 ): Promise<BlogState> {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const values = Object.fromEntries(
     [...form.entries()].filter(

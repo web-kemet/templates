@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { revalidatePath } from "next/cache";
 export type CryptoActivationState = {
@@ -10,7 +12,7 @@ export async function nowpaymentsActivationAction(
   previous: CryptoActivationState,
   form: FormData,
 ): Promise<CryptoActivationState> {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const failure = {
       ...previous,

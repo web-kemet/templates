@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { ProductCommerceSetup } from "./product-commerce-setup";
 import { MerchantMedia } from "./merchant-media";
 import { MerchantVariants } from "./merchant-variants";
@@ -11,7 +12,7 @@ import {
   AdminError,
   type AdminProduct,
 } from "../lib/medusa-admin";
-type Locale = "ar" | "en";
+type Locale = "ar" | "en" | "tr";
 export function ProductMessage({
   locale,
   query,
@@ -24,14 +25,12 @@ export function ProductMessage({
     <>
       {query.error && (
         <p role="alert" className="m-notice">
-          {ar
-            ? "تعذّر حفظ العملية. أعد تحميل الصفحة وتحقّق من الحقول والتأكيد والصلاحيات. لا يمكن تكرار توليفة خيار، أو خفض المخزون دون المحجوز، أو تغيير البنية بعد النشر."
-            : "The operation could not be saved. Reload and check fields, confirmation and permissions. Duplicate option combinations, stock below reservations, stale forms and structural changes to published products are blocked."}
+          {message(locale, "m0347")}
         </p>
       )}
       {query.saved && (
         <p role="status" className="m-notice">
-          {ar ? "حُفظ التغيير في Medusa." : "Change saved in Medusa."}
+          {message(locale, "m0348")}
         </p>
       )}
     </>
@@ -77,79 +76,74 @@ export async function MerchantProducts({
     <MerchantShell locale={locale} active="products">
       <div className="m-page-heading">
         <div>
-          <h1>{ar ? "المنتجات" : "Products"}</h1>
-          <p>
-            {ar
-              ? "الكتالوج المباشر من Medusa، وليس صفوفًا توضيحية."
-              : "The live Medusa catalog, not sample table rows."}
-          </p>
+          <h1>{message(locale, "m0003")}</h1>
+          <p>{message(locale, "m0349")}</p>
         </div>
         <a href={`/${locale}/products/import`} className="m-button">
-          {ar ? "رفع بالجملة" : "Bulk upload"}
+          {message(locale, "m0350")}
         </a>
         <a href={`/${locale}/products/new`} className="m-button">
-          {ar ? "إضافة منتج" : "Add product"}
+          {message(locale, "m0007")}
         </a>
       </div>
       <ProductMessage locale={locale} query={query} />
       <section className="m-panel">
         <form className="m-filters" method="get" action={`/${locale}/products`}>
           <label>
-            {ar ? "بحث في عنوان الكتالوج" : "Search catalog titles"}
+            {message(locale, "m0351")}
             <input name="q" type="search" maxLength={100} defaultValue={q} />
           </label>
           <label>
-            {ar ? "الحالة" : "Status"}
+            {message(locale, "m0352")}
             <select name="status" defaultValue={status}>
-              <option value="">{ar ? "جميع الحالات" : "All statuses"}</option>
+              <option value="">{message(locale, "m0353")}</option>
               {["draft", "published", "proposed", "rejected"].map((s) => (
                 <option key={s} value={s}>
-                  {statusText(s, ar)}
+                  {statusText(s, locale)}
                 </option>
               ))}
             </select>
           </label>
           <button type="submit" className="m-button">
-            {ar ? "تطبيق" : "Apply"}
+            {message(locale, "m0354")}
           </button>
           <a className="m-text-link" href={`/${locale}/products`}>
-            {ar ? "إعادة ضبط" : "Reset"}
+            {message(locale, "m0355")}
           </a>
         </form>
-        <p className="m-help">
-          {ar
-            ? "البحث يستخدم عنوان الكتالوج الأساسي في Medusa؛ ترجمة البيانات الوصفية ليست مفهرسة هنا."
-            : "Search uses the primary Medusa catalog title; metadata translations are not indexed here."}
-        </p>
+        <p className="m-help">{message(locale, "m0356")}</p>
         {!result ? (
-          <p role="alert">
-            {ar
-              ? "تعذّر تحميل المنتجات أو لا تملك صلاحية القراءة."
-              : "Products could not be loaded, or you do not have read permission."}
-          </p>
+          <p role="alert">{message(locale, "m0357")}</p>
         ) : (
           <>
             <p className="m-count">
               {new Intl.NumberFormat(locale).format(result.count)}{" "}
-              {ar ? "منتج" : "products"}
+              {message(locale, "m0358")}
             </p>
             <div
               className="m-table-scroll"
               tabIndex={0}
               role="region"
-              aria-label={ar ? "جدول المنتجات" : "Product table"}
+              aria-label={message(locale, "m0359")}
             >
               <table>
                 <thead>
                   <tr>
-                    {(ar
-                      ? ["المنتج", "الرابط", "الحالة", "الخيارات", "الإجراء"]
-                      : ["Product", "Handle", "Status", "Variants", "Action"]
-                    ).map((t) => (
-                      <th key={t} scope="col">
-                        {t}
-                      </th>
-                    ))}
+                    {(
+                      [
+                        "column0",
+                        "column1",
+                        "column2",
+                        "column3",
+                        "column4",
+                      ] as const
+                    )
+                      .map((key) => message(locale, key))
+                      .map((t) => (
+                        <th key={t} scope="col">
+                          {t}
+                        </th>
+                      ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -165,11 +159,11 @@ export async function MerchantProducts({
                         <bdi dir="ltr">{p.handle}</bdi>
                       </td>
                       <td>
-                        {statusText(p.status, ar)}
+                        {statusText(p.status, locale)}
                         {p.metadata?.bubbles_catalog_withdrawn === true && (
                           <small className="m-help">
                             {" "}
-                            · {ar ? "منتج تجريبي مسحوب" : "Withdrawn demo"}
+                            · {message(locale, "m0360")}
                           </small>
                         )}
                       </td>
@@ -183,7 +177,7 @@ export async function MerchantProducts({
                           className="m-text-link"
                           href={`/${locale}/products/${p.id}`}
                         >
-                          {ar ? "تعديل" : "Edit"}
+                          {message(locale, "m0361")}
                           <span className="sr-only"> {p.title}</span>
                         </a>
                       </td>
@@ -192,22 +186,13 @@ export async function MerchantProducts({
                 </tbody>
               </table>
             </div>
-            {!result.products.length && (
-              <p>
-                {ar
-                  ? "لا توجد منتجات تطابق البحث أو الصفحة."
-                  : "No products match this search or page."}
-              </p>
-            )}
-            <nav
-              className="m-pagination"
-              aria-label={ar ? "صفحات المنتجات" : "Product pages"}
-            >
+            {!result.products.length && <p>{message(locale, "m0362")}</p>}
+            <nav className="m-pagination" aria-label={message(locale, "m0363")}>
               {page > 1 && (
-                <a href={url(page - 1)}>{ar ? "السابق" : "Previous"}</a>
+                <a href={url(page - 1)}>{message(locale, "m0154")}</a>
               )}
               {page * 20 < result.count && (
-                <a href={url(page + 1)}>{ar ? "التالي" : "Next"}</a>
+                <a href={url(page + 1)}>{message(locale, "m0155")}</a>
               )}
             </nav>
           </>
@@ -216,16 +201,16 @@ export async function MerchantProducts({
     </MerchantShell>
   );
 }
-export function statusText(status: string, ar: boolean) {
+export function statusText(status: string, locale: "en" | "ar" | "tr") {
   return (
     (
       {
-        draft: ar ? "مسودة" : "Draft",
-        published: ar ? "منشور" : "Published",
-        proposed: ar ? "مقترح" : "Proposed",
-        rejected: ar ? "مرفوض" : "Rejected",
+        draft: message(locale, "m0014"),
+        published: message(locale, "m0013"),
+        proposed: message(locale, "m0364"),
+        rejected: message(locale, "m0365"),
       } as Record<string, string>
-    )[status] || (ar ? "حالة أخرى" : "Other")
+    )[status] || message(locale, "m0366")
   );
 }
 export async function MerchantProductDetail({
@@ -250,24 +235,22 @@ export async function MerchantProductDetail({
       <div className="m-page-heading">
         <div>
           <a className="m-text-link" href={`/${locale}/products`}>
-            {ar ? "العودة للمنتجات" : "Back to products"}
+            {message(locale, "m0235")}
           </a>
-          <h1>{ar ? "تعديل المنتج" : "Edit product"}</h1>
+          <h1>{message(locale, "m0367")}</h1>
         </div>
       </div>
       <ProductMessage locale={locale} query={query} />
       {!product ? (
         <p role="alert" className="m-notice">
-          {ar
-            ? "تعذّر تحميل المنتج أو لا تملك الصلاحية."
-            : "Product unavailable or permission denied."}
+          {message(locale, "m0368")}
         </p>
       ) : (
         <>
           <p>
-            {ar ? "الحالة الحالية:" : "Current status:"}{" "}
+            {message(locale, "m0369")}{" "}
             <strong data-testid="product-status">
-              {statusText(product.status, ar)}
+              {statusText(product.status, locale)}
             </strong>
           </p>
           <ProductForm locale={locale} product={product} />

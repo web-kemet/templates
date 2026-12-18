@@ -57,7 +57,7 @@ export async function POST(
   res.setHeader("Cache-Control", "private, no-store");
   try {
     const b = req.body as Record<string, unknown>;
-    if (!b || Object.keys(b).some((k) => k !== "locale")) throw Error();
+    if (!b || (b.locale !== undefined && !["en","ar","tr"].includes(String(b.locale))) || Object.keys(b).some((k) => k !== "locale")) throw Error();
     const { auth, user, identity } = await owner(req);
     await merchantEmailLimit(req.scope, "verify-request", user.id);
     await merchantEmailSendBudget(req.scope);
@@ -73,7 +73,7 @@ export async function POST(
         user.email,
         "verify",
         verification.code,
-        b.locale === "ar" ? "ar" : "en",
+        b.locale === "tr" ? "tr" : b.locale === "ar" ? "ar" : "en",
         verification.expires_at
           ? new Date(verification.expires_at).getTime()
           : Date.now(),

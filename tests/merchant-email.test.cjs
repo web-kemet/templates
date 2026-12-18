@@ -46,14 +46,20 @@ test("email/password validation and fragment-based bilingual mail", () => {
   assert.throws(() => merchantPassword("short"));
   assert.equal(merchantPassword("a".repeat(16)).length, 16);
   for (const kind of ["reset", "verify"])
-    for (const locale of ["ar", "en"]) {
+    for (const locale of ["ar", "en", "tr"]) {
       const mail = merchantMail(
         kind,
         'unit-token&"<>',
         locale,
         env.MERCHANT_DASHBOARD_ORIGIN,
       );
-      assert.ok(mail.textContent.includes("#token="));
+      assert.ok(
+        mail.textContent.includes(
+          `/${locale}/${kind === "reset" ? "reset-password" : "verify-email"}#token=`,
+        ),
+      );
+      if (locale === "tr") assert.match(mail.textContent, /15 dakika/);
+      assert.ok(mail.htmlContent.includes(`lang="${locale}"`));
       assert.ok(!mail.textContent.includes("?token="));
       assert.ok(
         mail.htmlContent.includes(`dir="${locale === "ar" ? "rtl" : "ltr"}"`),
@@ -155,13 +161,16 @@ test("mail queue payload is authenticated, encrypted and bound to the deployment
       email: "staff@example.invalid",
       kind: "reset",
       token: "private-test-token",
-      locale: "ar",
+      locale: "tr",
       expires: Date.now() + 900000,
     };
     const envelope = sealMerchantMail(data);
     assert.ok(!JSON.stringify(envelope).includes(data.token));
     assert.ok(!JSON.stringify(envelope).includes(data.email));
     assert.deepEqual(openMerchantMail(envelope), data);
+    assert.throws(() =>
+      openMerchantMail(sealMerchantMail({ ...data, locale: "xx" })),
+    );
     assert.notEqual(sealMerchantMail(data).iv, envelope.iv);
     assert.throws(() =>
       openMerchantMail({

@@ -1,11 +1,11 @@
+import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { traceMerchantAuth } from "../../../../lib/merchant-auth-trace";
 import { cookies } from "next/headers";
 import { currentMerchant } from "../../../../lib/medusa-admin";
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
-  const locale =
-    request.nextUrl.searchParams.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(request.nextUrl.searchParams.get("locale"));
   // This is a separate browser request: never trust the post-login server render.
   const hasCookie = (await cookies()).has("bubbles-merchant");
   if (!hasCookie) await traceMerchantAuth("cookie-missing");

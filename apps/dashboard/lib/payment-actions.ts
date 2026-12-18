@@ -1,9 +1,11 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { admin, requireMerchant } from "./medusa-admin";
 export async function recoverPaymentInvoice(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   let notice = "recovery_error";
   const attempt = form.get("attempt_id");

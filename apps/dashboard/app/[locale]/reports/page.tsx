@@ -1,7 +1,8 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { queueReportExport } from "../../../lib/report-actions";
 import { MerchantSubmit } from "../../../components/merchant-submit";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import {
   reportRange,
   REPORT_PRESETS,
@@ -31,16 +32,52 @@ export default async function Page({
       error = true;
     }
   }
-  const names: Record<string, [string, string]> = {
-    today: ["Today", "اليوم"],
-    yesterday: ["Yesterday", "أمس"],
-    last7: ["Last 7 days (including today)", "آخر ٧ أيام بما فيها اليوم"],
-    last30: ["Last 30 days (including today)", "آخر ٣٠ يومًا بما فيها اليوم"],
-    month: ["This month", "هذا الشهر"],
-    "previous-month": ["Previous month", "الشهر السابق"],
-    ytd: ["Year to date", "من بداية السنة"],
-    custom: ["Custom dates", "تواريخ مخصصة"],
-    all: ["All retained history", "كل السجل المحتفظ به"],
+  const names: Record<string, [string, string, string]> = {
+    today: [
+      message("en", "m0915"),
+      message("ar", "m0915"),
+      message("tr", "m0915"),
+    ],
+    yesterday: [
+      message("en", "m0916"),
+      message("ar", "m0916"),
+      message("tr", "m0916"),
+    ],
+    last7: [
+      message("en", "m0917"),
+      message("ar", "m0917"),
+      message("tr", "m0917"),
+    ],
+    last30: [
+      message("en", "m0918"),
+      message("ar", "m0918"),
+      message("tr", "m0918"),
+    ],
+    month: [
+      message("en", "m0919"),
+      message("ar", "m0919"),
+      message("tr", "m0919"),
+    ],
+    "previous-month": [
+      message("en", "m0920"),
+      message("ar", "m0920"),
+      message("tr", "m0920"),
+    ],
+    ytd: [
+      message("en", "m0921"),
+      message("ar", "m0921"),
+      message("tr", "m0921"),
+    ],
+    custom: [
+      message("en", "m0922"),
+      message("ar", "m0922"),
+      message("tr", "m0922"),
+    ],
+    all: [
+      message("en", "m0792"),
+      message("ar", "m0792"),
+      message("tr", "m0792"),
+    ],
   };
   const download = (format: string) => {
     const q = new URLSearchParams({
@@ -58,49 +95,25 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="reports">
       <div className="m-page-heading">
-        <h1>
-          {ar ? "تقارير الطلبات والمدفوعات" : "Order and payment reports"}
-        </h1>
+        <h1>{message(locale, "m0798")}</h1>
       </div>
       <section className="m-panel">
-        <a href={`/${locale}/reports/jobs`}>
-          {ar ? "ملفات التقارير الخاصة" : "Private report files"}
-        </a>
-        <h2>{ar ? "إعداد فترة التقرير" : "Prepare report range"}</h2>
-        <p>
-          {ar
-            ? "اختر المنطقة الزمنية والفترة، ثم راجع الحدود الدقيقة قبل التنزيل. الحد ٥٠٠٠ طلب أو حركة؛ تُرفض النتائج الأكبر ولا تُقتطع. العملات منفصلة ولا تحويل بينها."
-            : "Choose a timezone and period, then review the exact boundaries before downloading. Maximum 5,000 orders or movement events: larger results reject, never truncate. Currencies stay separate; no conversion."}
-        </p>
-        <p>
-          {ar
-            ? "يعرض نوع محاسبة الطلبات المحاسبة الحالية للطلبات المنشأة خلال الفترة، وليس حركة المدفوعات خلال الفترة أو الربح أو فاتورة ضريبية. تُستبعد المسودات والطلبات المحذوفة. المبالغ نص عشري دقيق."
-            : "The order-accounting dataset reports current accounting for orders created in the range—not payment movements during the range, profit, or a tax invoice. Draft and deleted orders are excluded. Amounts are exact decimal text."}
-        </p>
-        <p>
-          {ar
-            ? "تقرير الحركات يختار سجلات القبض والاسترداد الأصلية حسب وقت تسجيل الحركة، بغض النظر عن تاريخ إنشاء الطلب. الأعداد للحركات وليست للطلبات. لا يثبت تسوية البنك ولا يمثل الربح أو المبيعات الصافية."
-            : "Movement reports select native capture/refund records by movement creation time, regardless of order creation date. Counts are events, not orders. They do not prove bank settlement or represent profit/net sales."}
-        </p>
+        <a href={`/${locale}/reports/jobs`}>{message(locale, "m0780")}</a>
+        <h2>{message(locale, "m0799")}</h2>
+        <p>{message(locale, "m0800")}</p>
+        <p>{message(locale, "m0801")}</p>
+        <p>{message(locale, "m0802")}</p>
         <form action={`/${locale}/reports`} method="get">
           <label>
-            {ar ? "نوع التقرير" : "Report dataset"}
+            {message(locale, "m0787")}
             <select name="dataset" defaultValue={dataset}>
-              <option value="accounting">
-                {ar
-                  ? "محاسبة الطلبات حسب تاريخ إنشاء الطلب"
-                  : "Order accounting by order creation date"}
-              </option>
-              <option value="movements">
-                {ar
-                  ? "حركات القبض والاسترداد حسب وقت التسجيل"
-                  : "Capture/refund movements by recorded time"}
-              </option>
+              <option value="accounting">{message(locale, "m0803")}</option>
+              <option value="movements">{message(locale, "m0804")}</option>
             </select>
           </label>
 
           <label>
-            {ar ? "المنطقة الزمنية (IANA)" : "Timezone (IANA)"}
+            {message(locale, "m0805")}
             <input
               name="timezone"
               required
@@ -111,22 +124,18 @@ export default async function Page({
             />
           </label>
           <label>
-            {ar ? "الفترة" : "Period"}
+            {message(locale, "m0806")}
             <select name="preset" defaultValue={range?.preset || "last30"}>
               {REPORT_PRESETS.map((p) => (
                 <option key={p} value={p}>
-                  {names[p][ar ? 1 : 0]}
+                  {names[p][locale === "tr" ? 2 : ar ? 1 : 0]}
                 </option>
               ))}
             </select>
           </label>
-          <p>
-            {ar
-              ? "املأ التاريخين للفترة المخصصة فقط؛ اتركهما فارغين للفترات الجاهزة."
-              : "Fill both dates only for Custom dates; leave them blank for presets."}
-          </p>
+          <p>{message(locale, "m0807")}</p>
           <label>
-            {ar ? "من (يوم محلي شامل)" : "From (local day, inclusive)"}
+            {message(locale, "m0808")}
             <input
               type="date"
               name="from"
@@ -134,7 +143,7 @@ export default async function Page({
             />
           </label>
           <label>
-            {ar ? "إلى (يوم محلي شامل)" : "Through (local day, inclusive)"}
+            {message(locale, "m0809")}
             <input
               type="date"
               name="to"
@@ -142,67 +151,42 @@ export default async function Page({
             />
           </label>
           <button className="m-button" type="submit">
-            {ar ? "مراجعة الفترة" : "Review range"}
+            {message(locale, "m0810")}
           </button>
         </form>
-        {error && (
-          <p role="alert">
-            {ar
-              ? "تحقق من المنطقة الزمنية والفترة والتاريخين. لا يمكن استخدام يوم غير موجود في المنطقة المحددة."
-              : "Check timezone, preset and dates. Invalid or skipped local dates are not accepted."}
-          </p>
-        )}
+        {error && <p role="alert">{message(locale, "m0811")}</p>}
         {range && (
           <section aria-labelledby="report-range">
-            <h2 id="report-range">
-              {ar ? "الفترة المختارة" : "Selected range"}
-            </h2>
+            <h2 id="report-range">{message(locale, "m0812")}</h2>
             <dl>
-              <dt>{ar ? "نوع التقرير" : "Report dataset"}</dt>
+              <dt>{message(locale, "m0787")}</dt>
               <dd>
                 {dataset === "movements"
-                  ? ar
-                    ? "حركات القبض والاسترداد"
-                    : "Capture/refund movements"
-                  : ar
-                    ? "محاسبة الطلبات"
-                    : "Order accounting"}
+                  ? message(locale, "m0788")
+                  : message(locale, "m0789")}
               </dd>
-              <dt>{ar ? "المنطقة الزمنية" : "Timezone"}</dt>
+              <dt>{message(locale, "m0790")}</dt>
               <dd>
                 <bdi>{range.timezone}</bdi>
               </dd>
-              <dt>
-                {ar ? "الأيام المحلية (شاملة)" : "Local days (inclusive)"}
-              </dt>
+              <dt>{message(locale, "m0791")}</dt>
               <dd>
                 <bdi>
                   {range.from && range.to
                     ? `${range.from} — ${range.to}`
-                    : ar
-                      ? "كل السجل المحتفظ به"
-                      : "All retained history"}
+                    : message(locale, "m0792")}
                 </bdi>
               </dd>
-              <dt>{ar ? "البداية UTC (شاملة)" : "UTC start (inclusive)"}</dt>
+              <dt>{message(locale, "m0813")}</dt>
               <dd>
-                <bdi>
-                  {range.start || (ar ? "بلا حد بداية" : "No lower bound")}
-                </bdi>
+                <bdi>{range.start || message(locale, "m0814")}</bdi>
               </dd>
-              <dt>{ar ? "النهاية UTC (غير شاملة)" : "UTC end (exclusive)"}</dt>
+              <dt>{message(locale, "m0815")}</dt>
               <dd>
-                <bdi>
-                  {range.end ||
-                    (ar ? "وقت إنشاء التقرير" : "Report snapshot cutoff")}
-                </bdi>
+                <bdi>{range.end || message(locale, "m0816")}</bdi>
               </dd>
             </dl>
-            <p>
-              {ar
-                ? "تُثبّت أيام الفترة المختارة في روابط التنزيل. تُقرأ المحاسبة الحالية عند إنشاء الملف، وليس عند المعاينة."
-                : "Download links pin these selected calendar days. Current accounting is read when the file is generated, not at this range preview."}
-            </p>
+            <p>{message(locale, "m0817")}</p>
             <form action={queueReportExport}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="dataset" value={dataset} />
@@ -215,30 +199,20 @@ export default async function Page({
               <input type="hidden" name="from" value={range.from || ""} />
               <input type="hidden" name="to" value={range.to || ""} />
               <label>
-                {ar ? "تنسيق الملف الخلفي" : "Background file format"}
+                {message(locale, "m0818")}
                 <select name="format">
                   <option value="xlsx">XLSX</option>
                   <option value="csv">CSV</option>
                 </select>
               </label>
-              <p>
-                {ar
-                  ? "حتى ٢٠٠٠٠ طلب أو حركة، ملف خاص لمدة ٢٤ ساعة. تُرفض النتائج الأكبر دون اقتطاع."
-                  : "Up to 20,000 orders or movement events; private file expires after 24 hours. Larger results reject without truncation."}
-              </p>
-              <MerchantSubmit>
-                {ar ? "إنشاء تقرير في الخلفية" : "Generate background report"}
-              </MerchantSubmit>
+              <p>{message(locale, "m0819")}</p>
+              <MerchantSubmit>{message(locale, "m0820")}</MerchantSubmit>
             </form>
-            <p>
-              {ar
-                ? "تنزيل مباشر حتى ٥٠٠٠ طلب:"
-                : "Direct download up to 5,000 orders or movement events:"}
-            </p>
+            <p>{message(locale, "m0821")}</p>
             <a className="m-button" href={download("xlsx")}>
-              {ar ? "تنزيل XLSX" : "Download XLSX"}
+              {message(locale, "m0822")}
             </a>{" "}
-            <a href={download("csv")}>{ar ? "تنزيل CSV" : "Download CSV"}</a>
+            <a href={download("csv")}>{message(locale, "m0823")}</a>
           </section>
         )}
       </section>

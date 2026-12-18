@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { revalidatePath } from "next/cache";
 import { admin, requireMerchant } from "./medusa-admin";
 export type GatewayDraftFormState = {
@@ -16,7 +18,7 @@ export async function saveGatewayDraftAction(
   previous: GatewayDraftFormState,
   form: FormData,
 ): Promise<GatewayDraftFormState> {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const gateway = form.get("gateway"),
     environment = form.get("environment"),

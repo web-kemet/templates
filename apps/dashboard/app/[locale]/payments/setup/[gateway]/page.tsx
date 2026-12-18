@@ -1,7 +1,8 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantGatewayActivation } from "../../../../../components/merchant-gateway-activation";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../../lib/medusa-admin";
 import { gatewayGuide } from "../../../../../lib/payment-gateways";
 import { MerchantShell } from "../../../../../components/merchant-shell";
@@ -58,15 +59,14 @@ export default async function Page({
     try {
       selection = await admin("/merchant-payment-selection");
     } catch {}
-  const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   return (
     <MerchantShell locale={locale} active="payments">
       <h1>
-        {guide.name} — {t("secure account draft", "مسودة حساب آمنة")}
+        {guide.name} — {message(locale, "m0774")}
       </h1>
       <p>{guide.account[locale]}</p>
       <nav
-        aria-label={t("Credential environment", "بيئة بيانات الربط")}
+        aria-label={message(locale, "m0775")}
         style={{ display: "flex", gap: "1rem" }}
       >
         {(["test", "live"] as const).map((mode) => (
@@ -76,8 +76,8 @@ export default async function Page({
             aria-current={mode === environment ? "page" : undefined}
           >
             {mode === "test"
-              ? t("Test / sandbox", "اختبار / بيئة تجريبية")
-              : t("Live credentials", "بيانات فعلية")}
+              ? message(locale, "m0208")
+              : message(locale, "m0776")}
           </Link>
         ))}
       </nav>
@@ -91,12 +91,7 @@ export default async function Page({
           locale={locale}
         />
       ) : (
-        <p role="alert">
-          {t(
-            "Secure setup unavailable. An installation owner must sign in, and the deployment must enable encrypted draft storage and apply its migration. No empty draft is assumed when loading fails.",
-            "الإعداد الآمن غير متاح. يجب تسجيل دخول مالك المتجر وتفعيل تخزين المسودات المشفّرة وتطبيق الترحيل في النشر. لا نفترض وجود مسودة فارغة عند فشل التحميل.",
-          )}
-        </p>
+        <p role="alert">{message(locale, "m0777")}</p>
       )}
       {selection && draft && (
         <MerchantGatewayActivation
@@ -119,14 +114,11 @@ export default async function Page({
           rel="noopener noreferrer"
           referrerPolicy="no-referrer"
         >
-          {t(
-            "Open provider dashboard (new tab)",
-            "افتح لوحة المزود (علامة تبويب جديدة)",
-          )}
+          {message(locale, "m0778")}
         </a>
       </p>
       <Link href={`/${locale}/payments?gateway=${gateway}#gateway-steps`}>
-        {t("Back to setup checklist", "العودة إلى قائمة الإعداد")}
+        {message(locale, "m0779")}
       </Link>
     </MerchantShell>
   );

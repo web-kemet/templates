@@ -1,5 +1,5 @@
 import { Workspace } from "@bubbles/ui";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { notFound } from "next/navigation";
 export default async function Page({
   params,

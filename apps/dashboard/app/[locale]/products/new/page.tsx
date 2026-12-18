@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
 import { ProductForm } from "../../../../components/merchant-product-form";
@@ -17,7 +18,7 @@ export default async function Page({
   const raw = await searchParams;
   return (
     <MerchantShell locale={locale} active="products">
-      <h1>{locale === "ar" ? "إضافة منتج" : "Add product"}</h1>
+      <h1>{message(locale, "m0007")}</h1>
       <ProductMessage
         locale={locale}
         query={{ error: typeof raw.error === "string" ? raw.error : undefined }}

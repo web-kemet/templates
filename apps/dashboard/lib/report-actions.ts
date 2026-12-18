@@ -1,9 +1,11 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { redirect } from "next/navigation";
 import { reportRange } from "@bubbles/reporting";
 export async function queueReportExport(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   let id = "";
   try {
@@ -29,7 +31,7 @@ export async function queueReportExport(form: FormData) {
   );
 }
 export async function cancelReportExport(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const id = String(form.get("id") || "");
   let failed = true;

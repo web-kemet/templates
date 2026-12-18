@@ -1,0 +1,593 @@
+// Synthetic adapter used ONLY by the isolated localization browser harness.
+import { cookies, headers } from "next/headers";
+export type AdminProduct = any;
+export type AdminVariant = any;
+export type StockLocation = any;
+export class AdminError extends Error {
+  constructor(public status: number) {
+    super("Synthetic admin error");
+  }
+}
+export async function currentMerchant() {
+  const h = await headers();
+  if (h.get("x-bubbles-page-path")?.includes("/login")) return null;
+  return { id: "user_fixture", email: "fixture@example.test" };
+}
+export async function requireMerchant(locale: string) {
+  if (!["en", "ar", "tr"].includes(locale)) throw Error("Invalid locale");
+  return { id: "user_fixture", email: "fixture@example.test" };
+}
+export async function defaultCurrency(form?: FormData) {
+  return "usd";
+}
+export async function priceCurrencies() {
+  return ["usd", "try"];
+}
+export async function stockLocations() {
+  return [{ id: "sloc_fixture", name: "İstanbul depo ıİşğçöü" }];
+}
+export const product: AdminProduct = {
+  id: "prod_fixture",
+  title: "Çilek sabunu ıİşğçöü",
+  handle: "cilek",
+  description: "Özgün Türkçe içerik",
+  status: "draft",
+  metadata: {
+    title_tr: "Çilek sabunu ıİşğçöü",
+    description_tr: "Türkçe kaynak",
+    title_en: "Merchant English title",
+    title_ar: "عنوان التاجر",
+    description_en: "English source",
+    description_ar: "وصف التاجر",
+  },
+  images: [],
+  options: [
+    {
+      id: "opt_fixture",
+      title: "Size",
+      values: [{ id: "optval_fixture", value: "100 g" }],
+    },
+  ],
+  variants: [
+    {
+      id: "variant_fixture",
+      title: "100 g",
+      sku: "ÇİLEK-100",
+      manage_inventory: true,
+      allow_backorder: false,
+      options: [{ option_id: "opt_fixture", value: "100 g" }],
+      prices: [{ id: "price_fixture", amount: 7.5, currency_code: "usd" }],
+      inventory_items: [
+        {
+          inventory_item_id: "iitem_fixture",
+          required_quantity: 1,
+          inventory: {
+            location_levels: [
+              {
+                location_id: "sloc_fixture",
+                stocked_quantity: 1234,
+                reserved_quantity: 2,
+                available_quantity: 1232,
+                updated_at: "2026-12-09T00:00:00Z",
+              },
+            ],
+          },
+        },
+      ],
+    },
+  ],
+};
+const revision = "fixture-revision";
+const draft = {
+  slug: "fixture",
+  title_en: "Merchant article",
+  title_ar: "مقال التاجر",
+  excerpt_en: "Source summary",
+  excerpt_ar: "ملخص",
+  body_en: "Original body",
+  body_ar: "النص الأصلي",
+  author_en: "",
+  author_ar: "",
+  seo_en: "",
+  seo_ar: "",
+  alt_en: "",
+  alt_ar: "",
+  cover: "",
+};
+const customer = {
+  id: "cus_fixture",
+  first_name: "Çağrı",
+  last_name: "Şen ıİşğçöü",
+  company_name: "Özgün şirket",
+  email: "customer@example.test",
+  phone: "+90 555 000 0000",
+  has_account: true,
+  created_at: "2026-12-09T00:00:00Z",
+  updated_at: "2026-12-09T01:00:00Z",
+  display_shortened: false,
+};
+export async function admin<T = any>(
+  path: string,
+  body?: any,
+  method?: string,
+  explicitToken?: string,
+): Promise<T> {
+  const h = await headers();
+  if (
+    (await cookies()).get("fixture-fail")?.value === "1" &&
+    path !== "/brand-settings"
+  )
+    throw new AdminError(503);
+  const result = await read(path, body);
+  return result as T;
+}
+async function read(path: string, body?: any): Promise<any> {
+  const u = new URL("http://fixture.test" + path),
+    p = u.pathname;
+  if (body) {
+    if (p === "/brand-settings") return { revision };
+    if (p === "/blog-posts/fixture" || p.startsWith("/blog-posts"))
+      return { post: { id: "post_fixture", draft, revision, published: null } };
+    return {};
+  }
+  if (p === "/brand-settings")
+    return {
+      revision,
+      settings: {
+        name_en: "Original Store",
+        name_ar: "المتجر",
+        description_en: "Original description",
+        description_ar: "وصف",
+        logo: "/bubbles/icon.png",
+        favicon: "/bubbles/icon.png",
+        default_locale: "en",
+        locales: "en,ar",
+        foam: "#FCFDFD",
+        aqua: "#E3F4F1",
+        mint: "#0E6251",
+        periwinkle: "#555588",
+        apricot: "#FAAC70",
+        ink: "#123C42",
+      },
+    };
+  if (p === "/products") return { products: [product], count: 1 };
+  if (p === "/products/prod_fixture") return { product };
+  if (p.endsWith("/commerce-setup"))
+    return {
+      revision,
+      currency: "usd",
+      profiles: [{ id: "sp_fixture", name: "Merchant shipping" }],
+      profile_id: "sp_fixture",
+      checks: [
+        { code: "market", pass: true },
+        { code: "content", pass: true },
+      ],
+      variant_checks: [
+        {
+          id: "variant_fixture",
+          title: "100 g",
+          base_price: true,
+          stock_available: true,
+          inventory_mode: "tracked",
+          available_quantity: 1232,
+        },
+      ],
+    };
+  if (p === "/promotions")
+    return {
+      promotions: [
+        {
+          id: "promo_fixture",
+          code: "SUMMER",
+          type: "standard",
+          status: "draft",
+          is_automatic: false,
+          is_tax_inclusive: false,
+          limit: null,
+          used: 0,
+          updated_at: "2026-12-09T00:00:00Z",
+          rules: [],
+          application_method: {
+            type: "percentage",
+            target_type: "order",
+            allocation: "across",
+            value: 10,
+          },
+        },
+      ],
+      count: 1,
+    };
+  if (p === "/storefront-content")
+    return {
+      draft: {
+        home_title_en: "Merchant heading",
+        home_title_ar: "عنوان التاجر",
+        hero_description_en: "Original English content",
+        hero_description_ar: "نص التاجر",
+      },
+      revision,
+    };
+  if (p === "/media-library")
+    return {
+      assets: [
+        {
+          id: "media_fixture",
+          url: "/bubbles/icon.png",
+          alt_en: "Merchant image description",
+          alt_ar: "وصف صورة التاجر",
+          width: 64,
+          height: 64,
+          bytes: 1024,
+        },
+      ],
+      revision,
+    };
+  if (p === "/commerce-settings")
+    return {
+      revision,
+      effective: { region_id: "reg_fixture", currency_code: "usd" },
+      default_currency: "usd",
+      supported_currencies: [
+        { currency_code: "usd", is_default: true },
+        { currency_code: "try", is_default: false },
+      ],
+      currency_preferences: [
+        {
+          id: "curpref_fixture",
+          currency_code: "usd",
+          is_tax_inclusive: false,
+        },
+      ],
+      regions: [
+        {
+          id: "reg_fixture",
+          name: "Merchant market",
+          currency_code: "usd",
+          automatic_taxes: true,
+          is_tax_inclusive: false,
+          countries: [{ iso_2: "tr", display_name: "Türkiye" }],
+        },
+      ],
+      tax_regions: [
+        {
+          id: "taxreg_fixture",
+          country_code: "tr",
+          province_code: null,
+          parent_id: null,
+          provider_id: "system",
+          tax_rates: [
+            {
+              id: "txr_fixture",
+              name: "Merchant tax",
+              code: "VAT",
+              rate: 20,
+              is_default: true,
+              is_combinable: false,
+              rules: [],
+            },
+          ],
+        },
+      ],
+      currencies: [
+        { code: "usd", name: "US Dollar" },
+        { code: "try", name: "Turkish Lira" },
+      ],
+      countries: [
+        { code: "tr", name: "Türkiye", region_id: "reg_fixture" },
+        { code: "sa", name: "Saudi Arabia", region_id: null },
+      ],
+    };
+  if (p === "/shipping-setup")
+    return {
+      revision,
+      channel_id: "sc_fixture",
+      currencies: ["usd", "try"],
+      countries: [{ code: "tr", name: "Türkiye" }],
+      profiles: [{ id: "sp_fixture", name: "Merchant profile" }],
+      locations: [
+        {
+          id: "sloc_fixture",
+          name: "İstanbul depo",
+          sales_channels: [{ id: "sc_fixture" }],
+          fulfillment_providers: [{ id: "manual_manual" }],
+          fulfillment_sets: [
+            {
+              id: "fset_fixture",
+              name: "Merchant shipping",
+              type: "shipping",
+              service_zones: [
+                {
+                  id: "zone_fixture",
+                  name: "Türkiye",
+                  geo_zones: [{ type: "country", country_code: "tr" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      options: [
+        {
+          id: "so_fixture",
+          name: "Merchant shipping",
+          shipping_profile_id: "sp_fixture",
+          service_zone_id: "zone_fixture",
+          price_type: "flat",
+          provider_id: "manual_manual",
+          editable: true,
+          rules: [],
+          prices: [{ currency_code: "usd", amount: 5 }],
+        },
+      ],
+    };
+  if (p === "/blog-posts")
+    return u.searchParams.has("id")
+      ? { post: { draft, revision, published: null } }
+      : {
+          posts: [
+            { id: "post_fixture", draft, published: null, published_at: null },
+          ],
+          count: 1,
+        };
+  if (p === "/merchant-customers")
+    return {
+      customers: [customer],
+      count: 1,
+      offset: 0,
+      limit: 25,
+      filters: { q: "", account: "all", offset: 0 },
+    };
+  if (p === "/merchant-customers/cus_fixture")
+    return {
+      customer,
+      addresses: {
+        items: [
+          {
+            id: "addr_fixture",
+            address_name: "Ev",
+            first_name: "Çağrı",
+            last_name: "Şen",
+            address_1: "İstiklal Caddesi",
+            city: "İstanbul",
+            country_code: "tr",
+            is_default_shipping: true,
+            is_default_billing: true,
+          },
+        ],
+        count: 1,
+        offset: 0,
+        limit: 25,
+      },
+      orders: {
+        items: [
+          {
+            id: "order_fixture",
+            display_id: 42,
+            status: "pending",
+            created_at: "2026-12-09T00:00:00Z",
+            currency_code: "usd",
+            accounting: {
+              current_order_total: "10.01",
+              paid_total: "10.01",
+              refunded_total: "0",
+            },
+          },
+        ],
+        count: 1,
+        offset: 0,
+        limit: 20,
+      },
+    };
+  if (p === "/merchant-order-operations")
+    return {
+      orders: [
+        {
+          order_id: "order_fixture",
+          display_id: 42,
+          currency_code: "usd",
+          revision,
+          lifecycle_state: "pending",
+          operations: [],
+        },
+      ],
+      execution_enabled: true,
+    };
+  if (p === "/merchant-order-refunds")
+    return {
+      orders: [
+        {
+          id: "order_fixture",
+          display_id: 42,
+          amount: "10.01",
+          currency_code: "usd",
+          provider_id: "stripe",
+          status: "completed",
+          shipped: false,
+          revision,
+          refund: null,
+        },
+      ],
+    };
+  if (p === "/order-emails")
+    return {
+      enabled: true,
+      shipment_enabled: true,
+      native_enabled: true,
+      refund_enabled: true,
+      provider: "brevo",
+      deliveries: [
+        {
+          order_id: "order_fixture",
+          kind: "paid-v1",
+          state: "accepted",
+          created_at: "2026-12-09T00:00:00Z",
+          accepted_at: "2026-12-09T00:01:00Z",
+        },
+      ],
+    };
+  if (p === "/merchant-security") return { email_verified: false };
+  if (p === "/product-imports")
+    return {
+      jobs: [
+        {
+          id: "imp_" + "a".repeat(32),
+          state: "invalid",
+          created_at: "2026-12-09T00:00:00Z",
+        },
+      ],
+    };
+  if (p === "/product-imports/imp_" + "a".repeat(32))
+    return {
+      job: {
+        id: "imp_" + "a".repeat(32),
+        state: "invalid",
+        preview_hash: "b".repeat(64),
+        created_at: "2026-12-09T00:00:00Z",
+        expires_at: "2026-12-10T00:00:00Z",
+        setup: { location_name: "İstanbul depo", currencies: ["usd", "try"] },
+        product_count: 1,
+        rows: [
+          {
+            line: 2,
+            handle: "cilek",
+            sku: "ÇİLEK",
+            title_tr: "Çilek sabunu ıİşğçöü",
+            price: "7.50",
+            currency_code: "usd",
+            stock_quantity: "3",
+            errors: ["duplicate_sku"],
+          },
+        ],
+        items: [{ handle: "cilek", state: "rejected", code: "duplicate_sku" }],
+      },
+    };
+  if (p === "/merchant-report-jobs")
+    return {
+      jobs: [
+        {
+          id: "rpt_" + "c".repeat(32),
+          state: "complete",
+          created_at: "2026-12-09T00:00:00Z",
+          expires_at: "2099-01-01T00:00:00Z",
+          snapshot_at: "2026-12-09T00:01:00Z",
+          row_count: 2,
+          filters: {
+            dataset: "movements",
+            format: "csv",
+            timezone: "Europe/Istanbul",
+            from: "2026-12-01",
+            to: "2026-12-09",
+          },
+        },
+      ],
+    };
+  if (p === "/payment-setup")
+    return {
+      providers: [
+        {
+          id: "stripe",
+          name: "Stripe",
+          implementation: "native_scaffold",
+          credentials: [{ name: "STRIPE_API_KEY", present: false }],
+        },
+      ],
+      methods: ["Apple Pay"],
+      nowpayments_configuration: {
+        activation_allowed: false,
+        verification: "pending",
+        configuration: [{ name: "NOWPAYMENTS_API_KEY", present: false }],
+        issues: [{ code: "release_gate_closed" }],
+      },
+    };
+  if (p === "/payment-connection")
+    return {
+      revision: 1,
+      api_key_check: "confirmed",
+      provider_probe_available: true,
+      credential_present: false,
+      state: "draft",
+      draft_only: true,
+      activation_allowed: false,
+    };
+  if (p === "/nowpayments-activation")
+    return { revision: 1, state: "inactive" };
+  if (p.startsWith("/merchant-gateway-drafts"))
+    return {
+      revision: 1,
+      state: "draft",
+      credential_present: false,
+      environment: u.searchParams.get("environment") || "test",
+    };
+  if (p === "/merchant-payment-selection")
+    return {
+      revision: 1,
+      state: "disabled",
+      gateway: null,
+      gateways: [
+        { gateway: "stripe", draft_revision: 1, verification: "not_verified" },
+      ],
+    };
+  if (p === "/payment-activity")
+    return {
+      recovery_available: false,
+      count: 1,
+      notifications_truncated: false,
+      observations_truncated: false,
+      attempts: [
+        {
+          id: "attempt_fixture",
+          revision,
+          provider: "nowpayments",
+          reference: "merchant-order-42",
+          amount_minor: "1001",
+          currency: "usd",
+          pay_currency: "btc",
+          state: "ready",
+          created_at: "2026-12-09T00:00:00Z",
+          recovered_at: null,
+        },
+      ],
+      notifications: [
+        {
+          id: "ipn_fixture",
+          attempt_id: "attempt_fixture",
+          payment_status: "waiting",
+          state: "pending",
+          attempts: 1,
+          last_code: null,
+          next_attempt_at: null,
+          created_at: "2026-12-09T00:00:00Z",
+        },
+      ],
+      observations: [],
+    };
+  if (p === "/checkout-completions")
+    return {
+      enabled: true,
+      has_more: false,
+      completions: [
+        {
+          id: "completion_fixture",
+          cart_id: "cart_fixture",
+          session_id: "session_fixture",
+          state: "finished",
+          order_recorded: true,
+          barrier_occupied: false,
+          deleted: false,
+          created_at: "2026-12-09T00:00:00Z",
+          updated_at: "2026-12-09T00:01:00Z",
+        },
+      ],
+    };
+  throw new AdminError(404);
+}
+export async function productForMerchant() {
+  return product;
+}
+export function validProductId(id: string) {
+  return /^prod_[A-Za-z0-9]+$/.test(id);
+}
+export async function getProduct(id: string) {
+  if (!validProductId(id)) throw new AdminError(404);
+  return product;
+}

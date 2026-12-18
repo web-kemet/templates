@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantShell } from "./merchant-shell";
 import { MerchantSubmit } from "./merchant-submit";
 import { admin, requireMerchant } from "../lib/medusa-admin";
@@ -7,7 +8,7 @@ export async function MerchantOffers({
   locale,
   query,
 }: {
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
   query: Record<string, string | undefined>;
 }) {
   await requireMerchant(locale);
@@ -32,48 +33,42 @@ export async function MerchantOffers({
   const confirm = (
     <label className="m-check">
       <input name="confirm" type="checkbox" value="yes" required />
-      {ar ? "أؤكّد هذا التغيير" : "I confirm this change"}
+      {message(locale, "m0277")}
     </label>
   );
   const labels = {
-    draft: ar ? "مسودة" : "Draft",
-    active: ar ? "نشط" : "Active",
-    inactive: ar ? "غير نشط" : "Inactive",
+    draft: message(locale, "m0014"),
+    active: message(locale, "m0278"),
+    inactive: message(locale, "m0279"),
   };
   return (
     <MerchantShell locale={locale} active="discounts">
       <header className="m-page-heading">
         <p className="m-eyebrow">Medusa</p>
-        <h1>{ar ? "الخصومات والعروض" : "Discounts & offers"}</h1>
+        <h1>{message(locale, "m0008")}</h1>
       </header>
       {query.error && (
         <p className="m-notice" role="alert">
-          {ar
-            ? "تعذّر حفظ العرض. أعد التحميل وتحقّق من الرمز الفريد والنسبة والتأكيد. عطّل العرض قبل تعديله."
-            : "Offer could not be saved. Reload and check the unique code, percentage and confirmation. Deactivate an offer before editing."}
+          {message(locale, "m0280")}
         </p>
       )}
       {query.saved && (
         <p className="m-notice" role="status">
-          {ar ? "حُفظ العرض في Medusa." : "Offer saved in Medusa."}
+          {message(locale, "m0281")}
         </p>
       )}
       <section className="m-panel">
-        <h2>{ar ? "نطاق هذه الأدوات" : "Supported offers"}</h2>
-        <p>
-          {ar
-            ? "عروض نسبة مئوية على الطلب بالكامل، برمز أو تلقائية. لا مواعيد أو حدود استخدام أو حد أدنى للشراء أو استهداف منتجات هنا بعد. العروض التلقائية قد تتراكم مع عروض أخرى وفق محرك Medusa. راجع السلة قبل التفعيل للعملاء."
-            : "Order-wide percentage offers, code-based or automatic. Scheduling, usage limits, minimum spend and product targeting are not available here yet. Automatic offers can combine with other offers according to Medusa. Review cart behavior before activating for customers."}
-        </p>
+        <h2>{message(locale, "m0282")}</h2>
+        <p>{message(locale, "m0283")}</p>
       </section>
       <section className="m-panel">
-        <h2>{ar ? "إنشاء عرض كمسودة" : "Create a draft offer"}</h2>
+        <h2>{message(locale, "m0284")}</h2>
         <form action={saveOffer} className="m-action-form" id="offer-create">
           {fields()}
           <input name="operation" value="create" type="hidden" />
           <div className="m-form-grid">
             <label>
-              {ar ? "الرمز / المعرّف" : "Code / identifier"}
+              {message(locale, "m0285")}
               <input
                 name="code"
                 required
@@ -84,7 +79,7 @@ export async function MerchantOffers({
               />
             </label>
             <label>
-              {ar ? "النسبة المئوية" : "Percentage"}
+              {message(locale, "m0286")}
               <input
                 name="percentage"
                 type="number"
@@ -96,29 +91,21 @@ export async function MerchantOffers({
               />
             </label>
             <label>
-              {ar ? "نوع التطبيق" : "Application"}
+              {message(locale, "m0287")}
               <select name="mode">
-                <option value="code">
-                  {ar ? "رمز يدخله العميل" : "Customer enters a code"}
-                </option>
-                <option value="automatic">
-                  {ar ? "تلقائي دون رمز" : "Automatic, no code entry"}
-                </option>
+                <option value="code">{message(locale, "m0288")}</option>
+                <option value="automatic">{message(locale, "m0289")}</option>
               </select>
             </label>
           </div>
-          <p className="m-help">
-            {ar
-              ? "يُحوّل الرمز إلى أحرف كبيرة. المعرّف مطلوب أيضًا للعروض التلقائية. المسودة لا تخصم حتى التفعيل."
-              : "Codes are normalized to uppercase. Automatic offers also require an identifier. Drafts do not discount until activated."}
-          </p>
+          <p className="m-help">{message(locale, "m0290")}</p>
           {confirm}
-          <MerchantSubmit>{ar ? "إنشاء مسودة" : "Create draft"}</MerchantSubmit>
+          <MerchantSubmit>{message(locale, "m0291")}</MerchantSubmit>
         </form>
       </section>
       <section className="m-panel">
         <h2>
-          {ar ? "العروض الحالية" : "Existing offers"} ({count})
+          {message(locale, "m0292")} ({count})
         </h2>
         <div className="m-variant-list">
           {promotions.map((p) => (
@@ -127,19 +114,15 @@ export async function MerchantOffers({
                 <bdi>{p.code}</bdi> ·{" "}
                 {labels[p.status as keyof typeof labels] || p.status} ·{" "}
                 {p.is_automatic
-                  ? ar
-                    ? "تلقائي"
-                    : "Automatic"
-                  : ar
-                    ? "رمز"
-                    : "Code"}
+                  ? message(locale, "m0293")
+                  : message(locale, "m0294")}
               </summary>
               <p>
-                {ar ? "القيمة" : "Value"}: {p.application_method?.value}{" "}
+                {message(locale, "m0295")}: {p.application_method?.value}{" "}
                 {p.application_method?.type === "percentage"
                   ? "%"
                   : p.application_method?.currency_code}{" "}
-                · {ar ? "الاستخدامات" : "Uses"}: {p.used || 0}
+                · {message(locale, "m0296")}: {p.used || 0}
               </p>
               {simpleOffer(p) ? (
                 <>
@@ -152,7 +135,7 @@ export async function MerchantOffers({
                       type="hidden"
                     />
                     <label>
-                      {ar ? "الرمز / المعرّف" : "Code / identifier"}
+                      {message(locale, "m0285")}
                       <input
                         name="code"
                         required
@@ -164,7 +147,7 @@ export async function MerchantOffers({
                       />
                     </label>
                     <label>
-                      {ar ? "النسبة المئوية" : "Percentage"}
+                      {message(locale, "m0286")}
                       <input
                         name="percentage"
                         type="number"
@@ -181,15 +164,11 @@ export async function MerchantOffers({
                       <>
                         {confirm}
                         <MerchantSubmit>
-                          {ar ? "حفظ العرض" : "Save offer"}
+                          {message(locale, "m0297")}
                         </MerchantSubmit>
                       </>
                     ) : (
-                      <p className="m-help">
-                        {ar
-                          ? "عطّل العرض قبل تعديل الرمز أو النسبة."
-                          : "Deactivate before editing the code or percentage."}
-                      </p>
+                      <p className="m-help">{message(locale, "m0298")}</p>
                     )}
                   </form>
                   <form action={saveOffer} className="m-action-form">
@@ -201,10 +180,7 @@ export async function MerchantOffers({
                       type="hidden"
                     />
                     <label>
-                      {ar
-                        ? "اكتب الرمز لتأكيد تغيير الحالة"
-                        : "Type the code to confirm the status change"}{" "}
-                      <bdi>{p.code}</bdi>
+                      {message(locale, "m0299")} <bdi>{p.code}</bdi>
                       <input
                         name="confirm_code"
                         required
@@ -216,38 +192,25 @@ export async function MerchantOffers({
                     {confirm}
                     <MerchantSubmit>
                       {p.status === "active"
-                        ? ar
-                          ? "تعطيل العرض"
-                          : "Deactivate offer"
-                        : ar
-                          ? "تفعيل العرض"
-                          : "Activate offer"}
+                        ? message(locale, "m0300")
+                        : message(locale, "m0301")}
                     </MerchantSubmit>
                   </form>
                 </>
               ) : (
-                <p>
-                  {ar
-                    ? "هذا العرض متقدّم أو مشروط. العرض للقراءة فقط للحفاظ على قواعده الحالية."
-                    : "This offer uses advanced or conditional settings. Read-only here to preserve its existing rules."}
-                </p>
+                <p>{message(locale, "m0302")}</p>
               )}
             </details>
           ))}
         </div>
-        {!promotions.length && (
-          <p>{ar ? "لا توجد عروض بعد." : "No offers yet."}</p>
-        )}
-        <nav
-          className="m-pagination"
-          aria-label={ar ? "صفحات العروض" : "Offer pages"}
-        >
+        {!promotions.length && <p>{message(locale, "m0303")}</p>}
+        <nav className="m-pagination" aria-label={message(locale, "m0304")}>
           {page > 1 && (
-            <a href={`?p=${page - 1}`}>{ar ? "السابق" : "Previous"}</a>
+            <a href={`?p=${page - 1}`}>{message(locale, "m0154")}</a>
           )}
           <span>{page}</span>
           {page * 20 < count && (
-            <a href={`?p=${page + 1}`}>{ar ? "التالي" : "Next"}</a>
+            <a href={`?p=${page + 1}`}>{message(locale, "m0155")}</a>
           )}
         </nav>
       </section>

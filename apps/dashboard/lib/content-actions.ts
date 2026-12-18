@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { revalidatePath } from "next/cache";
 export type ContentState = {
@@ -9,7 +11,7 @@ export async function saveContent(
   _previous: ContentState,
   form: FormData,
 ): Promise<ContentState> {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const values = Object.fromEntries(
     [...form.entries()].filter(

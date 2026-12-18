@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { MerchantContent } from "../../../components/merchant-content";
@@ -30,7 +31,7 @@ export default async function Page({
   } while (products.length < total);
   return (
     <MerchantShell locale={locale} active="content">
-      <h1>{locale === "ar" ? "محتوى المتجر" : "Storefront content"}</h1>
+      <h1>{message(locale, "m0393")}</h1>
       <MerchantContent
         initial={{ ...draft, _revision: revision }}
         locale={locale}

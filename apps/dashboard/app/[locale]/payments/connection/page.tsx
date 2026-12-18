@@ -1,6 +1,7 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { NowpaymentsActivation } from "../../../../components/nowpayments-activation";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
 import { MerchantPaymentConnection } from "../../../../components/merchant-payment-connection";
@@ -44,17 +45,11 @@ export default async function Page({
   const ar = locale === "ar";
   return (
     <MerchantShell locale={locale} active="payments">
-      <h1>
-        {ar ? "ربط حساب الدفع — مسودة" : "Payment account connection — draft"}
-      </h1>
+      <h1>{message(locale, "m0723")}</h1>
       <p>
-        {ar
-          ? activation
-            ? "تتوفر أدوات الحساب للاختبار أدناه. هذا ليس اعتماداً للدفع الفعلي."
-            : "الدفع غير مفعّل. يتطلب الإصدار قبول ضوابط إتمام الطلب والتحقق من الحساب قبل التفعيل."
-          : activation
-            ? "Staging account controls are available below. This is not production payment approval."
-            : "Payments are not activated. Checkout safeguards and account validation must be accepted before activation."}
+        {activation
+          ? message(locale, "stagingControls")
+          : message(locale, "paymentsNotActive")}
       </p>
       {activation && (
         <NowpaymentsActivation
@@ -65,30 +60,18 @@ export default async function Page({
         />
       )}
       {!draft ? (
-        <p role="status">
-          {ar
-            ? "حفظ المسودات غير متاح. يتطلب إعداد مخزن الأسرار وصلاحية المالك؛ لا حاجة لإدخال بيانات هنا الآن."
-            : "Draft setup unavailable. The vault and explicit owner access must be configured; do not enter credentials here now."}
-        </p>
+        <p role="status">{message(locale, "m0724")}</p>
       ) : (
         <>
           <p>
             {draft.credential_present
-              ? ar
-                ? "توجد بيانات ربط مشفّرة محفوظة، لم يتم التحقق منها."
-                : "An encrypted, unverified credential version is stored."
-              : ar
-                ? "لم تُحفظ بيانات ربط بعد."
-                : "No credential version saved yet."}
+              ? message(locale, "m0725")
+              : message(locale, "m0726")}
           </p>
           <p>
             {draft.api_key_check === "merchant_read_confirmed"
-              ? ar
-                ? "تم تأكيد وصول القراءة مؤخراً فقط؛ لا يُعد تحققاً من IPN أو إذناً بالتفعيل."
-                : "Recent merchant read access confirmed only; this is not IPN verification or activation approval."
-              : ar
-                ? "لا يوجد تأكيد حديث لوصول القراءة باستخدام المفتاح."
-                : "No current confirmed API-key merchant read check."}
+              ? message(locale, "m0727")
+              : message(locale, "m0728")}
           </p>
           {["configured", "disabled"].includes(draft.state) ? (
             <MerchantPaymentConnection
@@ -98,18 +81,12 @@ export default async function Page({
               probeAvailable={draft.provider_probe_available === true}
             />
           ) : (
-            <p role="status">
-              {ar
-                ? "لا يمكن استبدال البيانات في حالة اتصال نشط أو قيد الإيقاف."
-                : "Credential replacement is blocked for an active or draining connection."}
-            </p>
+            <p role="status">{message(locale, "m0729")}</p>
           )}
         </>
       )}
       <p>
-        <a href={`/${locale}/payments`}>
-          {ar ? "العودة للمدفوعات" : "Back to payments"}
-        </a>
+        <a href={`/${locale}/payments`}>{message(locale, "m0730")}</a>
       </p>
     </MerchantShell>
   );

@@ -1,9 +1,11 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 export async function uploadProducts(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   let id = "";
   try {
@@ -25,7 +27,7 @@ export async function uploadProducts(form: FormData) {
   );
 }
 export async function importCommand(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const id = String(form.get("id") || "");
   if (!/^imp_[a-f0-9]{32}$/.test(id))

@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { admin, requireMerchant } from "../lib/medusa-admin";
@@ -13,8 +14,11 @@ type NativeOrder = {
   revision: string;
   refund: null | { id: string; kind: string; state: string; outcome: string };
 };
-export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
-  const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
+export async function OrderRefundControls({
+  locale,
+}: {
+  locale: "en" | "ar" | "tr";
+}) {
   let data: { orders: NativeOrder[] } | undefined;
   try {
     data = await admin("/merchant-order-refunds");
@@ -69,7 +73,7 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
   const stepup = (
     <>
       <label className="block">
-        {t("Current password", "كلمة المرور الحالية")}{" "}
+        {message(locale, "m0512")}{" "}
         <input
           type="password"
           name="password"
@@ -79,7 +83,7 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
         />
       </label>
       <label className="block">
-        {t("MFA code, if enabled", "رمز التحقق إن كان مفعّلاً")}{" "}
+        {message(locale, "m0513")}{" "}
         <input
           name="mfa_code"
           autoComplete="one-time-code"
@@ -92,54 +96,20 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
   );
   const label = (state: string) =>
     ({
-      refunded: t("Refunded — accounting recorded", "مسترد — سُجّلت المحاسبة"),
-      canceled: t("Canceled and refunded", "ملغى ومسترد"),
-      refund_pending: t(
-        "Refund pending — do not resubmit",
-        "الاسترداد قيد المطابقة — لا تُعد الإرسال",
-      ),
-      review_required: t(
-        "Provider review required — no new refund",
-        "يلزم مراجعة المزوّد — لا تنشئ استرداداً جديداً",
-      ),
-    })[state] || t("Unknown — review required", "غير معروف — يلزم المراجعة");
+      refunded: message(locale, "m0514"),
+      canceled: message(locale, "m0515"),
+      refund_pending: message(locale, "m0516"),
+      review_required: message(locale, "m0517"),
+    })[state] || message(locale, "m0518");
   return (
-    <section
-      className="space-y-4"
-      aria-label={t("Original-account refunds", "الاسترداد عبر الحساب الأصلي")}
-    >
-      <h2 className="text-xl font-semibold">
-        {t(
-          "Card / gateway refunds and cancellations",
-          "استرداد وإلغاء مدفوعات البوابات",
-        )}
-      </h2>
-      <p>
-        {t(
-          "Isolated staging only. Full captured amount only, through the original signed gateway account and credential version. Unshipped cancellation refunds first, then releases reservations without reducing stock. Fully shipped refunds never restock items. Partial shipments, partial refunds and returns require separate review. Crypto automatic refunds remain unsupported.",
-          "بيئة اختبار معزولة فقط. يُسترد المبلغ المحصّل كاملاً عبر بوابة الدفع وحسابها وإصدار بيانات الاعتماد الأصلي. إلغاء غير المشحون يرد الأموال أولاً ثم يحرّر الحجوزات دون خصم المخزون. استرداد المشحون كاملاً لا يعيد الأصناف للمخزون. الشحن الجزئي والاسترداد الجزئي والمرتجعات تتطلب مراجعة منفصلة. الاسترداد الآلي للعملات المشفّرة غير مدعوم.",
-        )}
-      </p>
-      <p>
-        {t(
-          "A timeout is not a failed refund. Reload this page and use Check original provider; this only reads status and retries local accounting, never sends another refund. If no refund is found, operator review is required. iyzico uncertain outcomes without a saved verified receipt remain provider-review cases.",
-          "انتهاء المهلة لا يعني فشل الاسترداد. أعد تحميل الصفحة واستخدم التحقق من المزوّد الأصلي؛ فهو يقرأ الحالة ويعيد محاولة المحاسبة المحلية فقط، ولا يرسل استرداداً آخر. إن لم يُعثر على استرداد، تلزم مراجعة المشغّل. نتائج iyzico غير المؤكدة دون إيصال موثّق محفوظ تبقى للمراجعة لدى المزوّد.",
-        )}
-      </p>
+    <section className="space-y-4" aria-label={message(locale, "m0519")}>
+      <h2 className="text-xl font-semibold">{message(locale, "m0520")}</h2>
+      <p>{message(locale, "m0521")}</p>
+      <p>{message(locale, "m0522")}</p>
       {!data ? (
-        <p>
-          {t(
-            "Refund execution is not enabled or unavailable. No refund status can be inferred.",
-            "تنفيذ الاسترداد غير مفعّل أو غير متاح. لا يمكن استنتاج حالة الاسترداد.",
-          )}
-        </p>
+        <p>{message(locale, "m0523")}</p>
       ) : data.orders.length === 0 ? (
-        <p>
-          {t(
-            "No captured merchant-gateway orders.",
-            "لا توجد طلبات محصّلة عبر حساب بوابة التاجر.",
-          )}
-        </p>
+        <p>{message(locale, "m0524")}</p>
       ) : (
         data.orders.map((order) => (
           <article key={order.id} className="space-y-3 rounded-xl border p-5">
@@ -152,12 +122,7 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
               <>
                 <p role="status">{label(order.refund.state)}</p>
                 {order.refund.outcome === "unknown_do_not_resubmit" && (
-                  <p>
-                    {t(
-                      "Provider outcome unknown. Funds may already have moved. Do not refund from a different account or create a replacement command.",
-                      "نتيجة المزوّد غير معروفة. قد تكون الأموال قد حُوّلت بالفعل. لا تردّها من حساب آخر ولا تنشئ أمراً بديلاً.",
-                    )}
-                  </p>
+                  <p>{message(locale, "m0525")}</p>
                 )}
                 {!["canceled", "refunded"].includes(order.refund.state) && (
                   <form action={reconcile} className="space-y-3">
@@ -174,14 +139,9 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
                         required
                         value="read_original_provider_only"
                       />{" "}
-                      {t(
-                        "Read original provider only; no new money movement.",
-                        "قراءة المزوّد الأصلي فقط؛ دون تحويل أموال جديد.",
-                      )}
+                      {message(locale, "m0526")}
                     </label>
-                    <MerchantSubmit>
-                      {t("Check original provider", "التحقق من المزوّد الأصلي")}
-                    </MerchantSubmit>
+                    <MerchantSubmit>{message(locale, "m0527")}</MerchantSubmit>
                   </form>
                 )}
               </>
@@ -207,30 +167,16 @@ export async function OrderRefundControls({ locale }: { locale: "en" | "ar" }) {
                     required
                     value="confirm_full_refund_original_account"
                   />{" "}
-                  {t(
-                    "Confirm refund of the full captured amount through the original account. This can move funds and cannot be undone here.",
-                    "أؤكد استرداد كامل المبلغ المحصّل عبر الحساب الأصلي. قد يحوّل هذا الأموال ولا يمكن التراجع عنه هنا.",
-                  )}
+                  {message(locale, "m0528")}
                 </label>
                 <MerchantSubmit>
                   {order.shipped
-                    ? t(
-                        "Refund full amount — no restock",
-                        "استرداد كامل المبلغ — دون إعادة للمخزون",
-                      )
-                    : t(
-                        "Cancel unshipped order & refund",
-                        "إلغاء غير المشحون واسترداد المبلغ",
-                      )}
+                    ? message(locale, "m0529")
+                    : message(locale, "m0530")}
                 </MerchantSubmit>
               </form>
             ) : (
-              <p>
-                {t(
-                  "Order is not eligible for a new refund command.",
-                  "الطلب غير مؤهّل لأمر استرداد جديد.",
-                )}
-              </p>
+              <p>{message(locale, "m0531")}</p>
             )}
           </article>
         ))

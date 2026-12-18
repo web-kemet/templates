@@ -1,9 +1,11 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 export async function saveShipping(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const body: Record<string, unknown> = Object.fromEntries(
     [...form.entries()].filter(

@@ -1,10 +1,12 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { admin, requireMerchant } from "./medusa-admin";
 import { offerInput, simpleOffer, type Offer } from "./promotion-validation";
 export async function saveOffer(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   let failed = false;
   try {

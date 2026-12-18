@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import {
   stockLocations,
   defaultCurrency,
@@ -15,7 +16,7 @@ import {
   setVariantStock,
 } from "../lib/variant-actions";
 import { MerchantSubmit } from "./merchant-submit";
-type Locale = "ar" | "en";
+type Locale = "ar" | "en" | "tr";
 function Fields({
   locale,
   product,
@@ -51,51 +52,38 @@ function Stock({
     variant.inventory_items?.length !== 1 ||
     item?.required_quantity !== 1
   )
-    return (
-      <p>
-        {ar
-          ? "تعديل مخزون الخيارات غير المتتبّعة أو المركّبة غير مدعوم هنا."
-          : "Stock editing for untracked or multi-item/bundle variants is not supported here."}
-      </p>
-    );
+    return <p>{message(locale, "m0451")}</p>;
   return (
     <div className="m-variant-stock">
-      <h3>{ar ? "المخزون حسب الموقع" : "Stock by location"}</h3>
-      <p className="m-help">
-        {ar
-          ? "أدخل الرصيد الفعلي، وليس مقدار الزيادة. لا يمكن خفضه دون المحجوز. المخزون قد يكون مشتركًا؛ يُحسب المتاح للمتجر وفق ارتباط قناة المبيعات بالموقع."
-          : "Set the actual on-hand count, not a delta. It cannot be lower than reservations. Inventory may be shared; storefront availability depends on sales-channel/location links."}
-      </p>
+      <h3>{message(locale, "m0452")}</h3>
+      <p className="m-help">{message(locale, "m0453")}</p>
       {locations === null ? (
-        <p role="alert">
-          {ar
-            ? "تعذّر تحميل مواقع المخزون."
-            : "Stock locations could not be loaded."}
-        </p>
+        <p role="alert">{message(locale, "m0454")}</p>
       ) : !locations.length ? (
-        <p>{ar ? "لا توجد مواقع مخزون." : "No stock locations available."}</p>
+        <p>{message(locale, "m0455")}</p>
       ) : (
         <div
           className="m-table-scroll"
           role="region"
           tabIndex={0}
-          aria-label={ar ? "مخزون الخيار" : "Variant stock"}
+          aria-label={message(locale, "m0456")}
         >
           <table>
             <thead>
               <tr>
-                {(ar
-                  ? ["الموقع", "الرصيد", "المحجوز", "المتاح", "تعيين الرصيد"]
-                  : [
-                      "Location",
-                      "On hand",
-                      "Reserved",
-                      "Available",
-                      "Set on hand",
-                    ]
-                ).map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
+                {(
+                  [
+                    "column5",
+                    "column6",
+                    "column7",
+                    "column8",
+                    "column9",
+                  ] as const
+                )
+                  .map((key) => message(locale, key))
+                  .map((t) => (
+                    <th key={t}>{t}</th>
+                  ))}
               </tr>
             </thead>
             <tbody>
@@ -155,7 +143,7 @@ function Stock({
                           value={level?.reserved_quantity || 0}
                         />
                         <label>
-                          {ar ? "الرصيد الجديد" : "New on-hand count"}
+                          {message(locale, "m0457")}
                           <input
                             type="number"
                             name="quantity"
@@ -173,10 +161,10 @@ function Stock({
                             value="yes"
                             required
                           />
-                          {ar ? "تأكيد الرصيد" : "Confirm count"}
+                          {message(locale, "m0458")}
                         </label>
                         <MerchantSubmit>
-                          {ar ? "حفظ المخزون" : "Save stock"}
+                          {message(locale, "m0459")}
                         </MerchantSubmit>
                       </form>
                     </td>
@@ -204,14 +192,10 @@ export async function MerchantVariants({
   } catch {
     return (
       <section className="m-panel">
-        <h2>{ar ? "الأسعار والمخزون" : "Prices & stock"}</h2>
+        <h2>{message(locale, "m0460")}</h2>
         <p role="alert">
-          {ar
-            ? "جهّز السوق الافتراضي أولاً."
-            : "Configure a default market first."}{" "}
-          <a href={`/${locale}/commerce`}>
-            {ar ? "إعداد الأسواق" : "Market settings"}
-          </a>
+          {message(locale, "m0461")}{" "}
+          <a href={`/${locale}/commerce`}>{message(locale, "m0324")}</a>
         </p>
       </section>
     );
@@ -223,17 +207,9 @@ export async function MerchantVariants({
   } catch {}
   return (
     <section className="m-panel" id="variants">
-      <h2>{ar ? "الخيارات والأسعار والمخزون" : "Variants, prices & stock"}</h2>
-      <p>
-        {ar
-          ? "تعديلات الأسعار والمخزون تؤثّر مباشرة في المتجر. الإضافة والإزالة وتوسيع قيم الخيارات متاحة للمسودات فقط؛ ألغِ النشر أولًا."
-          : "Price and stock changes affect the live store. Adding/removing variants or option values requires a draft; unpublish first."}
-      </p>
-      <p className="m-help">
-        {ar
-          ? "تدعم هذه الواجهة الأسعار الأساسية البسيطة بكل العملات الموجودة. الأسعار المشروطة أو المتدرجة وأبعاد الخيارات الجديدة غير مدعومة هنا. يمكن إضافة سعر بالعملة الافتراضية إلى خيارات المسودة."
-          : "This interface edits simple base prices in existing currencies. Conditional/tiered pricing and new option dimensions are not supported here. Draft variants can receive a base price in the current default currency."}
-      </p>
+      <h2>{message(locale, "m0462")}</h2>
+      <p>{message(locale, "m0463")}</p>
+      <p className="m-help">{message(locale, "m0464")}</p>
       <div className="m-variant-list">
         {product.variants.map((v) => {
           const editable = simplePrices(v.prices || []);
@@ -247,7 +223,7 @@ export async function MerchantVariants({
                 <input type="hidden" name="currency" value={currency} />
                 <div className="m-form-grid">
                   <label>
-                    {ar ? "عنوان الخيار" : "Variant title"}
+                    {message(locale, "m0465")}
                     <input
                       name="title"
                       dir="auto"
@@ -257,7 +233,7 @@ export async function MerchantVariants({
                     />
                   </label>
                   <label>
-                    {ar ? "رمز المنتج" : "SKU"}
+                    {message(locale, "m0334")}
                     <input
                       name="sku"
                       defaultValue={v.sku || ""}
@@ -272,7 +248,7 @@ export async function MerchantVariants({
                       <input type="hidden" name="edit_prices" value="yes" />
                       {v.prices!.map((price) => (
                         <label key={price.id}>
-                          {ar ? "السعر" : "Price"} ·{" "}
+                          {message(locale, "m0466")} ·{" "}
                           <bdi>{price.currency_code.toUpperCase()}</bdi>
                           <input
                             name={`price_${price.id}`}
@@ -300,14 +276,14 @@ export async function MerchantVariants({
                           name="initialize_price"
                           value="yes"
                         />
-                        {ar
-                          ? `تعيين أول سعر بعملة ${currency.toUpperCase()} لهذا الخيار`
-                          : `Set the first ${currency.toUpperCase()} price for this variant`}
+                        {message(locale, "dynamic5", {
+                          v0: currency.toUpperCase(),
+                        })}
                       </label>
                       <label>
-                        {ar
-                          ? `السعر الأولي (${currency.toUpperCase()})`
-                          : `Initial price (${currency.toUpperCase()})`}
+                        {message(locale, "dynamic6", {
+                          v0: currency.toUpperCase(),
+                        })}
                         <input
                           name="price"
                           type="number"
@@ -318,18 +294,12 @@ export async function MerchantVariants({
                           aria-describedby={`price-help-${v.id}`}
                         />
                         <small id={`price-help-${v.id}`}>
-                          {ar
-                            ? "اترك المربع دون تحديد لحفظ العنوان والرمز فقط. لا يُضاف مخزون أو يُنشر المنتج تلقائياً."
-                            : "Leave the checkbox unchecked to save title/SKU only. This does not add stock or publish the product."}
+                          {message(locale, "m0467")}
                         </small>
                       </label>
                     </>
                   ) : (
-                    <p className="m-full">
-                      {ar
-                        ? "السعر غير قابل للتعديل هنا: تسعير غير بسيط أو خيار منشور دون سعر. عنوان الخيار والرمز قابلان للتعديل."
-                        : "Pricing is not editable here: advanced pricing or a published variant without a price. You may still edit title and SKU."}
-                    </p>
+                    <p className="m-full">{message(locale, "m0468")}</p>
                   )}
                   {editable &&
                     product.status === "draft" &&
@@ -343,16 +313,14 @@ export async function MerchantVariants({
                             name="add_currency_price"
                             value="yes"
                           />
-                          {ar
-                            ? "إضافة سعر بعملة سوق أخرى"
-                            : "Add a base price in another market currency"}
+                          {message(locale, "m0469")}
                         </label>
                         <label>
-                          {ar ? "عملة السعر الجديد" : "New price currency"}
+                          {message(locale, "m0470")}
                           <select name="new_currency" defaultValue="">
                             {" "}
                             <option value="" disabled>
-                              {ar ? "اختر العملة" : "Choose currency"}
+                              {message(locale, "m0081")}
                             </option>
                             {currencies
                               .filter(
@@ -367,7 +335,7 @@ export async function MerchantVariants({
                           </select>
                         </label>
                         <label>
-                          {ar ? "السعر الجديد" : "New currency price"}
+                          {message(locale, "m0471")}
                           <input
                             type="number"
                             name="new_currency_price"
@@ -386,14 +354,10 @@ export async function MerchantVariants({
                       value="yes"
                       required
                     />
-                    {ar
-                      ? "أؤكّد تعديل هذا الخيار وأسعاره"
-                      : "I confirm this variant and price change"}
+                    {message(locale, "m0472")}
                   </label>
                 </div>
-                <MerchantSubmit>
-                  {ar ? "حفظ الخيار والأسعار" : "Save variant & prices"}
-                </MerchantSubmit>
+                <MerchantSubmit>{message(locale, "m0473")}</MerchantSubmit>
               </form>
               <Stock
                 variant={v}
@@ -403,14 +367,9 @@ export async function MerchantVariants({
               />
               {product.status === "draft" && product.variants.length > 1 && (
                 <details className="m-variant-remove">
-                  <summary>
-                    {ar ? "إزالة هذا الخيار" : "Remove this variant"}
-                  </summary>
+                  <summary>{message(locale, "m0474")}</summary>
                   <p>
-                    {ar
-                      ? "اكتب رمز الخيار للتأكيد. لا يمكن إزالة آخر خيار أو خيار عليه حجز."
-                      : "Type its SKU to confirm. The last variant or a variant with reservations cannot be removed."}{" "}
-                    <bdi>{v.sku || v.id}</bdi>
+                    {message(locale, "m0475")} <bdi>{v.sku || v.id}</bdi>
                   </p>
                   <form action={removeVariant}>
                     <Fields
@@ -419,7 +378,7 @@ export async function MerchantVariants({
                       variant={v.id}
                     />
                     <label>
-                      {ar ? "تأكيد الرمز" : "Confirm SKU"}
+                      {message(locale, "m0476")}
                       <input
                         name="confirm_sku"
                         required
@@ -428,7 +387,7 @@ export async function MerchantVariants({
                       />
                     </label>
                     <MerchantSubmit className="m-button m-danger-button">
-                      {ar ? "إزالة الخيار" : "Remove variant"}
+                      {message(locale, "m0477")}
                     </MerchantSubmit>
                   </form>
                 </details>
@@ -440,17 +399,13 @@ export async function MerchantVariants({
       {product.status === "draft" && (
         <div className="m-variant-create-grid">
           <section>
-            <h3>{ar ? "إضافة قيمة خيار" : "Add an option value"}</h3>
-            <p className="m-help">
-              {ar
-                ? "أضف قيمة (مثل 200 g) لبُعد موجود، ثم اخترها عند إنشاء الخيار. القيم غير المستخدمة لا تُحذف تلقائيًا."
-                : "Add a value (such as 200 g) to an existing dimension, then select it when creating a variant. Unused values are not deleted automatically."}
-            </p>
+            <h3>{message(locale, "m0478")}</h3>
+            <p className="m-help">{message(locale, "m0479")}</p>
             <form action={addOptionValue} className="m-action-form">
               <Fields locale={locale} product={product.id} />
               <input type="hidden" name="currency" value={currency} />
               <label>
-                {ar ? "البُعد" : "Dimension"}
+                {message(locale, "m0480")}
                 <select name="option" required>
                   {product.options.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -460,30 +415,26 @@ export async function MerchantVariants({
                 </select>
               </label>
               <label>
-                {ar ? "القيمة الجديدة" : "New value"}
+                {message(locale, "m0481")}
                 <input name="value" dir="auto" required maxLength={100} />
               </label>
-              <MerchantSubmit>
-                {ar ? "إضافة القيمة" : "Add value"}
-              </MerchantSubmit>
+              <MerchantSubmit>{message(locale, "m0482")}</MerchantSubmit>
             </form>
           </section>
           <section>
-            <h3>{ar ? "إضافة خيار منتج" : "Add a product variant"}</h3>
+            <h3>{message(locale, "m0483")}</h3>
             <p className="m-help">
-              {ar
-                ? `خيار متتبّع المخزون، دون رصيد أولي، بسعر ${currency.toUpperCase()}. لا يمكن تكرار نفس توليفة القيم. تغيير العنوان وحده لا يغيّر قيم الخيارات.`
-                : `Managed inventory, no initial stock, ${currency.toUpperCase()} price. Duplicate option combinations are blocked. Renaming a variant does not change its option values.`}
+              {message(locale, "dynamic7", { v0: currency.toUpperCase() })}
             </p>
             <form action={createVariant} className="m-action-form">
               <Fields locale={locale} product={product.id} />
               <input type="hidden" name="currency" value={currency} />
               <label>
-                {ar ? "عنوان الخيار" : "Variant title"}
+                {message(locale, "m0465")}
                 <input name="title" dir="auto" required maxLength={100} />
               </label>
               <label>
-                {ar ? "رمز المنتج" : "SKU"}
+                {message(locale, "m0334")}
                 <input
                   name="sku"
                   required
@@ -505,9 +456,7 @@ export async function MerchantVariants({
                 </label>
               ))}
               <label>
-                {ar
-                  ? `السعر (${currency.toUpperCase()})`
-                  : `Price (${currency.toUpperCase()})`}
+                {message(locale, "dynamic8", { v0: currency.toUpperCase() })}
                 <input
                   name="price"
                   type="number"
@@ -518,9 +467,7 @@ export async function MerchantVariants({
                   dir="ltr"
                 />
               </label>
-              <MerchantSubmit>
-                {ar ? "إنشاء الخيار" : "Create variant"}
-              </MerchantSubmit>
+              <MerchantSubmit>{message(locale, "m0484")}</MerchantSubmit>
             </form>
           </section>
         </div>

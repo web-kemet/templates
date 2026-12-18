@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { merchantCookieOptions } from "./merchant-cookie";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,7 +19,7 @@ import {
   skuInput,
 } from "./merchant-validation";
 function localeOf(form: FormData) {
-  return form.get("locale") === "ar" ? "ar" : "en";
+  return merchantLocale(form.get("locale"));
 }
 export async function merchantLogout(form: FormData) {
   const locale = localeOf(form);

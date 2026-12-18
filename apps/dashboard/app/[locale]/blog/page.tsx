@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { createBlog } from "../../../lib/blog-actions";
@@ -34,36 +35,20 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="blog">
       <div className="m-page-heading">
-        <h1>{ar ? "المجلّة والمقالات" : "Journal & articles"}</h1>
+        <h1>{message(locale, "m0389")}</h1>
         <form action={createBlog}>
           <input type="hidden" name="locale" value={locale} />
-          <MerchantSubmit>{ar ? "مسودة جديدة" : "New draft"}</MerchantSubmit>
+          <MerchantSubmit>{message(locale, "m0569")}</MerchantSubmit>
         </form>
       </div>
-      {query.error && (
-        <p role="alert">
-          {ar ? "تعذّر إنشاء المسودة." : "Could not create draft."}
-        </p>
-      )}
+      {query.error && <p role="alert">{message(locale, "m0570")}</p>}
       {!result ? (
-        <p role="alert">
-          {ar
-            ? "تعذّر تحميل المقالات. تحقق من تطبيق ترحيل قاعدة البيانات."
-            : "Articles unavailable. Ensure the blog database migration is applied."}
-        </p>
+        <p role="alert">{message(locale, "m0571")}</p>
       ) : (
         <section className="m-panel">
-          <p>
-            {ar
-              ? "لا تُعرض المسودات في المتجر."
-              : "Drafts are never shown in the storefront."}
-          </p>
+          <p>{message(locale, "m0572")}</p>
           {!result.posts.length ? (
-            <p>
-              {ar
-                ? "لا توجد مقالات بعد. ابدأ بمسودة."
-                : "No articles yet. Start with a draft."}
-            </p>
+            <p>{message(locale, "m0573")}</p>
           ) : (
             <ul>
               {result.posts.map((p) => (
@@ -72,29 +57,22 @@ export default async function Page({
                     {p.draft[`title_${locale}`] ||
                       p.draft.title_en ||
                       p.draft.title_ar ||
-                      (ar ? "مسودة دون عنوان" : "Untitled draft")}
+                      message(locale, "m0050")}
                   </a>{" "}
                   —{" "}
                   {p.published
-                    ? ar
-                      ? "منشور"
-                      : "Published"
-                    : ar
-                      ? "مسودة"
-                      : "Draft"}
+                    ? message(locale, "m0013")
+                    : message(locale, "m0014")}
                 </li>
               ))}
             </ul>
           )}
-          <nav
-            className="m-pagination"
-            aria-label={ar ? "صفحات المقالات" : "Article pages"}
-          >
+          <nav className="m-pagination" aria-label={message(locale, "m0574")}>
             {page > 1 && (
-              <a href={`?page=${page - 1}`}>{ar ? "السابق" : "Previous"}</a>
+              <a href={`?page=${page - 1}`}>{message(locale, "m0154")}</a>
             )}
             {page * 20 < result.count && (
-              <a href={`?page=${page + 1}`}>{ar ? "التالي" : "Next"}</a>
+              <a href={`?page=${page + 1}`}>{message(locale, "m0155")}</a>
             )}
           </nav>
         </section>

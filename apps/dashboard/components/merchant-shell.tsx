@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { admin } from "../lib/medusa-admin";
 import {
   LayoutDashboard,
@@ -16,7 +17,7 @@ export async function MerchantShell({
   active,
   children,
 }: {
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
   active:
     | "overview"
     | "products"
@@ -42,85 +43,85 @@ export async function MerchantShell({
   const sections = [
     {
       id: "customers",
-      label: ar ? "العملاء" : "Customers",
+      label: message(locale, "m0137"),
       href: `/${locale}/customers`,
       Icon: Users,
     },
     {
       id: "reports",
-      label: ar ? "تقارير الطلبات" : "Order reports",
+      label: message(locale, "m0386"),
       href: `/${locale}/reports`,
       Icon: ReceiptText,
     },
     {
       id: "orders",
-      label: ar ? "مراجعة الطلبات" : "Order review",
+      label: message(locale, "m0387"),
       href: `/${locale}/orders`,
       Icon: ShoppingBag,
     },
     {
       id: "payments",
-      label: ar ? "المدفوعات والفوترة" : "Payments & invoicing",
+      label: message(locale, "m0388"),
       href: `/${locale}/payments`,
       Icon: ReceiptText,
     },
     {
       id: "blog",
-      label: ar ? "المجلّة والمقالات" : "Journal & articles",
+      label: message(locale, "m0389"),
       href: `/${locale}/blog`,
       Icon: ReceiptText,
     },
     {
       id: "commerce",
-      label: ar ? "الأسواق والضرائب" : "Markets & tax",
+      label: message(locale, "m0390"),
       href: `/${locale}/commerce`,
       Icon: ReceiptText,
     },
     {
       id: "shipping",
-      label: ar ? "الشحن والتوصيل" : "Shipping & delivery",
+      label: message(locale, "m0391"),
       href: `/${locale}/shipping`,
       Icon: Package,
     },
     {
       id: "media",
-      label: ar ? "مكتبة الصور" : "Media library",
+      label: message(locale, "m0392"),
       href: `/${locale}/media`,
       Icon: Package,
     },
     {
       id: "content",
-      label: ar ? "محتوى المتجر" : "Storefront content",
+      label: message(locale, "m0393"),
       href: `/${locale}/content`,
       Icon: LayoutDashboard,
     },
     {
       id: "settings",
-      label: ar ? "هوية المتجر" : "Store branding",
+      label: message(locale, "m0394"),
       href: `/${locale}/settings`,
       Icon: LayoutDashboard,
     },
     {
       id: "overview",
-      label: ar ? "نظرة عامة" : "Overview",
+      label: message(locale, "m0001"),
       href: `/${locale}`,
       Icon: LayoutDashboard,
     },
     {
       id: "products",
-      label: ar ? "المنتجات" : "Products",
+      label: message(locale, "m0003"),
       href: `/${locale}/products`,
       Icon: Package,
     },
     {
       id: "new-product",
-      label: ar ? "إضافة منتج" : "Add product",
+      label: message(locale, "m0007"),
       href: `/${locale}/products/new`,
       Icon: Package,
     },
     {
       id: "discounts",
-      label: ar ? "الخصومات والعروض" : "Discounts & offers",
+      label: message(locale, "m0008"),
       href: `/${locale}/discounts`,
       Icon: ReceiptText,
     },
@@ -128,13 +129,13 @@ export async function MerchantShell({
   return (
     <div className="m-workspace">
       <a href="#merchant-main" className="skip-link">
-        {ar ? "انتقل إلى المحتوى" : "Skip to content"}
+        {message(locale, "m0395")}
       </a>
       <aside className="m-sidebar">
         <a href={`/${locale}`} className="m-brand" dir="ltr">
           <img src={settings.logo} alt={storeName} width={135} height={29} />
         </a>
-        <nav aria-label={ar ? "قائمة الإدارة" : "Workspace menu"}>
+        <nav aria-label={message(locale, "m0396")}>
           {sections.map(({ id, href, label, Icon }) => (
             <a
               key={id}
@@ -145,46 +146,24 @@ export async function MerchantShell({
               {label}
             </a>
           ))}
-          <hr />
-          {[
-            { label: ar ? "الطلبات" : "Orders", Icon: ShoppingBag },
-            { label: ar ? "العملاء" : "Customers", Icon: Users },
-          ].map(({ label, Icon }) => (
-            <span
-              key={label}
-              aria-disabled="true"
-              title={ar ? "لم تُنفّذ بعد" : "Not implemented yet"}
-            >
-              <Icon aria-hidden="true" />
-              {label}
-              <small>{ar ? "لاحقًا" : "Planned"}</small>
-            </span>
-          ))}
         </nav>
-        <p className="m-sidebar-note">
-          {ar
-            ? "المنتجات والصور والمخزون والعروض متصلة. إدارة الموظفين والطلبات غير متاحة بعد."
-            : "Products, media, stock and offers are connected. Staff and order management are not yet available."}
-        </p>
+        <p className="m-sidebar-note">{message(locale, "m0400")}</p>
       </aside>
       <div className="m-body">
         <header className="m-topbar">
-          <span>{ar ? `إدارة ${storeName}` : `${storeName} merchant`}</span>
+          <span>{message(locale, "dynamic3", { v0: storeName })}</span>
           <div className="m-top-actions">
-            <a href={`?lang=${ar ? "en" : "ar"}`} lang={ar ? "en" : "ar"}>
-              {ar ? "English" : "العربية"}
-            </a>
             <form action={merchantLogout}>
               <input type="hidden" name="locale" value={locale} />
               <MerchantSubmit className="m-button m-outline">
-                {ar ? "خروج" : "Sign out"}
+                {message(locale, "m0401")}
               </MerchantSubmit>
             </form>
             <div className="m-mobile-menu">
               <MobileDrawer
-                label={ar ? "قائمة الإدارة" : "Workspace menu"}
-                title={ar ? `إدارة ${storeName}` : `${storeName} merchant`}
-                closeLabel={ar ? "إغلاق" : "Close"}
+                label={message(locale, "m0396")}
+                title={message(locale, "dynamic4", { v0: storeName })}
+                closeLabel={message(locale, "m0402")}
               >
                 {sections.map((s) => (
                   <MobileDrawerLink key={s.id} href={s.href}>
@@ -197,19 +176,12 @@ export async function MerchantShell({
         </header>
         <main id="merchant-main" className="m-main">
           <div className="m-session-label">
-            <bdi>{user.email}</bdi> ·{" "}
-            {ar ? "جلسة تاجر موثّقة" : "Authenticated merchant session"}
+            <bdi>{user.email}</bdi> · {message(locale, "m0403")}
           </div>
           {children}
           <footer className="m-footer">
-            <p>
-              {ar
-                ? "صلاحيات الخادم سارية. الدفع والفوترة غير مكتملين."
-                : "Backend permissions apply. Payments and invoicing remain incomplete."}
-            </p>
-            <a href={`/${locale}/dev/components`}>
-              {ar ? "مكوّنات المطوّرين" : "Developer components"}
-            </a>
+            <p>{message(locale, "m0404")}</p>
+            <a href={`/${locale}/dev/components`}>{message(locale, "m0405")}</a>
           </footer>
         </main>
       </div>

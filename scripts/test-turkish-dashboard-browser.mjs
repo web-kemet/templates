@@ -1,0 +1,372 @@
+// Real dashboard routes/layout/proxy/components/actions. ONLY the native admin adapter is synthetic.
+// Does not claim deployed authentication, provider I/O or merchant-data persistence acceptance.
+import assert from "node:assert/strict";
+import {
+  mkdtemp,
+  mkdir,
+  cp,
+  copyFile,
+  writeFile,
+  readFile,
+  symlink,
+  rm,
+} from "node:fs/promises";
+import { resolve } from "node:path";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
+import { expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { launchBrowser } from "./browser.mjs";
+const root = resolve(import.meta.dirname, "..");
+await mkdir(resolve(root, ".local"), { recursive: true });
+const temp = await mkdtemp(resolve(root, ".local/turkish-dashboard-"));
+let child, browser, authBackend;
+const authRequests = [];
+const logs = [];
+const env = {
+  ...process.env,
+  NODE_ENV: "production",
+  NEXT_TELEMETRY_DISABLED: "1",
+  MERCHANT_AUTH_EMAIL_ENABLED: "true",
+  MERCHANT_AUTH_BRIDGE_SECRET: "fixture-not-live-bridge-".repeat(3),
+};
+function run(args) {
+  return new Promise((ok, fail) => {
+    const p = spawn(
+      resolve(root, "apps/dashboard/node_modules/.bin/next"),
+      args,
+      { cwd: temp, env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const timer = setTimeout(() => {
+      p.kill("SIGKILL");
+      fail(Error("Fixture build deadline"));
+    }, 150000);
+    p.stdout.on("data", (x) => logs.push(x.toString()));
+    p.stderr.on("data", (x) => logs.push(x.toString()));
+    p.once("exit", (code) => {
+      clearTimeout(timer);
+      code === 0 ? ok() : fail(Error(logs.join("").slice(-5000)));
+    });
+    p.once("error", fail);
+  });
+}
+try {
+  authBackend = createHttpServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    if (
+      ![
+        "/integrations/merchant-auth/reset/request",
+        "/admin/merchant-security",
+      ].includes(req.url)
+    ) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    authRequests.push({
+      path: req.url,
+      body: JSON.parse(raw),
+      bridge: req.headers["x-merchant-auth-bridge"],
+      authorization: req.headers.authorization,
+    });
+    res.writeHead(202, { "Content-Type": "application/json" });
+    res.end('{"success":true}');
+  });
+  await new Promise((ok) => authBackend.listen(0, "127.0.0.1", ok));
+  env.MEDUSA_BACKEND_URL = `http://127.0.0.1:${authBackend.address().port}`;
+  await symlink(
+    resolve(root, "apps/dashboard/node_modules"),
+    resolve(temp, "node_modules"),
+    "dir",
+  );
+  for (const dir of ["app", "components", "lib", "public"])
+    await cp(resolve(root, "apps/dashboard", dir), resolve(temp, dir), {
+      recursive: true,
+    });
+  for (const file of [
+    "proxy.ts",
+    "next.config.ts",
+    "tsconfig.json",
+    "next-env.d.ts",
+  ])
+    await copyFile(resolve(root, "apps/dashboard", file), resolve(temp, file));
+  await writeFile(
+    resolve(temp, "package.json"),
+    JSON.stringify({
+      name: "turkish-dashboard-fixture",
+      private: true,
+      dependencies: { next: "16.2.11", react: "19.2.4", "react-dom": "19.2.4" },
+    }),
+  );
+  const original = await readFile(
+    resolve(root, "apps/dashboard/lib/medusa-admin.ts"),
+    "utf8",
+  );
+  let adapter = await readFile(
+    resolve(root, "scripts/fixtures/turkish-dashboard-admin.ts"),
+    "utf8",
+  );
+  adapter = adapter.replace(
+    /export type AdminProduct = any;\s*export type AdminVariant = any;\s*export type StockLocation = any;/,
+    original.slice(
+      original.indexOf("export type Merchant"),
+      original.indexOf("export async function stockLocations"),
+    ),
+  );
+  await writeFile(resolve(temp, "lib/medusa-admin.ts"), adapter);
+  await run(["build", "--webpack"]);
+  const probe = createServer();
+  await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
+  const port = probe.address().port;
+  await new Promise((ok) => probe.close(ok));
+  env.MERCHANT_DASHBOARD_ORIGIN = `http://127.0.0.1:${port}`;
+  child = spawn(
+    resolve(root, "apps/dashboard/node_modules/.bin/next"),
+    ["start", "--hostname", "0.0.0.0", "--port", String(port)],
+    { cwd: temp, env, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  await new Promise((ok, fail) => {
+    const timer = setTimeout(() => fail(Error("Start deadline")), 60000);
+    for (const stream of [child.stdout, child.stderr])
+      stream.on("data", (x) => {
+        logs.push(x.toString());
+        if (x.toString().includes("Ready in")) {
+          clearTimeout(timer);
+          ok();
+        }
+      });
+    child.once("exit", () => {
+      clearTimeout(timer);
+      fail(Error("Server exited"));
+    });
+  });
+  const origin = `http://127.0.0.1:${port}`;
+  browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "tr-TR" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let response = await page.goto(origin + "/products?q=ÇİLEK&status=draft");
+  assert.equal(new URL(page.url()).pathname, "/tr/products");
+  await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator("h1")).toContainText("Ürünler");
+  await expect(page.locator("[name=q]")).toHaveValue("ÇİLEK");
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/products\?/);
+  assert.equal(new URL(page.url()).searchParams.get("q"), "ÇİLEK");
+  assert.equal(new URL(page.url()).searchParams.get("status"), "draft");
+  assert.equal(
+    (await context.cookies()).find((c) => c.name === "bubbles-merchant-locale")
+      ?.value,
+    "en",
+  );
+  await page.goto(origin + "/products");
+  assert.equal(new URL(page.url()).pathname, "/en/products");
+  await page.goto(origin + "/tr/products?lang=tr");
+  assert.equal(
+    (await context.cookies()).some((c) => c.name === "bubbles-locale"),
+    false,
+  );
+  const routes = [
+    ["", "Genel bakış"],
+    ["products", "Ürünler"],
+    ["products/new", "Ürün ekle"],
+    ["products/prod_fixture", "Ürünü düzenle"],
+    ["products/import", "Toplu ürün yükleme"],
+    ["products/import?id=imp_" + "a".repeat(32), "Toplu ürün yükleme"],
+    ["discounts", "İndirimler ve teklifler"],
+    ["customers", "Müşteriler"],
+    ["customers/cus_fixture", "Müşteri kaydı"],
+    ["settings", "Mağaza markası"],
+    ["content", "Mağaza içeriği"],
+    ["media", "Medya kütüphanesi"],
+    ["commerce", "Pazarlar, para birimi ve vergi"],
+    ["shipping", "Kargo ve teslimat"],
+    ["blog", "Dergi ve makaleler"],
+    ["blog/post_fixture", "Makaleyi düzenle"],
+    ["orders", "Ödenmiş sipariş işlemleri"],
+    ["payments", "Ödemeler ve faturalama"],
+    ["payments/connection", "Ödeme hesabı bağlantısı"],
+    ["payments/setup/stripe", "Stripe"],
+    ["payments/setup/iyzico", "iyzico"],
+    ["payments/setup/moyasar", "Moyasar"],
+    ["payments?gateway=nowpayments", "Ödemeler ve faturalama"],
+    ["payments/activity", "Ödeme hareketleri"],
+    ["payments/completions", "Ödeme tamamlama tanıları"],
+    ["reports", "Sipariş ve ödeme raporları"],
+    ["reports/jobs", "Özel rapor dosyaları"],
+    ["security", "Hesap güvenliği"],
+    ["login", "Satıcı girişi"],
+    ["forgot-password", "Parolanızı sıfırlayın"],
+    ["reset-password", "Yeni parola seçin"],
+    ["verify-email", "E-posta adresinizi doğrulayın"],
+    ["dev/components", "Aynı özen."],
+  ];
+  for (const [path, heading] of routes) {
+    response = await page.goto(`${origin}/tr/${path}`);
+    assert.equal(response.status(), 200, `${path} status`);
+    await expect(page.locator("h1").first()).toContainText(heading);
+    assert.equal(await page.locator("html").getAttribute("lang"), "tr");
+    await page
+      .locator("details")
+      .evaluateAll((nodes) => nodes.forEach((n) => (n.open = true)));
+    await page.evaluate(() => document.fonts.ready);
+    const body = await page.locator("body").innerText();
+    if (path.startsWith("products/import?id="))
+      assert.ok(body.includes("Dosyada yinelenen SKU"));
+    if (path === "media")
+      await expect(page.locator("[name=alt_en]").last()).toHaveValue(
+        "Merchant image description",
+      );
+    assert.ok(!body.includes("Application error"), path);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `${path} overflow ${width}`,
+      );
+    }
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      axe.violations.map((v) => ({
+        id: v.id,
+        targets: v.nodes.map((n) => n.target),
+      })),
+      [],
+      `axe ${path}`,
+    );
+    if (path === "products/prod_fixture") {
+      assert.ok(body.includes("Özgün Türkçe metin"));
+      await expect(page.locator("#variants")).toContainText("1.234");
+      await expect(page.locator("[name=title_en]")).toHaveValue(
+        "Merchant English title",
+      );
+      assert.ok(body.includes("USD"));
+    }
+    console.log("PASS Turkish populated route /tr/" + path);
+  }
+  const missing = await page.goto(origin + "/tr/blog/invalid!");
+  assert.equal(missing.status(), 404);
+  await expect(page.locator("h1")).toContainText("Sayfa bulunamadı");
+  await expect(
+    page.getByRole("link", { name: "Yönetim paneline dön", exact: true }),
+  ).toHaveAttribute("href", "/tr");
+  await page.goto(origin + "/tr/settings");
+  await page.locator("[name=name_en]").fill("Unchanged source language");
+  await page
+    .getByRole("button", { name: "Mağaza markasını kaydet", exact: true })
+    .click();
+  await expect(page.locator("p[role=status]")).toContainText(
+    "Ayarlar kaydedildi.",
+  );
+  await expect(page.locator("[name=name_en]")).toHaveValue(
+    "Unchanged source language",
+  );
+  assert.equal(new URL(page.url()).pathname, "/tr/settings");
+  await page.goto(origin + "/tr/products?q=ÇİLEK");
+  await page.getByRole("button", { name: "Uygula", exact: true }).click();
+  await expect(page).toHaveURL(/\/tr\/products/);
+  for (const locale of ["en", "ar"]) {
+    await page.goto(origin + `/${locale}/customers`);
+    await expect(page.locator("html")).toHaveAttribute(
+      "dir",
+      locale === "ar" ? "rtl" : "ltr",
+    );
+    await expect(page.locator("h1")).toContainText(
+      locale === "ar" ? "العملاء" : "Customers",
+    );
+  }
+  await context.addCookies([{ name: "fixture-fail", value: "1", url: origin }]);
+  for (const path of [
+    "products",
+    "customers",
+    "shipping",
+    "commerce",
+    "reports/jobs",
+  ]) {
+    await page.goto(origin + "/tr/" + path);
+    await expect(page.locator("main [role=alert]").first()).toBeVisible();
+  }
+  await context.clearCookies();
+  await page.goto(origin + "/tr/forgot-password");
+  await page.locator("[name=email]").fill("fixture@example.test");
+  await page
+    .getByRole("button", { name: "Sıfırlama bağlantısı gönder", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Hesap uygunsa");
+  assert.equal(authRequests.length, 1);
+  assert.equal(authRequests[0].body.locale, "tr");
+  assert.equal(
+    authRequests[0].path,
+    "/integrations/merchant-auth/reset/request",
+  );
+  assert.equal(authRequests[0].bridge, env.MERCHANT_AUTH_BRIDGE_SECRET);
+  await context.addCookies([
+    {
+      name: "bubbles-merchant",
+      value: "synthetic-session-not-real",
+      url: origin,
+    },
+  ]);
+  await page.goto(origin + "/tr/security");
+  await page
+    .getByRole("button", { name: "Doğrulama bağlantısı gönder", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("İstek kabul edildi");
+  assert.equal(authRequests.length, 2);
+  assert.equal(authRequests[1].path, "/admin/merchant-security");
+  assert.equal(authRequests[1].body.locale, "tr");
+  assert.equal(
+    authRequests[1].authorization,
+    "Bearer synthetic-session-not-real",
+  );
+  await page.goto(origin + "/tr/reset-password#token=do-not-transfer");
+  await expect(page).toHaveURL(/\/tr\/reset-password$/);
+  await expect(
+    page.getByRole("link", { name: "English", exact: true }),
+  ).not.toHaveAttribute("href", /token|do-not-transfer/);
+  assert.equal(authRequests.length, 2); // GET/locale switching never submits reset token.
+  const nojs = await browser.newContext({
+    javaScriptEnabled: false,
+    locale: "tr-TR",
+  });
+  const p = await nojs.newPage();
+  await p.goto(origin + "/tr/customers");
+  await p.locator("[name=q]").fill("Çağrı");
+  await p.getByRole("button", { name: "Ara", exact: true }).click();
+  await expect(p).toHaveURL(/\/tr\/customers\?/);
+  await expect(
+    p.getByRole("link", { name: "Çağrı Şen ıİşğçöü", exact: true }),
+  ).toBeVisible();
+  await nojs.close();
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS full Turkish dashboard production fixture: real layout/proxy/routes/components/actions, saved locale/filter switching, glyphs, source/currency preservation, populated/error/auth states, 320/390/1440px, axe, EN/AR and no-JavaScript search. Synthetic admin only; not deployment acceptance.",
+  );
+} finally {
+  if (browser) await browser.close();
+  if (authBackend) await new Promise((ok) => authBackend.close(ok));
+  if (child && child.exitCode === null) {
+    child.kill("SIGTERM");
+    await new Promise((ok) => {
+      child.once("exit", ok);
+      setTimeout(() => {
+        child.kill("SIGKILL");
+        ok();
+      }, 5000).unref();
+    });
+  }
+  await writeFile(
+    resolve(root, ".local/turkish-dashboard-browser.log"),
+    logs.join(""),
+  );
+  await rm(temp, { recursive: true, force: true });
+}

@@ -1,6 +1,6 @@
 # Consolidated acceptance — local passed, deployment blocked
 
-Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~63% estimate, not production-ready**.
+Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~66% estimate, not production-ready**.
 
 ## Repeatable commands
 
@@ -16,23 +16,26 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-895af0aa-e507-4cf3-a60d-d9bb897214a7/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-719f82cc-b3a5-4ba0-9593-294825893a59/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **71 tests** | Import, reporting, customer boundaries/projections, merchant validation, order/refund/email/provider paths |
+| Focused regression suite | PASS — **74 tests** | Merchant locale/dictionary separation and parity, import, reporting, customer boundaries/projections, merchant validation, order/refund/email/provider paths |
 | Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import, customer/address/customer-ID-only order reads and private background accounting/movement exports; synthetic provider I/O |
 | Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private dataset-specific job downloads |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
 | Customer browser suite | PASS | Real EN/AR directory/detail pages, synthetic authenticated admin, production-mode Next headers, search/paging, mobile/RTL/axe/no-JS, errors/empty and escaped content; not deployed login |
-| Dashboard production build | PASS | No Turkish dashboard completion implied |
+| Turkish dashboard browser suite | PASS | Real production-mode dashboard/proxy/routes/components/actions/BFF; synthetic admin/auth upstream, 33 populated scenarios, open panels, Turkish glyphs, 320/390/1440px, axe, EN/AR, no-JS, preference/filter/token boundaries |
+| Dashboard production build | PASS | EN/AR/TR local build; not deployed authentication acceptance |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |
 
-The latest run used `pnpm test:acceptance:release`: all nine local suites passed, and the command returned **2**, correctly refusing deployment/release approval. No external gate was marked passed.
+The latest run used `pnpm test:acceptance:release`: all ten local suites passed, and the command returned **2**, correctly refusing deployment/release approval. No external gate was marked passed.
 
 An earlier run (`.local/acceptance-b6ef4c2e-5fee-43b0-af88-f6ad27e4ab18/`) failed the browser fixture due to a cancellation/navigation race in the synthetic state adapter. The fixture now awaits the cancellation result before simulating worker completion. The latest full run includes that fix; the earlier failure was not reclassified as a pass.
+
+The first Turkish consolidated attempt (`.local/acceptance-740b5cbd-f3aa-49a6-b3b5-de1889ea42cb/`) exposed a stale refund source assertion expecting inline English/Arabic warnings. It was updated to verify only dictionary messages actually referenced by the refund controls; the warning contract remains checked. Subsequent complete runs passed.
 
 A later change must rerun relevant checks; this record is evidence of the named run, not a permanent green status for future source.
 
@@ -42,7 +45,7 @@ A later change must rerun relevant checks; this record is evidence of the named 
 - No target host, controlled merchant staging dataset, approved provider keys/accounts or sender/domain configuration was supplied or activated.
 - No real sandbox purchase/refund or email inbox test occurred. Apple Pay/method/domain and country/provider eligibility are not implied by synthetic adapters.
 - No second-brand clean deployment, restored-copy upgrade, target load/failure testing, off-host backup restoration or production handover occurred.
-- Turkish dashboard, complete performance analytics and legal invoice/compliance implementation are still open functionality, not merely external test blockers.
+- Turkish dashboard implementation is locally complete; target-host language/auth/email acceptance remains external. Complete performance analytics, wider merchant lifecycle and legal invoice/compliance implementation remain open functionality, not merely external test blockers.
 - Fiscal signing/certificates/authority submission and qualified legal/tax review cannot be certified by a local build.
 
 ## Target acceptance execution plan

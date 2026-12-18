@@ -122,6 +122,26 @@ test("merchant refund controls distinguish unknown from failed and use read-only
     "apps/dashboard/components/order-refund-controls.tsx",
     "utf8",
   );
+  const ts = require("../apps/dashboard/node_modules/typescript");
+  const translated = { exports: {} };
+  new Function(
+    "exports",
+    ts.transpileModule(
+      fs.readFileSync("packages/locale/src/merchant-messages.ts", "utf8"),
+      {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          target: ts.ScriptTarget.ES2022,
+        },
+      },
+    ).outputText,
+  )(translated.exports);
+  const referenced = [...source.matchAll(/message\(locale, "([^"]+)"\)/g)].map(
+    (match) => translated.exports.merchantMessages[match[1]],
+  );
+  const renderedContract =
+    source +
+    referenced.map((entry) => Object.values(entry).join("\n")).join("\n");
   for (const text of [
     "Current password",
     "MFA code",
@@ -133,7 +153,7 @@ test("merchant refund controls distinguish unknown from failed and use read-only
     "iyzico",
     "Crypto automatic refunds remain unsupported",
   ])
-    assert.ok(source.includes(text), text);
+    assert.ok(renderedContract.includes(text), text);
   assert.ok(source.includes("/reconcile"));
   const worker = fs.readFileSync(
     "apps/backend/src/jobs/merchant-order-refunds-reconcile.ts",

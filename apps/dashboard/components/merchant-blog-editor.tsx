@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState, useEffect, type ChangeEvent } from "react";
 import { saveBlog, type BlogState } from "../lib/blog-actions";
 export function MerchantBlogEditor({
@@ -7,7 +8,7 @@ export function MerchantBlogEditor({
   initial,
 }: {
   id: string;
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
   initial: BlogState;
 }) {
   const [state, action, pending] = useActionState(saveBlog, initial);
@@ -45,7 +46,7 @@ export function MerchantBlogEditor({
   }, [dirty]);
   const [preview, setPreview] = useState(false);
   const ar = locale === "ar";
-  const t = (en: string, a: string) => (ar ? a : en);
+  const contentLocale = ar ? "ar" : "en";
   return (
     <form
       action={action}
@@ -56,17 +57,12 @@ export function MerchantBlogEditor({
       <input type="hidden" name="locale" value={locale} />
       <p role="status" style={{ overflowWrap: "anywhere" }}>
         {state.publishedSlug
-          ? t("Published", "منشور") +
-            ` · /${locale}/blog/${state.publishedSlug}`
-          : t("Draft — not public", "مسودة — غير منشورة")}
-        {dirty ? t(" · Unsaved edits", " · تعديلات غير محفوظة") : ""}
+          ? message(locale, "m0013") +
+            ` · /${contentLocale}/blog/${state.publishedSlug}`
+          : message(locale, "m0030")}
+        {dirty ? message(locale, "m0031") : ""}
       </p>
-      <p>
-        {t(
-          "Save draft keeps the public article unchanged. Publish replaces its public snapshot. Changing a published slug changes its URL; old URLs will return not found. Unpublish keeps the saved draft; unsaved edits remain in this form.",
-          "حفظ المسودة لا يغيّر المقال المنشور. النشر يستبدل نسخته العامة. تغيير الرابط المنشور يغيّر عنوان المقال؛ وتصبح الروابط القديمة غير موجودة. إلغاء النشر يبقي المسودة المحفوظة والتعديلات غير المحفوظة في النموذج.",
-        )}
-      </p>
+      <p>{message(locale, "m0032")}</p>
       {state.notice && (
         <p
           role={
@@ -77,27 +73,18 @@ export function MerchantBlogEditor({
           className="m-notice"
         >
           {state.notice === "conflict"
-            ? t(
-                "Article changed or slug already published. Your edits are preserved. Copy your work before reloading.",
-                "تغيّر المقال أو الرابط منشور بالفعل. تعديلاتك محفوظة في النموذج. انسخ عملك قبل إعادة التحميل.",
-              )
+            ? message(locale, "m0033")
             : ["error", "invalid"].includes(state.notice)
-              ? t(
-                  "Could not save. Check values, confirmation and slug uniqueness. If another editor saved, copy your work then reload.",
-                  "تعذّر الحفظ. تحقق من القيم والتأكيد وعدم تكرار الرابط. إذا عدّل مستخدم آخر المقال، انسخ عملك ثم أعد التحميل.",
-                )
+              ? message(locale, "m0034")
               : state.notice === "published"
-                ? t("Article published.", "تم نشر المقال.")
+                ? message(locale, "m0035")
                 : state.notice === "unpublished"
-                  ? t(
-                      "Article removed from public view; draft preserved.",
-                      "أُخفي المقال عن الجمهور مع حفظ المسودة.",
-                    )
-                  : t("Draft saved.", "تم حفظ المسودة.")}
+                  ? message(locale, "m0036")
+                  : message(locale, "m0037")}
         </p>
       )}
       <label>
-        {t("URL slug", "اسم الرابط")}
+        {message(locale, "m0038")}
         <input
           name="slug"
           value={values.slug}
@@ -107,34 +94,18 @@ export function MerchantBlogEditor({
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           dir="ltr"
         />
-        <small>
-          {t(
-            "Lowercase English letters, numbers and hyphens. Required to publish.",
-            "حروف إنجليزية صغيرة وأرقام وشرطات. مطلوب للنشر.",
-          )}
-        </small>
+        <small>{message(locale, "m0039")}</small>
       </label>
       <div className="m-form-grid">
         {(["en", "ar"] as const).map((lang) => (
           <fieldset key={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
             <legend>{lang === "ar" ? "العربية" : "English"}</legend>
             {[
-              ["title", t("Title", "العنوان"), 160],
-              ["excerpt", t("Summary", "الملخص"), 500],
-              ["author", t("Author (optional)", "الكاتب (اختياري)"), 160],
-              [
-                "seo",
-                t("SEO description (optional)", "وصف محركات البحث (اختياري)"),
-                320,
-              ],
-              [
-                "body",
-                t(
-                  "Article body — plain-text paragraphs",
-                  "نص المقال — فقرات نصية",
-                ),
-                40000,
-              ],
+              ["title", message(locale, "m0040"), 160],
+              ["excerpt", message(locale, "m0041"), 500],
+              ["author", message(locale, "m0042"), 160],
+              ["seo", message(locale, "m0043"), 320],
+              ["body", message(locale, "m0044"), 40000],
             ].map(([key, label, max]) => (
               <label key={key}>
                 {label}
@@ -162,7 +133,7 @@ export function MerchantBlogEditor({
         ))}
       </div>
       <label>
-        {t("Cover image URL", "رابط صورة الغلاف")}
+        {message(locale, "m0045")}
         <input
           name="cover"
           maxLength={2000}
@@ -171,21 +142,15 @@ export function MerchantBlogEditor({
           disabled={pending}
           dir="ltr"
         />
-        <small>
-          {t(
-            "Copy a URL from the media library. Optional; both alt texts are required when a cover is used.",
-            "انسخ الرابط من مكتبة الصور. الصورة اختيارية؛ وعند استخدامها يلزم وصفها باللغتين.",
-          )}
-        </small>
+        <small>{message(locale, "m0046")}</small>
         <a href={`/${locale}/media`} target="_blank" rel="noreferrer">
-          {t("Open media library", "فتح مكتبة الصور")}
+          {message(locale, "m0047")}
         </a>
       </label>
       <div className="m-form-grid">
         {(["en", "ar"] as const).map((lang) => (
           <label key={lang}>
-            {t("Cover alternative text", "وصف صورة الغلاف")} ·{" "}
-            {lang === "ar" ? "العربية" : "English"}
+            {message(locale, "m0048")} · {lang === "ar" ? "العربية" : "English"}
             <input
               name={`alt_${lang}`}
               maxLength={300}
@@ -203,24 +168,18 @@ export function MerchantBlogEditor({
         onClick={() => setPreview(!preview)}
         aria-expanded={preview}
       >
-        {t("Toggle current text preview", "عرض/إخفاء معاينة النص الحالي")}
+        {message(locale, "m0049")}
       </button>
       {preview && (
         <article className="m-panel">
           <h2>
-            {values[`title_${locale}`] ||
-              t("Untitled draft", "مسودة دون عنوان")}
+            {values[`title_${contentLocale}`] || message(locale, "m0050")}
           </h2>
-          <p>{values[`excerpt_${locale}`]}</p>
+          <p>{values[`excerpt_${contentLocale}`]}</p>
           <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {values[`body_${locale}`]}
+            {values[`body_${contentLocale}`]}
           </div>
-          <small>
-            {t(
-              "Current form text — not saved or published by previewing. Not a full storefront preview.",
-              "نص النموذج الحالي — المعاينة لا تحفظ ولا تنشر. ليست معاينة كاملة للمتجر.",
-            )}
-          </small>
+          <small>{message(locale, "m0051")}</small>
         </article>
       )}
       <button
@@ -229,14 +188,11 @@ export function MerchantBlogEditor({
         value="save"
         disabled={pending}
       >
-        {t("Save draft", "حفظ المسودة")}
+        {message(locale, "m0052")}
       </button>
       <label className="m-check">
         <input type="checkbox" name="confirm" disabled={pending} />
-        {t(
-          "I confirm publishing or unpublishing this article.",
-          "أؤكد نشر هذا المقال أو إلغاء نشره.",
-        )}
+        {message(locale, "m0053")}
       </label>
       <div className="m-form-grid">
         <button
@@ -245,7 +201,7 @@ export function MerchantBlogEditor({
           value="publish"
           disabled={pending}
         >
-          {t("Publish article", "نشر المقال")}
+          {message(locale, "m0054")}
         </button>
         <button
           className="m-button m-outline"
@@ -254,7 +210,7 @@ export function MerchantBlogEditor({
           formNoValidate
           disabled={pending || !state.publishedSlug}
         >
-          {t("Unpublish (keep draft)", "إلغاء النشر (مع حفظ المسودة)")}
+          {message(locale, "m0055")}
         </button>
       </div>
     </form>

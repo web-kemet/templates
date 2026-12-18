@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState } from "react";
 import { saveLibrary } from "../lib/library-actions";
 export function LibraryForm({
@@ -7,7 +8,7 @@ export function LibraryForm({
   asset,
 }: {
   revision: string;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "tr";
   asset?: { id: string; alt_en: string; alt_ar: string };
 }) {
   const [state, action, pending] = useActionState(saveLibrary, {
@@ -35,17 +36,13 @@ export function LibraryForm({
       {state.notice && (
         <p role={state.notice === "saved" ? "status" : "alert"}>
           {state.notice === "saved"
-            ? ar
-              ? "حُفظت الصورة أو أوصافها."
-              : "Image or descriptions saved."
-            : ar
-              ? "لم يتم الحفظ. راجع الصورة والأوصاف؛ أعد التحميل إذا تغيّرت المكتبة."
-              : "Not saved. Check image and descriptions; reload if the library changed. Re-select the file before retrying."}
+            ? message(locale, "m0022")
+            : message(locale, "m0023")}
         </p>
       )}
       {!asset && (
         <label>
-          {ar ? "الصورة" : "Image"}
+          {message(locale, "m0024")}
           <input
             type="file"
             name="image"
@@ -55,7 +52,7 @@ export function LibraryForm({
         </label>
       )}
       <label>
-        {ar ? "الوصف البديل — الإنجليزية" : "Alternative text — English"}
+        {message(locale, "m0025")}
         <input
           name="alt_en"
           defaultValue={state.values.alt_en}
@@ -64,7 +61,7 @@ export function LibraryForm({
         />
       </label>
       <label>
-        {ar ? "الوصف البديل — العربية" : "Alternative text — Arabic"}
+        {message(locale, "m0026")}
         <input
           name="alt_ar"
           dir="rtl"
@@ -75,16 +72,10 @@ export function LibraryForm({
       </label>
       <button type="submit" disabled={pending}>
         {pending
-          ? ar
-            ? "جارٍ الحفظ…"
-            : "Saving…"
+          ? message(locale, "m0027")
           : asset
-            ? ar
-              ? "حفظ الأوصاف"
-              : "Save descriptions"
-            : ar
-              ? "رفع الصورة"
-              : "Upload image"}
+            ? message(locale, "m0028")
+            : message(locale, "m0029")}
       </button>
     </form>
   );

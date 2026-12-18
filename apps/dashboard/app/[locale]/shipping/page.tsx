@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import {
@@ -24,12 +25,8 @@ export default async function Page({
     <MerchantShell locale={locale} active="shipping">
       <div className="m-page-heading">
         <div>
-          <h1>{locale === "ar" ? "الشحن والتوصيل" : "Shipping & delivery"}</h1>
-          <p>
-            {locale === "ar"
-              ? "ملفات الشحن ومناطق الخدمة والأسعار الثابتة."
-              : "Shipping profiles, country coverage and flat rates."}
-          </p>
+          <h1>{message(locale, "m0391")}</h1>
+          <p>{message(locale, "m0833")}</p>
         </div>
       </div>
       {data ? (
@@ -39,11 +36,7 @@ export default async function Page({
           notice={(await searchParams).notice}
         />
       ) : (
-        <p role="alert">
-          {locale === "ar"
-            ? "تعذّر تحميل إعدادات الشحن. أعد المحاولة."
-            : "Shipping setup unavailable. Reload to retry."}
-        </p>
+        <p role="alert">{message(locale, "m0834")}</p>
       )}
     </MerchantShell>
   );

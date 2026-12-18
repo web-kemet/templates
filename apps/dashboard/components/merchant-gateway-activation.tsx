@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState } from "react";
 import { merchantSelectionAction } from "../lib/merchant-selection-actions";
 export function MerchantGatewayActivation({
@@ -9,7 +10,7 @@ export function MerchantGatewayActivation({
   selected,
   verification,
 }: {
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "tr";
   gateway: string;
   draftRevision: number;
   revision: number;
@@ -21,53 +22,27 @@ export function MerchantGatewayActivation({
       revision,
       attempt: 0,
     });
-  const t = (en: string, arabic: string) => (ar ? arabic : en);
   return (
     <section className="m-panel">
-      <h2>{t("Merchant sandbox checkout", "الدفع التجريبي بحساب التاجر")}</h2>
+      <h2>{message(locale, "m0185")}</h2>
       <p>
-        {t("Selected gateway:", "البوابة المحددة:")}{" "}
-        <strong>
-          {selected ||
-            t("None — new checkouts disabled", "لا توجد — الدفع الجديد معطل")}
-        </strong>
+        {message(locale, "m0186")}{" "}
+        <strong>{selected || message(locale, "m0187")}</strong>
       </p>
       <p>
-        {t("Account read check:", "فحص قراءة الحساب:")} {verification}
+        {message(locale, "m0188")} {verification}
       </p>
-      <p>
-        {t(
-          "Verify saved test credentials, then explicitly enable this gateway for NEW test checkouts. Saving/replacing a draft alone never switches the active account. Disabling stops new sessions, not existing payments/refunds. No merchant key edits or redeploy are needed after installation.",
-          "تحقق من بيانات الاختبار المحفوظة ثم فعّل البوابة صراحة لعمليات الدفع التجريبية الجديدة. حفظ المسودة أو استبدالها لا يبدل الحساب النشط. التعطيل يمنع الجلسات الجديدة ولا يلغي الدفعات والاستردادات السابقة. لا يلزم تعديل مفاتيح النشر أو إعادة النشر بعد التثبيت.",
-        )}
-      </p>
-      <p>
-        {t(
-          "Read access is not proof of payment readiness, matching publishable keys, domain/webhook setup or wallet approval. These remain separate merchant/provider checks. Live conventional checkout remains blocked. NOWPayments has separate isolated-staging controls when installed.",
-          "صلاحية القراءة لا تثبت جاهزية الدفع أو تطابق المفاتيح العامة أو إعداد النطاق والإشعارات أو اعتماد المحافظ. تظل هذه فحوصاً منفصلة. الدفع الفعلي للبوابات التقليدية محظور. تتوفر أدوات منفصلة لاختبار NOWPayments المعزول عند تثبيتها.",
-        )}
-      </p>
+      <p>{message(locale, "m0189")}</p>
+      <p>{message(locale, "m0190")}</p>
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "error"
-            ? t(
-                "No change confirmed. Reload current revisions and verify owner/password/MFA, saved test credentials and fresh account read. Never repeat an uncertain payment.",
-                "لم يُؤكد التغيير. أعد تحميل الإصدارات وتحقق من المالك وكلمة المرور والمصادقة وبيانات الاختبار وفحص القراءة الحديث. لا تكرر دفعة مجهولة النتيجة.",
-              )
+            ? message(locale, "m0191")
             : state.notice === "verified"
-              ? t(
-                  "Account read confirmed. Review gateway prerequisites before enabling sandbox checkout.",
-                  "تم تأكيد قراءة الحساب. راجع متطلبات البوابة قبل تفعيل الدفع التجريبي.",
-                )
+              ? message(locale, "m0192")
               : state.notice === "enabled"
-                ? t(
-                    "Sandbox gateway selected. Existing sessions retain their original account.",
-                    "تم اختيار البوابة التجريبية. تحتفظ الجلسات السابقة بحسابها الأصلي.",
-                  )
-                : t(
-                    "New merchant checkouts disabled. Existing obligations remain recoverable.",
-                    "تم تعطيل الدفعات الجديدة. تبقى التزامات الدفع السابقة قابلة للمتابعة.",
-                  )}
+                ? message(locale, "m0193")
+                : message(locale, "m0194")}
         </p>
       )}
       <form key={state.attempt} action={action}>
@@ -76,7 +51,7 @@ export function MerchantGatewayActivation({
         <input type="hidden" name="draft_revision" value={draftRevision} />
         <input type="hidden" name="revision" value={state.revision} />
         <label>
-          {t("Your staff password", "كلمة مرور الموظف")}
+          {message(locale, "m0195")}
           <input
             name="password"
             type="password"
@@ -86,7 +61,7 @@ export function MerchantGatewayActivation({
           />
         </label>
         <label>
-          {t("Authenticator code if enabled", "رمز المصادقة إن كانت مفعلة")}
+          {message(locale, "m0196")}
           <input
             name="mfa_code"
             type="password"
@@ -97,27 +72,24 @@ export function MerchantGatewayActivation({
         </label>
         <label>
           <input type="checkbox" name="confirm_checkout" value="yes" />
-          {t(
-            "I understand this changes NEW sandbox checkouts only and does not cancel existing payment obligations.",
-            "أفهم أن هذا يغير الدفعات التجريبية الجديدة فقط ولا يلغي التزامات الدفع السابقة.",
-          )}
+          {message(locale, "m0197")}
         </label>
         <button
           name="operation"
           value="verify"
           disabled={pending || draftRevision < 1}
         >
-          {t("1. Verify account read", "١. التحقق من قراءة الحساب")}
+          {message(locale, "m0198")}
         </button>
         <button
           name="operation"
           value="enable"
           disabled={pending || draftRevision < 1}
         >
-          {t("2. Enable this sandbox gateway", "٢. تفعيل البوابة التجريبية")}
+          {message(locale, "m0199")}
         </button>
         <button name="operation" value="disable" disabled={pending}>
-          {t("Disable NEW merchant checkouts", "تعطيل الدفعات الجديدة")}
+          {message(locale, "m0200")}
         </button>
       </form>
     </section>

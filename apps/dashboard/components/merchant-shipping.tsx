@@ -1,3 +1,5 @@
+import { countryName } from "@bubbles/locale/merchant";
+import { message } from "@bubbles/locale/merchant-messages";
 import { currencyStep } from "../lib/merchant-validation";
 import { saveShipping } from "../lib/shipping-actions";
 import { MerchantSubmit } from "./merchant-submit";
@@ -41,11 +43,10 @@ export function MerchantShipping({
   notice,
 }: {
   data: ShippingSetup;
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
   notice?: string;
 }) {
   const ar = locale === "ar";
-  const t = (en: string, arabic: string) => (ar ? arabic : en);
   const sets = data.locations.flatMap((l) =>
     l.fulfillment_sets
       .filter((s) => s.type === "shipping")
@@ -71,32 +72,24 @@ export function MerchantShipping({
   const confirm = (
     <label className="m-check">
       <input type="checkbox" name="confirm" required />
-      {t(
-        "I confirm this shipping configuration change.",
-        "أؤكد هذا التغيير في إعدادات الشحن.",
-      )}
+      {message(locale, "m0406")}
     </label>
   );
   const name = (value = "") => (
     <label>
-      {t("Name", "الاسم")}
+      {message(locale, "m0407")}
       <input name="name" maxLength={100} required defaultValue={value} />
     </label>
   );
   const prices = (values: { currency_code: string; amount: number }[] = []) => (
     <fieldset>
-      <legend>
-        {t(
-          "Flat amounts — blank means unavailable in that currency",
-          "الأسعار الثابتة — اترك العملة فارغة لعدم إتاحتها",
-        )}
-      </legend>
+      <legend>{message(locale, "m0408")}</legend>
       <div className="m-form-grid">
         {data.currencies.map((c) => (
           <label key={c}>
             {c.toUpperCase()}
             <input
-              aria-label={`${t("Shipping amount", "مبلغ الشحن")} ${c.toUpperCase()}`}
+              aria-label={`${message(locale, "m0409")} ${c.toUpperCase()}`}
               dir="ltr"
               name={`price_${c}`}
               type="number"
@@ -114,68 +107,45 @@ export function MerchantShipping({
   );
   return (
     <div className="m-shipping m-content">
-      <p className="m-notice">
-        {t(
-          "Only manual flat shipping is supported here. No live carrier connection or delivery-time promise. Checkout still checks address, currency, profile and cart; mixed-profile carts remain blocked.",
-          "تدعم هذه الصفحة الشحن اليدوي بسعر ثابت فقط، دون اتصال بشركة شحن أو وعد بموعد تسليم. يتحقق الدفع من العنوان والعملة والملف والسلة؛ وتبقى السلال متعددة ملفات الشحن محظورة.",
-        )}
-      </p>
+      <p className="m-notice">{message(locale, "m0410")}</p>
       {notice && (
         <p role={notice === "saved" ? "status" : "alert"} className="m-notice">
           {notice === "saved"
-            ? t("Shipping configuration saved.", "تم حفظ إعدادات الشحن.")
-            : t(
-                "Could not save. Nothing is automatically retried. Check the values and reload if another editor made changes.",
-                "تعذّر الحفظ. لا تتم إعادة المحاولة تلقائياً. تحقق من القيم وأعد التحميل إذا عدّل مستخدم آخر الإعدادات.",
-              )}
+            ? message(locale, "m0411")
+            : message(locale, "m0412")}
         </p>
       )}
       <section className="m-panel">
-        <h2>{t("1. Shipping profiles", "١. ملفات الشحن")}</h2>
-        <p>
-          {t(
-            "Assign profiles from each product’s edit page. Creating a profile does not change any product.",
-            "عيّن الملف من صفحة تعديل كل منتج. إنشاء ملف لا يغيّر المنتجات.",
-          )}
-        </p>
+        <h2>{message(locale, "m0413")}</h2>
+        <p>{message(locale, "m0414")}</p>
         <ul>
           {data.profiles.map((p) => (
             <li key={p.id}>{p.name}</li>
           ))}
         </ul>
         <details>
-          <summary>{t("Create shipping profile", "إنشاء ملف شحن")}</summary>
+          <summary>{message(locale, "m0415")}</summary>
           <form action={saveShipping} data-testid="profile-form">
             {hidden("profile")}
             {name()}
             {confirm}
-            <MerchantSubmit>
-              {t("Create profile", "إنشاء الملف")}
-            </MerchantSubmit>
+            <MerchantSubmit>{message(locale, "m0416")}</MerchantSubmit>
           </form>
         </details>
       </section>
       <section className="m-panel">
-        <h2>
-          {t("2. Locations & country zones", "٢. المواقع ومناطق البلدان")}
-        </h2>
+        <h2>{message(locale, "m0417")}</h2>
         {data.locations.map((l) => (
           <div key={l.id}>
             <h3>{l.name}</h3>
             <p>
               {l.sales_channels.some((c) => c.id === data.channel_id)
-                ? t(
-                    "Default sales channel linked",
-                    "مرتبط بقناة البيع الافتراضية",
-                  )
-                : t(
-                    "Needs default sales-channel link in stock-location administration",
-                    "يحتاج إلى ربط قناة البيع الافتراضية من إدارة مواقع المخزون",
-                  )}{" "}
+                ? message(locale, "m0418")
+                : message(locale, "m0419")}{" "}
               ·{" "}
               {l.fulfillment_providers.some((p) => p.id === "manual_manual")
-                ? t("Manual fulfillment linked", "الشحن اليدوي مرتبط")
-                : t("Manual fulfillment not linked", "الشحن اليدوي غير مرتبط")}
+                ? message(locale, "m0420")
+                : message(locale, "m0421")}
             </p>
             {(!l.sales_channels.some((c) => c.id === data.channel_id) ||
               !l.fulfillment_providers.some(
@@ -184,19 +154,9 @@ export function MerchantShipping({
               <form action={saveShipping} data-testid="link-location-form">
                 {hidden("link_location")}
                 <input type="hidden" name="location_id" value={l.id} />
-                <p>
-                  {t(
-                    "Add the default sales channel and manual fulfillment links without removing any existing links.",
-                    "إضافة روابط قناة البيع الافتراضية والشحن اليدوي دون إزالة الروابط الحالية.",
-                  )}
-                </p>
+                <p>{message(locale, "m0422")}</p>
                 {confirm}
-                <MerchantSubmit>
-                  {t(
-                    "Enable location for storefront shipping",
-                    "تمكين الموقع لشحن المتجر",
-                  )}
-                </MerchantSubmit>
+                <MerchantSubmit>{message(locale, "m0423")}</MerchantSubmit>
               </form>
             )}
           </div>
@@ -210,7 +170,7 @@ export function MerchantShipping({
                   {i ? ", " : ""}
                   {g.type === "country"
                     ? g.country_code.toUpperCase()
-                    : t("Advanced coverage", "تغطية متقدمة")}
+                    : message(locale, "m0424")}
                 </span>
               ))}
             </li>
@@ -221,7 +181,7 @@ export function MerchantShipping({
           .map((z) => (
             <details key={z.id}>
               <summary>
-                {t("Edit country coverage", "تعديل تغطية البلدان")} — {z.name}
+                {message(locale, "m0425")} — {z.name}
               </summary>
               <form action={saveShipping} data-testid="zone-edit-form">
                 {hidden("update_zone")}
@@ -229,10 +189,7 @@ export function MerchantShipping({
                 <input type="hidden" name="zone_id" value={z.id} />
                 {name(z.name)}
                 <label>
-                  {t(
-                    "ISO country codes, comma-separated",
-                    "رموز البلدان ISO مفصولة بفاصلة",
-                  )}
+                  {message(locale, "m0426")}
                   <input
                     name="countries"
                     dir="ltr"
@@ -243,31 +200,22 @@ export function MerchantShipping({
                       .join(",")}
                   />
                 </label>
-                <p>
-                  {t(
-                    "This changes coverage for every shipping rate in this zone.",
-                    "يغيّر هذا التغطية لجميع أسعار الشحن في هذه المنطقة.",
-                  )}
-                </p>
+                <p>{message(locale, "m0427")}</p>
                 {confirm}
-                <MerchantSubmit>
-                  {t("Save coverage", "حفظ التغطية")}
-                </MerchantSubmit>
+                <MerchantSubmit>{message(locale, "m0428")}</MerchantSubmit>
               </form>
             </details>
           ))}
         <details>
-          <summary>
-            {t("Add shipping fulfillment set", "إضافة مجموعة تنفيذ شحن")}
-          </summary>
+          <summary>{message(locale, "m0429")}</summary>
           <form action={saveShipping} data-testid="set-form">
             {hidden("set")}
             {name()}
             <label>
-              {t("Stock location", "موقع المخزون")}
+              {message(locale, "m0430")}
               <select name="location_id" required defaultValue="">
                 <option disabled value="">
-                  {t("Choose location", "اختر الموقع")}
+                  {message(locale, "m0431")}
                 </option>
                 {data.locations.map((l) => (
                   <option value={l.id} key={l.id}>
@@ -277,19 +225,19 @@ export function MerchantShipping({
               </select>
             </label>
             {confirm}
-            <MerchantSubmit>{t("Add set", "إضافة المجموعة")}</MerchantSubmit>
+            <MerchantSubmit>{message(locale, "m0432")}</MerchantSubmit>
           </form>
         </details>
         <details>
-          <summary>{t("Add country zone", "إضافة منطقة بلدان")}</summary>
+          <summary>{message(locale, "m0433")}</summary>
           <form action={saveShipping} data-testid="zone-form">
             {hidden("zone")}
             {name()}
             <label>
-              {t("Fulfillment set", "مجموعة التنفيذ")}
+              {message(locale, "m0434")}
               <select name="set_id" required defaultValue="">
                 <option value="" disabled>
-                  {t("Choose set", "اختر المجموعة")}
+                  {message(locale, "m0435")}
                 </option>
                 {sets.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -299,10 +247,7 @@ export function MerchantShipping({
               </select>
             </label>
             <label>
-              {t(
-                "ISO country codes, comma-separated (for example: sa,tr)",
-                "رموز البلدان ISO مفصولة بفاصلة (مثلاً: sa,tr)",
-              )}
+              {message(locale, "m0436")}
               <input
                 name="countries"
                 required
@@ -312,28 +257,24 @@ export function MerchantShipping({
               />
             </label>
             <details>
-              <summary>
-                {t("Country code reference", "مرجع رموز البلدان")}
-              </summary>
+              <summary>{message(locale, "m0437")}</summary>
               <p>
                 {data.countries
-                  .map((c) => `${c.code.toUpperCase()} — ${c.name}`)
+                  .map(
+                    (c) =>
+                      `${c.code.toUpperCase()} — ${countryName(locale, c.code)}`,
+                  )
                   .join(" · ")}
               </p>
             </details>
             {confirm}
-            <MerchantSubmit>{t("Add zone", "إضافة المنطقة")}</MerchantSubmit>
+            <MerchantSubmit>{message(locale, "m0438")}</MerchantSubmit>
           </form>
         </details>
       </section>
       <section className="m-panel">
-        <h2>{t("3. Flat shipping rates", "٣. أسعار الشحن الثابتة")}</h2>
-        <p>
-          {t(
-            "Amounts use major currency units (15 means 15.00). Zero means free shipping. Existing advanced or carrier-calculated options are read-only here.",
-            "تُدخل المبالغ بوحدة العملة الرئيسية (15 تعني 15.00). الصفر يعني شحناً مجانياً. الخيارات المتقدمة أو المحسوبة عبر شركة شحن للقراءة فقط هنا.",
-          )}
-        </p>
+        <h2>{message(locale, "m0439")}</h2>
+        <p>{message(locale, "m0440")}</p>
         {data.options.map((o) => (
           <details key={o.id}>
             <summary>
@@ -364,31 +305,26 @@ export function MerchantShipping({
                       )
                     }
                   />
-                  {t("Available in storefront", "متاح في المتجر")}
+                  {message(locale, "m0441")}
                 </label>
                 {confirm}
-                <MerchantSubmit>{t("Save rate", "حفظ السعر")}</MerchantSubmit>
+                <MerchantSubmit>{message(locale, "m0442")}</MerchantSubmit>
               </form>
             ) : (
-              <p>
-                {t(
-                  "Advanced option — manage through native administration.",
-                  "خيار متقدم — يُدار من لوحة الإدارة الأصلية.",
-                )}
-              </p>
+              <p>{message(locale, "m0443")}</p>
             )}
           </details>
         ))}
         <details>
-          <summary>{t("Create flat rate", "إنشاء سعر ثابت")}</summary>
+          <summary>{message(locale, "m0444")}</summary>
           <form action={saveShipping} data-testid="rate-form">
             {hidden("rate")}
             {name()}
             <label>
-              {t("Shipping profile", "ملف الشحن")}
+              {message(locale, "m0445")}
               <select name="profile_id" required defaultValue="">
                 <option value="" disabled>
-                  {t("Choose profile", "اختر الملف")}
+                  {message(locale, "m0446")}
                 </option>
                 {data.profiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -398,10 +334,10 @@ export function MerchantShipping({
               </select>
             </label>
             <label>
-              {t("Country zone", "منطقة البلدان")}
+              {message(locale, "m0447")}
               <select name="zone_id" required defaultValue="">
                 <option value="" disabled>
-                  {t("Choose eligible zone", "اختر منطقة مؤهلة")}
+                  {message(locale, "m0448")}
                 </option>
                 {usableZones.map((z) => (
                   <option key={z.id} value={z.id}>
@@ -411,16 +347,11 @@ export function MerchantShipping({
               </select>
             </label>
             {!usableZones.length && (
-              <p className="m-help">
-                {t(
-                  "Link a stock location to the default channel and manual fulfillment first.",
-                  "اربط موقع المخزون بقناة البيع الافتراضية والشحن اليدوي أولاً.",
-                )}
-              </p>
+              <p className="m-help">{message(locale, "m0449")}</p>
             )}
             {prices()}
             {confirm}
-            <MerchantSubmit>{t("Create rate", "إنشاء السعر")}</MerchantSubmit>
+            <MerchantSubmit>{message(locale, "m0450")}</MerchantSubmit>
           </form>
         </details>
       </section>

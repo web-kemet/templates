@@ -1,27 +1,104 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
 import { saveBrand } from "../lib/brand-actions";
-const labels: Record<string, [string, string]> = {
-  name_en: ["Store name — English", "اسم المتجر — الإنجليزية"],
-  name_ar: ["Store name — Arabic", "اسم المتجر — العربية"],
-  description_en: ["Description — English", "الوصف — الإنجليزية"],
-  description_ar: ["Description — Arabic", "الوصف — العربية"],
-  logo: ["Dark logo URL", "رابط الشعار الداكن"],
-  logo_light: ["Light logo URL", "رابط الشعار الفاتح"],
-  favicon: ["Favicon URL", "رابط أيقونة الموقع"],
-  email: ["Contact email", "البريد الإلكتروني"],
-  phone: ["Phone", "الهاتف"],
-  address_en: ["Address — English", "العنوان — الإنجليزية"],
-  address_ar: ["Address — Arabic", "العنوان — العربية"],
-  instagram: ["Instagram URL", "رابط إنستغرام"],
-  default_locale: ["Default language", "اللغة الافتراضية"],
-  locales: ["Enabled languages", "اللغات المفعّلة"],
-  foam: ["Background", "الخلفية"],
-  aqua: ["Soft surface", "السطح الفاتح"],
-  mint: ["Primary", "اللون الأساسي"],
-  periwinkle: ["Secondary", "اللون الثانوي"],
-  apricot: ["Accent", "لون التمييز"],
-  ink: ["Text", "النص"],
+const labels: Record<string, [string, string, string]> = {
+  name_en: [
+    message("en", "m0837"),
+    message("ar", "m0837"),
+    message("tr", "m0837"),
+  ],
+  name_ar: [
+    message("en", "m0838"),
+    message("ar", "m0838"),
+    message("tr", "m0838"),
+  ],
+  description_en: [
+    message("en", "m0839"),
+    message("ar", "m0839"),
+    message("tr", "m0839"),
+  ],
+  description_ar: [
+    message("en", "m0840"),
+    message("ar", "m0840"),
+    message("tr", "m0840"),
+  ],
+  logo: [
+    message("en", "m0841"),
+    message("ar", "m0841"),
+    message("tr", "m0841"),
+  ],
+  logo_light: [
+    message("en", "m0842"),
+    message("ar", "m0842"),
+    message("tr", "m0842"),
+  ],
+  favicon: [
+    message("en", "m0843"),
+    message("ar", "m0843"),
+    message("tr", "m0843"),
+  ],
+  email: [
+    message("en", "m0844"),
+    message("ar", "m0844"),
+    message("tr", "m0844"),
+  ],
+  phone: [
+    message("en", "m0164"),
+    message("ar", "m0164"),
+    message("tr", "m0164"),
+  ],
+  address_en: [
+    message("en", "m0845"),
+    message("ar", "m0845"),
+    message("tr", "m0845"),
+  ],
+  address_ar: [
+    message("en", "m0846"),
+    message("ar", "m0846"),
+    message("tr", "m0846"),
+  ],
+  instagram: [
+    message("en", "m0847"),
+    message("ar", "m0847"),
+    message("tr", "m0847"),
+  ],
+  default_locale: [
+    message("en", "m0848"),
+    message("ar", "m0848"),
+    message("tr", "m0848"),
+  ],
+  locales: [
+    message("en", "m0849"),
+    message("ar", "m0849"),
+    message("tr", "m0849"),
+  ],
+  foam: [
+    message("en", "m0850"),
+    message("ar", "m0850"),
+    message("tr", "m0850"),
+  ],
+  aqua: [
+    message("en", "m0851"),
+    message("ar", "m0851"),
+    message("tr", "m0851"),
+  ],
+  mint: [
+    message("en", "m0852"),
+    message("ar", "m0852"),
+    message("tr", "m0852"),
+  ],
+  periwinkle: [
+    message("en", "m0853"),
+    message("ar", "m0853"),
+    message("tr", "m0853"),
+  ],
+  apricot: [
+    message("en", "m0854"),
+    message("ar", "m0854"),
+    message("tr", "m0854"),
+  ],
+  ink: [message("en", "m0855"), message("ar", "m0855"), message("tr", "m0855")],
 };
 function contrast(a: string, b: string) {
   const luminance = (hex: string) => {
@@ -43,7 +120,7 @@ export function MerchantBrand({
   locale,
 }: {
   initial: Record<string, string>;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "tr";
 }) {
   const [state, action, pending] = useActionState(saveBrand, {
     values: initial,
@@ -69,20 +146,12 @@ export function MerchantBrand({
         name="_revision"
         value={state.values._revision || ""}
       />
-      <p>
-        {ar
-          ? "إعدادات عامة لكل المتجر. استخدم روابط HTTPS أو مسارات صور محلية. لا تدخل كلمات مرور أو مفاتيح دفع."
-          : "Public store settings. Use HTTPS image URLs or local asset paths. Never enter passwords or payment keys."}
-      </p>
+      <p>{message(locale, "m0056")}</p>
       {state.notice && (
         <p role={state.notice === "saved" ? "status" : "alert"}>
           {state.notice === "saved"
-            ? ar
-              ? "حُفظت الإعدادات."
-              : "Settings saved."
-            : ar
-              ? "لم يتم الحفظ. راجع الحقول والروابط ثم حاول مجدداً."
-              : "Not saved. Check fields and URLs. If another tab changed settings, reload before retrying."}
+            ? message(locale, "m0057")
+            : message(locale, "m0058")}
         </p>
       )}
       <div
@@ -94,7 +163,7 @@ export function MerchantBrand({
       >
         {Object.entries(labels).map(([key, label]) => (
           <label key={key} style={{ display: "grid", gap: 8 }}>
-            {label[ar ? 1 : 0]}
+            {label[locale === "tr" ? 2 : ar ? 1 : 0]}
             {key === "default_locale" || key === "locales" ? (
               <select name={key} defaultValue={state.values[key]}>
                 {(key === "locales" ? ["en", "ar", "en,ar"] : ["en", "ar"]).map(
@@ -145,26 +214,14 @@ export function MerchantBrand({
       <div role="status" aria-live="polite">
         {failures.length > 0 && (
           <p>
-            {ar
-              ? "تحذير: أزواج الألوان التالية أقل من تباين 4.5:1 للنصوص العادية: "
-              : "Warning: these color pairs are below 4.5:1 contrast for normal text: "}
+            {message(locale, "m0059")}
             {failures.map((p) => p.join(" / ")).join(", ")}
           </p>
         )}
       </div>
-      <p>
-        {ar
-          ? "تؤثر اللغات المفعّلة في مسارات واجهة المتجر فقط؛ تبقى لوحة الإدارة ثنائية اللغة."
-          : "Enabled languages apply to storefront routes; the dashboard remains bilingual."}
-      </p>
+      <p>{message(locale, "m0060")}</p>
       <button type="submit" disabled={pending}>
-        {pending
-          ? ar
-            ? "جارٍ الحفظ…"
-            : "Saving…"
-          : ar
-            ? "حفظ هوية المتجر"
-            : "Save store branding"}
+        {pending ? message(locale, "m0027") : message(locale, "m0061")}
       </button>
     </form>
   );

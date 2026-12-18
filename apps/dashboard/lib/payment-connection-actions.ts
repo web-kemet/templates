@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { admin, requireMerchant } from "./medusa-admin";
 import { revalidatePath } from "next/cache";
 export type ConnectionDraftState = {
@@ -12,7 +14,7 @@ export async function saveConnectionDraftAction(
   previous: ConnectionDraftState,
   form: FormData,
 ): Promise<ConnectionDraftState> {
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const revision = String(form.get("revision") || "");
   const api = form.get("api_key"),

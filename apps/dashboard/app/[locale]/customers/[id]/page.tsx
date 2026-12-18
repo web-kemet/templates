@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import type { CustomerDetailData } from "../../../../lib/customer-types";
 import { MerchantCustomerDetail } from "../../../../components/merchant-customers";

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { MerchantProductDetail } from "../../../../components/merchant-products";
 export default async function Page({
   params,

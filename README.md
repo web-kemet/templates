@@ -1,6 +1,6 @@
 # bubbles commerce
 
-> **Current status: ~63% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
+> **Current status: ~66% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 
@@ -18,7 +18,7 @@ Current repository M5 work is **not** included in the older M4 standalone ZIP.
 
 ## Status
 
-See [Current checklist](docs/CURRENT-CHECKLIST.md). Core local slices include branding/content/media/commerce setup, Blog CMS, gated payment/order operations, transactional notifications and Turkish supplier-list upload. Turkish dashboard localization, complete analytics, legal invoices/compliance and deployment acceptance are not complete. One merchant account; one shipping point; no staff hierarchy or multi-warehouse scope.
+See [Current checklist](docs/CURRENT-CHECKLIST.md). Core local slices include branding/content/media/commerce setup, Blog CMS, gated payment/order operations, transactional notifications and Turkish supplier-list upload. The [full Turkish dashboard](docs/MERCHANT-TURKISH-LOCALIZATION.md) is implemented and locally accepted; storefront stays EN/AR. Complete analytics, wider merchant management, legal invoices/compliance and deployment acceptance remain unfinished. One merchant account; one shipping point; no staff hierarchy or multi-warehouse scope.
 
 Demo seed data is optional development data, not a migration or live merchant inventory. Provider I/O in acceptance fixtures is synthetic unless explicitly documented otherwise. No legal invoices may be issued from the ZATCA persistence scaffold.
 
@@ -170,4 +170,4 @@ Native captured-card staging receipt scope and verification: [NATIVE-CARD-RECEIP
 
 Guarded full-refund/cancellation staging notices: [REFUND-CANCELLATION-NOTICES.md](docs/REFUND-CANCELLATION-NOTICES.md).
 
-Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~63%, not production-ready.
+Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~66%, not production-ready.

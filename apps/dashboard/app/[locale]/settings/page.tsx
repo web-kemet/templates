@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { MerchantBrand } from "../../../components/merchant-brand";
@@ -17,13 +18,9 @@ export default async function Page({
   }>("/brand-settings");
   return (
     <MerchantShell locale={locale} active="settings">
-      <h1>{locale === "ar" ? "هوية المتجر" : "Store branding"}</h1>
+      <h1>{message(locale, "m0394")}</h1>
       <p>
-        <a href={`/${locale}/security`}>
-          {locale === "ar"
-            ? "أمان الحساب وتأكيد البريد"
-            : "Account security & email verification"}
-        </a>
+        <a href={`/${locale}/security`}>{message(locale, "m0832")}</a>
       </p>
       <MerchantBrand
         initial={{ ...settings, _revision: revision }}

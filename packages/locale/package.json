@@ -4,7 +4,10 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./proxy": "./src/proxy.ts"
+    "./proxy": "./src/proxy.ts",
+    "./merchant": "./src/merchant.ts",
+    "./merchant-messages": "./src/merchant-messages.ts",
+    "./merchant-proxy": "./src/merchant-proxy.ts"
   },
   "peerDependencies": {
     "next": "16.2.11"

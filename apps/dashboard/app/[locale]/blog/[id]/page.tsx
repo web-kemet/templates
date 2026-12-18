@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import {
   admin,
   requireMerchant,
@@ -37,10 +38,8 @@ export default async function Page({
   }
   return (
     <MerchantShell locale={locale} active="blog">
-      <a href={`/${locale}/blog`}>
-        {locale === "ar" ? "العودة للمقالات" : "Back to articles"}
-      </a>
-      <h1>{locale === "ar" ? "تحرير المقال" : "Edit article"}</h1>
+      <a href={`/${locale}/blog`}>{message(locale, "m0566")}</a>
+      <h1>{message(locale, "m0567")}</h1>
       {post ? (
         <MerchantBlogEditor
           id={id}
@@ -53,11 +52,7 @@ export default async function Page({
           }}
         />
       ) : (
-        <p role="alert">
-          {locale === "ar"
-            ? "تعذّر تحميل المقال."
-            : "Article unavailable. Reload to retry."}
-        </p>
+        <p role="alert">{message(locale, "m0568")}</p>
       )}
     </MerchantShell>
   );

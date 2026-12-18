@@ -1,7 +1,8 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { OrderEmailStatus } from "../../../components/order-email-status";
 import { randomBytes } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { OrderRefundControls } from "../../../components/order-refund-controls";
@@ -24,8 +25,7 @@ export default async function Page({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
-  const ar = locale === "ar",
-    t = (en: string, arabic: string) => (ar ? arabic : en);
+  const ar = locale === "ar";
   const result = (await searchParams).result;
   let data: { orders: Order[]; execution_enabled: boolean } | undefined;
   try {
@@ -70,75 +70,38 @@ export default async function Page({
   }
   const kindLabel = (kind: string) =>
     ({
-      fulfill: t("Fulfillment", "التجهيز والشحن"),
-      cancel: t("Cancellation", "الإلغاء"),
-      refund: t("Refund", "الاسترداد"),
+      fulfill: message(locale, "m0603"),
+      cancel: message(locale, "m0604"),
+      refund: message(locale, "m0605"),
     })[kind] || kind;
   return (
     <MerchantShell locale={locale} active="orders">
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">
-          {t("Paid order operations", "إجراءات الطلبات المدفوعة")}
-        </h1>
+        <h1 className="text-2xl font-semibold">{message(locale, "m0606")}</h1>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
-        <h2 className="text-xl font-semibold">
-          {t("Admission-accounted orders", "الطلبات المسجّلة بدفتر الاعتماد")}
-        </h2>
-        <p role="note">
-          {t(
-            "Isolated staging. Review requests never execute an action. The separate manual dispatch control records an already manually shipped full order and updates stock. It does not buy a carrier label. Shipment email runs separately only when enabled. Crypto cancellation/refund requests below are review-only. Conventional gateway execution is in the separate section above.",
-            "بيئة اختبار معزولة. طلبات المراجعة لا تنفّذ أي إجراء. زر تأكيد الشحن اليدوي المنفصل يسجّل شحن الطلب كاملاً ويحدّث المخزون. لا يشتري بوليصة نقل. تُرسل رسالة الشحن بشكل منفصل فقط عند تفعيلها. طلبات إلغاء واسترداد العملات المشفّرة أدناه للمراجعة فقط. تنفيذ بوابات الدفع في القسم المنفصل أعلاه.",
-          )}
-        </p>
-        <p>
-          {t(
-            "Only admission-accounted orders are listed (latest 100). Pending means no lifecycle action is recorded, not that payment is pending. Refunds must use the original gateway and merchant account; crypto refunds require separate operator reconciliation.",
-            "تظهر أحدث ١٠٠ طلب مسجّل محاسبياً فقط. الانتظار يعني عدم تسجيل إجراء للطلب، وليس انتظار الدفع. يجب أن يتم الاسترداد عبر بوابة وحساب التاجر الأصليين؛ واسترداد العملات المشفّرة يحتاج مطابقة منفصلة من المشغّل.",
-          )}
-        </p>
+        <h2 className="text-xl font-semibold">{message(locale, "m0607")}</h2>
+        <p role="note">{message(locale, "m0608")}</p>
+        <p>{message(locale, "m0609")}</p>
         {result && (
           <p role="status">
             {result === "refund_finished"
-              ? t(
-                  "Refund confirmed and native accounting recorded.",
-                  "تأكد الاسترداد وسُجّلت المحاسبة.",
-                )
+              ? message(locale, "m0610")
               : result === "refund_pending"
-                ? t(
-                    "Refund not yet fully accounted. Check its status; do not resubmit.",
-                    "لم تكتمل مطابقة الاسترداد بعد. تحقّق من حالته ولا تُعد الإرسال.",
-                  )
+                ? message(locale, "m0611")
                 : result === "refund_reload"
-                  ? t(
-                      "Response not confirmed. Reload existing refund status before any action.",
-                      "الاستجابة غير مؤكدة. أعد تحميل حالة الاسترداد المسجّل قبل أي إجراء.",
-                    )
+                  ? message(locale, "m0612")
                   : result === "shipped"
-                    ? t(
-                        "Manual shipment and stock update recorded.",
-                        "سُجّل الشحن اليدوي وتحديث المخزون.",
-                      )
+                    ? message(locale, "m0613")
                     : result === "requested"
-                      ? t(
-                          "Review request recorded. Nothing was executed.",
-                          "سُجّل طلب المراجعة. لم يتم تنفيذ أي إجراء.",
-                        )
-                      : t(
-                          "Request not confirmed. Reload and review existing requests before trying again.",
-                          "لم يتم تأكيد الطلب. أعد التحميل وراجع الطلبات المسجّلة قبل المحاولة مجدداً.",
-                        )}
+                      ? message(locale, "m0614")
+                      : message(locale, "m0615")}
           </p>
         )}
         {!data ? (
-          <p>
-            {t(
-              "Order review unavailable or not enabled. No order status can be inferred.",
-              "مراجعة الطلبات غير متاحة أو غير مفعّلة. لا يمكن استنتاج حالة الطلب.",
-            )}
-          </p>
+          <p>{message(locale, "m0616")}</p>
         ) : data.orders.length === 0 ? (
-          <p>{t("No accounted orders.", "لا توجد طلبات مسجّلة محاسبياً.")}</p>
+          <p>{message(locale, "m0617")}</p>
         ) : (
           data.orders.map((order) => (
             <section
@@ -149,21 +112,17 @@ export default async function Page({
                 #{order.display_id} · {order.currency_code.toUpperCase()}
               </h2>
               <p>
-                {t("Payment recorded: paid", "الدفع المسجّل: مدفوع")} ·{" "}
+                {message(locale, "m0618")} ·{" "}
                 {order.lifecycle_state === "shipped"
-                  ? t("Shipped manually", "تم الشحن يدوياً")
+                  ? message(locale, "m0619")
                   : order.lifecycle_state === "review_required"
-                    ? t("Review required", "يتطلب مراجعة")
-                    : t("Lifecycle: pending", "إجراءات الطلب: قيد الانتظار")}
+                    ? message(locale, "m0620")
+                    : message(locale, "m0621")}
               </p>
               <ul>
                 {order.operations.map((op) => (
                   <li key={op.id}>
-                    {kindLabel(op.kind)} —{" "}
-                    {t(
-                      "review required, not executed",
-                      "يتطلب مراجعة، لم يُنفّذ",
-                    )}
+                    {kindLabel(op.kind)} — {message(locale, "m0622")}
                   </li>
                 ))}
               </ul>
@@ -177,17 +136,9 @@ export default async function Page({
                     className="space-y-3 rounded-lg border p-4"
                   >
                     <h3 className="font-semibold">
-                      {t(
-                        "Confirm full manual dispatch",
-                        "تأكيد الشحن اليدوي الكامل",
-                      )}
+                      {message(locale, "m0623")}
                     </h3>
-                    <p>
-                      {t(
-                        "Only use this after handing every order item to your manually arranged delivery service. The original reserved warehouse is used. No partial shipments, tracking labels or carrier purchases.",
-                        "استخدم هذا بعد تسليم جميع أصناف الطلب لخدمة التوصيل المرتّبة يدوياً. يُستخدم المستودع المحجوز الأصلي. لا يدعم الشحن الجزئي أو بوالص التتبع أو شراء خدمة النقل.",
-                      )}
-                    </p>
+                    <p>{message(locale, "m0624")}</p>
                     <input
                       type="hidden"
                       name="order_id"
@@ -204,7 +155,7 @@ export default async function Page({
                       value={randomBytes(16).toString("hex")}
                     />
                     <label className="block">
-                      {t("Current password", "كلمة المرور الحالية")}{" "}
+                      {message(locale, "m0512")}{" "}
                       <input
                         name="password"
                         type="password"
@@ -214,7 +165,7 @@ export default async function Page({
                       />
                     </label>
                     <label className="block">
-                      {t("MFA code, if enabled", "رمز التحقق إن كان مفعّلاً")}{" "}
+                      {message(locale, "m0513")}{" "}
                       <input
                         name="mfa_code"
                         inputMode="numeric"
@@ -230,16 +181,10 @@ export default async function Page({
                         name="confirmation"
                         value="confirm_full_order_manually_shipped"
                       />{" "}
-                      {t(
-                        "Every item has been manually shipped. Record shipment and decrement reserved stock once.",
-                        "تم شحن جميع الأصناف يدوياً. سجّل الشحن واخصم المخزون المحجوز مرة واحدة.",
-                      )}
+                      {message(locale, "m0625")}
                     </label>
                     <MerchantSubmit className="m-primary">
-                      {t(
-                        "Record manual shipment & update stock",
-                        "تسجيل الشحن اليدوي وتحديث المخزون",
-                      )}
+                      {message(locale, "m0626")}
                     </MerchantSubmit>
                   </form>
                 )}
@@ -252,7 +197,7 @@ export default async function Page({
                   value={randomBytes(16).toString("hex")}
                 />
                 <label className="block">
-                  {t("Request type", "نوع الطلب")}{" "}
+                  {message(locale, "m0627")}{" "}
                   <select name="kind" required>
                     {["fulfill", "cancel", "refund"]
                       .filter(
@@ -267,7 +212,7 @@ export default async function Page({
                   </select>
                 </label>
                 <label className="block">
-                  {t("Current password", "كلمة المرور الحالية")}{" "}
+                  {message(locale, "m0512")}{" "}
                   <input
                     name="password"
                     type="password"
@@ -277,7 +222,7 @@ export default async function Page({
                   />
                 </label>
                 <label className="block">
-                  {t("MFA code, if enabled", "رمز التحقق إن كان مفعّلاً")}{" "}
+                  {message(locale, "m0513")}{" "}
                   <input
                     name="mfa_code"
                     inputMode="numeric"
@@ -293,13 +238,10 @@ export default async function Page({
                     name="confirmation"
                     value="request_review_only_no_execution"
                   />{" "}
-                  {t(
-                    "I am requesting review only. No shipment or money movement will occur.",
-                    "أطلب المراجعة فقط. لن يحدث شحن أو تحويل أموال.",
-                  )}
+                  {message(locale, "m0628")}
                 </label>
                 <MerchantSubmit className="m-primary">
-                  {t("Request review", "طلب مراجعة")}
+                  {message(locale, "m0629")}
                 </MerchantSubmit>
               </form>
             </section>

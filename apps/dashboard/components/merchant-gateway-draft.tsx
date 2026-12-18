@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState } from "react";
 import { saveGatewayDraftAction } from "../lib/gateway-draft-actions";
 const fields = {
@@ -17,65 +18,45 @@ export function MerchantGatewayDraft({
   environment: "test" | "live";
   revision: number;
   connectionState: "configured" | "disabled";
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "tr";
 }) {
-  const ar = locale === "ar",
-    t = (en: string, arabic: string) => (ar ? arabic : en);
+  const ar = locale === "ar";
   const [state, action, pending] = useActionState(saveGatewayDraftAction, {
     revision,
     attempt: 0,
     state: connectionState,
   });
   const labels = {
-    api_key: t("API key", "مفتاح API"),
-    secret_key: t("Secret API key", "مفتاح API السري"),
-    publishable_key: t("Publishable key", "المفتاح القابل للنشر"),
-    webhook_secret: t("Webhook secret", "سر إشعارات الويب"),
+    api_key: message(locale, "m0201"),
+    secret_key: message(locale, "m0202"),
+    publishable_key: message(locale, "m0203"),
+    webhook_secret: message(locale, "m0204"),
   };
   return (
     <section className="m-panel">
-      <h2>
-        {t("Save encrypted account credentials", "حفظ بيانات الحساب المشفّرة")}
-      </h2>
+      <h2>{message(locale, "m0205")}</h2>
+      <p>{message(locale, "m0206")}</p>
       <p>
-        {t(
-          "Saving only creates a credential draft. It does not verify the account, register webhooks, enable checkout or replace a selected account. Use the separate sandbox activation controls when installed. Existing sessions keep their original account.",
-          "الحفظ ينشئ مسودة بيانات فقط ولا يتحقق من الحساب أو يسجل إشعارات الويب أو يفعّل الدفع أو يستبدل الحساب المحدد. استخدم أدوات تفعيل الاختبار المنفصلة إن كانت مثبتة. تحتفظ الجلسات السابقة بحسابها الأصلي.",
-        )}
-      </p>
-      <p>
-        {t("Environment:", "البيئة:")}{" "}
+        {message(locale, "m0207")}{" "}
         <strong>
           {environment === "test"
-            ? t("Test / sandbox", "اختبار / بيئة تجريبية")
-            : t(
-                "Live credentials — not activated",
-                "بيانات فعلية — غير مفعّلة",
-              )}
+            ? message(locale, "m0208")
+            : message(locale, "m0209")}
         </strong>
       </p>
       <p role="status">
-        {t("Draft status:", "حالة المسودة:")}{" "}
+        {message(locale, "m0210")}{" "}
         {state.state === "configured"
-          ? t("Saved, not verified", "محفوظة، غير متحقق منها")
-          : t("Disabled", "معطلة")}
+          ? message(locale, "m0211")
+          : message(locale, "m0212")}
       </p>
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "saved"
-            ? t(
-                "Encrypted draft saved. Keys have been cleared from this form. Next: checkout integration and verification are still required before activation.",
-                "حُفظت المسودة المشفّرة وأُزيلت المفاتيح من النموذج. التالي: يلزم استكمال التكامل والتحقق قبل التفعيل.",
-              )
+            ? message(locale, "m0213")
             : state.notice === "disabled"
-              ? t(
-                  "Draft disabled. Historical credentials are retained securely for audit; this does not disable an existing deployment-configured gateway.",
-                  "عُطّلت المسودة. يحتفظ السجل بالبيانات بأمان للتدقيق؛ هذا لا يعطّل بوابة مُعدّة بإعدادات النشر.",
-                )
-              : t(
-                  "Could not change the draft. Reload for the current revision, verify owner access/password/MFA and retry later. No secret values are returned.",
-                  "تعذر تغيير المسودة. أعد تحميل أحدث إصدار وتحقق من صلاحية المالك وكلمة المرور والمصادقة ثم حاول لاحقاً. لا تُعاد قيم الأسرار.",
-                )}
+              ? message(locale, "m0214")
+              : message(locale, "m0215")}
         </p>
       )}
       <form key={state.attempt} action={action} aria-busy={pending}>
@@ -96,17 +77,9 @@ export function MerchantGatewayDraft({
             />
           </label>
         ))}
-        <p>
-          {t(
-            "Enter every credential to save or replace a draft. Leave gateway fields blank when disabling. Saved keys are never prefilled. Do not use your provider account password.",
-            "أدخل جميع بيانات الربط لحفظ المسودة أو استبدالها. اترك حقول البوابة فارغة عند التعطيل. لا نعيد ملء المفاتيح المحفوظة. لا تستخدم كلمة مرور حساب المزود.",
-          )}
-        </p>
+        <p>{message(locale, "m0216")}</p>
         <label>
-          {t(
-            "Your staff account password to confirm",
-            "كلمة مرور حساب الموظف للتأكيد",
-          )}
+          {message(locale, "m0217")}
           <input
             type="password"
             name="password"
@@ -116,10 +89,7 @@ export function MerchantGatewayDraft({
           />
         </label>
         <label>
-          {t(
-            "Authenticator code, if MFA is enabled",
-            "رمز المصادقة إذا كانت مفعّلة",
-          )}
+          {message(locale, "m0218")}
           <input
             type="password"
             name="mfa_code"
@@ -132,25 +102,16 @@ export function MerchantGatewayDraft({
         {environment === "live" && (
           <label>
             <input type="checkbox" name="confirm_live" value="yes" required />
-            {t(
-              "I am saving live account credentials as an inactive draft, not enabling live checkout.",
-              "أحفظ بيانات حساب فعلية كمسودة غير نشطة ولا أفعّل الدفع الفعلي.",
-            )}
+            {message(locale, "m0219")}
           </label>
         )}
         <button type="submit" name="operation" value="save" disabled={pending}>
-          {t(
-            "Save encrypted draft — no activation",
-            "حفظ مسودة مشفّرة — دون تفعيل",
-          )}
+          {message(locale, "m0220")}
         </button>
         <hr />
         <label>
           <input type="checkbox" name="confirm_disable" value="yes" />
-          {t(
-            "I confirm disabling this stored draft only.",
-            "أؤكد تعطيل هذه المسودة المحفوظة فقط.",
-          )}
+          {message(locale, "m0221")}
         </label>
         <button
           type="submit"
@@ -158,7 +119,7 @@ export function MerchantGatewayDraft({
           value="disable"
           disabled={pending || state.state !== "configured"}
         >
-          {t("Disable draft", "تعطيل المسودة")}
+          {message(locale, "m0222")}
         </button>
       </form>
     </section>

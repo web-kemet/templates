@@ -1,4 +1,5 @@
-import { isLocale } from "@bubbles/locale";
+import { message } from "@bubbles/locale/merchant-messages";
+import { merchantDate, isLocale } from "@bubbles/locale/merchant";
 import { notFound } from "next/navigation";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
@@ -35,47 +36,52 @@ export default async function Page({
   try {
     jobs = (await admin<{ jobs: Job[] }>("/merchant-report-jobs")).jobs;
   } catch {}
-  const states: Record<string, [string, string]> = {
-    queued: ["Queued", "في الانتظار"],
-    running: ["Generating", "قيد الإنشاء"],
-    complete: ["Ready", "جاهز"],
-    failed: [
-      "Failed — request a new report after checking limits",
-      "فشل — تحقق من الحدود ثم اطلب تقريرًا جديدًا",
+  const states: Record<string, [string, string, string]> = {
+    queued: [
+      message("en", "m0225"),
+      message("ar", "m0225"),
+      message("tr", "m0225"),
     ],
-    canceled: ["Canceled", "ملغى"],
-    expired: ["Expired", "منتهي الصلاحية"],
+    running: [
+      message("en", "m0910"),
+      message("ar", "m0910"),
+      message("tr", "m0910"),
+    ],
+    complete: [
+      message("en", "m0911"),
+      message("ar", "m0911"),
+      message("tr", "m0911"),
+    ],
+    failed: [
+      message("en", "m0912"),
+      message("ar", "m0912"),
+      message("tr", "m0912"),
+    ],
+    canceled: [
+      message("en", "m0913"),
+      message("ar", "m0913"),
+      message("tr", "m0913"),
+    ],
+    expired: [
+      message("en", "m0642"),
+      message("ar", "m0642"),
+      message("tr", "m0642"),
+    ],
   };
   return (
     <MerchantShell locale={locale} active="reports">
       <div className="m-page-heading">
-        <h1>{ar ? "ملفات التقارير الخاصة" : "Private report files"}</h1>
-        <a href={`/${locale}/reports`}>
-          {ar ? "إعداد تقرير" : "Prepare report"}
-        </a>
+        <h1>{message(locale, "m0780")}</h1>
+        <a href={`/${locale}/reports`}>{message(locale, "m0781")}</a>
       </div>
       <section className="m-panel">
-        <p>
-          {ar
-            ? "حد التقارير الخلفية ٢٠٠٠٠ طلب أو حركة و٨ ميغابايت. طلب واحد نشط و١٠ طلبات خلال ٢٤ ساعة لكل تثبيت. تنتهي الملفات بعد ٢٤ ساعة من الطلب. تُقرأ المحاسبة عند بدء الإنشاء؛ لا تُستأنف المحاولات المتوقفة تلقائيًا."
-            : "Background limit: 20,000 orders or movement events / 8 MiB. One active job and 10 requests per rolling 24 hours per installation. Files expire 24 hours after request. Accounting is read when generation starts; abandoned attempts are not automatically retried."}
-        </p>
-        <a href={`/${locale}/reports/jobs`}>
-          {ar ? "تحديث الحالة" : "Refresh status"}
-        </a>
-        {q.error && (
-          <p role="alert">
-            {ar
-              ? "تعذر تنفيذ الطلب. تحقق من الفترة والحدود والطلب النشط، ثم حدّث الحالة."
-              : "Request unavailable. Check filters, limits and active jobs, then refresh status."}
-          </p>
-        )}
+        <p>{message(locale, "m0782")}</p>
+        <a href={`/${locale}/reports/jobs`}>{message(locale, "m0256")}</a>
+        {q.error && <p role="alert">{message(locale, "m0783")}</p>}
         {!jobs ? (
-          <p role="alert">
-            {ar ? "تعذر تحميل التقارير." : "Reports unavailable."}
-          </p>
+          <p role="alert">{message(locale, "m0784")}</p>
         ) : jobs.length === 0 ? (
-          <p>{ar ? "لا توجد تقارير بعد." : "No reports yet."}</p>
+          <p>{message(locale, "m0785")}</p>
         ) : (
           jobs.map((job) => (
             <article key={job.id} className="m-panel">
@@ -83,58 +89,50 @@ export default async function Page({
                 <bdi>{job.id}</bdi>
               </h2>
               {q.id === job.id && (
-                <p role="status">
-                  {ar ? "التقرير المطلوب" : "Requested report"}
-                </p>
+                <p role="status">{message(locale, "m0786")}</p>
               )}
               <p>
-                {(states[job.state] || ["Unavailable", "غير متاح"])[ar ? 1 : 0]}
+                {
+                  (states[job.state] || [
+                    message("en", "m0914"),
+                    message("ar", "m0914"),
+                    message("tr", "m0914"),
+                  ])[locale === "tr" ? 2 : ar ? 1 : 0]
+                }
               </p>
               <dl>
-                <dt>{ar ? "نوع التقرير" : "Report dataset"}</dt>
+                <dt>{message(locale, "m0787")}</dt>
                 <dd>
                   {job.filters.dataset === "movements"
-                    ? ar
-                      ? "حركات القبض والاسترداد"
-                      : "Capture/refund movements"
-                    : ar
-                      ? "محاسبة الطلبات"
-                      : "Order accounting"}
+                    ? message(locale, "m0788")
+                    : message(locale, "m0789")}
                 </dd>
-                <dt>{ar ? "المنطقة الزمنية" : "Timezone"}</dt>
+                <dt>{message(locale, "m0790")}</dt>
                 <dd>
                   <bdi>{job.filters.timezone}</bdi>
                 </dd>
-                <dt>
-                  {ar ? "الأيام المحلية (شاملة)" : "Local days (inclusive)"}
-                </dt>
+                <dt>{message(locale, "m0791")}</dt>
                 <dd>
                   <bdi>
                     {job.filters.from && job.filters.to
                       ? `${job.filters.from} — ${job.filters.to}`
-                      : ar
-                        ? "كل السجل المحتفظ به"
-                        : "All retained history"}
+                      : message(locale, "m0792")}
                   </bdi>
                 </dd>
-                <dt>{ar ? "انتهاء الملف (UTC)" : "File expiry (UTC)"}</dt>
+                <dt>{message(locale, "m0793")}</dt>
                 <dd>
-                  <bdi>{job.expires_at}</bdi>
+                  <bdi>{merchantDate(locale, job.expires_at)}</bdi>
                 </dd>
                 {job.snapshot_at && (
                   <>
-                    <dt>{ar ? "وقت اللقطة (UTC)" : "Snapshot (UTC)"}</dt>
+                    <dt>{message(locale, "m0794")}</dt>
                     <dd>
-                      <bdi>{job.snapshot_at}</bdi>
+                      <bdi>{merchantDate(locale, job.snapshot_at)}</bdi>
                     </dd>
                     <dt>
                       {job.filters.dataset === "movements"
-                        ? ar
-                          ? "عدد الحركات"
-                          : "Movement events"
-                        : ar
-                          ? "عدد الطلبات"
-                          : "Orders"}
+                        ? message(locale, "m0795")
+                        : message(locale, "m0397")}
                     </dt>
                     <dd>{job.row_count}</dd>
                   </>
@@ -146,7 +144,7 @@ export default async function Page({
                     className="m-button"
                     href={`/api/merchant/reports?job=${job.id}`}
                   >
-                    {ar ? "تنزيل الملف الخاص" : "Download private file"} (
+                    {message(locale, "m0796")} (
                     {job.filters.format.toUpperCase()})
                   </a>
                 )}
@@ -154,9 +152,7 @@ export default async function Page({
                 <form action={cancelReportExport}>
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="id" value={job.id} />
-                  <MerchantSubmit>
-                    {ar ? "إلغاء التقرير المنتظر" : "Cancel queued report"}
-                  </MerchantSubmit>
+                  <MerchantSubmit>{message(locale, "m0797")}</MerchantSubmit>
                 </form>
               )}
             </article>

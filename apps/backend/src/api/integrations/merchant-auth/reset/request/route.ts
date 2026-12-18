@@ -24,7 +24,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   try {
     const body = req.body as Record<string, unknown>;
     if (
-      !body ||
+      !body || (body.locale !== undefined && !["en","ar","tr"].includes(String(body.locale))) ||
       Object.keys(body).some((k) => !["email", "locale"].includes(k))
     )
       throw Error();
@@ -58,7 +58,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       email,
       "reset",
       token,
-      body.locale === "ar" ? "ar" : "en",
+      body.locale === "tr" ? "tr" : body.locale === "ar" ? "ar" : "en",
       new Date(expires_at).getTime(),
     );
   } catch {

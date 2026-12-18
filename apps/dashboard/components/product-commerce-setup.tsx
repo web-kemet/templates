@@ -1,3 +1,5 @@
+import { merchantLocale } from "@bubbles/locale/merchant";
+import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantSubmit } from "./merchant-submit";
 import { admin, requireMerchant } from "../lib/medusa-admin";
 import { revalidatePath } from "next/cache";
@@ -19,7 +21,7 @@ type Setup = {
 };
 async function assign(form: FormData) {
   "use server";
-  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
   const id = String(form.get("id"));
   if (!/^prod_[a-zA-Z0-9]+$/.test(id)) throw new Error("Invalid product");
@@ -51,73 +53,88 @@ export async function ProductCommerceSetup({
   } catch {
     return (
       <section className="m-panel m-shipping">
-        <p role="alert">
-          {ar
-            ? "تعذّر فحص إعداد المنتج. أعد تحميل الصفحة."
-            : "Product setup check unavailable. Reload to retry."}
-        </p>
+        <p role="alert">{message(locale, "m0555")}</p>
       </section>
     );
   }
   const labels: Record<string, string[]> = {
-    market: ["Default market configured", "السوق الافتراضي معدّ"],
-    published: ["Published", "منشور"],
-    content: ["Title and description", "العنوان والوصف"],
-    image: ["Product image", "صورة المنتج"],
-    channel: ["Default sales channel", "قناة البيع الافتراضية"],
-    variants: ["Variants exist", "خيارات المنتج"],
-    purchasable_variant: [
-      "A variant has a base price and available stock",
-      "خيار بسعر أساسي ومخزون متاح",
+    market: [
+      message("en", "m0902"),
+      message("ar", "m0902"),
+      message("tr", "m0902"),
     ],
-    shipping_profile: ["Shipping profile assigned", "ملف الشحن معيّن"],
+    published: [
+      message("en", "m0013"),
+      message("ar", "m0013"),
+      message("tr", "m0013"),
+    ],
+    content: [
+      message("en", "m0903"),
+      message("ar", "m0903"),
+      message("tr", "m0903"),
+    ],
+    image: [
+      message("en", "m0904"),
+      message("ar", "m0904"),
+      message("tr", "m0904"),
+    ],
+    channel: [
+      message("en", "m0905"),
+      message("ar", "m0905"),
+      message("tr", "m0905"),
+    ],
+    variants: [
+      message("en", "m0906"),
+      message("ar", "m0906"),
+      message("tr", "m0906"),
+    ],
+    purchasable_variant: [
+      message("en", "m0907"),
+      message("ar", "m0907"),
+      message("tr", "m0907"),
+    ],
+    shipping_profile: [
+      message("en", "m0908"),
+      message("ar", "m0908"),
+      message("tr", "m0908"),
+    ],
     delivery_options: [
-      "Shipping option configured (address not checked)",
-      "خيار شحن معدّ (لم يُفحص العنوان)",
+      message("en", "m0909"),
+      message("ar", "m0909"),
+      message("tr", "m0909"),
     ],
   };
   return (
     <section className="m-panel m-shipping">
-      <h2>{ar ? "إعداد البيع والشحن" : "Sales & shipping setup"}</h2>
-      <p className="m-help">
-        {ar
-          ? "فحص إرشادي فقط. الأهلية الفعلية تعتمد على العملة والضرائب والعنوان والسلة. المخزون غير المتتبّع والطلب المسبق لا يثبتان وجود مخزون فعلي."
-          : "Advisory only. Actual eligibility depends on currency, taxes, address and cart. Untracked inventory and backorders do not confirm physical stock."}
-      </p>
+      <h2>{message(locale, "m0556")}</h2>
+      <p className="m-help">{message(locale, "m0557")}</p>
       {notice && (
         <p role="status">
           {notice === "saved"
-            ? ar
-              ? "تم حفظ ملف الشحن."
-              : "Shipping profile saved."
-            : ar
-              ? "تعذّر الحفظ. أعد التحميل وحاول مجدداً."
-              : "Could not save. Reload and try again."}
+            ? message(locale, "m0558")
+            : message(locale, "m0559")}
         </p>
       )}
       <ul>
         {data.checks.map((c) => (
           <li key={c.code}>
-            {c.pass ? (ar ? "مكتمل" : "Pass") : ar ? "يحتاج مراجعة" : "Review"}{" "}
-            — {labels[c.code]?.[ar ? 1 : 0] || c.code}
+            {c.pass ? message(locale, "m0560") : message(locale, "m0561")} —{" "}
+            {labels[c.code]?.[locale === "tr" ? 2 : ar ? 1 : 0] || c.code}
           </li>
         ))}
       </ul>
       <p>
-        {ar ? "العملة الافتراضية:" : "Default currency:"}{" "}
-        {data.currency?.toUpperCase() || "—"}
+        {message(locale, "m0562")} {data.currency?.toUpperCase() || "—"}
       </p>
       <ul>
         {data.variant_checks.map((v) => (
           <li key={v.id}>
-            {v.title}: {ar ? "السعر" : "Price"} {v.base_price ? "✓" : "—"} ·{" "}
-            {ar
-              ? {
-                  tracked: "متتبّع",
-                  untracked: "غير متتبّع",
-                  backorder: "طلب مسبق",
-                }[v.inventory_mode] || v.inventory_mode
-              : v.inventory_mode}{" "}
+            {v.title}: {message(locale, "m0466")} {v.base_price ? "✓" : "—"} ·{" "}
+            {{
+              tracked: message(locale, "tracked"),
+              untracked: message(locale, "untracked"),
+              backorder: message(locale, "backorder"),
+            }[v.inventory_mode] || v.inventory_mode}{" "}
             · {v.available_quantity ?? "—"}
           </li>
         ))}
@@ -127,14 +144,14 @@ export async function ProductCommerceSetup({
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="_revision" value={data.revision} />
         <label>
-          {ar ? "ملف الشحن" : "Shipping profile"}
+          {message(locale, "m0445")}
           <select
             name="profile_id"
             defaultValue={data.profile_id || ""}
             required
           >
             <option value="" disabled>
-              {ar ? "اختر ملفاً" : "Choose a profile"}
+              {message(locale, "m0563")}
             </option>
             {data.profiles.map((p) => (
               <option key={p.id} value={p.id}>
@@ -145,13 +162,9 @@ export async function ProductCommerceSetup({
         </label>
         <label className="m-check">
           <input type="checkbox" name="confirm" required />
-          {ar
-            ? "أؤكد تغيير ملف شحن هذا المنتج فقط."
-            : "I confirm changing the shipping profile of this product only."}
+          {message(locale, "m0564")}
         </label>
-        <MerchantSubmit>
-          {ar ? "حفظ ملف الشحن" : "Save shipping profile"}
-        </MerchantSubmit>
+        <MerchantSubmit>{message(locale, "m0565")}</MerchantSubmit>
       </form>
     </section>
   );

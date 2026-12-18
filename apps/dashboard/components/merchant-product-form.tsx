@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import {
   currencyStep,
   needsStorefrontTranslations,
@@ -15,7 +16,7 @@ export async function ProductForm({
   locale,
   product,
 }: {
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
   product?: AdminProduct;
 }) {
   const ar = locale === "ar";
@@ -26,12 +27,8 @@ export async function ProductForm({
     } catch {
       return (
         <p role="alert" className="m-notice">
-          {ar
-            ? "جهّز السوق الافتراضي قبل إضافة أسعار المنتجات."
-            : "Configure a default market before adding product prices."}{" "}
-          <a href={`/${locale}/commerce`}>
-            {ar ? "إعداد الأسواق" : "Market settings"}
-          </a>
+          {message(locale, "m0323")}{" "}
+          <a href={`/${locale}/commerce`}>{message(locale, "m0324")}</a>
         </p>
       );
     }
@@ -48,32 +45,24 @@ export async function ProductForm({
       <input type="hidden" name="locale" value={locale} />
       {!product && <input type="hidden" name="currency" value={currency} />}
       {product && <input type="hidden" name="product" value={product.id} />}
-      <h2>{ar ? "معلومات المنتج" : "Product information"}</h2>
+      <h2>{message(locale, "m0325")}</h2>
       {meta("title_tr") && (
         <section className="m-content">
-          <h3>
-            {ar
-              ? "النص التركي الأصلي — غير مترجم"
-              : "Original Turkish text — not translated"}
-          </h3>
+          <h3>{message(locale, "m0326")}</h3>
           <p lang="tr" dir="ltr">
             {meta("title_tr")}
           </p>
           <p lang="tr" dir="ltr" style={{ whiteSpace: "pre-wrap" }}>
             {meta("description_tr")}
           </p>
-          <p>
-            {ar
-              ? "أدخل العنوانين بالإنجليزية والعربية قبل النشر. تُحفظ النصوص التركية الأصلية دون استبدال."
-              : "Supply English and Arabic titles before publishing. The original Turkish source is retained without relabeling it."}
-          </p>
+          <p>{message(locale, "m0327")}</p>
         </section>
       )}
       <div className="m-form-grid">
         {[
           {
             name: "title_ar",
-            label: ar ? "الاسم بالعربية" : "Arabic title",
+            label: message(locale, "m0328"),
             value:
               meta("title_ar") ||
               (meta("title_tr") ? "" : product?.title) ||
@@ -82,7 +71,7 @@ export async function ProductForm({
           },
           {
             name: "title_en",
-            label: ar ? "الاسم بالإنجليزية" : "English title",
+            label: message(locale, "m0329"),
             value: meta("title_en") || "",
             dir: "ltr",
           },
@@ -99,7 +88,7 @@ export async function ProductForm({
           </label>
         ))}
         <label className="m-full">
-          {ar ? "رابط المنتج" : "Product handle"}
+          {message(locale, "m0330")}
           <input
             name="handle"
             dir="ltr"
@@ -109,14 +98,10 @@ export async function ProductForm({
             maxLength={150}
             aria-describedby="m-handle-help"
           />
-          <small id="m-handle-help">
-            {ar
-              ? "أحرف إنجليزية صغيرة وأرقام وشرطات فقط. تغييره يغيّر رابط المنتج."
-              : "Lowercase letters, numbers and hyphens only. Changing this changes the product URL."}
-          </small>
+          <small id="m-handle-help">{message(locale, "m0331")}</small>
         </label>
         <label>
-          {ar ? "الوصف بالعربية" : "Arabic description"}
+          {message(locale, "m0332")}
           <textarea
             name="description_ar"
             rows={5}
@@ -130,7 +115,7 @@ export async function ProductForm({
           />
         </label>
         <label>
-          {ar ? "الوصف بالإنجليزية" : "English description"}
+          {message(locale, "m0333")}
           <textarea
             name="description_en"
             rows={5}
@@ -142,7 +127,7 @@ export async function ProductForm({
         {!product && (
           <>
             <label>
-              {ar ? "رمز المنتج" : "SKU"}
+              {message(locale, "m0334")}
               <input
                 name="sku"
                 dir="ltr"
@@ -152,9 +137,7 @@ export async function ProductForm({
               />
             </label>
             <label>
-              {ar
-                ? `السعر الأولي (${currency.toUpperCase()})`
-                : `Initial price (${currency.toUpperCase()})`}
+              {message(locale, "dynamic2", { v0: currency.toUpperCase() })}
               <input
                 type="number"
                 name="price"
@@ -165,22 +148,12 @@ export async function ProductForm({
                 dir="ltr"
               />
             </label>
-            <p className="m-full m-notice">
-              {ar
-                ? "يُنشأ المنتج مسودة بخيار واحد وتتبع مخزون مفعّل دون رصيد. أضف المخزون من صفحة الخيار بعد إنشاء المسودة؛ النشر وحده لا يجعله قابلاً للشراء. تُربط المسودة بقناة المبيعات الافتراضية وملف الشحن الافتراضي."
-                : "Created as a draft with one variant, inventory tracking enabled and no stock. Add stock from the variant section after creation; publishing alone does not make it purchasable. The draft uses the default sales channel and shipping profile."}
-            </p>
+            <p className="m-full m-notice">{message(locale, "m0335")}</p>
           </>
         )}
       </div>
       <MerchantSubmit>
-        {product
-          ? ar
-            ? "حفظ المعلومات"
-            : "Save information"
-          : ar
-            ? "إنشاء المسودة"
-            : "Create draft"}
+        {product ? message(locale, "m0336") : message(locale, "m0291")}
       </MerchantSubmit>
     </form>
   );
@@ -190,25 +163,17 @@ export function ProductLifecycle({
   locale,
 }: {
   product: AdminProduct;
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
 }) {
   const ar = locale === "ar";
   return (
     <div className="m-lifecycle">
       <section className="m-panel">
-        <h2>{ar ? "حالة النشر" : "Publication"}</h2>
-        <p>
-          {ar
-            ? "النشر يُظهر المنتج في كتالوج المتجر. تحقّق من المحتوى والسعر والمخزون قبل النشر."
-            : "Publishing exposes the product in the storefront catalog. Check content, price and stock first."}
-        </p>
+        <h2>{message(locale, "m0337")}</h2>
+        <p>{message(locale, "m0338")}</p>
         {product.status !== "published" &&
         needsStorefrontTranslations(product.metadata) ? (
-          <p role="status">
-            {ar
-              ? "أضف واحفظ العنوانين بالإنجليزية والعربية قبل النشر."
-              : "Add and save English and Arabic titles before publishing."}
-          </p>
+          <p role="status">{message(locale, "m0339")}</p>
         ) : (
           <form action={productStatus}>
             <input type="hidden" name="locale" value={locale} />
@@ -220,35 +185,26 @@ export function ProductLifecycle({
             />
             <label className="m-check">
               <input type="checkbox" name="confirm" value="yes" required />
-              {ar
-                ? "أؤكّد تغيير حالة النشر"
-                : "I confirm this publication change"}
+              {message(locale, "m0340")}
             </label>
             <MerchantSubmit>
               {product.status === "published"
-                ? ar
-                  ? "إلغاء النشر"
-                  : "Unpublish"
-                : ar
-                  ? "نشر المنتج"
-                  : "Publish product"}
+                ? message(locale, "m0341")
+                : message(locale, "m0342")}
             </MerchantSubmit>
           </form>
         )}
       </section>
       <section className="m-panel m-danger">
-        <h2>{ar ? "إزالة المنتج" : "Remove product"}</h2>
+        <h2>{message(locale, "m0343")}</h2>
         <p>
-          {ar
-            ? "تزيل هذه العملية المنتج من الكتالوج باستخدام حذف Medusa. لا توجد استعادة في هذه الواجهة. اكتب رابط المنتج للتأكيد:"
-            : "This removes the product from the catalog using Medusa deletion. There is no restore control here. Type its handle to confirm:"}{" "}
-          <bdi dir="ltr">{product.handle}</bdi>
+          {message(locale, "m0344")} <bdi dir="ltr">{product.handle}</bdi>
         </p>
         <form action={deleteProduct}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="product" value={product.id} />
           <label>
-            {ar ? "تأكيد رابط المنتج" : "Confirm product handle"}
+            {message(locale, "m0345")}
             <input
               name="confirm_handle"
               required
@@ -258,7 +214,7 @@ export function ProductLifecycle({
             />
           </label>
           <MerchantSubmit className="m-button m-danger-button">
-            {ar ? "إزالة المنتج نهائيًا من الكتالوج" : "Remove from catalog"}
+            {message(locale, "m0346")}
           </MerchantSubmit>
         </form>
       </section>

@@ -66,7 +66,7 @@ export function openMerchantMail(envelope: MailEnvelope) {
   const data = JSON.parse(decoded.toString("utf8"));
   if (
     !["reset", "verify"].includes(data.kind) ||
-    !["ar", "en"].includes(data.locale) ||
+    !["ar", "en", "tr"].includes(data.locale) ||
     typeof data.email !== "string" ||
     typeof data.token !== "string" ||
     typeof data.expires !== "number"
@@ -88,10 +88,8 @@ export async function enqueueMerchantMail(
   locale: string,
   expires: number,
 ) {
-  await scope
-    .resolve(Modules.EVENT_BUS)
-    .emit({
-      name: merchantEmailEvent,
-      data: sealMerchantMail({ email, kind, token, locale, expires }),
-    });
+  await scope.resolve(Modules.EVENT_BUS).emit({
+    name: merchantEmailEvent,
+    data: sealMerchantMail({ email, kind, token, locale, expires }),
+  });
 }

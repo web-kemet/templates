@@ -1,6 +1,6 @@
 # Current delivery checklist — authoritative status
 
-Overall: **~63% engineering estimate; not production-ready**. This is a subjective whole-product estimate, not test coverage or release approval. This checklist supersedes older progress percentages and historical milestone tables. A passing local fixture is not deployed acceptance.
+Overall: **~66% engineering estimate; not production-ready**. This is a subjective whole-product estimate, not test coverage or release approval. This checklist supersedes older progress percentages and historical milestone tables. A passing local fixture is not deployed acceptance.
 
 Status vocabulary: **local** = implemented with local evidence; **partial** = only the named slice exists; **open** = not completed; **external gate** = requires approved deployment, provider access, or qualified review. Detailed documents remain technical evidence, not competing overall status registers.
 
@@ -9,7 +9,7 @@ Status vocabulary: **local** = implemented with local evidence; **partial** = on
 - One self-hosted installation/database/media/credentials per merchant; demonstrate second-brand installation before release.
 - One merchant account, with authentication/recovery/access protections. No staff hierarchy or roles project.
 - One shipping point and simple mark-as-sent. No multi-warehouse project.
-- Dashboard languages: EN/AR implemented; Turkish required but open. Storefront language scope remains EN/AR.
+- Dashboard languages: EN/AR/TR locally implemented and accepted. Storefront language scope remains EN/AR.
 - Payments stay at tested staging scope until separately approved activation. No substitute gateway accounts or eligibility assumptions.
 - Accounts, keys, SDK acquisition requiring user involvement, DNS and approvals deferred until immediately before test deployment. Never request secrets in chat.
 
@@ -22,7 +22,7 @@ Status vocabulary: **local** = implemented with local evidence; **partial** = on
 | C03 | Commerce setup / catalog readiness | local | `COMMERCE-CONFIGURATION.md`, `MERCHANT-PRODUCTS.md`, `MERCHANT-VARIANTS-STOCK.md`. Full management coverage and target deployment acceptance remain open. |
 | C04 | Blog | local | `BLOG-CMS.md`; PostgreSQL lifecycle and synthetic EN/AR browser/editor acceptance. Real authenticated HTTP publication and deployed backup/restart remain open. Do not list the editor as unimplemented. |
 | C05 | Bulk product upload / Turkish supplier lists | local | `BULK-PRODUCT-IMPORT.md`; 9 focused tests, disposable native and synthetic browser acceptance at commit 66ba956. Create-only drafts, not bulk update/translation/media import. Real HTTP, target load/restart/restore remain open. |
-| C06 | Turkish dashboard | open | `MERCHANT-TURKISH-LOCALIZATION.md` is the full acceptance checklist. No `/tr` dashboard is exposed; Turkish import is not localization. Auth-mail locale support, all UI dictionaries and populated browser tests remain open. |
+| C06 | Turkish dashboard | local | [Turkish localization](MERCHANT-TURKISH-LOCALIZATION.md): merchant-only `/tr`, 955 typed UI messages, developer room, language negotiation/saved preference, all form redirects, auth-email templates/encrypted locale routing, populated 33-scenario production browser fixture with mobile/axe/EN/AR/no-JS and real actions/BFF against synthetic adapters. Storefront stays EN/AR; merchant content/currencies unchanged. Deployed HTTP and real inbox delivery remain external gates. |
 | C07 | Business reports / exports | partial | `ORDER-ACCOUNTING-REPORTS.md`: bounded native summary XLSX/CSV, exact currency-separated accounting, merchant-timezone presets/custom/all-retained history with exact UTC preview and pinned links, private downloads and bounded background jobs up to 20,000 orders / 8 MiB with expiry/audit/quotas. See `PRIVATE-REPORT-JOBS.md`; 19 report/calendar/job/movement tests plus native/browser verification; `PAYMENT-MOVEMENT-REPORTS.md` adds event-period capture/refund counts and exact amounts, separate from order-created cohorts. Full metric analytics and beyond-limit processing remain open. |
 | C08 | Payments | partial | `PAYMENT-SLICE-REVIEW.md`, `NATIVE-STRIPE-CHECKOUT.md`, `NATIVE-MOYASAR-CHECKOUT.md`, `NATIVE-IYZICO-CHECKOUT.md`, `NOWPAYMENTS-MERCHANT-CHECKOUT.md`. Synthetic/native staging work exists. Real accounts, activation, gateway callbacks, wallet/domain eligibility and controlled real-provider sandbox acceptance remain external gates. |
 | C09 | Orders / stock / refunds | partial | `PAID-ORDER-OPERATIONS.md`, `ORDER-REFUNDS.md`. Guarded mark-as-sent and supported full refunds/cancellations have local acceptance. General returns, partial refunds/fulfillment, customer-facing lifecycle and exception handling are not thereby complete. Audit unsupported operations before enabling them. |
@@ -32,7 +32,7 @@ Status vocabulary: **local** = implemented with local evidence; **partial** = on
 | C13 | Security/privacy | partial | Existing session fencing, ownership, input bounds, revision/idempotency protections are local evidence. Whole-system security/dependency review, retention, deployed TLS/session/rate limits and operational access controls remain open. No staff/RBAC requirement. |
 | C14 | Deployment / onboarding | open | `DEPLOYMENT.md`, `DOCKER-STAGING.md`. Packaging candidate exists; Docker runtime, independent second-brand install, secrets, HTTPS/storage/worker monitoring and handover not accepted. |
 | C15 | Upgrade / disaster recovery | open | Run migrations on a restored copy without reseeding. Prove backup/restore and restarts do not replay stock/payment/email effects. Target hardware load and off-host restoration remain open. |
-| C16 | Consolidated acceptance | partial | `CONSOLIDATED-ACCEPTANCE.md`: all 9 local suites pass, including 71 focused regressions, disposable native, synthetic browser and all app builds. Actual deployment status is BLOCKED; Docker/provider/host/recovery evidence is missing. Local success must never make release mode green. |
+| C16 | Consolidated acceptance | partial | `CONSOLIDATED-ACCEPTANCE.md`: all 10 local suites pass, including 74 focused regressions, disposable native, synthetic browser and all app builds. Actual deployment status is BLOCKED; Docker/provider/host/recovery evidence is missing. Local success must never make release mode green. |
 
 ## Release gates — all required, not a claim that they passed
 

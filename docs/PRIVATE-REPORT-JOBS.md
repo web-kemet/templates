@@ -1,6 +1,6 @@
 # Private background order-accounting exports
 
-**Locally implemented and verified; not deployed acceptance or complete analytics.** Authoritative whole-product status: [Current checklist](CURRENT-CHECKLIST.md), **~63% estimate, not production-ready**.
+**Locally implemented and verified; not deployed acceptance or complete analytics.** Authoritative whole-product status: [Current checklist](CURRENT-CHECKLIST.md), **~66% estimate, not production-ready**.
 
 ## Merchant journey
 

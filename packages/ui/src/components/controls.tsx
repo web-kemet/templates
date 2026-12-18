@@ -205,7 +205,7 @@ export function Pagination({
   next,
   onChange,
 }: {
-  locale?: "ar" | "en";
+  locale?: "ar" | "en" | "tr";
   page: number;
   pages: number;
   label: string;

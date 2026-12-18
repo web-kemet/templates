@@ -1,37 +1,127 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
 import { saveContent } from "../lib/content-actions";
-const names: Record<string, [string, string]> = {
-  home_title: ["Home heading", "عنوان الرئيسية"],
-  hero_description: ["Hero description", "وصف الواجهة"],
-  primary_cta: ["Shop button label", "نص زر التسوّق"],
-  secondary_cta: ["About button label", "نص زر الاستكشاف"],
-  privacy: ["Privacy policy", "سياسة الخصوصية"],
-  terms: ["Terms", "الشروط"],
-  shipping: ["Shipping policy", "سياسة الشحن"],
-  returns: ["Returns policy", "سياسة الإرجاع"],
-  seo_description: ["SEO description", "وصف محركات البحث"],
+const names: Record<string, [string, string, string]> = {
+  home_title: [
+    message("en", "m0856"),
+    message("ar", "m0856"),
+    message("tr", "m0856"),
+  ],
+  hero_description: [
+    message("en", "m0857"),
+    message("ar", "m0857"),
+    message("tr", "m0857"),
+  ],
+  primary_cta: [
+    message("en", "m0858"),
+    message("ar", "m0858"),
+    message("tr", "m0858"),
+  ],
+  secondary_cta: [
+    message("en", "m0859"),
+    message("ar", "m0859"),
+    message("tr", "m0859"),
+  ],
+  privacy: [
+    message("en", "m0860"),
+    message("ar", "m0860"),
+    message("tr", "m0860"),
+  ],
+  terms: [
+    message("en", "m0861"),
+    message("ar", "m0861"),
+    message("tr", "m0861"),
+  ],
+  shipping: [
+    message("en", "m0862"),
+    message("ar", "m0862"),
+    message("tr", "m0862"),
+  ],
+  returns: [
+    message("en", "m0863"),
+    message("ar", "m0863"),
+    message("tr", "m0863"),
+  ],
+  seo_description: [
+    message("en", "m0864"),
+    message("ar", "m0864"),
+    message("tr", "m0864"),
+  ],
 };
 Object.assign(names, {
-  products_title: ["Featured products heading", "عنوان المنتجات المختارة"],
-  products_body: ["Featured products description", "وصف المنتجات المختارة"],
-  why_title: ["Why section heading", "عنوان قسم المزايا"],
-  why_body: ["Why section description", "وصف قسم المزايا"],
-  why_alt: ["Why image alternative text", "وصف صورة المزايا"],
-  help_title: ["Lifestyle heading", "عنوان قسم الاستخدام"],
-  help_body: ["Lifestyle description", "وصف قسم الاستخدام"],
-  help_alt: ["Lifestyle image alternative text", "وصف صورة الاستخدام"],
-  help_points: [
-    "Lifestyle bullet points (one per line)",
-    "نقاط قسم الاستخدام — نقطة لكل سطر",
+  products_title: [
+    message("en", "m0865"),
+    message("ar", "m0865"),
+    message("tr", "m0865"),
   ],
-  about_title: ["About heading", "عنوان من نحن"],
-  about_body: ["About story", "قصة العلامة"],
-  footer_note: ["Footer note", "ملاحظة التذييل"],
+  products_body: [
+    message("en", "m0866"),
+    message("ar", "m0866"),
+    message("tr", "m0866"),
+  ],
+  why_title: [
+    message("en", "m0867"),
+    message("ar", "m0867"),
+    message("tr", "m0867"),
+  ],
+  why_body: [
+    message("en", "m0868"),
+    message("ar", "m0868"),
+    message("tr", "m0868"),
+  ],
+  why_alt: [
+    message("en", "m0869"),
+    message("ar", "m0869"),
+    message("tr", "m0869"),
+  ],
+  help_title: [
+    message("en", "m0870"),
+    message("ar", "m0870"),
+    message("tr", "m0870"),
+  ],
+  help_body: [
+    message("en", "m0871"),
+    message("ar", "m0871"),
+    message("tr", "m0871"),
+  ],
+  help_alt: [
+    message("en", "m0872"),
+    message("ar", "m0872"),
+    message("tr", "m0872"),
+  ],
+  help_points: [
+    message("en", "m0873"),
+    message("ar", "m0873"),
+    message("tr", "m0873"),
+  ],
+  about_title: [
+    message("en", "m0874"),
+    message("ar", "m0874"),
+    message("tr", "m0874"),
+  ],
+  about_body: [
+    message("en", "m0875"),
+    message("ar", "m0875"),
+    message("tr", "m0875"),
+  ],
+  footer_note: [
+    message("en", "m0876"),
+    message("ar", "m0876"),
+    message("tr", "m0876"),
+  ],
 });
 for (let i = 1; i <= 4; i++) {
-  names[`feature_${i}_title`] = [`Feature ${i} heading`, `عنوان الميزة ${i}`];
-  names[`feature_${i}_body`] = [`Feature ${i} description`, `وصف الميزة ${i}`];
+  names[`feature_${i}_title`] = [
+    `Feature ${i} heading`,
+    `عنوان الميزة ${i}`,
+    `Özellik ${i} başlığı`,
+  ];
+  names[`feature_${i}_body`] = [
+    `Feature ${i} description`,
+    `وصف الميزة ${i}`,
+    `Özellik ${i} açıklaması`,
+  ];
 }
 export function MerchantContent({
   initial,
@@ -39,7 +129,7 @@ export function MerchantContent({
   products,
 }: {
   initial: Record<string, string>;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "tr";
   products: { handle: string; title: string }[];
 }) {
   const [state, action, pending] = useActionState(saveContent, {
@@ -47,32 +137,23 @@ export function MerchantContent({
   });
   const [preview, setPreview] = useState(false);
   const ar = locale === "ar";
+  const contentLocale = ar ? "ar" : "en";
   return (
     <form action={action} className="m-panel m-content" aria-busy={pending}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="_revision" value={state.values._revision} />
-      <p>
-        {ar
-          ? "المسودات خاصة حتى النشر. المحتوى نص عادي؛ لا يُنفّذ HTML. السياسات الفارغة لا تظهر."
-          : "Drafts remain private until published. Content is plain text, not executable HTML. Empty policies are hidden."}
-      </p>
+      <p>{message(locale, "m0101")}</p>
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "error"
-            ? ar
-              ? "لم يتم الحفظ. راجع القيم أو أعد التحميل إذا تغيّر المحتوى في تبويب آخر."
-              : "Not saved. Check values or reload if another tab changed content."
+            ? message(locale, "m0102")
             : state.notice === "published"
-              ? ar
-                ? "نُشر المحتوى."
-                : "Content published."
-              : ar
-                ? "حُفظت المسودة دون نشر."
-                : "Draft saved without publishing."}
+              ? message(locale, "m0103")
+              : message(locale, "m0104")}
         </p>
       )}
       <label style={{ display: "grid", gap: 8 }}>
-        {ar ? "ترتيب روابط التنقّل" : "Navigation order"}
+        {message(locale, "m0105")}
         <input
           name="navigation"
           defaultValue={state.values.navigation}
@@ -80,34 +161,16 @@ export function MerchantContent({
           maxLength={100}
         />
       </label>
-      <p>
-        {ar
-          ? "مفاتيح مفصولة بفواصل: home,shop,about,blog,contact. رابط shop مطلوب."
-          : "Comma-separated keys: home,shop,about,blog,contact. shop is required."}
-      </p>
+      <p>{message(locale, "m0106")}</p>
       <fieldset>
-        <legend>
-          {ar ? "أقسام الصفحة والتذييل" : "Homepage sections and footer"}
-        </legend>
-        <p>
-          {ar
-            ? "أقسام الرئيسية المتاحة: products,why,help,popular,showcase,journal. هذا يتحكّم بالإظهار فقط؛ ترتيب القالب ثابت. اختيار منتجات فارغ يبقي الاختيار الافتراضي."
-            : "Home section keys: products,why,help,popular,showcase,journal. This controls visibility; theme order stays fixed. Empty featured handles retain the default selection."}
-        </p>
+        <legend>{message(locale, "m0107")}</legend>
+        <p>{message(locale, "m0108")}</p>
         {[
-          [
-            "home_sections",
-            ar ? "أقسام الرئيسية الظاهرة" : "Visible homepage sections",
-          ],
-          [
-            "featured_handles",
-            ar
-              ? "معرّفات المنتجات المختارة — حتى ثلاثة بفواصل"
-              : "Featured product handles — up to three, comma-separated",
-          ],
+          ["home_sections", message(locale, "m0109")],
+          ["featured_handles", message(locale, "m0110")],
           ...[1, 2, 3].map((i) => [
             `footer_links_${i}`,
-            `${ar ? "روابط عمود التذييل" : "Footer column links"} ${i}`,
+            `${message(locale, "m0111")} ${i}`,
           ]),
         ].map(([key, label]) => (
           <label key={key} style={{ display: "grid", gap: 8, marginBlock: 12 }}>
@@ -119,11 +182,7 @@ export function MerchantContent({
             />
           </label>
         ))}
-        <p>
-          {ar
-            ? "روابط التذييل: home,shop,about,blog,contact,account,cart,checkout. اترك العمود فارغاً لإخفائه."
-            : "Footer keys: home,shop,about,blog,contact,account,cart,checkout. Leave a column empty to hide it."}
-        </p>
+        <p>{message(locale, "m0112")}</p>
       </fieldset>
       <datalist id="published-product-handles">
         {products.map((p) => (
@@ -145,7 +204,8 @@ export function MerchantContent({
               key={`${key}_${language}`}
               style={{ display: "grid", gap: 8 }}
             >
-              {labels[ar ? 1 : 0]} — {language === "ar" ? "العربية" : "English"}
+              {labels[locale === "tr" ? 2 : ar ? 1 : 0]} —{" "}
+              {language === "ar" ? "العربية" : "English"}
               <textarea
                 name={`${key}_${language}`}
                 dir={language === "ar" ? "rtl" : "ltr"}
@@ -170,18 +230,10 @@ export function MerchantContent({
         )}
       </div>
       <fieldset>
-        <legend>
-          {ar
-            ? "صور الواجهة وعرض المنتجات"
-            : "Hero and product showcase images"}
-        </legend>
-        <p>
-          {ar
-            ? "الصق روابط من مكتبة الصور. الخلفيات زخرفية؛ أوصاف الصور مطلوبة باللغتين. تستخدم الشرائح الأولى بحسب العدد المحدد."
-            : "Paste URLs from the media library. Backgrounds are decorative; image descriptions are required in both languages. The first slides are used according to the count."}
-        </p>
+        <legend>{message(locale, "m0113")}</legend>
+        <p>{message(locale, "m0114")}</p>
         <label>
-          {ar ? "عدد الشرائح" : "Slide count"}
+          {message(locale, "m0115")}
           <select name="slide_count" defaultValue={state.values.slide_count}>
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <option key={i} value={i}>
@@ -193,22 +245,18 @@ export function MerchantContent({
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <details key={i}>
             <summary>
-              {ar ? "شريحة" : "Slide"} {i}
+              {message(locale, "m0116")} {i}
             </summary>
             <div style={{ display: "grid", gap: 12, paddingBlock: 16 }}>
               {Object.entries({
-                product: ar
-                  ? "معرّف منتج منشور — اختياري"
-                  : "Published product handle — optional",
-                name_en: ar ? "الاسم — الإنجليزية" : "Name — English",
-                name_ar: ar ? "الاسم — العربية" : "Name — Arabic",
-                image: ar ? "رابط صورة عرض المنتج" : "Showcase image URL",
-                hero_image: ar ? "رابط صورة الواجهة" : "Hero product image URL",
-                background: ar ? "رابط صورة الخلفية" : "Background image URL",
-                alt_en: ar
-                  ? "الوصف — الإنجليزية"
-                  : "Alternative text — English",
-                alt_ar: ar ? "الوصف — العربية" : "Alternative text — Arabic",
+                product: message(locale, "m0117"),
+                name_en: message(locale, "m0118"),
+                name_ar: message(locale, "m0119"),
+                image: message(locale, "m0120"),
+                hero_image: message(locale, "m0121"),
+                background: message(locale, "m0122"),
+                alt_en: message(locale, "m0025"),
+                alt_ar: message(locale, "m0026"),
               }).map(([field, label]) => (
                 <label key={field} style={{ display: "grid", gap: 6 }}>
                   {label}
@@ -230,14 +278,12 @@ export function MerchantContent({
         ))}
       </fieldset>
       <fieldset>
-        <legend>{ar ? "صور الأقسام" : "Section images"}</legend>
+        <legend>{message(locale, "m0123")}</legend>
         {Object.entries({
-          why_image: ar ? "صورة المزايا" : "Why image URL",
-          help_image: ar
-            ? "صورة الاستخدام الرئيسية"
-            : "Lifestyle main image URL",
-          help_image_2: ar ? "صورة زخرفية ثانية" : "Decorative image 2 URL",
-          help_image_3: ar ? "صورة زخرفية ثالثة" : "Decorative image 3 URL",
+          why_image: message(locale, "m0124"),
+          help_image: message(locale, "m0125"),
+          help_image_2: message(locale, "m0126"),
+          help_image_3: message(locale, "m0127"),
         }).map(([key, label]) => (
           <label key={key} style={{ display: "grid", gap: 8, marginBlock: 12 }}>
             {label}
@@ -250,18 +296,10 @@ export function MerchantContent({
           </label>
         ))}
       </fieldset>
-      <p>
-        {ar
-          ? "يمكن حفظ أهداف منتجات كمسودة قبل نشرها. للنشر، يجب أن تكون المنتجات منشورة ومرتبطة بقناة المتجر الافتراضية. ترك هدف الشريحة فارغاً يبقي رابط البحث."
-          : "Product targets can be drafted before the products are ready. Publishing requires published products in the store default sales channel. An empty slide target keeps the search link."}
-      </p>
-      <p>
-        {ar
-          ? "زرا الواجهة يقودان للتسوّق ومن نحن. إخفاء رابط من القائمة لا يحذف الصفحة."
-          : "Hero buttons link to Shop and About. Hiding a navigation link does not delete the page."}
-      </p>
+      <p>{message(locale, "m0128")}</p>
+      <p>{message(locale, "m0129")}</p>
       <button type="submit" name="_operation" value="save" disabled={pending}>
-        {ar ? "حفظ مسودة" : "Save draft"}
+        {message(locale, "m0052")}
       </button>{" "}
       <button
         type="submit"
@@ -269,30 +307,26 @@ export function MerchantContent({
         value="publish"
         disabled={pending}
       >
-        {ar ? "نشر المحتوى" : "Publish content"}
+        {message(locale, "m0130")}
       </button>{" "}
       <button
         type="button"
         onClick={() => setPreview(!preview)}
         aria-expanded={preview}
       >
-        {ar ? "معاينة المسودة المحفوظة" : "Preview saved draft"}
+        {message(locale, "m0131")}
       </button>
       {preview && (
-        <section
-          aria-label={
-            ar ? "معاينة نص المسودة المحفوظة" : "Saved draft text preview"
-          }
-        >
-          <h2>{state.values[`home_title_${locale}`]}</h2>
+        <section aria-label={message(locale, "m0132")}>
+          <h2>{state.values[`home_title_${contentLocale}`]}</h2>
           <p style={{ whiteSpace: "pre-wrap" }}>
-            {state.values[`hero_description_${locale}`]}
+            {state.values[`hero_description_${contentLocale}`]}
           </p>
           {["privacy", "terms", "shipping", "returns"].map((key) => (
             <div key={key}>
-              <h3>{names[key][ar ? 1 : 0]}</h3>
+              <h3>{names[key][locale === "tr" ? 2 : ar ? 1 : 0]}</h3>
               <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {state.values[`${key}_${locale}`] || "—"}
+                {state.values[`${key}_${contentLocale}`] || "—"}
               </p>
             </div>
           ))}

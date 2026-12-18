@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -19,7 +21,7 @@ import {
 } from "./merchant-validation";
 function context(form: FormData) {
   return {
-    locale: form.get("locale") === "ar" ? "ar" : "en",
+    locale: merchantLocale(form.get("locale")),
     id: String(form.get("product") || ""),
   };
 }

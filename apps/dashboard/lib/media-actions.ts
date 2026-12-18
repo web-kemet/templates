@@ -1,4 +1,6 @@
 "use server";
+import { merchantLocale } from "@bubbles/locale/merchant";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -10,7 +12,7 @@ import {
 } from "./medusa-admin";
 import { createHash } from "node:crypto";
 export async function changeMedia(form: FormData) {
-  const locale = form.get("locale") === "ar" ? "ar" : "en",
+  const locale = merchantLocale(form.get("locale")),
     id = String(form.get("product") || "");
   await requireMerchant(locale);
   let failed = false;

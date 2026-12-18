@@ -1,6 +1,12 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useEffect, useState } from "react";
-export function MerchantCookieProbe({ ar }: { ar: boolean }) {
+export function MerchantCookieProbe({
+  locale,
+}: {
+  locale: "en" | "ar" | "tr";
+}) {
+  const ar = locale === "ar";
   const [result, setResult] = useState<string>("checking");
   useEffect(() => {
     let active = true;
@@ -46,38 +52,43 @@ export function MerchantCookieProbe({ ar }: { ar: boolean }) {
       active = false;
     };
   }, []);
-  const labels: Record<string, [string, string]> = {
-    checking: ["Checking embedded session storage…", "جارٍ فحص تخزين الجلسة…"],
+  const labels: Record<string, [string, string, string]> = {
+    checking: [
+      message("en", "m0877"),
+      message("ar", "m0877"),
+      message("tr", "m0877"),
+    ],
     working: [
-      "Session-cookie round trip passed.",
-      "نجح اختبار حفظ ملف الجلسة وإعادته.",
+      message("en", "m0878"),
+      message("ar", "m0878"),
+      message("tr", "m0878"),
     ],
     "browser-storage": [
-      "Chrome did not make the disposable test cookie readable in this preview.",
-      "لم يُتح Chrome قراءة ملف الاختبار في هذه المعاينة.",
+      message("en", "m0879"),
+      message("ar", "m0879"),
+      message("tr", "m0879"),
     ],
     "request-transport": [
-      "The test cookie is readable in the browser but did not reach the server. The preview request path is losing it. Sign-in cannot persist through this path; Arena preview support or a cookie-preserving deployment is needed.",
-      "ملف الاختبار مقروء في المتصفح لكنه لم يصل إلى الخادم عبر المعاينة. يلزم دعم Arena لمسار المعاينة أو نشر يدعم ملفات الجلسة؛ لا حاجة لتغيير الحساب.",
+      message("en", "m0880"),
+      message("ar", "m0880"),
+      message("tr", "m0880"),
     ],
     "response-cookie": [
-      "A browser-created cookie reached the server, but the server-set test cookie did not return. The response-cookie path needs investigation.",
-      "وصل ملف المتصفح لكن ملف الاختبار الصادر من الخادم لم يُعد. يلزم فحص مسار الاستجابة.",
+      message("en", "m0881"),
+      message("ar", "m0881"),
+      message("tr", "m0881"),
     ],
     unavailable: [
-      "The embedded cookie test could not complete.",
-      "تعذّر إكمال اختبار ملفات الجلسة.",
+      message("en", "m0882"),
+      message("ar", "m0882"),
+      message("tr", "m0882"),
     ],
   };
   return (
     <aside className="m-notice" data-cookie-probe={result}>
-      <strong>{ar ? "فحص المعاينة" : "Preview diagnostic"}</strong>
-      <p role="status">{labels[result][ar ? 1 : 0]}</p>
-      <small>
-        {ar
-          ? "اختبار مؤقّت بلا كلمات مرور أو رموز جلسة."
-          : "Temporary disposable-cookie test; no passwords or session tokens."}
-      </small>
+      <strong>{message(locale, "m0133")}</strong>
+      <p role="status">{labels[result][locale === "tr" ? 2 : ar ? 1 : 0]}</p>
+      <small>{message(locale, "m0134")}</small>
     </aside>
   );
 }

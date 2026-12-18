@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import {
@@ -24,16 +25,8 @@ export default async function Page({
     <MerchantShell locale={locale} active="commerce">
       <div className="m-page-heading">
         <div>
-          <h1>
-            {locale === "ar"
-              ? "الأسواق والعملات والضرائب"
-              : "Markets, currency & tax"}
-          </h1>
-          <p>
-            {locale === "ar"
-              ? "إعدادات تجارية صريحة — لا تحويل تلقائي للعملة ولا تفعيل ضرائب ضمني."
-              : "Explicit commercial settings — no automatic currency conversion or implicit tax activation."}
-          </p>
+          <h1>{message(locale, "m0575")}</h1>
+          <p>{message(locale, "m0576")}</p>
         </div>
       </div>
       {data ? (
@@ -43,11 +36,7 @@ export default async function Page({
           notice={(await searchParams).notice}
         />
       ) : (
-        <p role="alert">
-          {locale === "ar"
-            ? "تعذّر تحميل الإعدادات."
-            : "Commerce settings unavailable. Reload to retry."}
-        </p>
+        <p role="alert">{message(locale, "m0577")}</p>
       )}
     </MerchantShell>
   );

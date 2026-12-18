@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState } from "react";
 import { saveConnectionDraftAction } from "../lib/payment-connection-actions";
 export function MerchantPaymentConnection({
@@ -19,21 +20,13 @@ export function MerchantPaymentConnection({
   });
   return (
     <section className="m-panel">
-      <h2>
-        {ar
-          ? "حفظ بيانات ربط NOWPayments كمسودة"
-          : "Save a NOWPayments connection draft"}
-      </h2>
-      <p>
-        {ar
-          ? "تُشفّر البيانات على الخادم ولا تُعرض بعد حفظها. الحفظ لا يتحقق من الحساب ولا يفعّل الدفع. لا تغيّر أسرار حساب البوابة إذا كانت هناك فواتير قائمة."
-          : "Credentials are encrypted server-side and never displayed after saving. Saving does not validate the account or enable payments. Do not rotate provider-side secrets while invoices are outstanding."}
-      </p>
+      <h2>{message(locale, "m0305")}</h2>
+      <p>{message(locale, "m0306")}</p>
       <form key={state.attempt} action={action} aria-busy={pending}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="revision" value={state.revision} />
         <label>
-          {ar ? "مفتاح API الخاص بحسابك" : "Your account API key"}
+          {message(locale, "m0307")}
           <input
             type="password"
             name="api_key"
@@ -45,7 +38,7 @@ export function MerchantPaymentConnection({
           />
         </label>
         <label>
-          {ar ? "سر توقيع IPN" : "IPN signing secret"}
+          {message(locale, "m0308")}
           <input
             type="password"
             name="ipn_secret"
@@ -57,9 +50,7 @@ export function MerchantPaymentConnection({
           />
         </label>
         <label>
-          {ar
-            ? "كلمة مرور حساب الموظف للتأكيد"
-            : "Staff account password to confirm"}
+          {message(locale, "m0309")}
           <input
             type="password"
             name="password"
@@ -70,9 +61,7 @@ export function MerchantPaymentConnection({
           />
         </label>
         <label>
-          {ar
-            ? "رمز تطبيق المصادقة — إذا كان MFA مفعّلاً"
-            : "Authenticator code — if MFA is enabled"}
+          {message(locale, "m0310")}
           <input
             type="password"
             name="mfa_code"
@@ -84,20 +73,10 @@ export function MerchantPaymentConnection({
           />
         </label>
         <button className="m-button" type="submit" disabled={pending}>
-          {pending
-            ? ar
-              ? "جارٍ الحفظ…"
-              : "Saving…"
-            : ar
-              ? "حفظ مسودة مشفّرة — دون تفعيل"
-              : "Save encrypted draft — do not activate"}
+          {pending ? message(locale, "m0027") : message(locale, "m0311")}
         </button>
         <hr />
-        <p>
-          {ar
-            ? "فحص وصول قراءة فقط إلى NOWPayments باستخدام مفتاح API المحفوظ. لا يتحقق من سر IPN أو صلاحيات إنشاء الدفع أو أهلية الحساب ولا يفعّل الدفع."
-            : "Read-only NOWPayments check using the stored API key. Does not verify the IPN secret, payment-write permissions or eligibility, and does not activate payments."}
-        </p>
+        <p>{message(locale, "m0312")}</p>
         <button
           className="m-button"
           type="submit"
@@ -110,21 +89,13 @@ export function MerchantPaymentConnection({
             (state.connectionState ?? connectionState) !== "configured"
           }
         >
-          {ar
-            ? "فحص وصول القراءة — دون إنشاء دفع"
-            : "Check read access — no payment creation"}
+          {message(locale, "m0313")}
         </button>
         <hr />
-        <p>
-          {ar
-            ? "إيقاف المسودة فقط: يحتفظ بسجل البيانات المشفّرة ولا يوقف بوابة دفع نشطة أو فواتير قائمة. كلمة المرور ورمز MFA مطلوبان مجدداً؛ لا حاجة لإدخال أسرار البوابة."
-            : "Disable draft only: retains encrypted credential history. This does not stop an active gateway or outstanding invoices. Re-enter your password and MFA code; gateway secrets are not needed."}
-        </p>
+        <p>{message(locale, "m0314")}</p>
         <label>
           <input type="checkbox" name="confirm_disable" value="yes" />
-          {ar
-            ? "أؤكد إيقاف المسودة مع الاحتفاظ بالسجل."
-            : "I confirm disabling the draft while retaining its history."}
+          {message(locale, "m0315")}
         </label>
         <button
           className="m-button"
@@ -137,48 +108,26 @@ export function MerchantPaymentConnection({
             (state.connectionState ?? connectionState) !== "configured"
           }
         >
-          {ar
-            ? "إيقاف المسودة — دون حذف البيانات"
-            : "Disable draft — retain credentials"}
+          {message(locale, "m0316")}
         </button>
       </form>
       {state.notice === "saved" && (
-        <p role="status">
-          {ar
-            ? "تم حفظ المسودة المشفّرة. لم يُفعّل الدفع ولم يتم التحقق من بيانات الربط."
-            : "Encrypted draft saved. Payments remain disabled and credentials are not verified."}
-        </p>
+        <p role="status">{message(locale, "m0317")}</p>
       )}
       {state.notice === "checked" && (
         <p role="status">
           {state.apiKeyCheck === "merchant_read_confirmed"
-            ? ar
-              ? "تم تأكيد وصول القراءة فقط. لم يُفعّل الدفع؛ IPN وصلاحيات الإنشاء غير متحقق منها."
-              : "Merchant read access confirmed only. Payments remain inactive; IPN and write permissions are unverified."
-            : ar
-              ? "لم يتم تأكيد وصول القراءة. راجع الإعدادات أو أعد المحاولة لاحقاً. لم يُفعّل الدفع."
-              : "Merchant read access was not confirmed. Review setup or retry later. Payments remain inactive."}
+            ? message(locale, "m0318")
+            : message(locale, "m0319")}
         </p>
       )}
       {state.notice === "disabled" && (
-        <p role="status">
-          {ar
-            ? "تم إيقاف المسودة. احتُفظ بالسجل المشفّر؛ لم يتغير أي دفع نشط."
-            : "Draft disabled. Encrypted history retained; no live payment was changed."}
-        </p>
+        <p role="status">{message(locale, "m0320")}</p>
       )}
       {state.notice === "error" && (
-        <p role="alert">
-          {ar
-            ? "تعذّر تغيير المسودة. أعد تحميل الصفحة وتحقق من الصلاحية وكلمة المرور، أو انتظر قبل إعادة المحاولة. لا ترسل الأسرار للدعم."
-            : "Could not change draft. Reload and check owner access/password, or wait before retrying. Do not send secrets to support."}
-        </p>
+        <p role="alert">{message(locale, "m0321")}</p>
       )}
-      <p>
-        {ar
-          ? "إذا كان MFA مفعّلاً، أدخل رمزاً حديثاً من تطبيق المصادقة مع كلمة المرور في كل محاولة. رموز الاسترداد والطرق الأخرى غير مدعومة هنا."
-          : "If MFA is enabled, enter a fresh authenticator-app code with your password for each attempt. Recovery codes and other methods are not supported here."}
-      </p>
+      <p>{message(locale, "m0322")}</p>
     </section>
   );
 }

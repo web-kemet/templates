@@ -1,7 +1,11 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { admin } from "../lib/medusa-admin";
-export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
-  const ar = locale === "ar",
-    t = (en: string, a: string) => (ar ? a : en);
+export async function OrderEmailStatus({
+  locale,
+}: {
+  locale: "en" | "ar" | "tr";
+}) {
+  const ar = locale === "ar";
   let data:
     | {
         enabled: boolean;
@@ -27,54 +31,29 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
   } catch {}
   return (
     <section className="m-panel m-content">
-      <h2>{t("Order email status", "حالة رسائل الطلبات")}</h2>
+      <h2>{message(locale, "m0497")}</h2>
+      <p>{message(locale, "m0498")}</p>
       <p>
-        {t(
-          "Staging paid-admission, captured-card and committed manual-shipment receipts. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Confirmed full-refund/cancellation notices require separate staging opt-in.",
-          "إيصالات الطلبات المسجّلة محاسبياً ودفعات البطاقات المحصّلة وتأكيدات الشحن اليدوي المثبّتة في الاختبار. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. تتطلب إشعارات الإلغاء والاسترداد الكامل المؤكد تفعيل الاختبار بشكل مستقل.",
-        )}
-      </p>
-      <p>
-        {t(
-          "Email delivery options: Brevo or SendGrid, selected during installation. No automatic provider failover.",
-          "خيارات إرسال البريد: بريفو أو سندغريد، تُختار عند التثبيت. لا يوجد تبديل تلقائي بين المزودين.",
-        )}
+        {message(locale, "m0499")}
         {data?.enabled && data.provider
           ? ` · ${data.provider === "brevo" ? "Brevo" : "SendGrid"}`
           : ""}
       </p>
       {data?.enabled && !data.shipment_enabled && (
-        <p>{t("Shipment emails are disabled.", "رسائل الشحن معطّلة.")}</p>
+        <p>{message(locale, "m0500")}</p>
       )}
       {data?.enabled && !data.native_enabled && (
-        <p>
-          {t(
-            "Native captured-card receipts are disabled.",
-            "إيصالات البطاقات المحصّلة معطّلة.",
-          )}
-        </p>
+        <p>{message(locale, "m0501")}</p>
       )}
       {data?.enabled && !data.refund_enabled && (
-        <p>
-          {t(
-            "Refund/cancellation notices are disabled.",
-            "إشعارات الاسترداد والإلغاء معطّلة.",
-          )}
-        </p>
+        <p>{message(locale, "m0502")}</p>
       )}
       {!data ? (
-        <p role="status">
-          {t("Email status unavailable.", "حالة الرسائل غير متاحة.")}
-        </p>
+        <p role="status">{message(locale, "m0503")}</p>
       ) : !data.enabled ? (
-        <p>{t("Order emails are disabled.", "رسائل الطلبات معطّلة.")}</p>
+        <p>{message(locale, "m0504")}</p>
       ) : !data.deliveries.length ? (
-        <p>
-          {t(
-            "No email dispatches recorded yet.",
-            "لا توجد محاولات إرسال مسجّلة بعد.",
-          )}
-        </p>
+        <p>{message(locale, "m0505")}</p>
       ) : (
         <ul>
           {data.deliveries.map((d) => (
@@ -85,28 +64,16 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
               <bdi dir="ltr">{d.order_id}</bdi>
               {" · "}
               {d.kind === "shipped-v1"
-                ? t("Marked as sent", "سُجّل الإرسال")
+                ? message(locale, "m0506")
                 : d.kind === "refund-result-v1"
-                  ? t(
-                      "Refund / cancellation recorded",
-                      "سُجّل الاسترداد / الإلغاء",
-                    )
-                  : t("Payment recorded", "سُجّلت الدفعة")}
+                  ? message(locale, "m0507")
+                  : message(locale, "m0508")}
               {" — "}
               {d.state === "accepted"
-                ? t(
-                    "Accepted by email provider — delivery unverified",
-                    "قُبلت لدى مزود البريد — الوصول غير مؤكد",
-                  )
+                ? message(locale, "m0509")
                 : d.state === "review"
-                  ? t(
-                      "Source requires review — not sent",
-                      "المصدر يحتاج مراجعة — لم تُرسل",
-                    )
-                  : t(
-                      "Outcome unknown — do not resend",
-                      "النتيجة غير مؤكدة — لا تُعد الإرسال",
-                    )}
+                  ? message(locale, "m0510")
+                  : message(locale, "m0511")}
             </li>
           ))}
         </ul>

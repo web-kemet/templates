@@ -19,7 +19,7 @@ import {
 } from "./atoms";
 import { Accordion, Button, Checkbox, Dialog, Pagination } from "./controls";
 
-type Props = { m: Messages; locale: "ar" | "en" };
+type Props = { m: Messages; locale: "ar" | "en" | "tr" };
 export function ProductControls({ m, locale }: Props) {
   const [size, setSize] = useState(100);
   const [quantity, setQuantity] = useState(1);

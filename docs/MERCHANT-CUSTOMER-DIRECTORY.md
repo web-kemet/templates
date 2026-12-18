@@ -1,6 +1,6 @@
 # Native customer directory (read-only)
 
-Status: locally verified; not deployed acceptance and not complete customer management. Overall estimate remains ~63%, not production-ready. Authoritative status: [Current checklist](CURRENT-CHECKLIST.md), C11.
+Status: locally verified; not deployed acceptance and not complete customer management. Overall estimate remains ~66%, not production-ready. Authoritative status: [Current checklist](CURRENT-CHECKLIST.md), C11.
 
 ## Delivered boundary
 

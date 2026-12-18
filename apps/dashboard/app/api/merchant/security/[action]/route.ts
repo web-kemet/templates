@@ -1,3 +1,4 @@
+import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 export const runtime = "nodejs";
@@ -83,13 +84,13 @@ export async function POST(
         throw Error();
       payload = {
         email: b.email.trim().toLowerCase(),
-        locale: b.locale === "ar" ? "ar" : "en",
+        locale: merchantLocale(b.locale),
       };
     } else if (action === "verification-request") {
       const token = (await cookies()).get("bubbles-merchant")?.value;
       if (!token) return reply({ code: "sign_in_required" }, 401);
       authorization = `Bearer ${token}`;
-      payload = { locale: b.locale === "ar" ? "ar" : "en" };
+      payload = { locale: merchantLocale(b.locale) };
     } else {
       if (
         typeof b.token !== "string" ||

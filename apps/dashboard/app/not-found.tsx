@@ -3,8 +3,8 @@ export default function NotFound() {
     <html lang="en">
       <body>
         <main>
-          <h1>Page not found / الصفحة غير موجودة</h1>
-          <a href="/">Return to bubbles / العودة إلى bubbles</a>
+          <h1>Sayfa bulunamadı / Page not found / الصفحة غير موجودة</h1>
+          <a href="/">bubbles’a dön / Return to bubbles / العودة إلى bubbles</a>
         </main>
       </body>
     </html>

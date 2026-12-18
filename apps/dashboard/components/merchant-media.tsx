@@ -1,3 +1,4 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { createHash } from "node:crypto";
 import type { AdminProduct } from "../lib/medusa-admin";
 import { changeMedia } from "../lib/media-actions";
@@ -16,7 +17,7 @@ export function MerchantMedia({
   locale,
 }: {
   product: AdminProduct;
-  locale: "ar" | "en";
+  locale: "ar" | "en" | "tr";
 }) {
   const ar = locale === "ar";
   const snapshot = createHash("sha256")
@@ -31,25 +32,18 @@ export function MerchantMedia({
   );
   return (
     <section className="m-panel" id="media">
-      <h2>{ar ? "صور المنتج" : "Product images"}</h2>
-      <p className="m-help">
-        {ar
-          ? "حتى 12 صورة. JPEG أو PNG أو WebP، بحد أقصى 5 ميجابايت للصورة. التغييرات تظهر مباشرة في المتجر. الإزالة تفصل الصورة عن المنتج ولا تحذف الملف من التخزين."
-          : "Up to 12 images. JPEG, PNG or WebP, maximum 5 MB each. Changes affect the live store. Removal detaches the image; it does not delete the stored file."}
-      </p>
+      <h2>{message(locale, "m0267")}</h2>
+      <p className="m-help">{message(locale, "m0268")}</p>
       <div className="m-media-grid">
         {product.images.map((image, index) => (
           <article key={image.id}>
             <img
               src={src(image.url)}
-              alt={
-                ar ? `صورة المنتج ${index + 1}` : `Product image ${index + 1}`
-              }
+              alt={message(locale, "dynamic1", { v0: index + 1 })}
             />
             <p>
               {index + 1}{" "}
-              {product.thumbnail === image.url &&
-                (ar ? "· الصورة الرئيسية" : "· Thumbnail")}
+              {product.thumbnail === image.url && message(locale, "m0269")}
             </p>
             <form action={changeMedia}>
               {fields}
@@ -61,7 +55,7 @@ export function MerchantMedia({
                   value="up"
                   disabled={index === 0}
                 >
-                  {ar ? "للأعلى" : "Move up"}
+                  {message(locale, "m0270")}
                 </button>
                 <button
                   className="m-button m-secondary"
@@ -69,7 +63,7 @@ export function MerchantMedia({
                   value="down"
                   disabled={index === product.images.length - 1}
                 >
-                  {ar ? "للأسفل" : "Move down"}
+                  {message(locale, "m0271")}
                 </button>
                 <button
                   className="m-button"
@@ -77,7 +71,7 @@ export function MerchantMedia({
                   value="thumbnail"
                   disabled={product.thumbnail === image.url}
                 >
-                  {ar ? "تعيين الرئيسية" : "Set thumbnail"}
+                  {message(locale, "m0272")}
                 </button>
               </div>
             </form>
@@ -87,23 +81,21 @@ export function MerchantMedia({
               <input type="hidden" name="operation" value="remove" />
               <label className="m-check">
                 <input name="confirm" value="yes" type="checkbox" required />
-                {ar ? "تأكيد فصل الصورة" : "Confirm detach image"}
+                {message(locale, "m0273")}
               </label>
               <MerchantSubmit className="m-button m-danger-button">
-                {ar ? "إزالة الصورة" : "Remove image"}
+                {message(locale, "m0274")}
               </MerchantSubmit>
             </form>
           </article>
         ))}
       </div>
-      {!product.images.length && (
-        <p>{ar ? "لا توجد صور بعد." : "No images yet."}</p>
-      )}
+      {!product.images.length && <p>{message(locale, "m0275")}</p>}
       <form action={changeMedia} className="m-action-form">
         {fields}
         <input type="hidden" name="operation" value="upload" />
         <label>
-          {ar ? "رفع صورة" : "Upload image"}
+          {message(locale, "m0029")}
           <input
             name="file"
             type="file"
@@ -111,7 +103,7 @@ export function MerchantMedia({
             required
           />
         </label>
-        <MerchantSubmit>{ar ? "رفع وإضافة" : "Upload & attach"}</MerchantSubmit>
+        <MerchantSubmit>{message(locale, "m0276")}</MerchantSubmit>
       </form>
     </section>
   );

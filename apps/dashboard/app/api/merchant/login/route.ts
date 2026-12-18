@@ -1,3 +1,4 @@
+import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateMerchant } from "../../../../lib/merchant-authenticate";
 import { merchantCookieOptions } from "../../../../lib/merchant-cookie";
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
   if (Buffer.byteLength(body) > 4096)
     return new NextResponse("Request too large", { status: 413 });
   const input = new URLSearchParams(body);
-  const locale = input.get("locale") === "ar" ? "ar" : "en";
+  const locale = merchantLocale(input.get("locale"));
   try {
     const form = new FormData();
     form.set("email", input.get("email") || "");

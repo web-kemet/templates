@@ -16,7 +16,7 @@ const report = {
     {
       id: "functionality",
       reason:
-        "Turkish dashboard, complete analytics, merchant management/lifecycle gaps and legal invoice workflow are not complete. See docs/CURRENT-CHECKLIST.md.",
+        "Complete analytics, merchant management/lifecycle gaps and legal invoice workflow are not complete. See docs/CURRENT-CHECKLIST.md.",
     },
     {
       id: "runtime",
@@ -56,6 +56,7 @@ const suites = [
       "tests/report-jobs.test.cjs",
       "tests/movement-reports.test.cjs",
       "tests/merchant-customers.test.cjs",
+      "tests/merchant-localization.test.mjs",
       "tests/order-operations.test.mjs",
       "tests/order-refunds.test.cjs",
       "tests/merchant-email.test.cjs",
@@ -87,6 +88,11 @@ const suites = [
       "--experimental-strip-types",
       "scripts/test-merchant-customers-browser.mjs",
     ],
+  ],
+  [
+    "turkish-dashboard-browser-synthetic-admin",
+    "node",
+    ["scripts/test-turkish-dashboard-browser.mjs"],
   ],
   [
     "dashboard-production-build",

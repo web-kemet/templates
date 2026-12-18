@@ -1,6 +1,7 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../components/merchant-shell";
 
@@ -54,7 +55,6 @@ export default async function Page({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
-  const t = (en: string, ar: string) => (locale === "ar" ? ar : en);
   const query = await searchParams;
   const requested = query.page;
   const page =
@@ -67,94 +67,54 @@ export default async function Page({
   } catch {}
   const state = (value: string) =>
     ({
-      creating: t("Creation reserved", "إنشاء محجوز"),
-      ready: t("Invoice recorded", "الفاتورة مسجلة"),
-      needs_review: t("Needs review", "يتطلب مراجعة"),
-      pending: t("Awaiting reconciliation", "بانتظار المطابقة"),
-      verified: t(
-        "Binding checked — not order-paid",
-        "تم فحص الربط — ليس تأكيد دفع الطلب",
-      ),
-    })[value] || t("Unknown — review required", "غير معروف — يتطلب مراجعة");
+      creating: message(locale, "m0630"),
+      ready: message(locale, "m0631"),
+      needs_review: message(locale, "m0632"),
+      pending: message(locale, "m0633"),
+      verified: message(locale, "m0634"),
+    })[value] || message(locale, "m0518");
   const status = (value: string) =>
     ({
-      waiting: t("Waiting", "بانتظار الدفع"),
-      confirming: t("Confirming", "قيد التأكيد"),
-      confirmed: t("Confirmed", "مؤكد"),
-      sending: t("Sending", "قيد الإرسال"),
-      partially_paid: t("Partially paid", "مدفوع جزئيًا"),
-      finished: t("Finished", "مكتمل لدى المزود"),
-      failed: t("Failed", "فشل"),
-      refunded: t("Refunded", "مسترد"),
-      expired: t("Expired", "منتهي"),
-    })[value] || t("Unknown", "غير معروف");
+      waiting: message(locale, "m0635"),
+      confirming: message(locale, "m0636"),
+      confirmed: message(locale, "m0637"),
+      sending: message(locale, "m0638"),
+      partially_paid: message(locale, "m0639"),
+      finished: message(locale, "m0640"),
+      failed: message(locale, "m0641"),
+      refunded: message(locale, "m0183"),
+      expired: message(locale, "m0642"),
+    })[value] || message(locale, "m0643");
   const code = (value: string | null) =>
     ({
-      fetching: t("Provider check in progress", "فحص المزود جارٍ"),
-      binding_verified: t(
-        "Invoice/payment binding matched",
-        "تمت مطابقة ربط الفاتورة والدفع",
-      ),
-      retry_limit: t("Retry limit reached", "تم بلوغ حد المحاولات"),
-      account_mismatch: t(
-        "Account configuration mismatch",
-        "عدم تطابق إعداد الحساب",
-      ),
-      binding_mismatch: t("Payment binding mismatch", "عدم تطابق ربط الدفع"),
-      provider_temporarily_unavailable: t(
-        "Provider temporarily unavailable",
-        "المزود غير متاح مؤقتًا",
-      ),
-      reconciliation_failed: t(
-        "Reconciliation requires review",
-        "المطابقة تتطلب مراجعة",
-      ),
-    })[value || ""] || t("No diagnostic recorded", "لا يوجد تشخيص مسجل");
+      fetching: message(locale, "m0644"),
+      binding_verified: message(locale, "m0645"),
+      retry_limit: message(locale, "m0646"),
+      account_mismatch: message(locale, "m0647"),
+      binding_mismatch: message(locale, "m0648"),
+      provider_temporarily_unavailable: message(locale, "m0649"),
+      reconciliation_failed: message(locale, "m0650"),
+    })[value || ""] || message(locale, "m0651");
   const settlementLabel = (value: string | null) =>
     ({
-      pending: t("Settlement pending", "التسوية معلقة"),
-      candidate: t(
-        "Settlement candidate only — order not completed",
-        "مرشح للتسوية فقط — لم يكتمل الطلب",
-      ),
-      blocked: t("Not eligible for settlement", "غير مؤهل للتسوية"),
-      needs_review: t("Settlement needs review", "التسوية تتطلب مراجعة"),
-    })[value || ""] || t("Settlement not assessed", "لم تُقيّم التسوية");
+      pending: message(locale, "m0652"),
+      candidate: message(locale, "m0653"),
+      blocked: message(locale, "m0654"),
+      needs_review: message(locale, "m0655"),
+    })[value || ""] || message(locale, "m0656");
   const settlementReason = (value: string | null) =>
     ({
-      payment_refunded: t("Provider reports refund", "المزود يبلغ عن استرداد"),
-      payment_failed: t("Provider reports failure", "المزود يبلغ عن فشل"),
-      payment_expired: t(
-        "Provider reports expiry",
-        "المزود يبلغ عن انتهاء المهلة",
-      ),
-      partial_payment: t(
-        "Partial payment requires review",
-        "الدفعة الجزئية تتطلب مراجعة",
-      ),
-      awaiting_finished: t(
-        "Awaiting provider finished status",
-        "بانتظار اكتمال الدفع لدى المزود",
-      ),
-      unsupported_status: t("Unknown provider status", "حالة مزود غير معروفة"),
-      invalid_or_missing_amount: t(
-        "Missing or invalid exact amounts",
-        "مبالغ دقيقة مفقودة أو غير صالحة",
-      ),
-      underpayment: t(
-        "Received amount below quote",
-        "المبلغ المستلم أقل من المبلغ المطلوب",
-      ),
-      overpayment: t(
-        "Overpayment requires review",
-        "المبلغ الزائد يتطلب مراجعة",
-      ),
-      exact_amount_finished: t(
-        "Exact amount matches; provider reports finished",
-        "المبلغ مطابق تمامًا؛ المزود يبلغ عن الاكتمال",
-      ),
-    })[value || ""] ||
-    t("No settlement decision recorded", "لا يوجد قرار تسوية مسجل");
+      payment_refunded: message(locale, "m0657"),
+      payment_failed: message(locale, "m0658"),
+      payment_expired: message(locale, "m0659"),
+      partial_payment: message(locale, "m0660"),
+      awaiting_finished: message(locale, "m0661"),
+      unsupported_status: message(locale, "m0662"),
+      invalid_or_missing_amount: message(locale, "m0663"),
+      underpayment: message(locale, "m0664"),
+      overpayment: message(locale, "m0665"),
+      exact_amount_finished: message(locale, "m0666"),
+    })[value || ""] || message(locale, "m0667");
   const date = (value: string) => {
     const d = new Date(value);
     return Number.isFinite(d.getTime())
@@ -169,67 +129,32 @@ export default async function Page({
     <MerchantShell locale={locale} active="payments">
       <div className="m-page-heading">
         <div>
-          <h1>{t("Payment activity", "نشاط المدفوعات")}</h1>
-          <p>
-            {t(
-              "Read-only integration records · timestamps in UTC",
-              "سجلات التكامل للقراءة فقط · الأوقات بتوقيت UTC",
-            )}
-          </p>
+          <h1>{message(locale, "m0668")}</h1>
+          <p>{message(locale, "m0669")}</p>
         </div>
-        <Link href={`/${locale}/payments`}>
-          {t("Payment setup", "إعداد الدفع")}
-        </Link>
+        <Link href={`/${locale}/payments`}>{message(locale, "m0670")}</Link>
       </div>
       <section className="m-panel">
-        <h2>
-          {t("Records are not completed orders", "السجلات ليست طلبات مكتملة")}
-        </h2>
-        <p>
-          {t(
-            "This view currently covers NOWPayments development records only. Invoice recorded means creation was saved. Binding checked means a provider response matched the recorded identity and price; it does not authorize, capture, fulfill or complete an order. Crypto remains disabled until deployment acceptance.",
-            "تعرض هذه الصفحة حاليًا سجلات تطوير NOWPayments فقط. تسجيل الفاتورة يعني حفظ نتيجة إنشائها. فحص الربط يعني تطابق رد المزود مع الهوية والسعر المسجلين؛ ولا يعني تفويض الدفع أو تحصيله أو تنفيذ الطلب أو إكماله. يظل الدفع المشفر معطلًا حتى قبول النشر.",
-          )}
-        </p>
+        <h2>{message(locale, "m0671")}</h2>
+        <p>{message(locale, "m0672")}</p>
       </section>
       {query.notice && (
         <p role="status">
           {query.notice === "recovered"
-            ? t(
-                "Invoice identity recovered. No order was marked paid. Reload before any further action.",
-                "تم استرداد هوية الفاتورة. لم يُؤكد دفع أي طلب. أعد التحميل قبل أي إجراء آخر.",
-              )
-            : t(
-                "Recovery was not completed. Reload and verify the payment ID, invoice reference, minimum ten-minute age and deployment configuration. Do not create a replacement invoice.",
-                "لم يكتمل الاسترداد. أعد التحميل وتحقق من معرف الدفع ومرجع الفاتورة ومرور عشر دقائق على الأقل وإعدادات النشر. لا تنشئ فاتورة بديلة.",
-              )}
+            ? message(locale, "m0673")
+            : message(locale, "m0674")}
         </p>
       )}
       {!data ? (
-        <p role="alert">
-          {t(
-            "Activity unavailable. The agency must apply the pending payment-ledger migrations and check backend availability. This is not an empty activity result.",
-            "النشاط غير متاح. يجب على الوكالة تطبيق ترحيلات سجل الدفع المعلقة وفحص اتصال الخادم. هذه ليست نتيجة نشاط فارغة.",
-          )}
-        </p>
+        <p role="alert">{message(locale, "m0675")}</p>
       ) : (
         <>
           {(data.notifications_truncated || data.observations_truncated) && (
-            <p role="status">
-              {t(
-                "Only the latest 100 notifications and 100 observations for this page are shown; this is not a full audit export.",
-                "تُعرض أحدث 100 إشعار و100 ملاحظة لهذه الصفحة فقط؛ وليست هذه نسخة تدقيق كاملة.",
-              )}
-            </p>
+            <p role="status">{message(locale, "m0676")}</p>
           )}
           {!data.attempts.length && (
             <section className="m-panel">
-              <p>
-                {t(
-                  "No invoice attempts on this page. No demo payment records are inserted.",
-                  "لا توجد محاولات فواتير في هذه الصفحة. لا تُضاف سجلات دفع تجريبية.",
-                )}
-              </p>
+              <p>{message(locale, "m0677")}</p>
             </section>
           )}
           {data.attempts.map((attempt) => (
@@ -241,58 +166,31 @@ export default async function Page({
                 {date(attempt.created_at)}
               </p>
               <p>
-                {t("Reference", "المرجع")}:{" "}
+                {message(locale, "m0678")}:{" "}
                 <code dir="ltr" style={{ overflowWrap: "anywhere" }}>
                   {attempt.reference}
                 </code>
               </p>
               <p>
-                {t(
-                  "Price in fiat minor units",
-                  "السعر بأصغر وحدة للعملة التقليدية",
-                )}
-                :{" "}
+                {message(locale, "m0679")}:{" "}
                 <bdi>
                   {attempt.amount_minor} {attempt.currency.toUpperCase()}
                 </bdi>
                 {" · "}
-                {t(
-                  "Requested asset/network ticker",
-                  "رمز العملة والشبكة المطلوب",
-                )}
-                : <bdi>{attempt.pay_currency}</bdi>
+                {message(locale, "m0680")}: <bdi>{attempt.pay_currency}</bdi>
               </p>
               {attempt.recovered_at && (
                 <p>
-                  {t(
-                    "Invoice identity recovered at",
-                    "تم استرداد هوية الفاتورة في",
-                  )}
-                  : {date(attempt.recovered_at)}
+                  {message(locale, "m0681")}: {date(attempt.recovered_at)}
                 </p>
               )}
               {(["creating", "needs_review"].includes(attempt.state) ||
                 (data.merchant_recovery && attempt.state === "ready")) && (
                 <details>
-                  <summary>
-                    {t(
-                      "Recover an existing provider invoice",
-                      "استرداد فاتورة موجودة لدى المزود",
-                    )}
-                  </summary>
-                  <p>
-                    {t(
-                      "For an uncertain creation, wait ten minutes after the last update. For a missed callback, locate the existing payment in your own NOWPayments dashboard. Check its order reference. This verifies the payment server-side; it does not create a replacement, refund money or mark an order paid. Uncertain native sessions still require operator reconciliation.",
-                      "لإنشاء غير مؤكد فقط: انتظر عشر دقائق بعد آخر تحديث، وابحث عن الدفعة في لوحة NOWPayments الخاصة بك وتحقق من مرجع طلبها. يتحقق هذا الإجراء من الدفعة على الخادم؛ ولا ينشئ فاتورة بديلة أو يعيد أموالًا أو يؤكد دفع طلب.",
-                    )}
-                  </p>
+                  <summary>{message(locale, "m0682")}</summary>
+                  <p>{message(locale, "m0683")}</p>
                   {!data.recovery_available ? (
-                    <p>
-                      {t(
-                        "Recovery is disabled until the agency configures and verifies the deployment integration.",
-                        "الاسترداد معطل حتى تضبط الوكالة تكامل النشر وتتحقق منه.",
-                      )}
-                    </p>
+                    <p>{message(locale, "m0684")}</p>
                   ) : (
                     <form action={recoverPaymentInvoice}>
                       {data.merchant_recovery && (
@@ -303,7 +201,7 @@ export default async function Page({
                             value="yes"
                           />
                           <label>
-                            {t("Staff password", "كلمة مرور الموظف")}
+                            {message(locale, "m0491")}
                             <input
                               name="password"
                               type="password"
@@ -313,10 +211,7 @@ export default async function Page({
                             />
                           </label>
                           <label>
-                            {t(
-                              "MFA code if enabled",
-                              "رمز المصادقة إن كانت مفعلة",
-                            )}
+                            {message(locale, "m0492")}
                             <input
                               name="mfa_code"
                               type="password"
@@ -339,10 +234,7 @@ export default async function Page({
                         value={attempt.revision}
                       />
                       <label>
-                        {t(
-                          "NOWPayments payment ID (not invoice ID)",
-                          "معرف دفعة NOWPayments (وليس معرف الفاتورة)",
-                        )}
+                        {message(locale, "m0685")}
                         <input
                           name="payment_id"
                           type="text"
@@ -355,47 +247,31 @@ export default async function Page({
                       </label>
                       <label className="m-check">
                         <input type="checkbox" name="confirm" required />
-                        {t(
-                          "I checked the provider reference and confirm recovery of this existing invoice only.",
-                          "تحققت من مرجع المزود وأؤكد استرداد هذه الفاتورة الموجودة فقط.",
-                        )}
+                        {message(locale, "m0686")}
                       </label>
                       <MerchantSubmit>
-                        {t(
-                          "Verify and recover invoice",
-                          "التحقق من الفاتورة واستردادها",
-                        )}
+                        {message(locale, "m0687")}
                       </MerchantSubmit>
                     </form>
                   )}
                 </details>
               )}
               {!data.notifications.some((n) => n.attempt_id === attempt.id) ? (
-                <p>
-                  {t(
-                    "No notifications in this page's bounded result. This does not establish that payment was not sent.",
-                    "لا توجد إشعارات ضمن النتيجة المحدودة لهذه الصفحة. لا يثبت ذلك عدم إرسال دفعة.",
-                  )}
-                </p>
+                <p>{message(locale, "m0688")}</p>
               ) : (
                 <div
                   className="m-table-scroll"
                   tabIndex={0}
                   role="region"
-                  aria-label={t(
-                    "Invoice notification activity",
-                    "نشاط إشعارات الفاتورة",
-                  )}
+                  aria-label={message(locale, "m0689")}
                 >
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">{t("Received", "وقت الاستلام")}</th>
-                        <th scope="col">{t("IPN status", "حالة الإشعار")}</th>
-                        <th scope="col">{t("Reconciliation", "المطابقة")}</th>
-                        <th scope="col">
-                          {t("Provider re-fetch", "إعادة الفحص من المزود")}
-                        </th>
+                        <th scope="col">{message(locale, "m0690")}</th>
+                        <th scope="col">{message(locale, "m0691")}</th>
+                        <th scope="col">{message(locale, "m0692")}</th>
+                        <th scope="col">{message(locale, "m0693")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -414,15 +290,12 @@ export default async function Page({
                                 <br />
                                 {code(n.last_code)}
                                 <br />
-                                {t("Attempts", "المحاولات")}: {n.attempts}
+                                {message(locale, "m0694")}: {n.attempts}
                                 {n.next_attempt_at && (
                                   <>
                                     <br />
-                                    {t(
-                                      "Next eligible check",
-                                      "موعد الفحص المتاح التالي",
-                                    )}
-                                    : {date(n.next_attempt_at)}
+                                    {message(locale, "m0695")}:{" "}
+                                    {date(n.next_attempt_at)}
                                   </>
                                 )}
                               </td>
@@ -444,10 +317,7 @@ export default async function Page({
                                     )}
                                   </>
                                 ) : (
-                                  t(
-                                    "No fetched observation shown",
-                                    "لا توجد ملاحظة فحص معروضة",
-                                  )
+                                  message(locale, "m0696")
                                 )}
                               </td>
                             </tr>
@@ -459,15 +329,12 @@ export default async function Page({
               )}
             </section>
           ))}
-          <nav
-            className="m-pagination"
-            aria-label={t("Payment activity pages", "صفحات نشاط الدفع")}
-          >
+          <nav className="m-pagination" aria-label={message(locale, "m0697")}>
             {page > 1 && (
-              <Link href={`?page=${page - 1}`}>{t("Previous", "السابق")}</Link>
+              <Link href={`?page=${page - 1}`}>{message(locale, "m0154")}</Link>
             )}
             {page * 20 < data.count && page < 5001 && (
-              <Link href={`?page=${page + 1}`}>{t("Next", "التالي")}</Link>
+              <Link href={`?page=${page + 1}`}>{message(locale, "m0155")}</Link>
             )}
           </nav>
         </>

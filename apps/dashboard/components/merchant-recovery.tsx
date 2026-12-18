@@ -1,4 +1,5 @@
 "use client";
+import { message } from "@bubbles/locale/merchant-messages";
 import { useEffect, useState } from "react";
 type Mode =
   | "reset-request"
@@ -29,28 +30,13 @@ export function MerchantRecovery({
   const confirming = mode.endsWith("confirm");
   const label =
     mode === "reset-request"
-      ? ar
-        ? "إرسال رابط الاستعادة"
-        : "Send reset link"
+      ? message(locale, "m0370")
       : mode === "reset-confirm"
-        ? ar
-          ? "تعيين كلمة المرور"
-          : "Set new password"
+        ? message(locale, "m0371")
         : mode === "verification-request"
-          ? ar
-            ? "إرسال رابط التأكيد"
-            : "Send verification link"
-          : ar
-            ? "تأكيد البريد الإلكتروني"
-            : "Verify email address";
-  if (!enabled)
-    return (
-      <p role="status">
-        {ar
-          ? "إرسال البريد غير مفعّل بعد. تواصل مع مسؤول النظام."
-          : "Email delivery is not configured yet. Contact your administrator."}
-      </p>
-    );
+          ? message(locale, "m0372")
+          : message(locale, "m0373");
+  if (!enabled) return <p role="status">{message(locale, "m0374")}</p>;
   return (
     <form
       onSubmit={async (event) => {
@@ -59,7 +45,7 @@ export function MerchantRecovery({
         const element = event.currentTarget;
         const form = new FormData(element);
         const body: Record<string, string> = {};
-        if (mode.endsWith("request")) body.locale = ar ? "ar" : "en";
+        if (mode.endsWith("request")) body.locale = locale;
         if (mode === "reset-request")
           body.email = String(form.get("email") || "");
         if (confirming) body.token = token;
@@ -96,7 +82,7 @@ export function MerchantRecovery({
     >
       {mode === "reset-request" && (
         <label>
-          {ar ? "البريد الإلكتروني لحساب الموظف" : "Staff account email"}
+          {message(locale, "m0375")}
           <input
             name="email"
             type="email"
@@ -109,13 +95,9 @@ export function MerchantRecovery({
       )}
       {mode === "reset-confirm" && (
         <>
-          <p>
-            {ar
-              ? "استخدم كلمة مرور فريدة من ١٦ إلى ١٢٨ حرفًا."
-              : "Use a unique password of 16–128 characters."}
-          </p>
+          <p>{message(locale, "m0376")}</p>
           <label>
-            {ar ? "كلمة المرور الجديدة" : "New password"}
+            {message(locale, "m0377")}
             <input
               name="password"
               type="password"
@@ -127,7 +109,7 @@ export function MerchantRecovery({
             />
           </label>
           <label>
-            {ar ? "تأكيد كلمة المرور" : "Confirm password"}
+            {message(locale, "m0378")}
             <input
               name="confirmPassword"
               type="password"
@@ -141,11 +123,7 @@ export function MerchantRecovery({
         </>
       )}
       {confirming && !token && state !== "success" && (
-        <p role="status">
-          {ar
-            ? "افتح الرابط من أحدث رسالة. إذا انتهت صلاحيته، فاطلب رابطًا جديدًا."
-            : "Open the link from your latest email. If it has expired, request a new link."}
-        </p>
+        <p role="status">{message(locale, "m0379")}</p>
       )}
       {state !== "success" && (
         <button
@@ -153,35 +131,21 @@ export function MerchantRecovery({
           type="submit"
           disabled={busy || (confirming && !token)}
         >
-          {busy ? (ar ? "جارٍ المعالجة…" : "Working…") : label}
+          {busy ? message(locale, "m0380") : label}
         </button>
       )}
       {state === "success" && (
         <p role="status">
           {mode === "reset-request"
-            ? ar
-              ? "إذا كان الحساب مؤهلاً، فستصلك رسالة. تحقّق من البريد غير المرغوب فيه وانتظر دقيقة قبل إعادة المحاولة."
-              : "If the account is eligible, an email will arrive. Check spam and wait a minute before trying again."
+            ? message(locale, "m0381")
             : mode === "verification-request"
-              ? ar
-                ? "تم قبول الطلب. تحقّق من بريدك، ما لم يكن مؤكداً بالفعل."
-                : "Request accepted. Check your email, unless it is already verified."
+              ? message(locale, "m0382")
               : mode === "reset-confirm"
-                ? ar
-                  ? "تم تغيير كلمة المرور. سجّل الدخول من جديد."
-                  : "Password changed. Sign in again."
-                : ar
-                  ? "تم تأكيد البريد الإلكتروني. ارجع إلى إعدادات الأمان لتحديث الحالة."
-                  : "Email verified. Return to security settings to refresh the status."}
+                ? message(locale, "m0383")
+                : message(locale, "m0384")}
         </p>
       )}
-      {state === "error" && (
-        <p role="alert">
-          {ar
-            ? "تعذّرت العملية. تحقّق من تطابق كلمتي المرور، أو اطلب رابطًا جديدًا، أو حاول لاحقًا."
-            : "Could not complete the request. Check matching passwords, request a new link, or try again later."}
-        </p>
-      )}
+      {state === "error" && <p role="alert">{message(locale, "m0385")}</p>}
     </form>
   );
 }

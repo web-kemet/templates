@@ -1,5 +1,6 @@
+import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
-import { isLocale } from "@bubbles/locale";
+import { isLocale } from "@bubbles/locale/merchant";
 import { requireMerchant, admin } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { MerchantRecovery } from "../../../components/merchant-recovery";
@@ -22,35 +23,23 @@ export default async function Page({
   }
   return (
     <MerchantShell locale={locale} active="settings">
-      <h1>{ar ? "أمان الحساب" : "Account security"}</h1>
+      <h1>{message(locale, "m0825")}</h1>
       <section className="m-panel">
-        <h2>{ar ? "تأكيد البريد الإلكتروني" : "Email verification"}</h2>
+        <h2>{message(locale, "m0826")}</h2>
         <p dir="ltr">{user.email}</p>
         <p>
           {!status
-            ? ar
-              ? "الحالة غير متاحة."
-              : "Status unavailable."
+            ? message(locale, "m0827")
             : status.email_verified
-              ? ar
-                ? "تم تأكيد البريد الإلكتروني."
-                : "Email address verified."
-              : ar
-                ? "لم يتم تأكيد هذا البريد بعد."
-                : "This email has not been verified yet."}
+              ? message(locale, "m0828")
+              : message(locale, "m0829")}
         </p>
         {status && !status.email_verified && (
           <MerchantRecovery locale={locale} mode="verification-request" />
         )}
+        <p>{message(locale, "m0830")}</p>
         <p>
-          {ar
-            ? "التأكيد يثبت ملكية البريد فقط ولا يغيّر صلاحيات الموظف. لا يمنع استعادة كلمة المرور."
-            : "Verification proves mailbox ownership only; it does not change staff permissions or prevent password recovery."}
-        </p>
-        <p>
-          <a href={`/${locale}/forgot-password`}>
-            {ar ? "استعادة كلمة المرور" : "Reset password"}
-          </a>
+          <a href={`/${locale}/forgot-password`}>{message(locale, "m0831")}</a>
         </p>
       </section>
     </MerchantShell>
