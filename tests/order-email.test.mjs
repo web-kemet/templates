@@ -32,6 +32,10 @@ const { Migration20261219130100: Migration } = require(
 );
 const env = {
   ORDER_EMAIL_ENABLED: "true",
+  ORDER_NATIVE_EMAIL_ENABLED: "false",
+  ORDER_NATIVE_EMAIL_START_AT: "2026-12-01T00:00:00.000Z",
+  ORDER_REFUND_EMAIL_ENABLED: "false",
+  ORDER_REFUND_EMAIL_START_AT: "2026-12-01T00:00:00.000Z",
   ORDER_SHIPMENT_EMAIL_ENABLED: "false",
   ORDER_SHIPMENT_EMAIL_START_AT: "2026-12-01T00:00:00.000Z",
   MERCHANT_MANUAL_DISPATCH_ENABLED: "true",
@@ -232,7 +236,7 @@ test(
       });
       // Minimal upstream table contracts; full native payment/schema acceptance is NOT claimed here.
       await db.raw(`create table gateway_order_admission(id text primary key,cart_id text,quote jsonb,quote_hash text);
-   create table "order"(id text primary key,email text,currency_code text,display_id integer,status text default 'pending',deleted_at timestamptz);
+   create table "order"(id text primary key,email text,currency_code text,display_id integer,status text default 'pending',no_notification boolean default false,deleted_at timestamptz);
    create table gateway_admission_accounting(admission_id text primary key,order_id text unique,completed_at timestamptz default now());
    create table gateway_admission_paid_event(admission_id text primary key,type text);
    create table merchant_order_refund(order_id text);
@@ -272,6 +276,7 @@ test(
         await db("order").insert({
           id: row.order_id,
           email: row.email,
+          no_notification: !!options.internalNativeSuppression,
           currency_code: row.currency_code,
           display_id: /^\d+$/.test(row.display_id)
             ? Number(row.display_id)
@@ -370,7 +375,8 @@ test(
         "disabled",
       );
       process.env.ORDER_EMAIL_ENABLED = "true";
-      await seed("1");
+      // Admission materialization suppresses default native notices, not the explicit guarded consumer.
+      await seed("1", { internalNativeSuppression: true });
       const race = await Promise.all([
         dispatchPaidOrderEmail(scope),
         dispatchPaidOrderEmail(scope),
@@ -540,6 +546,45 @@ test(
         combined.deliveries.filter((d) => d.kind === "paid-v1").length,
         5,
       );
+      await db.raw(
+        `create table merchant_native_order_email (order_id text,kind text,state text,created_at timestamptz,accepted_at timestamptz,source_hash text); create table merchant_refund_email (like merchant_native_order_email)`,
+      );
+      process.env.ORDER_NATIVE_EMAIL_ENABLED = "true";
+      process.env.ORDER_NATIVE_EMAIL_START_AT = "2026-12-01T00:00:00.000Z";
+      process.env.ORDER_REFUND_EMAIL_ENABLED = "true";
+      process.env.ORDER_REFUND_EMAIL_START_AT = "2026-12-01T00:00:00.000Z";
+      for (const [table, kind] of [
+        ["merchant_native_order_email", "native-paid-v1"],
+        ["merchant_refund_email", "refund-result-v1"],
+      ])
+        await db(table).insert(
+          Array.from({ length: 25 }, (_, i) => ({
+            order_id: `order_status${String(i).padStart(2, "0")}`,
+            kind,
+            state: "unknown",
+            created_at: "2090-01-01T00:00:00Z",
+            source_hash: "private-must-not-leak",
+          })),
+        );
+      const allKinds = await readOrderEmails(scope);
+      assert.equal(allKinds.native_enabled, true);
+      assert.equal(allKinds.refund_enabled, true);
+      assert.equal(allKinds.deliveries.length, 20);
+      assert.ok(allKinds.deliveries.some((d) => d.kind === "native-paid-v1"));
+      assert.ok(allKinds.deliveries.some((d) => d.kind === "refund-result-v1"));
+      assert.ok(
+        allKinds.deliveries.every(
+          (d) =>
+            Object.keys(d).sort().join(",") ===
+            "accepted_at,created_at,kind,order_id,state",
+        ),
+      );
+      assert.deepEqual(
+        allKinds.deliveries,
+        (await readOrderEmails(scope)).deliveries,
+      );
+      process.env.ORDER_NATIVE_EMAIL_ENABLED = "false";
+      process.env.ORDER_REFUND_EMAIL_ENABLED = "false";
       process.env.ORDER_SHIPMENT_EMAIL_ENABLED = "false";
       process.env.ORDER_EMAIL_ENABLED = "false";
       assert.deepEqual(

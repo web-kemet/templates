@@ -1,6 +1,9 @@
 # Order email — staging checkpoint
 
-> Shipment extension: [committed manual mark-as-sent messages](SHIPMENT-NOTIFICATIONS.md) are now implemented through the same Medusa providers, with their own explicit enable flag/watermark and durable journal. This document's paid-receipt scope is unchanged. Orders status combines both kinds when enabled. Ordinary native captured-card order receipts and non-admission shipment flows remain unfinished.
+> **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Overall **~53%, not production-ready**. This supersedes older notification checkpoint statements below.
+
+
+> Shipment extension: [committed manual mark-as-sent messages](SHIPMENT-NOTIFICATIONS.md) are now implemented through the same Medusa providers, with their own explicit enable flag/watermark and durable journal. This document's paid-receipt scope is unchanged. Orders status combines both kinds when enabled. Native captured-card receipts and confirmed full-refund/cancellation notices are now locally tested. Non-admission shipment flows require a separate order-operations implementation.
 
 
 **Implemented and locally tested: an original-payment receipt for admission-accounted orders. Not the complete notification milestone; not production-ready.** Whole project remains ~53%. No live mail, user credentials, domain/DNS changes, merchant migrations or reseeding were performed.

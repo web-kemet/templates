@@ -7,6 +7,7 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
         enabled: boolean;
         shipment_enabled?: boolean;
         native_enabled?: boolean;
+        refund_enabled?: boolean;
         provider?: "brevo" | "sendgrid";
         deliveries: {
           order_id: string;
@@ -44,6 +45,22 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
       </p>
       {data?.enabled && !data.shipment_enabled && (
         <p>{t("Shipment emails are disabled.", "رسائل الشحن معطّلة.")}</p>
+      )}
+      {data?.enabled && !data.native_enabled && (
+        <p>
+          {t(
+            "Native captured-card receipts are disabled.",
+            "إيصالات البطاقات المحصّلة معطّلة.",
+          )}
+        </p>
+      )}
+      {data?.enabled && !data.refund_enabled && (
+        <p>
+          {t(
+            "Refund/cancellation notices are disabled.",
+            "إشعارات الاسترداد والإلغاء معطّلة.",
+          )}
+        </p>
       )}
       {!data ? (
         <p role="status">

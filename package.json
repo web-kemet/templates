@@ -63,7 +63,8 @@
     "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs",
     "test:blog-editor-browser": "node scripts/test-blog-editor-browser.mjs",
     "test:merchant-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs",
-    "test:order-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs tests/order-email.test.mjs tests/notification-providers.test.cjs"
+    "test:order-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs tests/order-email.test.mjs tests/notification-providers.test.cjs tests/native-order-email.test.mjs tests/refund-order-email.test.mjs",
+    "test:notifications": "pnpm test:order-email && node scripts/test-checkout-native-schema.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

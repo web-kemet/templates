@@ -1,5 +1,8 @@
 # Merchant email provider options
 
+> **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Overall **~53%, not production-ready**. This supersedes older notification checkpoint statements below.
+
+
 **Implemented:** deployment-selected Brevo or SendGrid, one email provider per independent installation, using Medusa's notification-provider abstraction. **Not production verified.** Overall project remains ~53%, not production-ready. No account, key or DNS action is needed from the user until immediately before test deployment.
 
 ## Options offered to the merchant
@@ -37,7 +40,7 @@ Restart the backend/worker after changing provider, sender or credentials; this 
 - The existing PostgreSQL once-only dispatch journal remains the outer authority. Claim commits before calling Medusa. Neither SDK errors, lost responses, native acknowledgement loss nor switching provider permit automatic resend. Medusa idempotency is an additional guard, not a substitute for the journal's concurrency/unknown-outcome protections. Do not manually retry its failed native notifications outside that policy.
 - **Confidential recovery/verification exception:** these messages call the same configured Medusa provider class directly instead of `createNotifications`. This avoids putting recovery content into ordinary notification history. Their existing encrypted expiring queue and auth protections remain intact. This path intentionally does not claim a persisted native notification audit trail or exactly-once delivery.
 - Native order notification history now retains recipient/sender and resource/provider/status data. The application passes inline content rather than putting it into `data`/`provider_data`; the pinned native schema does not persist inline content. Treat native notification records as personal data in access, retention and backup policies. Do not infer that a future Medusa version has the same persistence behavior without review.
-- No native notification dependency, Medusa event or provider response authorizes a new payment, refund, shipment or tax-invoice claim. Existing [order notification scope](ORDER-NOTIFICATIONS.md) remains unchanged: normal native card-order consumers remain unfinished; the guarded manual-shipment consumer is implemented with synthetic native verification (see [shipment scope](SHIPMENT-NOTIFICATIONS.md)).
+- No native notification dependency, Medusa event or provider response authorizes a new payment, refund, shipment or tax-invoice claim. Existing [order notification scope](ORDER-NOTIFICATIONS.md) remains unchanged: native captured-card and confirmed full-refund/cancellation consumers are locally tested; the guarded manual-shipment consumer is implemented with synthetic native verification (see [shipment scope](SHIPMENT-NOTIFICATIONS.md)).
 
 ## Verification and release gates
 
