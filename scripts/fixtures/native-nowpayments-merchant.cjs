@@ -675,6 +675,73 @@ module.exports = async function ({ container }) {
       }
     }
 
+    async function verifyShipmentEmail(expectSent) {
+      const settings = {
+        ...emailEnv,
+        ORDER_SHIPMENT_EMAIL_ENABLED: "true",
+        ORDER_SHIPMENT_EMAIL_START_AT: "2020-01-01T00:00:00.000Z",
+      };
+      const before = Object.fromEntries(
+          Object.keys(settings).map((k) => [k, process.env[k]]),
+        ),
+        originalFetch = globalThis.fetch;
+      Object.assign(process.env, settings);
+      let sent = 0;
+      try {
+        const { dispatchShipmentEmail } = lib("order-email/shipment");
+        globalThis.fetch = async (url, options) => {
+          assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+          const body = JSON.parse(options.body);
+          assert.equal(body.subject, "Your order was marked as sent");
+          assert.ok(
+            await db("merchant_shipment_email")
+              .where({ order_id: paid.order_id, state: "unknown" })
+              .first(),
+          );
+          sent++;
+          return new Response("{}", { status: 201 });
+        };
+        const result = await Promise.all([
+          dispatchShipmentEmail(container),
+          dispatchShipmentEmail(container),
+        ]);
+        assert.equal(sent, expectSent ? 1 : 0);
+        assert.equal(
+          result.filter((r) => r.state === "accepted").length,
+          expectSent ? 1 : 0,
+        );
+        await dispatchShipmentEmail(container);
+        assert.equal(sent, expectSent ? 1 : 0);
+        if (expectSent) {
+          const messages = await db("notification").where({
+            resource_id: paid.order_id,
+          });
+          assert.equal(
+            messages.filter(
+              (m) => m.idempotency_key === `paid-receipt-v1:${paid.order_id}`,
+            ).length,
+            1,
+          );
+          assert.equal(
+            messages.filter(
+              (m) =>
+                m.idempotency_key === `shipment-receipt-v1:${paid.order_id}` &&
+                m.status === "success",
+            ).length,
+            1,
+          );
+          console.log(
+            "Shipment notification native acceptance PASS: precommit rollback sends nothing; committed manual sent/stock fact -> Medusa provider -> one synthetic email, concurrent/repeated ticks no resend",
+          );
+        }
+      } finally {
+        globalThis.fetch = originalFetch;
+        for (const [k, v] of Object.entries(before)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    }
     const view = (await readOrderOperations(container)).orders.find(
       (o) => o.order_id === paid.order_id,
     );
@@ -755,6 +822,7 @@ module.exports = async function ({ container }) {
         Number(beforeLevels[i].reserved_quantity),
       );
     }
+    await verifyShipmentEmail(false);
     await db.raw(
       "drop trigger synthetic_dispatch_crash on merchant_order_dispatch;drop function synthetic_dispatch_crash()",
     );
@@ -771,6 +839,7 @@ module.exports = async function ({ container }) {
     assert.equal(dispatches.filter((r) => !r.replay).length, 1);
     const shipped = dispatches[0];
     assert.equal(shipped.state, "shipped");
+    await verifyShipmentEmail(true);
     assert.equal(
       (await db("order_fulfillment").where({ order_id: paid.order_id })).length,
       1,

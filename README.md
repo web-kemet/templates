@@ -1,6 +1,9 @@
 # bubbles commerce
 
-> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](docs/NOTIFICATION-PROVIDERS.md). Native card-order/shipment consumers and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
+> Shipment email checkpoint: committed full-order manual “mark as sent” facts now produce EN/AR notifications through the selected Medusa email provider, with a separate explicit enable flag/watermark, durable duplicate prevention and labeled Orders status. Rollback/no-send and committed native shipment acceptance pass with synthetic delivery. See [scope and rollout](docs/SHIPMENT-NOTIFICATIONS.md). Overall **~53%, not production-ready**.
+
+
+> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](docs/NOTIFICATION-PROVIDERS.md). Guarded manual-shipment receipts now have local synthetic verification; ordinary native card-order receipts and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
 
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
@@ -23,7 +26,7 @@ Current repository M5 work is **not** included in the older M4 standalone ZIP.
 
 **Blog CMS local development checkpoint:** bilingual draft/publish/unpublish, PostgreSQL concurrency and populated isolated editor/public-component browser checks pass. Actual authenticated deployment, restart and backup/restore acceptance remain open; see [Blog CMS checks and boundaries](docs/BLOG-CMS.md). Apply its additive migration before use; never reseed merchant content.
 
-**Current scope:** one merchant account, one shipping point and simple mark-as-sent fulfillment; no staff invitations/roles or multi-warehouse management. Brevo paid-admission receipts now have a disabled staging consumer and read-only Orders status; [scope and verification](docs/ORDER-NOTIFICATIONS.md). Normal captured-card order and shipment notifications are still unfinished. Overall ~53%, not production-ready; user-dependent keys/accounts/DNS are deferred until immediately before test deployment.
+**Current scope:** one merchant account, one shipping point and simple mark-as-sent fulfillment; no staff invitations/roles or multi-warehouse management. Brevo paid-admission receipts now have a disabled staging consumer and read-only Orders status; [scope and verification](docs/ORDER-NOTIFICATIONS.md). Normal captured-card order and non-admission shipment notifications are still unfinished. Overall ~53%, not production-ready; user-dependent keys/accounts/DNS are deferred until immediately before test deployment.
 
 **Self-hosted platform milestones 1–3: core implementation and local acceptance delivered; deployment gates remain.** Branding, media/content, shipping/readiness and market/currency/tax controls are documented in [platform progress](docs/PLATFORM-PROGRESS.md) and [commerce configuration](docs/COMMERCE-CONFIGURATION.md). This is not a production-ready checkout: payments/orders, ZATCA, production security, actual S3/CDN, deployed backup/restore and shared multi-process locking remain incomplete/unverified. Earlier [M2 verification](docs/M2-VERIFICATION.md), [design direction](DESIGN.md) and [visual-gate findings](docs/M2-DESIGN-GATE.md) are historical foundation-phase records, not the current platform milestone status.
 

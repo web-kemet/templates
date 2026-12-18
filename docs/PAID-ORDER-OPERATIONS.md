@@ -1,5 +1,8 @@
 # Paid-order operations — staged manual dispatch and review intake
 
+> Notification update: manual dispatch itself remains a local stock/fulfillment transaction with no synchronous mail. An explicitly enabled separate job can now send a message from its committed fact; see [shipment notifications](SHIPMENT-NOTIFICATIONS.md). Local native rollback/no-send and committed-fact delivery checks pass with synthetic provider traffic only.
+
+
 Partial lifecycle milestone. Isolated staging only; not production-ready.
 
 ## Available

@@ -4,7 +4,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { orderEmailConfiguration } from "./configuration";
 import { paidOrderMessage } from "./message";
-import { sendOrderNotification } from "../send-rendered-email";
+import { deliverClaimedEmail } from "./deliver";
 /** One paid source per tick. Commit dispatch BEFORE HTTP; an unknown outcome is never automatically resent. */
 export async function dispatchPaidOrderEmail(scope: MedusaContainer) {
   const config = orderEmailConfiguration();
@@ -82,19 +82,12 @@ export async function dispatchPaidOrderEmail(scope: MedusaContainer) {
   });
   if (!claim) return { state: "idle" as const };
   if (claim.state === "review") return claim;
-  try {
-    await sendOrderNotification(
-      scope,
-      claim.payload.to,
-      claim.payload.message,
-      claim.order_id,
-      { provider: config.provider, from: config.from },
-    );
-    await db("merchant_order_email")
-      .where({ order_id: claim.order_id, state: "unknown" })
-      .update({ state: "accepted", accepted_at: db.raw("clock_timestamp()") });
-    return { state: "accepted" as const };
-  } catch {
-    return { state: "unknown" as const };
-  }
+  return deliverClaimedEmail(
+    scope,
+    "merchant_order_email",
+    "paid-receipt-v1",
+    claim.order_id,
+    claim.payload,
+    { provider: config.provider, from: config.from },
+  );
 }

@@ -1,13 +1,16 @@
 # Merchant platform — requirements and completion roadmap
 
-> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](docs/NOTIFICATION-PROVIDERS.md). Native card-order/shipment consumers and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
+> Shipment email checkpoint: committed full-order manual “mark as sent” facts now produce EN/AR notifications through the selected Medusa email provider, with a separate explicit enable flag/watermark, durable duplicate prevention and labeled Orders status. Rollback/no-send and committed native shipment acceptance pass with synthetic delivery. See [scope and rollout](docs/SHIPMENT-NOTIFICATIONS.md). Overall **~53%, not production-ready**.
+
+
+> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](docs/NOTIFICATION-PROVIDERS.md). Guarded manual-shipment receipts now have local synthetic verification; ordinary native card-order receipts and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
 
 
 ## Current scope and precedence
 
 Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.
 
-- Brevo staging checkpoint: paid-admission receipts now reuse the existing fixed HTTPS transport, with a durable once-only dispatch journal and read-only Orders status. Synthetic PostgreSQL/HTTP and a real guarded native-order fixture pass; no live mail. Normal native captured-card order and shipment email coverage is still unfinished. See `docs/ORDER-NOTIFICATIONS.md` (or `ORDER-NOTIFICATIONS.md` within docs/).
+- Brevo staging checkpoint: paid-admission receipts now reuse the existing fixed HTTPS transport, with a durable once-only dispatch journal and read-only Orders status. Synthetic PostgreSQL/HTTP and a real guarded native-order fixture pass; no live mail. Normal native captured-card order and non-admission shipment email coverage is still unfinished. See `docs/ORDER-NOTIFICATIONS.md` (or `ORDER-NOTIFICATIONS.md` within docs/).
 - One merchant dashboard account only. Keep authentication, recovery and access protections; staff invitations, role management and agency RBAC are out of scope.
 - One shipping point only; simple merchant confirmation that an order was sent. No multi-warehouse management.
 - Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.
@@ -22,7 +25,7 @@ Living requirements register. Update during development when scope, implementati
 whole-project engineering estimate, not a payment-only percentage or release score.
 See [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) for the stable milestone basis.
 
-**Current position:** milestones 1–3 have core implementation/local acceptance; the existing Blog CMS now has PostgreSQL lifecycle and isolated populated editor/public-component browser checks. Deployment acceptance remains open. Payments are parked at current tested staging scope (see `docs/ORDER-REFUNDS.md`), not production verified. Brevo merchant recovery/verification has a source implementation and seven passing synthetic fixtures, disabled pending deployment acceptance; a paid-admission receipt consumer now passes local verification; native captured-card order and shipment consumers are next. No third-party account, credential or DNS action is required now.
+**Current position:** milestones 1–3 have core implementation/local acceptance; the existing Blog CMS now has PostgreSQL lifecycle and isolated populated editor/public-component browser checks. Deployment acceptance remains open. Payments are parked at current tested staging scope (see `docs/ORDER-REFUNDS.md`), not production verified. Brevo merchant recovery/verification has a source implementation and seven passing synthetic fixtures, disabled pending deployment acceptance; a paid-admission receipt consumer now passes local verification; native captured-card order receipts remain next; guarded manual-shipment receipts now have local verification. No third-party account, credential or DNS action is required now.
 
 ## 1. Product and merchant ownership
 

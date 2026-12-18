@@ -29,3 +29,30 @@ export function orderEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
     throw Error("Invalid order email configuration");
   return { key, from, provider, storeName, since };
 }
+
+/** A separate rollout gate: enabling payment receipts must not suddenly email old shipments. */
+export function shipmentEmailConfiguration(
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  if (
+    env.ORDER_SHIPMENT_EMAIL_ENABLED !== undefined &&
+    !["true", "false"].includes(env.ORDER_SHIPMENT_EMAIL_ENABLED)
+  )
+    throw Error("Invalid shipment email flag");
+  if (env.ORDER_SHIPMENT_EMAIL_ENABLED !== "true") return null;
+  const config = orderEmailConfiguration(env);
+  if (
+    !config ||
+    env.MERCHANT_MANUAL_DISPATCH_ENABLED !== "true" ||
+    env.MERCHANT_ORDER_OPERATIONS_ENABLED !== "true"
+  )
+    throw Error("Shipment email requires staged manual dispatch");
+  const since = env.ORDER_SHIPMENT_EMAIL_START_AT || "";
+  if (
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(since) ||
+    !Number.isFinite(Date.parse(since)) ||
+    new Date(since).toISOString() !== since
+  )
+    throw Error("Explicit shipment email start required");
+  return { ...config, since };
+}

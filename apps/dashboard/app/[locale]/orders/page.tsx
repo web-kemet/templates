@@ -87,8 +87,8 @@ export default async function Page({
         </h2>
         <p role="note">
           {t(
-            "Isolated staging. Review requests never execute an action. The separate manual dispatch control records an already manually shipped full order and updates stock. It does not buy a carrier label or send shipment notifications. Crypto cancellation/refund requests below are review-only. Conventional gateway execution is in the separate section above.",
-            "بيئة اختبار معزولة. طلبات المراجعة لا تنفّذ أي إجراء. زر تأكيد الشحن اليدوي المنفصل يسجّل شحن الطلب كاملاً ويحدّث المخزون. لا يشتري بوليصة نقل ولا يرسل إشعارات شحن. طلبات إلغاء واسترداد العملات المشفّرة أدناه للمراجعة فقط. تنفيذ بوابات الدفع في القسم المنفصل أعلاه.",
+            "Isolated staging. Review requests never execute an action. The separate manual dispatch control records an already manually shipped full order and updates stock. It does not buy a carrier label. Shipment email runs separately only when enabled. Crypto cancellation/refund requests below are review-only. Conventional gateway execution is in the separate section above.",
+            "بيئة اختبار معزولة. طلبات المراجعة لا تنفّذ أي إجراء. زر تأكيد الشحن اليدوي المنفصل يسجّل شحن الطلب كاملاً ويحدّث المخزون. لا يشتري بوليصة نقل. تُرسل رسالة الشحن بشكل منفصل فقط عند تفعيلها. طلبات إلغاء واسترداد العملات المشفّرة أدناه للمراجعة فقط. تنفيذ بوابات الدفع في القسم المنفصل أعلاه.",
           )}
         </p>
         <p>

@@ -1,5 +1,8 @@
 # Order email — staging checkpoint
 
+> Shipment extension: [committed manual mark-as-sent messages](SHIPMENT-NOTIFICATIONS.md) are now implemented through the same Medusa providers, with their own explicit enable flag/watermark and durable journal. This document's paid-receipt scope is unchanged. Orders status combines both kinds when enabled. Ordinary native captured-card order receipts and non-admission shipment flows remain unfinished.
+
+
 **Implemented and locally tested: an original-payment receipt for admission-accounted orders. Not the complete notification milestone; not production-ready.** Whole project remains ~53%. No live mail, user credentials, domain/DNS changes, merchant migrations or reseeding were performed.
 
 ## Current provider boundary
@@ -12,7 +15,7 @@ Delivery now uses Medusa's notification-provider abstraction with a deployment c
 - Sends EN/AR original-payment receipt text from the immutable server-side admission quote and its hash. Recipient/currency must agree with the native order. Amounts use existing exact fiat validation, not floating-point rounding. Text is escaped; no public order links, guest capabilities, address details or payment secrets are emailed.
 - This receipt states that the **original payment was recorded**. It is not a tax invoice, live order-status assertion or shipment confirmation. Store/sender are per-install configuration, not hard-coded client branding.
 - Only `gateway_admission_accounting` joined to `gateway_admission_paid_event` with `gateway.order.paid.v1` qualifies. Prepared carts, redirects, unverified webhooks and missing paid facts do not qualify. Orders older than the explicit start watermark are excluded, preventing accidental historical backfill. Canceled/deleted orders and any existing refund request are excluded when selecting work. A refund that starts after selection cannot retract an already dispatched original-payment receipt.
-- **Current coverage is the guarded paid-admission path (including the native NOWPayments fixture), not ordinary native Stripe/Moyasar/iyzico orders without admission accounting.** Normal native card-order receipts, shipment/refund/cancellation notifications and customer auth mail remain unfinished. No payment/provider code or acceptance gate was expanded to generate these messages.
+- **Current coverage is the guarded paid-admission path (including the native NOWPayments fixture), not ordinary native Stripe/Moyasar/iyzico orders without admission accounting.** Normal native card-order receipts, non-admission shipment/refund/cancellation notifications and customer auth mail remain unfinished. No payment/provider code or acceptance gate was expanded to generate these messages.
 
 ## Delivery safety and the small dispatch journal
 
@@ -60,4 +63,4 @@ Do not enable this job after restoring a backup that predates possible sends wit
 - Workspace typecheck, backend build and dashboard production build pass. Populated deployed status/browser/auth acceptance remains open.
 - Run native fixtures with a stable backend build: they load `.medusa/server` throughout execution. One repeat run timed out in the existing native crash probe while a simultaneous backend rebuild was replacing that directory; a subsequent isolated run passed. Do not rebuild concurrently with this suite.
 
-Remaining notification work: normal native captured-card orders, simple mark-as-sent shipment receipts, any explicitly scoped cancellation/refund notices, operational inbox/bounce/quota handling, actual HTTP authorization and populated deployment UI, real delivery, restart/restore and release approval. Keep payments parked at their existing staging scope while adding those consumers; never confirm an unpaid prepared order.
+Remaining notification work: normal native captured-card orders, shipment paths beyond the guarded manual-dispatch flow, any explicitly scoped cancellation/refund notices, operational inbox/bounce/quota handling, actual HTTP authorization and populated deployment UI, real delivery, restart/restore and release approval. Keep payments parked at their existing staging scope while adding those consumers; never confirm an unpaid prepared order.

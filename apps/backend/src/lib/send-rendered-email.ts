@@ -38,6 +38,7 @@ export async function sendOrderNotification(
   message: RenderedEmail,
   orderId: string,
   delivery: { provider: EmailProvider; from: string },
+  kind: "paid-receipt-v1" | "shipment-receipt-v1" = "paid-receipt-v1",
 ) {
   try {
     const result = await scope
@@ -47,8 +48,11 @@ export async function sendOrderNotification(
         from: delivery.from,
         resource_id: orderId,
         resource_type: "order",
-        trigger_type: "merchant.paid-receipt.v1",
-        idempotency_key: `paid-receipt-v1:${orderId}`,
+        trigger_type:
+          kind === "paid-receipt-v1"
+            ? "merchant.paid-receipt.v1"
+            : "merchant.shipment-receipt.v1",
+        idempotency_key: `${kind}:${orderId}`,
       });
     if (
       result?.status !== "success" ||

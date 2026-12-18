@@ -1,13 +1,16 @@
 # Self-hosted platform conversion
 
-> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](NOTIFICATION-PROVIDERS.md). Native card-order/shipment consumers and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
+> Shipment email checkpoint: committed full-order manual “mark as sent” facts now produce EN/AR notifications through the selected Medusa email provider, with a separate explicit enable flag/watermark, durable duplicate prevention and labeled Orders status. Rollback/no-send and committed native shipment acceptance pass with synthetic delivery. See [scope and rollout](SHIPMENT-NOTIFICATIONS.md). Overall **~53%, not production-ready**.
+
+
+> Email provider checkpoint: one installation-selected **Brevo or SendGrid** provider using Medusa's abstraction; order receipts use its public notification module, confidential recovery uses the same provider class without native content persistence, and durable dispatch deduplication remains. See [provider options](NOTIFICATION-PROVIDERS.md). Guarded manual-shipment receipts now have local synthetic verification; ordinary native card-order receipts and real delivery remain unfinished. Overall **~53%, not production-ready**; no account/key/DNS action needed yet.
 
 
 ## Current scope and precedence
 
 Overall **~53%, not production-ready**. This rough whole-project estimate is unchanged by scope simplification. Older milestone tables and checkpoint narratives below are historical, not current arithmetic or release approval.
 
-- Brevo staging checkpoint: paid-admission receipts now reuse the existing fixed HTTPS transport, with a durable once-only dispatch journal and read-only Orders status. Synthetic PostgreSQL/HTTP and a real guarded native-order fixture pass; no live mail. Normal native captured-card order and shipment email coverage is still unfinished. See `docs/ORDER-NOTIFICATIONS.md` (or `ORDER-NOTIFICATIONS.md` within docs/).
+- Brevo staging checkpoint: paid-admission receipts now reuse the existing fixed HTTPS transport, with a durable once-only dispatch journal and read-only Orders status. Synthetic PostgreSQL/HTTP and a real guarded native-order fixture pass; no live mail. Normal native captured-card order and non-admission shipment email coverage is still unfinished. See `docs/ORDER-NOTIFICATIONS.md` (or `ORDER-NOTIFICATIONS.md` within docs/).
 - One merchant dashboard account only. Keep authentication, recovery and access protections; staff invitations, role management and agency RBAC are out of scope.
 - One shipping point only; simple merchant confirmation that an order was sent. No multi-warehouse management.
 - Finish the existing bilingual plain-text Blog CMS, then Brevo transactional notifications using existing supported transport/SDK groundwork. Do not replace the CMS or build an unnecessary messaging framework.

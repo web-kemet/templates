@@ -10,8 +10,14 @@ const require = createRequire(
 );
 const { knex } = require("@medusajs/framework/mikro-orm/knex");
 const root = "./.medusa/server/src/";
-const { orderEmailConfiguration } = require(
+const { orderEmailConfiguration, shipmentEmailConfiguration } = require(
   root + "lib/order-email/configuration.js",
+);
+const { dispatchShipmentEmail, shipmentMessage } = require(
+  root + "lib/order-email/shipment.js",
+);
+const { Migration20261219140100: ShipmentMigration } = require(
+  root + "modules/payment-ledger/migrations/Migration20261219140100.js",
 );
 const { paidOrderMessage } = require(root + "lib/order-email/message.js");
 const { readOrderEmails } = require(root + "lib/order-email/read.js");
@@ -26,6 +32,10 @@ const { Migration20261219130100: Migration } = require(
 );
 const env = {
   ORDER_EMAIL_ENABLED: "true",
+  ORDER_SHIPMENT_EMAIL_ENABLED: "false",
+  ORDER_SHIPMENT_EMAIL_START_AT: "2026-12-01T00:00:00.000Z",
+  MERCHANT_MANUAL_DISPATCH_ENABLED: "true",
+  MERCHANT_ORDER_OPERATIONS_ENABLED: "true",
   PAYMENT_CHECKOUT_STAGE: "isolated-staging",
   MERCHANT_TEST_CHECKOUT_ENABLED: "true",
   MERCHANT_EMAIL_PROVIDER: "brevo",
@@ -126,6 +136,32 @@ test("order-email flag fails closed and never authorizes production", () => {
     assert.throws(() => orderEmailConfiguration({ ...env, ...patch }));
   assert.equal(orderEmailConfiguration(env).from, env.MERCHANT_EMAIL_FROM);
 });
+test("shipment gate and bilingual content cannot imply carrier tracking or delivery", () => {
+  assert.equal(shipmentEmailConfiguration({}), null);
+  for (const patch of [
+    { ORDER_SHIPMENT_EMAIL_ENABLED: "bad" },
+    { ORDER_SHIPMENT_EMAIL_ENABLED: "true", ORDER_EMAIL_ENABLED: "false" },
+    {
+      ORDER_SHIPMENT_EMAIL_ENABLED: "true",
+      MERCHANT_MANUAL_DISPATCH_ENABLED: "false",
+    },
+    { ORDER_SHIPMENT_EMAIL_ENABLED: "true", ORDER_SHIPMENT_EMAIL_START_AT: "" },
+  ])
+    assert.throws(() => shipmentEmailConfiguration({ ...env, ...patch }));
+  for (const locale of ["en", "ar"]) {
+    const rendered = shipmentMessage(
+      { ...source("1", locale), shipped_at: "2026-12-03T12:30:00.000Z" },
+      "Store <safe>",
+    );
+    assert.ok(rendered.message.htmlContent.includes("Store &lt;safe&gt;"));
+    assert.ok(
+      rendered.message.textContent.includes("2026-12-03T12:30:00.000Z"),
+    );
+  }
+  assert.throws(() =>
+    shipmentMessage({ ...source(), shipped_at: "not-a-date" }, "Store"),
+  );
+});
 test("receipt is bilingual, escaped, exact-amount, purpose-limited and snapshot-bound", () => {
   for (const locale of ["ar-SA", "en"]) {
     const row = source("1", locale),
@@ -199,10 +235,18 @@ test(
    create table "order"(id text primary key,email text,currency_code text,display_id integer,status text default 'pending',deleted_at timestamptz);
    create table gateway_admission_accounting(admission_id text primary key,order_id text unique,completed_at timestamptz default now());
    create table gateway_admission_paid_event(admission_id text primary key,type text);
-   create table merchant_order_refund(order_id text);`);
+   create table merchant_order_refund(order_id text);
+   create table merchant_order_dispatch(id text primary key,order_id text unique,created_at timestamptz,effect jsonb);
+   create table fulfillment(id text primary key,shipped_at timestamptz,canceled_at timestamptz,deleted_at timestamptz);
+   create table order_fulfillment(id text primary key,order_id text,fulfillment_id text,deleted_at timestamptz);`);
       const migration = new Migration();
       await migration.up();
       for (const sql of migration.getQueries()) await db.raw(sql);
+      const shipmentMigration = new ShipmentMigration();
+      await shipmentMigration.up();
+      for (const sql of shipmentMigration.getQueries()) await db.raw(sql);
+      const nativeKeys = [];
+
       const BrevoProvider = require(
         root + "modules/brevo-notifications/service.js",
       ).default;
@@ -215,6 +259,7 @@ test(
           return name === "notification"
             ? {
                 async createNotifications(n) {
+                  nativeKeys.push(n.idempotency_key);
                   await provider.send(n);
                   return { ...n, status: "success", provider_id: "brevo" };
                 },
@@ -387,9 +432,115 @@ test(
       assert.deepEqual(Object.keys(view.deliveries[0]).sort(), [
         "accepted_at",
         "created_at",
+        "kind",
         "order_id",
         "state",
       ]);
+      assert.equal(
+        (
+          await dispatchShipmentEmail({
+            resolve() {
+              throw Error("shipment disabled must not resolve");
+            },
+          })
+        ).state,
+        "disabled",
+      );
+      process.env.ORDER_SHIPMENT_EMAIL_ENABLED = "true";
+      const seedShipment = async (id, options = {}) => {
+        await db("fulfillment").insert({
+          id: "ful_" + id,
+          shipped_at: options.notShipped ? null : "2026-12-03T12:30:00.000Z",
+        });
+        await db("order_fulfillment").insert({
+          id: "link_" + id,
+          order_id: "order_" + id,
+          fulfillment_id: "ful_" + id,
+        });
+        await db.raw(
+          `insert into merchant_order_dispatch(id,order_id,created_at,effect) select ?,?,?::timestamptz,jsonb_build_object('fulfillment',to_jsonb(f),'link',to_jsonb(l)) from fulfillment f join order_fulfillment l on l.fulfillment_id=f.id where f.id=?`,
+          [
+            "dispatch_" + id,
+            "order_" + id,
+            options.old ? "2020-01-01T00:00:00Z" : "2026-12-03T12:30:00Z",
+            "ful_" + id,
+          ],
+        );
+      };
+      assert.equal((await dispatchShipmentEmail(scope)).state, "idle");
+      await seedShipment("noevent");
+      await seedShipment("refund");
+      await seedShipment("canceled");
+      await seedShipment("old", { old: true });
+      assert.equal((await dispatchShipmentEmail(scope)).state, "idle");
+      assert.equal(count, 4);
+      await seedShipment("1");
+      const shipRace = await Promise.all([
+        dispatchShipmentEmail(scope),
+        dispatchShipmentEmail(scope),
+      ]);
+      assert.equal(shipRace.filter((r) => r.state === "accepted").length, 1);
+      assert.equal(count, 5);
+      assert.ok(nativeKeys.includes("paid-receipt-v1:order_1"));
+      assert.ok(nativeKeys.includes("shipment-receipt-v1:order_1"));
+      await dispatchShipmentEmail(scope);
+      assert.equal(count, 5);
+      await seedShipment("2");
+      globalThis.fetch = async (...args) => {
+        await transport(...args);
+        throw Error("shipment lost response");
+      };
+      assert.equal((await dispatchShipmentEmail(scope)).state, "unknown");
+      assert.equal(count, 6);
+      globalThis.fetch = transport;
+      await dispatchShipmentEmail(scope);
+      assert.equal(count, 6);
+      await seedShipment("3", { notShipped: true });
+      assert.equal((await dispatchShipmentEmail(scope)).state, "idle");
+      await seedShipment("4");
+      await db("fulfillment")
+        .where({ id: "ful_4" })
+        .update({ shipped_at: "2026-12-04T00:00:00Z" });
+      assert.equal((await dispatchShipmentEmail(scope)).state, "idle");
+      await seedShipment("5");
+      assert.equal((await dispatchShipmentEmail(scope)).state, "review");
+      assert.equal(count, 6);
+      await seed("6");
+      await seedShipment("6");
+      await db.raw(
+        `create function fail_shipment_ack() returns trigger language plpgsql as $$ begin raise exception 'synthetic shipment acknowledgement lost';end $$;create trigger fail_shipment_ack before update on merchant_shipment_email for each row execute function fail_shipment_ack();`,
+      );
+      assert.equal((await dispatchShipmentEmail(scope)).state, "unknown");
+      assert.equal(count, 7);
+      await db.raw(
+        "drop trigger fail_shipment_ack on merchant_shipment_email;drop function fail_shipment_ack();",
+      );
+      await dispatchShipmentEmail(scope);
+      assert.equal(count, 7);
+      await assert.rejects(
+        db("merchant_shipment_email").where({ order_id: "order_1" }).del(),
+      );
+      await assert.rejects(
+        db("merchant_shipment_email")
+          .where({ order_id: "order_1" })
+          .update({ state: "unknown", accepted_at: null }),
+      );
+      await assert.rejects(db.raw("truncate merchant_shipment_email"));
+      const shipDown = new ShipmentMigration();
+      await shipDown.down();
+      for (const sql of shipDown.getQueries())
+        await assert.rejects(db.raw(sql));
+      const combined = await readOrderEmails(scope);
+      assert.equal(combined.shipment_enabled, true);
+      assert.equal(
+        combined.deliveries.filter((d) => d.kind === "shipped-v1").length,
+        4,
+      );
+      assert.equal(
+        combined.deliveries.filter((d) => d.kind === "paid-v1").length,
+        5,
+      );
+      process.env.ORDER_SHIPMENT_EMAIL_ENABLED = "false";
       process.env.ORDER_EMAIL_ENABLED = "false";
       assert.deepEqual(
         await readOrderEmails({

@@ -5,9 +5,11 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
   let data:
     | {
         enabled: boolean;
+        shipment_enabled?: boolean;
         provider?: "brevo" | "sendgrid";
         deliveries: {
           order_id: string;
+          kind: "paid-v1" | "shipped-v1";
           state: string;
           created_at: string;
           accepted_at: string | null;
@@ -19,11 +21,11 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
   } catch {}
   return (
     <section className="m-panel m-content">
-      <h2>{t("Paid-order email status", "حالة رسائل الطلبات المدفوعة")}</h2>
+      <h2>{t("Order email status", "حالة رسائل الطلبات")}</h2>
       <p>
         {t(
-          "Staging paid-admission receipts only. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Shipment/refund messages are not included.",
-          "إيصالات الطلبات المسجّلة محاسبياً في الاختبار فقط. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. لا تشمل رسائل الشحن أو الاسترداد.",
+          "Staging paid-admission and committed manual-shipment receipts. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Refund messages are not included.",
+          "إيصالات الطلبات المسجّلة محاسبياً وتأكيدات الشحن اليدوي المثبّتة في الاختبار. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. لا تشمل رسائل الاسترداد.",
         )}
       </p>
       <p>
@@ -35,6 +37,9 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
           ? ` · ${data.provider === "brevo" ? "Brevo" : "SendGrid"}`
           : ""}
       </p>
+      {data?.enabled && !data.shipment_enabled && (
+        <p>{t("Shipment emails are disabled.", "رسائل الشحن معطّلة.")}</p>
+      )}
       {!data ? (
         <p role="status">
           {t("Email status unavailable.", "حالة الرسائل غير متاحة.")}
@@ -51,8 +56,15 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
       ) : (
         <ul>
           {data.deliveries.map((d) => (
-            <li key={d.order_id} style={{ overflowWrap: "anywhere" }}>
+            <li
+              key={`${d.order_id}:${d.kind}`}
+              style={{ overflowWrap: "anywhere" }}
+            >
               <bdi dir="ltr">{d.order_id}</bdi>
+              {" · "}
+              {d.kind === "shipped-v1"
+                ? t("Marked as sent", "سُجّل الإرسال")
+                : t("Payment recorded", "سُجّلت الدفعة")}
               {" — "}
               {d.state === "accepted"
                 ? t(
