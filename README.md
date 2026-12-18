@@ -186,3 +186,5 @@ Contact/address validation and delivery confirmation are available in English an
 The platform conversion targets one independent installation per merchant, with bubbles as the first configured client. Dashboard `/en/settings` and `/ar/settings` manage the initial public branding foundation. See [platform progress and deployment boundaries](docs/PLATFORM-PROGRESS.md). Media/content configuration and merchant shipping/readiness remain the next milestones; payments/orders remain disabled.
 
 Native captured-card staging receipt scope and verification: [NATIVE-CARD-RECEIPTS.md](docs/NATIVE-CARD-RECEIPTS.md).
+
+Guarded full-refund/cancellation staging notices: [REFUND-CANCELLATION-NOTICES.md](docs/REFUND-CANCELLATION-NOTICES.md).

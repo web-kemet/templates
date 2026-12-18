@@ -473,6 +473,11 @@ module.exports = async function ({ container }) {
         "canceled",
         JSON.stringify({ cancel, mutations, posts: Array.from(refundPosts) }),
       );
+      await require("./native-refund-email.cjs")({
+        container,
+        db,
+        orderId: canceled.order.id,
+      });
       const canceledStock = await db("inventory_level")
         .where({ id: stockBefore.id })
         .first();
@@ -503,6 +508,11 @@ module.exports = async function ({ container }) {
         await command(shipped, "refund", "2"),
       );
       assert.equal(refund.state, "refunded", JSON.stringify(refund));
+      await require("./native-refund-email.cjs")({
+        container,
+        db,
+        orderId: shipped.order.id,
+      });
       const refundedStock = await db("inventory_level")
         .where({ id: stockBefore.id })
         .first();
@@ -524,6 +534,12 @@ module.exports = async function ({ container }) {
         unknownCommand,
       );
       assert.equal(unknown.state, "refund_pending");
+      await require("./native-refund-email.cjs")({
+        container,
+        db,
+        orderId: uncertain.order.id,
+        expected: false,
+      });
       assert.equal(unknown.outcome, "unknown_do_not_resubmit");
       assert.equal(refundPosts.get(uncertain.remoteId), 1);
       await admitOrderRefund(
@@ -568,6 +584,12 @@ module.exports = async function ({ container }) {
           (await reconcileOrderRefund(container, recover.id)).state,
           "canceled",
         );
+        await require("./native-refund-email.cjs")({
+          container,
+          db,
+          orderId: receiptRecovery.order.id,
+          mode: "lost-ack",
+        });
         assert.equal(mutations, postsBefore);
       }
       // New gateway selection disabled and current credentials rotated: recovery still uses pinned originals.
@@ -626,6 +648,13 @@ module.exports = async function ({ container }) {
           null,
         );
       }
+      await require("./native-refund-email.cjs")({
+        container,
+        db,
+        orderId: uncertain.order.id,
+        expected: gateway === "moyasar",
+        mode: "lost-ack",
+      });
       await reconcileOrderRefund(container, unknown.id);
       assert.equal(mutations, postsBefore);
       assert.equal(refundPosts.get(uncertain.remoteId), 1);

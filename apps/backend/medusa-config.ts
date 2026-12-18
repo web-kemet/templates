@@ -1,6 +1,7 @@
 import { notificationModuleConfiguration } from "./src/lib/email-provider-configuration";
 import {
   nativeEmailConfiguration,
+  refundEmailConfiguration,
   shipmentEmailConfiguration,
   orderEmailConfiguration,
 } from "./src/lib/order-email/configuration";
@@ -22,6 +23,7 @@ assertNowpaymentsReleaseConfiguration();
 orderEmailConfiguration();
 shipmentEmailConfiguration();
 nativeEmailConfiguration();
+refundEmailConfiguration();
 if (
   process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED &&
   !["true", "false"].includes(process.env.NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED)

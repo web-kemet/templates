@@ -271,6 +271,12 @@ module.exports = async function ({ container }) {
       assert.ok(row);
       return { kind, command_id: key.repeat(32), revision: row.revision };
     }
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: canceled.order.id,
+      expected: false,
+    });
     const cancelCommand = await command(canceled.order, "cancel", "a");
     await assert.rejects(
       () =>
@@ -294,6 +300,11 @@ module.exports = async function ({ container }) {
       "canceled",
       JSON.stringify(canceledResult),
     );
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: canceled.order.id,
+    });
     assert.equal(posts, 1);
     const after = await db("inventory_level").where({ id: before.id }).first();
     assert.equal(
@@ -339,6 +350,11 @@ module.exports = async function ({ container }) {
       refundCommand,
     );
     assert.equal(refund.state, "refunded");
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: shipped.order.id,
+    });
     assert.equal(posts, 2);
     const unchangedStock = await db("inventory_level")
       .where({ id: before.id })
@@ -357,6 +373,12 @@ module.exports = async function ({ container }) {
       unknownCommand,
     );
     assert.equal(uncertain.state, "refund_pending");
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: unknown.order.id,
+      expected: false,
+    });
     assert.equal(uncertain.outcome, "unknown_do_not_resubmit");
     assert.equal(posts, 3);
     assert.equal(
@@ -420,6 +442,12 @@ module.exports = async function ({ container }) {
         .length,
       0,
     );
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: unknown.order.id,
+      expected: false,
+    });
     assert.equal(posts, 3);
     await db.raw(
       "drop trigger synthetic_refund_crash on merchant_order_refund_effect;drop function synthetic_refund_crash()",
@@ -430,6 +458,12 @@ module.exports = async function ({ container }) {
     );
     const recovered = await reconcileOrderRefund(container, uncertain.id);
     assert.equal(recovered.state, "canceled");
+    await require("./native-refund-email.cjs")({
+      container,
+      db,
+      orderId: unknown.order.id,
+      mode: "lost-response",
+    });
     assert.equal(posts, 3);
     for (const o of [canceled.order, shipped.order, unknown.order]) {
       assert.equal(

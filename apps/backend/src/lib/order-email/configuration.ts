@@ -76,3 +76,23 @@ export function nativeEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
     throw Error("Explicit native receipt staging configuration required");
   return { ...config, since };
 }
+
+/** Confirmed refund/cancellation notices have their own default-off gate and effect cutoff. */
+export function refundEmailConfiguration(env: NodeJS.ProcessEnv = process.env) {
+  if (
+    env.ORDER_REFUND_EMAIL_ENABLED !== undefined &&
+    !["true", "false"].includes(env.ORDER_REFUND_EMAIL_ENABLED)
+  )
+    throw Error("Invalid refund notice flag");
+  if (env.ORDER_REFUND_EMAIL_ENABLED !== "true") return null;
+  const config = orderEmailConfiguration(env),
+    since = env.ORDER_REFUND_EMAIL_START_AT || "";
+  if (
+    !config ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(since) ||
+    !Number.isFinite(Date.parse(since)) ||
+    new Date(since).toISOString() !== since
+  )
+    throw Error("Explicit refund notice staging configuration required");
+  return { ...config, since };
+}

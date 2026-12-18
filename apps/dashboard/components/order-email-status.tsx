@@ -10,7 +10,11 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
         provider?: "brevo" | "sendgrid";
         deliveries: {
           order_id: string;
-          kind: "paid-v1" | "shipped-v1" | "native-paid-v1";
+          kind:
+            | "paid-v1"
+            | "shipped-v1"
+            | "native-paid-v1"
+            | "refund-result-v1";
           state: string;
           created_at: string;
           accepted_at: string | null;
@@ -25,8 +29,8 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
       <h2>{t("Order email status", "حالة رسائل الطلبات")}</h2>
       <p>
         {t(
-          "Staging paid-admission, captured-card and committed manual-shipment receipts. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Refund messages are not included.",
-          "إيصالات الطلبات المسجّلة محاسبياً ودفعات البطاقات المحصّلة وتأكيدات الشحن اليدوي المثبّتة في الاختبار. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. لا تشمل رسائل الاسترداد.",
+          "Staging paid-admission, captured-card and committed manual-shipment receipts. Provider acceptance is not inbox delivery. Unknown outcomes are not automatically resent; check the configured provider before any manual follow-up. Confirmed full-refund/cancellation notices require separate staging opt-in.",
+          "إيصالات الطلبات المسجّلة محاسبياً ودفعات البطاقات المحصّلة وتأكيدات الشحن اليدوي المثبّتة في الاختبار. قبول مزود البريد لا يؤكد وصول الرسالة. لا تُعاد المحاولات غير المؤكدة تلقائياً؛ راجع مزود البريد قبل أي متابعة يدوية. تتطلب إشعارات الإلغاء والاسترداد الكامل المؤكد تفعيل الاختبار بشكل مستقل.",
         )}
       </p>
       <p>
@@ -65,7 +69,12 @@ export async function OrderEmailStatus({ locale }: { locale: "en" | "ar" }) {
               {" · "}
               {d.kind === "shipped-v1"
                 ? t("Marked as sent", "سُجّل الإرسال")
-                : t("Payment recorded", "سُجّلت الدفعة")}
+                : d.kind === "refund-result-v1"
+                  ? t(
+                      "Refund / cancellation recorded",
+                      "سُجّل الاسترداد / الإلغاء",
+                    )
+                  : t("Payment recorded", "سُجّلت الدفعة")}
               {" — "}
               {d.state === "accepted"
                 ? t(
