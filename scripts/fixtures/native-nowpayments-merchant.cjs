@@ -742,6 +742,10 @@ module.exports = async function ({ container }) {
         }
       }
     }
+    await require("./native-order-reviews.cjs").beforeFullDispatch({
+      container,
+      orderId: paid.order_id,
+    });
     const view = (await readOrderOperations(container)).orders.find(
       (o) => o.order_id === paid.order_id,
     );

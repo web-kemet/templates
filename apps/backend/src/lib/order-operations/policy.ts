@@ -148,3 +148,31 @@ export function partialDispatchCommand(raw: unknown) {
     items,
   };
 }
+
+export function reviewDecisionCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid review decision");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,decision,mfa_code,password,reason,revision" ||
+    b.confirmation !== "record_review_decision_no_execution" ||
+    !["withdraw", "escalate"].includes(String(b.decision)) ||
+    !(
+      b.decision === "withdraw"
+        ? ["request_withdrawn", "duplicate_request"]
+        : ["provider_followup", "logistics_followup"]
+    ).includes(String(b.reason))
+  )
+    throw Error("Explicit non-executing decision required");
+  const { decision, reason, ...identity } = b;
+  return {
+    ...orderOperationCommand({
+      ...identity,
+      kind: "fulfill",
+      confirmation: "request_review_only_no_execution",
+    }),
+    decision: String(decision),
+    reason: String(reason),
+  };
+}

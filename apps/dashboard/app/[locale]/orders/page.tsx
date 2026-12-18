@@ -84,6 +84,9 @@ export default async function Page({
         <a href={`/${locale}/orders/shipments`}>
           {message(locale, "partialTitle")}
         </a>
+        <a href={`/${locale}/orders/reviews`}>
+          {message(locale, "reviewTitle")}
+        </a>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
         <h2 className="text-xl font-semibold">{message(locale, "m0607")}</h2>
@@ -132,7 +135,15 @@ export default async function Page({
               <ul>
                 {order.operations.map((op) => (
                   <li key={op.id}>
-                    {kindLabel(op.kind)} — {message(locale, "m0622")}
+                    {kindLabel(op.kind)} —{" "}
+                    {message(
+                      locale,
+                      op.state === "withdrawn"
+                        ? "reviewWithdrawn"
+                        : op.state === "escalated"
+                          ? "reviewEscalated"
+                          : "m0622",
+                    )}
                   </li>
                 ))}
               </ul>
@@ -141,7 +152,9 @@ export default async function Page({
                   order.lifecycle_state,
                 ) &&
                 !order.operations.some(
-                  (op) => op.kind === "cancel" || op.kind === "refund",
+                  (op) =>
+                    op.state !== "withdrawn" &&
+                    (op.kind === "cancel" || op.kind === "refund"),
                 ) && (
                   <form
                     action={dispatch}
@@ -214,7 +227,10 @@ export default async function Page({
                     {["fulfill", "cancel", "refund"]
                       .filter(
                         (kind) =>
-                          !order.operations.some((op) => op.kind === kind),
+                          !order.operations.some(
+                            (op) =>
+                              op.kind === kind && op.state !== "withdrawn",
+                          ),
                       )
                       .map((kind) => (
                         <option key={kind} value={kind}>

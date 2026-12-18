@@ -10,7 +10,7 @@ Technical evidence by slice:
 - [Collection/category management](MERCHANT-TAXONOMY.md)
 - [Commerce configuration](COMMERCE-CONFIGURATION.md), [products](MERCHANT-PRODUCTS.md), [variants and stock](MERCHANT-VARIANTS-STOCK.md)
 - [Blog](BLOG-CMS.md), [bulk imports](BULK-PRODUCT-IMPORT.md), [spreadsheet exports](SPREADSHEET-IMPORT-EXPORT.md), [private report jobs](PRIVATE-REPORT-JOBS.md), [capture/refund movements](PAYMENT-MOVEMENT-REPORTS.md)
-- [Order lifecycle / delivery confirmation](ORDER-LIFECYCLE.md), [selected-item shipments](PARTIAL-FULFILLMENT.md)
+- [Order lifecycle / delivery confirmation](ORDER-LIFECYCLE.md), [selected-item shipments](PARTIAL-FULFILLMENT.md), [review decisions](ORDER-REVIEW-DECISIONS.md)
 - [Payments](PAYMENT-SLICE-REVIEW.md), [order operations](PAID-ORDER-OPERATIONS.md), [refunds](ORDER-REFUNDS.md)
 - [Notifications closeout](NOTIFICATIONS-CLOSEOUT.md), [Turkish dashboard (locally complete)](MERCHANT-TURKISH-LOCALIZATION.md)
 - [Deployment](DEPLOYMENT.md), [consolidated acceptance](CONSOLIDATED-ACCEPTANCE.md)

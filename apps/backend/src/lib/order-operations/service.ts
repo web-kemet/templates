@@ -1,3 +1,4 @@
+import { orderReviewRows } from "./reviews";
 import { randomUUID } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
@@ -28,10 +29,7 @@ export async function readOrderOperations(scope: MedusaContainer) {
       .limit(100);
     const result: Record<string, unknown>[] = [];
     for (const row of orders) {
-      const operations = await trx("merchant_order_operation")
-        .where({ order_id: row.order_id })
-        .select("id", "kind", "state", "result_code", "created_at")
-        .orderBy("id");
+      const operations = await orderReviewRows(trx, row.order_id);
       const dispatch = await trx("merchant_order_dispatch")
         .where({ order_id: row.order_id })
         .first();
@@ -58,7 +56,7 @@ export async function readOrderOperations(scope: MedusaContainer) {
               : "partially_shipped"
             : dispatch
               ? "shipped"
-              : operations.length
+              : operations.some((op) => op.state !== "withdrawn")
                 ? "review_required"
                 : "pending",
         fulfillment_id: dispatch?.effect.fulfillment.id || null,
@@ -95,6 +93,9 @@ export async function requestOrderOperation(
   )
     throw Error("Invalid order review request");
   return database(scope).transaction(async (trx) => {
+    await trx.raw(
+      "set local lock_timeout='5s';set local statement_timeout='30000ms';select pg_advisory_xact_lock(76124101)",
+    );
     const accounted = await trx("gateway_admission_accounting")
       .where({ order_id: orderId })
       .forUpdate()
@@ -112,10 +113,7 @@ export async function requestOrderOperation(
         execution_enabled: false,
       };
     }
-    const operations = await trx("merchant_order_operation")
-      .where({ order_id: orderId })
-      .select("id", "kind", "state", "result_code", "created_at")
-      .orderBy("id");
+    const operations = await orderReviewRows(trx, orderId);
     const dispatch = await trx("merchant_order_dispatch")
       .where({ order_id: orderId })
       .first();
@@ -132,7 +130,9 @@ export async function requestOrderOperation(
       ) !== command.revision
     )
       throw Error("Reload order before requesting review");
-    const sameKind = operations.find((op) => op.kind === command.kind);
+    const sameKind = operations.find(
+      (op) => op.kind === command.kind && op.state !== "withdrawn",
+    );
     if (sameKind) throw Error("This operation already requires review");
     // Revalidate paid evidence; never use this request as an accounting authority.
     await trx.raw("select gateway_assert_admission_accounting(?)", [

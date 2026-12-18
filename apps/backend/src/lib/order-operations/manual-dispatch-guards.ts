@@ -26,7 +26,7 @@ export async function installManualDispatchGuards(trx: Knex.Transaction) {
     perform gateway_assert_admission_accounting(a.admission_id);
     select * into o from "order" where id=a.order_id and deleted_at is null for update;
     if o.status<>'pending' or exists(select 1 from order_fulfillment where order_id=o.id)
-      or exists(select 1 from merchant_order_operation where order_id=o.id and kind in ('refund','cancel'))
+      or exists(select 1 from merchant_order_operation where order_id=o.id and kind in ('refund','cancel') and merchant_order_review_active(merchant_order_operation.id))
       or exists(select 1 from order_item where order_id=o.id and (version<>1 or fulfilled_quantity<>0 or shipped_quantity<>0 or delivered_quantity<>0 or return_requested_quantity<>0 or return_received_quantity<>0 or return_dismissed_quantity<>0 or written_off_quantity<>0))
       then raise exception 'Only untouched paid orders can be dispatched';end if;
     select count(distinct location_id),min(location_id) into n,loc from gateway_admission_inventory where admission_id=a.admission_id;

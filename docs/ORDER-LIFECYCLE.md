@@ -1,6 +1,6 @@
 # Order lifecycle — delivery and bounded selected shipments verified locally; lifecycle still partial
 
-Overall approximately 67%, not production-ready. The request to finish the order lifecycle is **not yet fully satisfied**. Physical delivery confirmation and [selected-item shipments](PARTIAL-FULFILLMENT.md) now have local evidence. Returns, partial refunds, conventional-payment partial fulfillment and review resolution remain open.
+Overall approximately 67%, not production-ready. The request to finish the order lifecycle is **not yet fully satisfied**. Physical delivery confirmation and [selected-item shipments](PARTIAL-FULFILLMENT.md) now have local evidence. [Non-executing review withdrawal/escalation](ORDER-REVIEW-DECISIONS.md) is also locally verified. Returns, partial refunds, conventional-payment partial fulfillment and wider financial exception handling remain open.
 
 ## Supported transitions
 
@@ -55,6 +55,6 @@ No real customer delivery, deployed HTTP ownership, distributed runtime/load, pr
 1. Return request, approval/rejection, receipt inspection, disposition and exactly-once single-point restock semantics using native return records; distinguish damaged/non-restockable items.
 2. Partial refunds with exact original-currency/tax/shipping allocation, cumulative bounds, original-account evidence, reconciliation and no-resubmit behavior for uncertain outcomes. Existing full-only provider recovery must not be reused as proof of arbitrary partial refunds.
 3. Expand partial fulfillment beyond the now-verified accounted admission path to conventional merchant-payment orders; implement remainder cancellation. Keep the existing bounded selected-shipment path and single-point reservations intact.
-4. Resolution/escalation of review requests without deleting history, unblocking money movements blindly or resetting unknown outcomes.
+4. Wider provider/operator exception handling beyond the now-verified review-intake withdrawal/escalation path. Financial commands cannot be cleared by closing a review; unknown outcomes retain their existing original-command reconciliation requirements.
 5. Customer-facing return/status journeys and corresponding notification facts/templates with locale/privacy/replay protections.
 6. Deployed authenticated, provider sandbox, restart/restore and target-load acceptance.

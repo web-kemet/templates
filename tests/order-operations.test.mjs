@@ -119,6 +119,15 @@ test(
       const partialMigration = new PartialMigration();
       await partialMigration.up();
       for (const sql of partialMigration.getQueries()) await db.raw(sql);
+      await db.raw(
+        "create table merchant_order_refund(id text primary key,order_id text not null)",
+      );
+      const {
+        Migration20261219220100: ReviewMigration,
+      } = require("./.medusa/server/src/modules/payment-ledger/migrations/Migration20261219220100.js");
+      const reviewMigration = new ReviewMigration();
+      await reviewMigration.up();
+      for (const sql of reviewMigration.getQueries()) await db.raw(sql);
       process.env.MERCHANT_ORDER_OPERATIONS_ENABLED = "true";
       process.env.MERCHANT_TEST_CHECKOUT_ENABLED = "true";
       process.env.PAYMENT_CHECKOUT_STAGE = "isolated-staging";
@@ -229,6 +238,40 @@ test(
           }),
         /history exists/,
       );
+      // Minimal-contract defensive financial barrier. Native fixture covers actual review/dispatch semantics.
+      process.env.MERCHANT_ORDER_REVIEW_ENABLED = "true";
+      await db("merchant_order_review_install").insert({ version: 1 });
+      const {
+        readOrderReviews,
+        decideOrderReview,
+      } = require("./.medusa/server/src/lib/order-operations/reviews.js");
+      const review = (await readOrderReviews(scope)).orders.find(
+        (o) => o.id === "order_paid",
+      ).reviews[0];
+      const decision = {
+        command_id: "f".repeat(32),
+        revision: review.revision,
+        confirmation: "record_review_decision_no_execution",
+        password: "synthetic",
+        mfa_code: "",
+        decision: "withdraw",
+        reason: "request_withdrawn",
+      };
+      await db("merchant_order_refund").insert({
+        id: "pending_original_financial_command",
+        order_id: "order_paid",
+      });
+      await assert.rejects(
+        decideOrderReview(scope, "user_owner", review.id, decision),
+        /reconciliation/,
+      );
+      assert.equal(
+        await db("merchant_order_review_event")
+          .count("* as n")
+          .first()
+          .then((r) => Number(r.n)),
+        0,
+      );
       process.env.PAYMENT_CHECKOUT_STAGE = "production";
       await assert.rejects(() => readOrderOperations(scope), /unavailable/);
     } finally {
@@ -269,11 +312,22 @@ test("HTTP endpoints fail closed without authenticated owner and never reflect c
   for (const [handler, expected] of [
     [GET, 403],
     [POST, 409],
+    [
+      require("./.medusa/server/src/api/admin/merchant-order-reviews/route.js")
+        .GET,
+      403,
+    ],
+    [
+      require("./.medusa/server/src/api/admin/merchant-order-reviews/[id]/decision/route.js")
+        .POST,
+      409,
+    ],
   ]) {
     const res = response();
     await handler(
       {
         headers: {},
+        query: {},
         body: command,
         params: { id: "order_paid" },
         scope: {
@@ -405,4 +459,37 @@ test("selected shipment policy rejects authority injection, ambiguous quantities
     { confirmation: "confirm_full_order_manually_shipped" },
   ])
     assert.throws(() => parse({ ...valid, ...patch }));
+});
+
+test("review decisions reject financial authority, forged outcomes, mismatched reasons and missing confirmation", () => {
+  const {
+    reviewDecisionCommand: parse,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const valid = {
+    command_id: "a".repeat(32),
+    revision: "b".repeat(64),
+    password: "synthetic",
+    mfa_code: "",
+    decision: "withdraw",
+    reason: "request_withdrawn",
+    confirmation: "record_review_decision_no_execution",
+  };
+  assert.equal(parse(valid).decision, "withdraw");
+  for (const patch of [
+    { decision: "succeeded" },
+    { decision: "refund" },
+    { reason: "provider_followup" },
+    { amount: 1 },
+    { provider: "stripe" },
+    { reset_unknown: true },
+    { confirmation: "execute" },
+    { password: "" },
+    { revision: "bad" },
+  ])
+    assert.throws(() => parse({ ...valid, ...patch }));
+  assert.equal(
+    parse({ ...valid, decision: "escalate", reason: "provider_followup" })
+      .decision,
+    "escalate",
+  );
 });

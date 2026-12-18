@@ -35,7 +35,7 @@ export async function installPartialDispatchGuards(trx: Knex.Transaction) {
         or exists(select 1 from merchant_order_dispatch where order_id=target)
         or exists(select 1 from merchant_order_delivery where order_id=target)
         or exists(select 1 from merchant_order_refund where order_id=target)
-        or exists(select 1 from merchant_order_operation where order_id=target and kind in ('refund','cancel'))
+        or exists(select 1 from merchant_order_operation where order_id=target and kind in ('refund','cancel') and merchant_order_review_active(merchant_order_operation.id))
         or (select count(*) from merchant_partial_dispatch where order_id=target)>=100 then return null;end if;
       perform gateway_assert_admission_accounting(a.admission_id);
       select count(distinct location_id),min(location_id) into n,loc from gateway_admission_inventory where admission_id=a.admission_id;
@@ -58,6 +58,7 @@ export async function installPartialDispatchGuards(trx: Knex.Transaction) {
         'reservations',(select jsonb_agg(to_jsonb(r) order by r.id) from gateway_admission_inventory c join reservation_item r on r.id=c.reservation_id where c.admission_id=a.admission_id),
         'levels',(select jsonb_agg(to_jsonb(l) order by id) from inventory_level l where deleted_at is null and exists(select 1 from gateway_admission_inventory c where c.admission_id=a.admission_id and c.inventory_item_id=l.inventory_item_id and c.location_id=l.location_id)),
         'history',(select coalesce(jsonb_agg(d.id order by sequence),'[]'::jsonb) from merchant_partial_dispatch d where d.order_id=target),
+        'review_decisions',(select coalesce(jsonb_agg(to_jsonb(e) order by sequence),'[]'::jsonb) from merchant_order_review_event e join merchant_order_operation op on op.id=e.operation_id where op.order_id=target),
         'reviews',(select coalesce(jsonb_agg(to_jsonb(r) order by id),'[]'::jsonb) from merchant_order_operation r where order_id=target));
       return s;
     end $$;

@@ -193,6 +193,7 @@ try {
     ["orders", "Ödenmiş sipariş işlemleri"],
     ["orders/lifecycle", "Teslimat onayı"],
     ["orders/shipments", "Seçili ürün gönderileri"],
+    ["orders/reviews", "Sipariş inceleme kararları"],
     ["payments", "Ödemeler ve faturalama"],
     ["payments/connection", "Ödeme hesabı bağlantısı"],
     ["payments/setup/stripe", "Stripe"],
@@ -420,6 +421,47 @@ try {
     await page.locator("main form button").click();
     await expect(page.locator("main form")).toHaveCount(0);
   }
+  for (const locale of ["en", "ar", "tr"]) {
+    await writeFile(
+      resolve(temp, "review-state.json"),
+      JSON.stringify({ events: [], financial: false }),
+    );
+    await page.goto(origin + `/${locale}/orders/reviews`);
+    const stale = await context.newPage();
+    await stale.goto(page.url());
+    await page.locator("[name=reason]").selectOption("provider_followup");
+    await page.locator("[name=password]").fill("wrong");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page).toHaveURL(/result=reload/);
+    await expect(page.locator("main form")).toHaveCount(1);
+    await page.locator("[name=reason]").selectOption("provider_followup");
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page).toHaveURL(/result=recorded/);
+    await expect(page.locator("[name=reason] option")).toHaveCount(2);
+    await stale.locator("[name=password]").fill("synthetic-owner");
+    await stale.locator("[name=confirmation]").check();
+    await stale.locator("main form button").click();
+    await expect(stale).toHaveURL(/result=reload/);
+    await stale.close();
+    await page.locator("[name=reason]").selectOption("request_withdrawn");
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page.locator("main form")).toHaveCount(0);
+    await expect(page.locator(".m-review-record ul li")).toHaveCount(2);
+  }
+  await writeFile(
+    resolve(temp, "review-state.json"),
+    JSON.stringify({ events: [], financial: true }),
+  );
+  await page.goto(origin + "/tr/orders/reviews");
+  await expect(page.locator("[name=reason] option")).toHaveCount(2);
+  await expect(
+    page.locator("[name=reason] option[value=request_withdrawn]"),
+  ).toHaveCount(0);
   const missing = await page.goto(origin + "/tr/blog/invalid!");
   assert.equal(missing.status(), 404);
   await expect(page.locator("h1")).toContainText("Sayfa bulunamadı");
@@ -535,6 +577,16 @@ try {
   await p.locator("main form button").click();
   await expect(p).toHaveURL(/result=shipped/);
   await expect(p.locator("[name=quantity]")).toHaveAttribute("max", "1");
+  await writeFile(
+    resolve(temp, "review-state.json"),
+    JSON.stringify({ events: [], financial: false }),
+  );
+  await p.goto(origin + "/tr/orders/reviews");
+  await p.locator("[name=password]").fill("synthetic-owner");
+  await p.locator("[name=confirmation]").check();
+  await p.locator("main form button").click();
+  await expect(p).toHaveURL(/result=recorded/);
+  await expect(p.locator("main form")).toHaveCount(0);
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(

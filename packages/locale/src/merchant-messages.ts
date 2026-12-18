@@ -5165,6 +5165,106 @@ export const merchantMessages = {
     ar: "مشحون جزئيًا",
     tr: "Kısmen gönderildi",
   },
+  reviewTitle: {
+    en: "Order review decisions",
+    ar: "قرارات مراجعة الطلبات",
+    tr: "Sipariş inceleme kararları",
+  },
+  reviewScope: {
+    en: "Withdraw only a review request that is no longer wanted. Withdrawal is not evidence of a refund, return or completed delivery, and never executes those actions. Escalation keeps the review active and records external follow-up needed; it does not contact the provider or carrier.",
+    ar: "اسحب فقط طلب مراجعة لم يعد مطلوبًا. السحب ليس دليلًا على استرداد مبلغ أو إرجاع أو اكتمال تسليم، ولا ينفذ أيًا منها. يُبقي التصعيد المراجعة نشطة ويسجّل الحاجة إلى متابعة خارجية؛ ولا يتصل بمزود الدفع أو الناقل.",
+    tr: "Yalnızca artık istenmeyen inceleme talebini geri çekin. Geri çekme; para iadesi, ürün iadesi veya tamamlanmış teslimat kanıtı değildir ve bunları gerçekleştirmez. Takibe alma incelemeyi açık tutar ve harici takip ihtiyacını kaydeder; ödeme sağlayıcısı veya taşıyıcıyla iletişime geçmez.",
+  },
+  reviewLimits: {
+    en: "Latest 100 accounted admission orders, up to 100 review requests per order. History is retained; a withdrawn request cannot be reopened, but a new request can be submitted from Orders.",
+    ar: "أحدث 100 طلب قبول مثبت محاسبيًا، وبحد أقصى 100 طلب مراجعة لكل طلب. يُحفظ السجل؛ لا يمكن إعادة فتح الطلب المسحوب، ولكن يمكن إرسال طلب جديد من صفحة الطلبات.",
+    tr: "En son 100 muhasebeleştirilmiş kabul siparişi, sipariş başına en fazla 100 inceleme talebi. Geçmiş korunur; geri çekilen talep yeniden açılamaz, ancak Siparişler sayfasından yeni talep gönderilebilir.",
+  },
+  reviewFinancialBlock: {
+    en: "A financial command exists. Withdrawal is forbidden: reconcile the original financial command; never treat closing a review as permission to resubmit a payment action.",
+    ar: "يوجد أمر مالي. السحب ممنوع: سوِّ الأمر المالي الأصلي؛ لا تعتبر إغلاق المراجعة إذنًا لإعادة إرسال إجراء دفع.",
+    tr: "Bir mali işlem komutu mevcut. Geri çekme yasaktır: asıl mali işlemi mutabakata bağlayın; incelemeyi kapatmayı ödeme işlemini yeniden gönderme izni olarak değerlendirmeyin.",
+  },
+  reviewWithdrawn: {
+    en: "Request withdrawn — history retained",
+    ar: "تم سحب الطلب — السجل محفوظ",
+    tr: "Talep geri çekildi — geçmiş korundu",
+  },
+  reviewEscalated: {
+    en: "External follow-up required — review remains active",
+    ar: "متابعة خارجية مطلوبة — المراجعة ما زالت نشطة",
+    tr: "Harici takip gerekli — inceleme açık",
+  },
+  reviewOpen: {
+    en: "Review required",
+    ar: "المراجعة مطلوبة",
+    tr: "İnceleme gerekli",
+  },
+  reviewDecision: {
+    en: "Record decision",
+    ar: "تسجيل القرار",
+    tr: "Kararı kaydet",
+  },
+  reviewReasonWithdraw: {
+    en: "Withdraw request — no longer wanted",
+    ar: "سحب الطلب — لم يعد مطلوبًا",
+    tr: "Talebi geri çek — artık istenmiyor",
+  },
+  reviewReasonDuplicate: {
+    en: "Withdraw duplicate review request",
+    ar: "سحب طلب مراجعة مكرر",
+    tr: "Yinelenen inceleme talebini geri çek",
+  },
+  reviewReasonProvider: {
+    en: "Record need for provider follow-up",
+    ar: "تسجيل الحاجة إلى متابعة مزود الدفع",
+    tr: "Ödeme sağlayıcısı takip ihtiyacını kaydet",
+  },
+  reviewReasonLogistics: {
+    en: "Record need for delivery-service follow-up",
+    ar: "تسجيل الحاجة إلى متابعة خدمة التوصيل",
+    tr: "Kargo hizmeti takip ihtiyacını kaydet",
+  },
+  reviewRequested: {
+    en: "Requested at (UTC):",
+    ar: "وقت الطلب (UTC):",
+    tr: "Talep zamanı (UTC):",
+  },
+  reviewNoDecisions: {
+    en: "No decision recorded.",
+    ar: "لم يتم تسجيل قرار.",
+    tr: "Henüz karar kaydedilmedi.",
+  },
+  reviewConfirm: {
+    en: "I confirm this review decision only. It does not execute or verify any payment, shipment or return.",
+    ar: "أؤكد قرار المراجعة هذا فقط. لا ينفذ أو يتحقق من أي دفع أو شحن أو إرجاع.",
+    tr: "Yalnızca bu inceleme kararını onaylıyorum. Bu işlem herhangi bir ödeme, gönderim veya ürün iadesini gerçekleştirmez ya da doğrulamaz.",
+  },
+  reviewSubmit: {
+    en: "Record review decision",
+    ar: "تسجيل قرار المراجعة",
+    tr: "İnceleme kararını kaydet",
+  },
+  reviewSaved: {
+    en: "Decision recorded. No payment or stock action was executed. Reload the order before any further action.",
+    ar: "تم تسجيل القرار. لم يتم تنفيذ إجراء دفع أو مخزون. أعد تحميل الطلب قبل أي إجراء آخر.",
+    tr: "Karar kaydedildi. Ödeme veya stok işlemi yapılmadı. Başka bir işlemden önce siparişi yeniden yükleyin.",
+  },
+  reviewError: {
+    en: "Unable to record the decision. Reload and verify credentials and review state; financial commands require reconciliation, not withdrawal.",
+    ar: "تعذر تسجيل القرار. أعد التحميل وتحقق من بيانات الدخول وحالة المراجعة؛ الأوامر المالية تتطلب تسوية لا سحبًا.",
+    tr: "Karar kaydedilemedi. Yeniden yükleyip kimlik bilgilerini ve inceleme durumunu kontrol edin; mali işlemler geri çekme değil, mutabakat gerektirir.",
+  },
+  reviewUnavailable: {
+    en: "Review decisions unavailable. No action was submitted.",
+    ar: "قرارات المراجعة غير متاحة. لم يتم إرسال إجراء.",
+    tr: "İnceleme kararları kullanılamıyor. Hiçbir işlem gönderilmedi.",
+  },
+  reviewEmpty: {
+    en: "No review requests in this window.",
+    ar: "لا توجد طلبات مراجعة ضمن هذه القائمة.",
+    tr: "Bu aralıkta inceleme talebi yok.",
+  },
 } as const satisfies Record<string, { en: string; ar: string; tr: string }>;
 export type MerchantMessageKey = keyof typeof merchantMessages;
 export function message(

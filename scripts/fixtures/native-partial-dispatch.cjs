@@ -29,6 +29,10 @@ module.exports = async function ({ container }) {
     order,
     "Existing guarded native fixture with quantity >=2 required",
   );
+  await require("./native-order-reviews.cjs")({ container, orderId: order.id });
+  order.revision = (await readPartialDispatches(container)).orders.find(
+    (o) => o.id === order.id,
+  ).revision;
   const line = order.lines.find((l) => Number(l.quantity) >= 2),
     actor = "user_synthetic";
   const a = await db("gateway_admission_accounting")

@@ -1,3 +1,4 @@
+import { orderReviewRows } from "./reviews";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
@@ -63,10 +64,7 @@ export async function dispatchPaidOrder(
       throw Error(
         "Only untouched paid orders can use full dispatch; continue selected shipments",
       );
-    const operations = await trx("merchant_order_operation")
-      .where({ order_id: orderId })
-      .select("id", "kind", "state", "result_code", "created_at")
-      .orderBy("id");
+    const operations = await orderReviewRows(trx, orderId);
     if (dispatchRevision(orderId, operations, null) !== command.revision)
       throw Error("Reload order before dispatch");
     const guards = await trx.raw(

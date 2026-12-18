@@ -212,6 +212,62 @@ export async function admin<T = any>(
       ],
     } as T;
   }
+  if (
+    path === "/merchant-order-reviews" ||
+    path === "/merchant-order-reviews/moor_" + "a".repeat(32) + "/decision"
+  ) {
+    const file = process.cwd() + "/review-state.json";
+    let state = { events: [] as any[], financial: false };
+    try {
+      state = JSON.parse(await readFile(file, "utf8"));
+    } catch {}
+    const status =
+        state.events.at(-1)?.decision === "withdraw"
+          ? "withdrawn"
+          : state.events.length
+            ? "escalated"
+            : "review_required",
+      revision = String(state.events.length).repeat(64);
+    if (body) {
+      if (
+        body.password !== "synthetic-owner" ||
+        body.revision !== revision ||
+        body.confirmation !== "record_review_decision_no_execution" ||
+        status === "withdrawn" ||
+        (status === "escalated" && body.decision === "escalate") ||
+        (state.financial && body.decision === "withdraw")
+      )
+        throw new AdminError(409);
+      state.events.push({
+        id: "mrev_" + state.events.length,
+        decision: body.decision,
+        reason: body.reason,
+        created_at: "2026-12-09T00:00:00.000Z",
+      });
+      await writeFile(file, JSON.stringify(state));
+      return { decision: body.decision, replay: false } as T;
+    }
+    return {
+      orders: [
+        {
+          id: "order_reviewFixture",
+          display_id: 503,
+          currency_code: "try",
+          financial_command_present: state.financial,
+          reviews: [
+            {
+              id: "moor_" + "a".repeat(32),
+              kind: "cancel",
+              state: status,
+              revision,
+              created_at: "2026-12-09T00:00:00.000Z",
+              decisions: state.events,
+            },
+          ],
+        },
+      ],
+    } as T;
+  }
   const result = await read(path, body);
   return result as T;
 }

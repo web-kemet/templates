@@ -28,7 +28,7 @@ Update: native manual delivery confirmation is now locally implemented and verif
   commit rolls back ALL native/journal/stock effects; a different command cannot ship
   an order again. Stale revisions reject. Refund/cancel review requests block dispatch.
 - Separate fulfillment/cancellation/refund **review requests** do NOT execute anything.
-  Append-only intake cannot be resolved/reset yet and is not a generic execution outbox.
+  Append-only intake now has [non-executing withdrawal/escalation](ORDER-REVIEW-DECISIONS.md); it remains distinct from financial reconciliation and is not a generic execution outbox.
 - Fresh owner password/MFA, step-up throttle, trusted write-origin boundary, no-store,
   body limits and no credentials persisted in command history.
 

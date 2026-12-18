@@ -15,11 +15,11 @@ Supported source: existing `gateway_admission_accounting` orders and their immut
 - Latest 100 accounted admission orders; at most 100 original lines, 100 shipment commands and 1,000,000 whole units per line.
 - One original shipping point and exactly one original 1:1 tracked inventory component per line.
 - Only pending, unchanged version-1 native orders, with intact quote/accounting evidence and reservations.
-- Bundles/multiple inventory components per line, fractional quantities, untracked lines, foreign/native shipments, legacy full dispatches, returned/edited/delivery-recorded orders and refund/cancellation review requests fail closed.
+- Bundles/multiple inventory components per line, fractional quantities, untracked lines, foreign/native shipments, legacy full dispatches, returned/edited/delivery-recorded orders and active refund/cancellation review requests fail closed. [Explicit withdrawal](ORDER-REVIEW-DECISIONS.md) retains history and permits freshly revisioned eligible shipping; escalation remains blocking.
 - No carrier labels/tracking, shipment edits/cancellation, automatic shipment emails, native workflow/event-bus emission, partial refunds, returns or restocking are implied.
 - Delivery is full-order receipt attestation after all shipments, not per-parcel or per-item receipt tracking.
 
-Conventional-payment partial fulfillment, remainder cancellation, returns, partial-refund accounting and review resolution still require their own implementations. Existing full-refund recovery cannot be used as partial-refund evidence. Admission crypto refunds remain unsupported.
+Conventional-payment partial fulfillment, remainder cancellation, returns, partial-refund accounting and wider financial exception handling still require their own implementations. Review-intake withdrawal/escalation now has the separate guarded path linked above. Existing full-refund recovery cannot be used as partial-refund evidence. Admission crypto refunds remain unsupported.
 
 ## Safety contract
 

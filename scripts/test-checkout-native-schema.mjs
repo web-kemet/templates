@@ -306,6 +306,10 @@ try {
     resolve(project, "native-merchant-selection.cjs"),
   );
   await copyFile(
+    resolve(root, "scripts/fixtures/native-order-reviews.cjs"),
+    resolve(project, "native-order-reviews.cjs"),
+  );
+  await copyFile(
     resolve(root, "scripts/fixtures/native-partial-dispatch.cjs"),
     resolve(project, "native-partial-dispatch.cjs"),
   );
