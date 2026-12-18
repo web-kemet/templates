@@ -5,6 +5,18 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@js-temporal/polyfill", "jsbi"],
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  async headers() {
+    return [
+      {
+        source: "/:locale/customers/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

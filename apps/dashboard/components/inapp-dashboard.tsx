@@ -123,8 +123,8 @@ export async function InAppDashboard({ locale }: { locale: "ar" | "en" }) {
         <h2>{ar ? "عمليات غير متاحة بعد" : "Operations not yet available"}</h2>
         <p>
           {ar
-            ? "توجد مسارات محددة للطلبات والمدفوعات وأمان الحساب، لكنها ليست قبولًا للإنتاج. لم تكتمل إدارة العملاء والإرجاع والفواتير الضريبية والتقارير الشاملة. لا تُعرض أرقام وهمية."
-            : "Scoped order, payment and account-security paths exist but are not production accepted. Complete customer management, returns, legal invoices and full analytics remain unfinished. No placeholder revenue or order totals are presented."}
+            ? "توجد مسارات محددة للطلبات والمدفوعات وأمان الحساب، لكنها ليست قبولًا للإنتاج. دليل العملاء للقراءة فقط؛ لم تكتمل عمليات تعديل الحسابات والإرجاع والفواتير الضريبية والتقارير الشاملة. لا تُعرض أرقام وهمية."
+            : "Scoped order, payment and account-security paths exist but are not production accepted. Customer lookup is read-only; account editing, returns, legal invoices and full analytics remain unfinished. No placeholder revenue or order totals are presented."}
         </p>
       </section>
     </MerchantShell>

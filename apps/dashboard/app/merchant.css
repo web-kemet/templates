@@ -659,3 +659,6 @@
   min-height: 0;
   flex: 1;
 }
+
+/* Native customer data may include long international names, IDs and addresses. */
+.m-customer-panel { min-width: 0; overflow-wrap: anywhere; }

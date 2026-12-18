@@ -11,3 +11,5 @@ Progress replies should include a small overall estimate and explicitly identify
 ## Latest reassessment
 
 Revised from approximately 62% to **63%** after adding the separately versioned native capture/refund movement dataset, exact event-based totals/counts and recognition rules, with direct and owned-background XLSX/CSV and native/browser acceptance. This is a modest credit for a verified reporting capability, not full analytics or deployed readiness. Earlier movement from 60% to 62% credited shared calendar ranges and private background export lifecycle. Full sales analytics, Turkish dashboard, wider merchant/order/invoice/compliance and external deployment gates remain open. The estimate is subjective (roughly ±5 points), not earned-value arithmetic.
+
+Native customer directory/detail is now locally verified read-only with native and production-fixture EN/AR browser tests; full customer management remains open. This bounded slice does not increase the ~63% estimate.

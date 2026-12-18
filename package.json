@@ -69,7 +69,8 @@
     "test:bulk-import:browser": "node scripts/test-bulk-import-browser.mjs",
     "test:reports": "pnpm --filter @bubbles/backend build && node --test tests/merchant-reports.test.cjs tests/report-ranges.test.cjs tests/report-jobs.test.cjs tests/movement-reports.test.cjs",
     "test:acceptance:local": "node scripts/test-consolidated-acceptance.mjs",
-    "test:acceptance:release": "node scripts/test-consolidated-acceptance.mjs --require-deployment"
+    "test:acceptance:release": "node scripts/test-consolidated-acceptance.mjs --require-deployment",
+    "test:merchant-customers": "pnpm --filter @bubbles/backend build && node --test tests/merchant-customers.test.cjs && node --experimental-strip-types scripts/test-merchant-customers-browser.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

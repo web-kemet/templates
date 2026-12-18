@@ -55,6 +55,7 @@ const suites = [
       "tests/report-ranges.test.cjs",
       "tests/report-jobs.test.cjs",
       "tests/movement-reports.test.cjs",
+      "tests/merchant-customers.test.cjs",
       "tests/order-operations.test.mjs",
       "tests/order-refunds.test.cjs",
       "tests/merchant-email.test.cjs",
@@ -78,6 +79,14 @@ const suites = [
     "blog-browser-synthetic-admin",
     "node",
     ["scripts/test-blog-editor-browser.mjs"],
+  ],
+  [
+    "customer-browser-synthetic-admin",
+    "node",
+    [
+      "--experimental-strip-types",
+      "scripts/test-merchant-customers-browser.mjs",
+    ],
   ],
   [
     "dashboard-production-build",

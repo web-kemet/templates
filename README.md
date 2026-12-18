@@ -169,3 +169,5 @@ The platform conversion targets one independent installation per merchant, with 
 Native captured-card staging receipt scope and verification: [NATIVE-CARD-RECEIPTS.md](docs/NATIVE-CARD-RECEIPTS.md).
 
 Guarded full-refund/cancellation staging notices: [REFUND-CANCELLATION-NOTICES.md](docs/REFUND-CANCELLATION-NOTICES.md).
+
+Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~63%, not production-ready.

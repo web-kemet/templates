@@ -16,20 +16,21 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-c44d2caf-f621-4397-b0e5-3185c2a28775/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-895af0aa-e507-4cf3-a60d-d9bb897214a7/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **66 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
-| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and private background accounting/movement exports; synthetic provider I/O |
+| Focused regression suite | PASS — **71 tests** | Import, reporting, customer boundaries/projections, merchant validation, order/refund/email/provider paths |
+| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import, customer/address/customer-ID-only order reads and private background accounting/movement exports; synthetic provider I/O |
 | Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private dataset-specific job downloads |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
+| Customer browser suite | PASS | Real EN/AR directory/detail pages, synthetic authenticated admin, production-mode Next headers, search/paging, mobile/RTL/axe/no-JS, errors/empty and escaped content; not deployed login |
 | Dashboard production build | PASS | No Turkish dashboard completion implied |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |
 
-The latest run used `pnpm test:acceptance:release`: all eight local suites passed, and the command returned **2**, correctly refusing deployment/release approval. No external gate was marked passed.
+The latest run used `pnpm test:acceptance:release`: all nine local suites passed, and the command returned **2**, correctly refusing deployment/release approval. No external gate was marked passed.
 
 An earlier run (`.local/acceptance-b6ef4c2e-5fee-43b0-af88-f6ad27e4ab18/`) failed the browser fixture due to a cancellation/navigation race in the synthetic state adapter. The fixture now awaits the cancellation result before simulating worker completion. The latest full run includes that fix; the earlier failure was not reclassified as a pass.
 
