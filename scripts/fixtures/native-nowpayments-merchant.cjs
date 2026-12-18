@@ -906,6 +906,10 @@ module.exports = async function ({ container }) {
     console.log(
       "Manual dispatch native acceptance PASS: paid -> precommit crash rollback -> concurrent replay -> one native shipped fulfillment and exact stock/reservation effects; no extra payment/provider call",
     );
+    await require("./native-order-delivery.cjs")({
+      container,
+      orderId: paid.order_id,
+    });
     const finished = await changeNowpaymentsActivation(
       container,
       "user_synthetic",

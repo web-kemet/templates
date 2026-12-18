@@ -342,6 +342,11 @@ module.exports = async function ({ container }) {
         }),
       /already reserved/,
     );
+    await require("./native-order-delivery.cjs")({
+      container,
+      orderId: shipped.order.id,
+      install: false,
+    });
     const refundCommand = await command(shipped.order, "refund", "b");
     const refund = await admitOrderRefund(
       container,
@@ -626,7 +631,7 @@ module.exports = async function ({ container }) {
       db("fulfillment")
         .where({ id: shippedLink.fulfillment_id })
         .update({ canceled_at: new Date() }),
-      /Refund shipment changed/,
+      /Refund shipment changed|Delivery fulfillment changed/,
     );
     assert.ok(reads > 3);
     console.log(

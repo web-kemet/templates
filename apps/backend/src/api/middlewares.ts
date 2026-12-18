@@ -117,6 +117,11 @@ export default defineMiddlewares({
       method: "POST",
       bodyParser: { sizeLimit: "12kb" },
     },
+    {
+      matcher: "/admin/merchant-order-operations/:id/deliver",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     { matcher: "/admin/*", middlewares: [merchantSessionFence] },
     {
       matcher: "/auth/token/refresh",

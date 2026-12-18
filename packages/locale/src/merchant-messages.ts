@@ -5028,6 +5028,62 @@ export const merchantMessages = {
     ar: "رمز الدولة",
     tr: "Ülke kodu",
   },
+  deliveryTitle: {
+    en: "Delivery confirmation",
+    ar: "تأكيد التسليم",
+    tr: "Teslimat onayı",
+  },
+  deliveryBack: {
+    en: "Back to orders",
+    ar: "العودة إلى الطلبات",
+    tr: "Siparişlere dön",
+  },
+  deliveryScope: {
+    en: "Record only an entire shipment actually received by the customer. This is a manual attestation, not carrier tracking, a refund, a return or a stock change. Financial obligations are not closed by this action.",
+    ar: "سجّل فقط شحنة كاملة استلمها العميل فعليًا. هذا إقرار يدوي وليس تتبعًا للناقل أو استردادًا أو إرجاعًا أو تغييرًا للمخزون. لا يُغلق هذا الإجراء الالتزامات المالية.",
+    tr: "Yalnızca müşterinin gerçekten teslim aldığı tam gönderiyi kaydedin. Bu manuel bir beyandır; kargo takibi, para iadesi, ürün iadesi veya stok değişikliği değildir. Bu işlem mali yükümlülükleri kapatmaz.",
+  },
+  deliveryLimit: {
+    en: "Latest 100 shipped or delivery-recorded orders are considered. Unsupported, partially shipped, canceled, returned or refund-in-progress orders are not eligible.",
+    ar: "يتم فحص أحدث 100 طلب مشحون أو مسجل التسليم. الطلبات غير المدعومة أو المشحونة جزئيًا أو الملغاة أو المرتجعة أو قيد الاسترداد غير مؤهلة.",
+    tr: "En son 100 gönderilmiş veya teslimatı kaydedilmiş sipariş değerlendirilir. Desteklenmeyen, kısmen gönderilmiş, iptal edilmiş, iade edilmiş veya para iadesi süren siparişler uygun değildir.",
+  },
+  deliveryEmpty: {
+    en: "No eligible shipments in this window.",
+    ar: "لا توجد شحنات مؤهلة ضمن هذه القائمة.",
+    tr: "Bu aralıkta uygun gönderi yok.",
+  },
+  deliveryUnavailable: {
+    en: "Delivery confirmation unavailable. No order has been changed.",
+    ar: "تأكيد التسليم غير متاح. لم يتم تغيير أي طلب.",
+    tr: "Teslimat onayı kullanılamıyor. Hiçbir sipariş değiştirilmedi.",
+  },
+  deliveryConfirm: {
+    en: "I confirm that the customer has received every item in this shipment.",
+    ar: "أؤكد أن العميل استلم جميع عناصر هذه الشحنة.",
+    tr: "Müşterinin bu gönderideki tüm ürünleri teslim aldığını onaylıyorum.",
+  },
+  deliverySubmit: {
+    en: "Confirm delivery",
+    ar: "تأكيد التسليم",
+    tr: "Teslimatı onayla",
+  },
+  deliveryRecorded: {
+    en: "Delivery recorded at (UTC):",
+    ar: "تم تسجيل التسليم في (UTC):",
+    tr: "Teslimat kayıt zamanı (UTC):",
+  },
+  deliverySaved: {
+    en: "Delivery recorded. No payment or stock change was made.",
+    ar: "تم تسجيل التسليم. لم يتم تغيير الدفع أو المخزون.",
+    tr: "Teslimat kaydedildi. Ödeme veya stok değiştirilmedi.",
+  },
+  deliveryError: {
+    en: "Unable to record delivery. Reload and check the order and your credentials; do not assume the action succeeded.",
+    ar: "تعذر تسجيل التسليم. أعد التحميل وتحقق من الطلب وبيانات الدخول؛ لا تفترض نجاح الإجراء.",
+    tr: "Teslimat kaydedilemedi. Yeniden yükleyip siparişi ve kimlik bilgilerinizi kontrol edin; işlemin başarılı olduğunu varsaymayın.",
+  },
+  deliveryState: { en: "Delivered", ar: "تم التسليم", tr: "Teslim edildi" },
 } as const satisfies Record<string, { en: string; ar: string; tr: string }>;
 export type MerchantMessageKey = keyof typeof merchantMessages;
 export function message(

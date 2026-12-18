@@ -5,6 +5,8 @@
 
 Partial lifecycle milestone. Isolated staging only; not production-ready.
 
+Update: native manual delivery confirmation is now locally implemented and verified; see [order lifecycle](ORDER-LIFECYCLE.md). The original exclusions below remain except the delivered transition, which has its own explicit guard installation.
+
 ## Available
 
 - Owner-only EN/AR dashboard `/en/orders` / `/ar/orders`, latest 100 accounted orders.
@@ -35,8 +37,7 @@ Partial lifecycle milestone. Isolated staging only; not production-ready.
 - Automated crypto refund/cancellation remains unavailable. Conventional merchant
   full captured refunds and cancellations now have a separate staging execution path;
   see [ORDER-REFUNDS.md](ORDER-REFUNDS.md) for provider coverage and recovery limits.
-- Partial/multi-warehouse shipments, shipment edits/cancellation, returns or delivered
-  transitions. Dispatch snapshots deliberately prevent later mutation until separately
+- Partial/multi-warehouse shipments, shipment edits/cancellation, returns. Native delivered transitions now have the separate guarded path above. Dispatch snapshots deliberately prevent later mutation until separately
   authorized lifecycle effects are implemented.
 - Carrier APIs/labels, shipment emails or native workflow/event-bus emission. Native
   fulfillment data is present, but this bounded SQL path does not claim full workflow

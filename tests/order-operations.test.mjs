@@ -107,6 +107,12 @@ test(
       const dm = new DispatchMigration();
       await dm.up();
       for (const sql of dm.getQueries()) await db.raw(sql);
+      const {
+        Migration20261219200100: DeliveryMigration,
+      } = require("./.medusa/server/src/modules/payment-ledger/migrations/Migration20261219200100.js");
+      const deliveryMigration = new DeliveryMigration();
+      await deliveryMigration.up();
+      for (const sql of deliveryMigration.getQueries()) await db.raw(sql);
       process.env.MERCHANT_ORDER_OPERATIONS_ENABLED = "true";
       process.env.MERCHANT_TEST_CHECKOUT_ENABLED = "true";
       process.env.PAYMENT_CHECKOUT_STAGE = "isolated-staging";
@@ -329,4 +335,29 @@ test("manual dispatch HTTP fails closed without owner credentials", async () => 
     res,
   );
   assert.equal(res.code, 409);
+});
+
+test("manual delivery policy requires exact owner confirmation and rejects money/stock overrides", () => {
+  const {
+    deliveryCommand,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const valid = {
+    command_id: "c".repeat(32),
+    revision: "d".repeat(64),
+    password: "synthetic",
+    mfa_code: "",
+    confirmation: "confirm_full_order_received_by_customer",
+  };
+  assert.equal(deliveryCommand(valid).command_id, valid.command_id);
+  for (const patch of [
+    { amount: "1" },
+    { quantity: 1 },
+    { delivered_at: "2020-01-01" },
+    { confirmation: "shipped" },
+    { password: "" },
+    { revision: "bad" },
+    { command_id: "bad" },
+    { mfa_code: "abcd" },
+  ])
+    assert.throws(() => deliveryCommand({ ...valid, ...patch }));
 });

@@ -16,6 +16,10 @@ const config: NextConfig = {
         ],
       },
       {
+        source: "/:locale/orders/lifecycle",
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      },
+      {
         source: "/:locale/customers/:id/edit",
         headers: [{ key: "Referrer-Policy", value: "same-origin" }],
       },

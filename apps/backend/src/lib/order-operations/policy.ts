@@ -88,3 +88,20 @@ export function refundReconciliationCommand(raw: unknown) {
   });
   return { password: parsed.password, mfa_code: parsed.mfa_code };
 }
+
+export function deliveryCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid delivery");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,mfa_code,password,revision" ||
+    b.confirmation !== "confirm_full_order_received_by_customer"
+  )
+    throw Error("Explicit delivery confirmation required");
+  return orderOperationCommand({
+    ...b,
+    kind: "fulfill",
+    confirmation: "request_review_only_no_execution",
+  });
+}

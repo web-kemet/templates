@@ -119,6 +119,40 @@ export async function admin<T = any>(
     path !== "/brand-settings"
   )
     throw new AdminError(503);
+  if (
+    path === "/merchant-order-deliveries" ||
+    path === "/merchant-order-operations/order_deliveryFixture/deliver"
+  ) {
+    const file = process.cwd() + "/delivery-state.json";
+    let state = { delivered_at: null as string | null };
+    try {
+      state = JSON.parse(await readFile(file, "utf8"));
+    } catch {}
+    if (body) {
+      if (
+        state.delivered_at ||
+        body.revision !== "d".repeat(64) ||
+        body.confirmation !== "confirm_full_order_received_by_customer" ||
+        body.password !== "synthetic-owner"
+      )
+        throw new AdminError(409);
+      state.delivered_at = new Date().toISOString();
+      await writeFile(file, JSON.stringify(state));
+      return { state: "delivered", replay: false } as T;
+    }
+    return {
+      orders: [
+        {
+          id: "order_deliveryFixture",
+          display_id: 501,
+          currency_code: "try",
+          revision: state.delivered_at ? null : "d".repeat(64),
+          delivered_at: state.delivered_at,
+        },
+      ],
+      limit: 100,
+    } as T;
+  }
   const result = await read(path, body);
   return result as T;
 }

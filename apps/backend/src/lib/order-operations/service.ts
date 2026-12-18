@@ -35,14 +35,21 @@ export async function readOrderOperations(scope: MedusaContainer) {
       const dispatch = await trx("merchant_order_dispatch")
         .where({ order_id: row.order_id })
         .first();
+      const delivery = await trx("merchant_order_delivery")
+        .where({ order_id: row.order_id })
+        .select("created_at")
+        .first();
       result.push({
         ...row,
         payment_state: "paid",
-        lifecycle_state: dispatch
-          ? "shipped"
-          : operations.length
-            ? "review_required"
-            : "pending",
+        delivered_at: delivery?.created_at || null,
+        lifecycle_state: delivery
+          ? "delivered"
+          : dispatch
+            ? "shipped"
+            : operations.length
+              ? "review_required"
+              : "pending",
         fulfillment_id: dispatch?.effect.fulfillment.id || null,
         revision: dispatchRevision(
           row.order_id,
