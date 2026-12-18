@@ -1,6 +1,6 @@
 # Merchant spreadsheet import and performance export
 
-**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, large-history jobs, Turkish dashboard localization remain unfinished; merchant-timezone presets and range review are locally verified. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, beyond-20,000-history processing and Turkish dashboard localization remain unfinished; merchant-timezone presets and range review are locally verified. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
 
 ## Bulk product/item upload — locally implemented v1
 
@@ -19,11 +19,12 @@ See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) f
 
 ## Bounded order-accounting extract — locally verified, partial reporting delivery
 
-See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticated EN/AR reports download actual native summaries as XLSX/CSV, with exact currency-separated current accounting totals and named-timezone presets/custom/all-retained-history ranges, with exact UTC boundary preview. Reports exceeding 5,000 orders or containing incomplete/ambiguous accounting reject instead of truncating. No customer contact/address data is selected. This is not gross/net sales, profit, movement-period reporting or a legal invoice.
+See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticated EN/AR reports download actual native summaries as XLSX/CSV, with exact currency-separated current accounting totals and named-timezone presets/custom/all-retained-history ranges, with exact UTC boundary preview. Direct downloads exceeding 5,000 orders reject instead of truncating. Owned background jobs now support up to 20,000 orders / 8 MiB, with stable private files, status, expiry, budgets and durable audit; larger or incomplete/ambiguous reports still reject. See [private jobs](PRIVATE-REPORT-JOBS.md). No customer contact/address data is selected. This is not gross/net sales, profit, movement-period reporting or a legal invoice.
 
 - [x] Actual native current-accounting records, structured XLSX/CSV, metadata/cutoff, separate currency totals and exact decimal text.
 - [x] Authenticated private bounded downloads, CSV formula neutralization, typed-string XLSX and generic errors.
 - [x] Focused tests, actual disposable native summaries, and EN/AR populated synthetic report-page/BFF mobile/axe acceptance.
+- [x] Bounded background queue/status/cancel/private downloads, fixed snapshot files, expiry/redaction, budgets, audit and resource-limited rendering up to 20,000 orders.
 - [ ] Full performance-report contract below remains open; the extract is not completion of that broader requirement.
 
 ## Full business-performance reporting — remaining requirements
@@ -35,7 +36,7 @@ See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticate
       download; all-time means all retained accessible history, not fabricated missing data.
 - [x] Bounded accounting export defines inclusive merchant-local dates converted to UTC half-open intervals;
       test DST/month/year boundaries, invalid/reversed ranges and empty results. All-time
-      has no artificial start date, but the current synchronous export rejects over 5,000 orders; background large-history processing remains open.
+      has no artificial start date, but direct exports reject over 5,000 and background exports over 20,000 orders; beyond-limit history processing remains open.
 - [ ] Define metric contracts: orders, gross sales, discounts, tax, shipping, refunds and
       net sales with explicit status/date recognition rules. Do not imply profit/margin
       when product costs/fees are unavailable. Distinguish refunded amount vs refund count.
@@ -51,4 +52,4 @@ See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticate
 - [ ] Verify authorization/cross-job access, signed-link expiry, formula injection, statuses,
       refunds, multicurrency, missing history, empty/all-time/large reports and AR/EN/TR labels.
 
-ExcelJS 4.4.0 (MIT) is selected for the import templates/reader, with bounded parsing and scoped patched transitive overrides documented in `BULK-PRODUCT-IMPORT.md`. It is also used for the bounded accounting writer. Large-history reporting remains unimplemented. No existing merchant uploads or business reports were run.
+ExcelJS 4.4.0 (MIT) is selected for the import templates/reader, with bounded parsing and scoped patched transitive overrides documented in `BULK-PRODUCT-IMPORT.md`. It is also used for the bounded accounting writer. Beyond-limit history processing remains unimplemented. No existing merchant uploads or business reports were run.

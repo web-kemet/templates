@@ -1,6 +1,6 @@
 # Consolidated acceptance — local passed, deployment blocked
 
-Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~60% estimate, not production-ready**.
+Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~62% estimate, not production-ready**.
 
 ## Repeatable commands
 
@@ -16,20 +16,22 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-8a816ac4-7d03-45cb-8101-89489878979c/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-28a4bd12-b1ac-42e0-9340-9ef26d9030e2/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **58 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
-| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and accounting exports; synthetic provider I/O |
-| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import and timezone-range preview |
+| Focused regression suite | PASS — **60 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
+| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and private background accounting exports; synthetic provider I/O |
+| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private job downloads |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
 | Dashboard production build | PASS | No Turkish dashboard completion implied |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |
 
-The preceding baseline release-mode run (`.local/acceptance-bf6cf4b8-7063-4779-a6fd-adcd2f4cfb77/`) also exercised `pnpm test:acceptance:release`: all eight local checks passed and the command returned **2**, correctly refusing release/deployment acceptance. No failure was reclassified as a deployment pass.
+The latest run used `pnpm test:acceptance:release`: all eight local suites passed, and the command returned **2**, correctly refusing deployment/release approval. No external gate was marked passed.
+
+An earlier run (`.local/acceptance-b6ef4c2e-5fee-43b0-af88-f6ad27e4ab18/`) failed the browser fixture due to a cancellation/navigation race in the synthetic state adapter. The fixture now awaits the cancellation result before simulating worker completion. The latest full run includes that fix; the earlier failure was not reclassified as a pass.
 
 A later change must rerun relevant checks; this record is evidence of the named run, not a permanent green status for future source.
 

@@ -1,3 +1,5 @@
+import { queueReportExport } from "../../../lib/report-actions";
+import { MerchantSubmit } from "../../../components/merchant-submit";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
 import {
@@ -57,6 +59,9 @@ export default async function Page({
         <h1>{ar ? "تقارير محاسبة الطلبات" : "Order accounting reports"}</h1>
       </div>
       <section className="m-panel">
+        <a href={`/${locale}/reports/jobs`}>
+          {ar ? "ملفات التقارير الخاصة" : "Private report files"}
+        </a>
         <h2>{ar ? "إعداد فترة التقرير" : "Prepare report range"}</h2>
         <p>
           {ar
@@ -162,6 +167,37 @@ export default async function Page({
               {ar
                 ? "تُثبّت أيام الفترة المختارة في روابط التنزيل. تُقرأ المحاسبة الحالية عند إنشاء الملف، وليس عند المعاينة."
                 : "Download links pin these selected calendar days. Current accounting is read when the file is generated, not at this range preview."}
+            </p>
+            <form action={queueReportExport}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="timezone" value={range.timezone} />
+              <input
+                type="hidden"
+                name="preset"
+                value={range.from ? "custom" : "all"}
+              />
+              <input type="hidden" name="from" value={range.from || ""} />
+              <input type="hidden" name="to" value={range.to || ""} />
+              <label>
+                {ar ? "تنسيق الملف الخلفي" : "Background file format"}
+                <select name="format">
+                  <option value="xlsx">XLSX</option>
+                  <option value="csv">CSV</option>
+                </select>
+              </label>
+              <p>
+                {ar
+                  ? "حتى ٢٠٠٠٠ طلب، ملف خاص لمدة ٢٤ ساعة. تُرفض النتائج الأكبر دون اقتطاع."
+                  : "Up to 20,000 orders; private file expires after 24 hours. Larger results reject without truncation."}
+              </p>
+              <MerchantSubmit>
+                {ar ? "إنشاء تقرير في الخلفية" : "Generate background report"}
+              </MerchantSubmit>
+            </form>
+            <p>
+              {ar
+                ? "تنزيل مباشر حتى ٥٠٠٠ طلب:"
+                : "Direct download up to 5,000 orders:"}
             </p>
             <a className="m-button" href={download("xlsx")}>
               {ar ? "تنزيل XLSX" : "Download XLSX"}

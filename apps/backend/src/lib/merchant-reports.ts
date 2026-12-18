@@ -1,3 +1,5 @@
+import { Worker } from "node:worker_threads";
+import { join } from "node:path";
 import { reportRange, type ReportPreset } from "@bubbles/reporting";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
@@ -6,6 +8,8 @@ import ExcelJS from "exceljs";
 import { csvDownload } from "./bulk-import/spreadsheet";
 
 export const REPORT_LIMIT = 5000;
+export const BACKGROUND_REPORT_LIMIT = 20000;
+export const REPORT_MAX_BYTES = 8 * 1024 * 1024;
 export const REPORT_VERSION = "order-accounting-v1";
 export const METRICS = [
   "original_order_total",
@@ -88,9 +92,10 @@ export function accountingRows(rows: Row[]) {
   };
 }
 /** Read-only repeatable snapshot. No customer contact/address fields, provider requests or order writes. */
-export async function orderAccountingReport(
+export async function generateAccountingReport(
   scope: MedusaContainer,
   query: ReportQuery,
+  background = false,
 ) {
   const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
   const result = await db.transaction(async (trx) => {
@@ -132,13 +137,36 @@ export async function orderAccountingReport(
       )
       .orderBy("o.created_at")
       .orderBy("o.id")
-      .limit(REPORT_LIMIT + 1)) as Row[];
-    if (rows.length > REPORT_LIMIT)
+      .limit(
+        (background ? BACKGROUND_REPORT_LIMIT : REPORT_LIMIT) + 1,
+      )) as Row[];
+    if (rows.length > (background ? BACKGROUND_REPORT_LIMIT : REPORT_LIMIT))
       throw Error("Report too large: narrow the date range");
     if (new Set(rows.map((r) => r.id)).size !== rows.length)
       throw Error("Ambiguous accounting summaries");
     return { cutoff, range, ...accountingRows(rows), count: rows.length };
   });
+  const content = background
+    ? await isolatedReportRender(result, query.format)
+    : await renderAccountingReport(result, query.format);
+  return { content, cutoff: result.cutoff, count: result.count };
+}
+export async function orderAccountingReport(
+  scope: MedusaContainer,
+  query: ReportQuery,
+) {
+  return (await generateAccountingReport(scope, query)).content;
+}
+export async function renderAccountingReport(
+  result: {
+    cutoff: Date;
+    range: ReturnType<typeof reportRange>;
+    detail: string[][];
+    summary: string[][];
+    count: number;
+  },
+  format: "csv" | "xlsx",
+) {
   const metadata = [
     ["schema", REPORT_VERSION],
     ["generated_at_utc", result.cutoff.toISOString()],
@@ -176,7 +204,7 @@ export async function orderAccountingReport(
     ...METRICS,
   ];
   const summaryHeader = ["currency", "order_count", ...METRICS];
-  if (query.format === "csv")
+  if (format === "csv")
     return Buffer.from(
       csvDownload([
         ...metadata,
@@ -207,4 +235,39 @@ export async function orderAccountingReport(
     });
   }
   return Buffer.from(await book.xlsx.writeBuffer());
+}
+
+function isolatedReportRender(
+  result: Parameters<typeof renderAccountingReport>[0],
+  format: "csv" | "xlsx",
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(join(__dirname, "report-render-worker.js"), {
+      workerData: { result, format },
+      env: {},
+      resourceLimits: {
+        maxOldGenerationSizeMb: 256,
+        maxYoungGenerationSizeMb: 32,
+      },
+    });
+    const timer = setTimeout(() => {
+      void worker.terminate();
+      reject(Error("Report rendering deadline"));
+    }, 45000);
+    worker.once("message", (value) => {
+      clearTimeout(timer);
+      void worker.terminate();
+      if (!(value instanceof Uint8Array) || value.byteLength > REPORT_MAX_BYTES)
+        reject(Error("Report rendering unavailable"));
+      else resolve(Buffer.from(value));
+    });
+    worker.once("error", () => {
+      clearTimeout(timer);
+      reject(Error("Report rendering unavailable"));
+    });
+    worker.once("exit", () => {
+      clearTimeout(timer);
+      reject(Error("Report rendering stopped"));
+    });
+  });
 }

@@ -16,6 +16,16 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/merchant-report-jobs",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
+      matcher: "/admin/merchant-report-jobs/*",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/admin/product-imports",
       method: "POST",
       bodyParser: { sizeLimit: "360kb" },

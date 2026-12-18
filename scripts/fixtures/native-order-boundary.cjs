@@ -107,6 +107,7 @@ exports.default = async function probe({ container }) {
     "Native order accounting reports PASS: real summaries, exact money, CSV/XLSX, empty UTC range; no customer PII requested",
   );
 
+  await require("./native-report-jobs.cjs")({ container, db, orderId: one.id });
   const repeated = await db("order").whereRaw(
     "metadata->>'synthetic_boundary_attempt' = ?",
     ["native_order_probe"],

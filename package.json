@@ -67,7 +67,7 @@
     "test:notifications": "pnpm test:order-email && node scripts/test-checkout-native-schema.mjs",
     "test:bulk-import": "pnpm --filter @bubbles/backend build && node --test tests/bulk-import.test.cjs && node scripts/test-checkout-native-schema.mjs && node scripts/test-bulk-import-browser.mjs",
     "test:bulk-import:browser": "node scripts/test-bulk-import-browser.mjs",
-    "test:reports": "pnpm --filter @bubbles/backend build && node --test tests/merchant-reports.test.cjs tests/report-ranges.test.cjs",
+    "test:reports": "pnpm --filter @bubbles/backend build && node --test tests/merchant-reports.test.cjs tests/report-ranges.test.cjs tests/report-jobs.test.cjs",
     "test:acceptance:local": "node scripts/test-consolidated-acceptance.mjs",
     "test:acceptance:release": "node scripts/test-consolidated-acceptance.mjs --require-deployment"
   },

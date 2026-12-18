@@ -34,6 +34,7 @@ try {
     "components/merchant-import.tsx",
     "components/merchant-submit.tsx",
     "lib/import-actions.ts",
+    "lib/report-actions.ts",
     "components/merchant-product-form.tsx",
     "lib/merchant-validation.ts",
     "app/merchant.css",
@@ -60,7 +61,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued';try{state=await readFile(p,'utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
@@ -77,6 +78,11 @@ try {
   );
   await mkdir(resolve(temp, "app/[locale]/reports"), { recursive: true });
   await mkdir(resolve(temp, "app/api/merchant/reports"), { recursive: true });
+  await mkdir(resolve(temp, "app/[locale]/reports/jobs"), { recursive: true });
+  await copyFile(
+    resolve(root, "apps/dashboard/app/[locale]/reports/jobs/page.tsx"),
+    resolve(temp, "app/[locale]/reports/jobs/page.tsx"),
+  );
   await copyFile(
     resolve(root, "apps/dashboard/app/[locale]/reports/page.tsx"),
     resolve(temp, "app/[locale]/reports/page.tsx"),
@@ -92,7 +98,11 @@ try {
   reportBackend = createHttpServer((req, res) => {
     reportCalls++;
     assert.equal(req.headers.authorization, "Bearer synthetic-report-token");
-    assert.ok(req.url.startsWith("/admin/merchant-reports?"));
+    assert.ok(
+      req.url.startsWith("/admin/merchant-reports?") ||
+        req.url ===
+          `/admin/merchant-report-jobs/rpt_${"c".repeat(32)}/download`,
+    );
     res.setHeader("Content-Type", "text/csv");
     res.end("currency,paid_total\\r\\nusd,10.25");
   });
@@ -261,6 +271,50 @@ try {
       "href",
       /preset=custom/,
     );
+    await page
+      .getByRole("button", {
+        name:
+          locale === "en"
+            ? "Generate background report"
+            : "إنشاء تقرير في الخلفية",
+        exact: true,
+      })
+      .click();
+    await expect(page).toHaveURL(/reports\/jobs\?id=rpt_/);
+    await expect(
+      page.getByRole("button", {
+        name:
+          locale === "en" ? "Cancel queued report" : "إلغاء التقرير المنتظر",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", {
+        name:
+          locale === "en" ? "Cancel queued report" : "إلغاء التقرير المنتظر",
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name:
+          locale === "en" ? "Cancel queued report" : "إلغاء التقرير المنتظر",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(page).toHaveURL(reportUrl + `/${locale}/reports/jobs`);
+    await expect(
+      page.getByText(locale === "en" ? "Canceled" : "ملغى", { exact: true }),
+    ).toBeVisible();
+    await writeFile(resolve(temp, "report-state.txt"), "complete");
+    await page.goto(reportUrl + `/${locale}/reports/jobs`);
+    await expect(page.locator('a[href*="?job=rpt_"]')).toBeVisible();
+    const privateFile = await page.request.get(
+      reportUrl + `/api/merchant/reports?job=rpt_${"c".repeat(32)}`,
+    );
+    assert.equal(privateFile.status(), 200);
+    assert.equal(privateFile.headers()["cache-control"], "private, no-store");
+    assert.ok((await privateFile.text()).includes("10.25"));
     await page.setViewportSize({ width: 320, height: 900 });
     assert.equal(
       await page.evaluate(
@@ -301,6 +355,13 @@ try {
   );
   await expect(p.locator("dl")).toContainText("2026-11-30T21:00:00Z");
   await expect(p.locator('a[href*="format=xlsx"]')).toBeVisible();
+  await p
+    .getByRole("button", { name: "Generate background report", exact: true })
+    .click();
+  await expect(p).toHaveURL(/reports\/jobs\?id=rpt_/);
+  await expect(
+    p.getByRole("button", { name: "Cancel queued report", exact: true }),
+  ).toBeVisible();
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(

@@ -325,3 +325,7 @@ owner-only encrypted draft storage. Off by default; not consumed by checkout and
 activates NOWPayments. One separate gatewaySettings migration is unapplied in addition to
 13 payment-ledger and 2 merchantSecurity migrations. Master keys stay outside DB/Git/chat;
 no current user provisioning/deployment action is requested for this unfinished M5 slice.
+
+## Private background report migration and operations
+
+The bounded [private report job slice](PRIVATE-REPORT-JOBS.md) adds `Migration20261209000100`. Apply it through normal backed-up additive migrations before starting the matching backend/scheduler, without reseeding. No merchant migration has been applied by the disposable tests. Reports store private `bytea` output in PostgreSQL (8 MiB maximum, 10 accepted jobs/24h installation budget); account for WAL/backup/disk usage. The minute scheduler generates one job and clears expired content; download expiry still rejects access if cleanup is delayed. Preserve append-only audit and populated rollback protection. Backup retention may outlive active-file expiry and needs its own privacy policy. Validate target memory/load, worker startup/restarts, cleanup and restored-copy no-replay behavior before deployment acceptance.

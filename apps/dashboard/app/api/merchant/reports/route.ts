@@ -7,14 +7,17 @@ const headers = {
 };
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
-  const format = q.get("format");
+  let format = q.get("format");
+  const job = q.get("job");
   try {
-    if (
+    if (job) {
+      if (q.size !== 1 || !/^rpt_[a-f0-9]{32}$/.test(job)) throw Error();
+    } else if (
       !["csv", "xlsx"].includes(format || "") ||
       [...q.keys()].some((k) => q.getAll(k).length !== 1)
     )
       throw Error();
-    reportRange(Object.fromEntries(q));
+    if (!job) reportRange(Object.fromEntries(q));
   } catch {
     return new Response("Invalid filters", { status: 400, headers });
   }
@@ -22,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!token) return new Response("Unavailable", { status: 401, headers });
   try {
     const response = await fetch(
-      `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/merchant-reports?${q.toString()}`,
+      `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/${job ? `merchant-report-jobs/${job}/download` : `merchant-reports?${q.toString()}`}`,
       {
         headers: { authorization: `Bearer ${token}` },
         cache: "no-store",
@@ -35,6 +38,16 @@ export async function GET(req: NextRequest) {
         "Report unavailable. Narrow the range; incomplete accounting cannot be exported.",
         { status: response.status === 422 ? 422 : 403, headers },
       );
+    const type = response.headers.get("content-type")?.split(";")[0];
+    if (job) {
+      if (type === "text/csv") format = "csv";
+      else if (
+        type ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      )
+        format = "xlsx";
+      else throw Error();
+    }
     const reader = response.body?.getReader();
     if (!reader) throw Error();
     const chunks: Uint8Array[] = [];

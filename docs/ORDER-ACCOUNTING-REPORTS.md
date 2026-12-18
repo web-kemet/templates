@@ -6,7 +6,7 @@
 
 Authenticated dashboard → **Order reports**, `/en/reports` or `/ar/reports`. Choose a named merchant timezone and date preset or inclusive custom dates, review the exact local/UTC boundaries, then download XLSX/CSV. All-retained-history remains subject to the same row limit. Actual download passes through the authenticated fixed-path Next BFF `/api/merchant/reports` to `/admin/merchant-reports`. It never exposes the bearer token to browser JavaScript or a public object URL. No external provider is called.
 
-- Maximum **5,000 orders** per report; 5,001 results reject the entire report. This is NOT unlimited all-time processing. Narrow the date range when rejected.
+- Direct download maximum **5,000 orders**; [private background exports](PRIVATE-REPORT-JOBS.md) support **20,000 orders / 8 MiB**. For direct downloads, 5,001 results reject the entire report. This is NOT unlimited all-time processing. Narrow the date range when rejected.
 - One UTC repeatable-read, read-only PostgreSQL snapshot; eight-second SQL statement timeout. Snapshot timestamp is exported. Order creation range is `[start of selected local day, start of local day after through-date)`, converted to UTC with actual timezone rules and also bounded by snapshot cutoff. DST days are not assumed to be 24 hours.
 - Presets: today, yesterday, last 7/30 calendar days including today, this month, previous month, year-to-date, custom, all. Canonical `YYYY-MM-DD` custom dates only, both required together; invalid/reversed/skipped dates, conflicting preset+date filters, invalid timezones, unsupported query keys/formats and repeated BFF parameters reject. Blank date inputs are allowed for presets. UTC is the default; a chosen timezone does not change currency, prices, tax or provider eligibility. No caller-provided SQL/table/path/filename.
 - Exclude native draft orders and soft-deleted orders; include other statuses, including canceled. Join each order's live summary at its current version. Missing summary/value, invalid currency, duplicate joined order or unsupported numeric representation rejects; never turn missing accounting into zero.
@@ -26,9 +26,9 @@ Each detail row exports native `original_order_total`, `current_order_total`, `p
 
 ## Security and failure behavior
 
-Native admin authentication/session fencing remains in force; the route additionally requires a user actor with a valid user ID before resolving services. BFF has a fixed allowlisted backend path, forwards token server-side, refuses redirects, uses a 20-second timeout and eight-MiB response cap, sets private/no-store/nosniff and fixed attachment filenames. Failures expose generic guidance, not database errors. No stored report files/jobs/download URLs or financial mutations are created.
+Native admin authentication/session fencing remains in force; the route additionally requires a user actor with a valid user ID before resolving services. BFF has a fixed allowlisted backend path, forwards token server-side, refuses redirects, uses a 20-second timeout and eight-MiB response cap, sets private/no-store/nosniff and fixed attachment filenames. Failures expose generic guidance, not database errors. The direct path creates no stored files/jobs. The separate [background path](PRIVATE-REPORT-JOBS.md) stores owned expiring files with audit/budgets. Neither mutates native financial records.
 
-This bounded synchronous slice has no durable export audit, job queue, per-day budget, private expiring download store or large-history scheduler. Those are outstanding requirements before calling the full reporting feature complete; production concurrency/rate controls also require target acceptance.
+The direct synchronous path remains bounded at 5,000 and has no persisted result. The separate background path now provides owned jobs, stable private files, durable audit, budgets and expiry at up to 20,000 orders; see its contract. Neither path is unlimited-history processing or production load acceptance.
 
 ## Evidence
 
@@ -39,7 +39,7 @@ This bounded synchronous slice has no durable export audit, job queue, per-day b
 
 ## Still open
 
-Full gross/discount/tax/shipping/net-sales metric contracts and UI reconciliation; background pagination/snapshot policy for large/all-time history; durable audit/progress/retention/private expiring downloads; Turkish labels with the whole-dashboard localization; target HTTP/load/recovery acceptance. Do not issue fiscal documents from this export.
+Full gross/discount/tax/shipping/net-sales metric contracts and UI reconciliation; larger-than-20,000 history processing/storage; operational retention and throughput acceptance; Turkish labels with the whole-dashboard localization; target HTTP/load/recovery acceptance. Do not issue fiscal documents from this export.
 
 ## Calendar dependency review
 

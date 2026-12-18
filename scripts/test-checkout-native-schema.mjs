@@ -244,6 +244,10 @@ try {
     resolve(root, "scripts/fixtures/native-bulk-import.cjs"),
     resolve(project, "native-bulk-import.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-report-jobs.cjs"),
+    resolve(project, "native-report-jobs.cjs"),
+  );
   await runMedusa(["exec", "./native-bulk-import.cjs"], "bulk-import");
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   // Reload the real payment module with merchant adapters, using the same disposable schema.

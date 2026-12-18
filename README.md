@@ -1,6 +1,6 @@
 # bubbles commerce
 
-> **Current status: ~60% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
+> **Current status: ~62% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 
