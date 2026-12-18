@@ -52,12 +52,10 @@ export async function POST(
       ),
     });
   } catch {
-    return res
-      .status(400)
-      .json({
-        code: "invalid_import",
-        message:
-          "Use the version-1 template, configured currencies and one linked shipping point. Maximum 200 variant rows, 50 products, 256 KiB and 10 uploads/day. Plain values only.",
-      });
+    return res.status(400).json({
+      code: "invalid_import",
+      message:
+        "Use a supplied English/Arabic or Turkish template (recognized headers only), configured currencies and one linked shipping point. Maximum 200 variant rows, 50 products, 256 KiB and 10 uploads/day. Plain values only.",
+    });
   }
 }

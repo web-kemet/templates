@@ -15,6 +15,9 @@ export async function GET(
     if (req.query.format !== "csv" && req.query.format !== "xlsx")
       throw Error("Format");
     const format = req.query.format;
+    const language =
+      req.query.language === undefined ? "en-ar" : req.query.language;
+    if (language !== "en-ar" && language !== "tr") throw Error("Language");
     res.setHeader(
       "Content-Type",
       format === "csv"
@@ -23,9 +26,9 @@ export async function GET(
     );
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="products-v1.${format}"`,
+      `attachment; filename="products-${language === "tr" ? "tr-" : ""}v1.${format}"`,
     );
-    return res.send(await template(format));
+    return res.send(await template(format, language));
   } catch {
     return res.status(400).json({ code: "template_unavailable" });
   }

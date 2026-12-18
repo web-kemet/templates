@@ -10,7 +10,12 @@ import {
   requireMerchant,
   type AdminProduct,
 } from "./medusa-admin";
-import { productInput, initialPrice } from "./merchant-validation";
+import {
+  productInput,
+  initialPrice,
+  needsStorefrontTranslations,
+  skuInput,
+} from "./merchant-validation";
 function localeOf(form: FormData) {
   return form.get("locale") === "ar" ? "ar" : "en";
 }
@@ -31,8 +36,7 @@ export async function createProduct(form: FormData) {
     const currency = await defaultCurrency(form);
     const data = productInput(form),
       price = initialPrice(form, currency);
-    const sku = String(form.get("sku") || "").trim();
-    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(sku)) throw new Error("Invalid SKU");
+    const sku = skuInput(form);
     const [{ stores }, { shipping_profiles }] = await Promise.all([
       admin<{ stores: { default_sales_channel_id?: string }[] }>("/stores"),
       admin<{ shipping_profiles: { id: string; type: string }[] }>(
@@ -101,6 +105,11 @@ export async function productStatus(form: FormData) {
       form.get("confirm") !== "yes"
     )
       throw new Error("Confirm change");
+    if (
+      status === "published" &&
+      needsStorefrontTranslations(previous.metadata)
+    )
+      throw Error("Storefront translations required");
     await admin(`/products/${previous.id}`, { status });
   } catch {
     failed = true;

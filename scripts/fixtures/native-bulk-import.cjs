@@ -97,6 +97,24 @@ exports.default = async function ({ container }) {
     0,
     "preview is read-only",
   );
+  // Preview jobs written before the Turkish extension have no TR keys; preserve their hash/admission.
+  const legacy = await db("merchant_import_job")
+    .where({ id: first.id })
+    .first();
+  for (const r of [
+    ...legacy.payload.rows,
+    ...legacy.payload.products.flatMap((p) => p.rows),
+  ]) {
+    delete r.title_tr;
+    delete r.description_tr;
+  }
+  first.preview_hash = service.digest({
+    payload: legacy.payload,
+    setup: legacy.setup,
+  });
+  await db("merchant_import_job")
+    .where({ id: first.id })
+    .update({ payload: legacy.payload, preview_hash: first.preview_hash });
   await assert.rejects(() =>
     service.readImport(container, "user_other", first.id),
   );
@@ -330,6 +348,84 @@ exports.default = async function ({ container }) {
   assert.equal(
     (await products.retrieveProduct(existing.id)).title,
     "Existing independently created product",
+  );
+  // Real Turkish-labeled supplier list: no EN/AR relabeling, exact currency/stock, Unicode SKU.
+  const trActor = "user_importTurkish";
+  const trCsv = Buffer.from(
+    "Ürün Adı;Stok Kodu;Para Birimi;Fiyat;Stok Miktarı;Açıklama\nÇilek sabunu;ÇİLEK-ŞĞÜ-100;USD;7,50;4;Özgün açıklama ıİşğçöü\n",
+  );
+  const trJob = await service.previewImport(container, trActor, trCsv, "csv");
+  assert.equal(trJob.state, "preview");
+  assert.equal(trJob.rows[0].title_tr, "Çilek sabunu");
+  assert.equal(trJob.rows[0].title_en, "");
+  assert.equal(trJob.rows[0].price, "7.50");
+  await service.confirmImport(
+    container,
+    trActor,
+    trJob.id,
+    trJob.preview_hash,
+    true,
+  );
+  assert.equal((await service.processImport(container)).state, "created");
+  await service.processImport(container);
+  const trResult = await service.readImport(container, trActor, trJob.id);
+  assert.equal(trResult.state, "complete");
+  const trProduct = await products.retrieveProduct(
+    trResult.items[0].product_id,
+  );
+  assert.equal(trProduct.title, "Çilek sabunu");
+  assert.equal(trProduct.status, "draft");
+  assert.equal(trProduct.metadata.title_tr, "Çilek sabunu");
+  assert.equal(trProduct.metadata.title_ar, "");
+  assert.equal(trProduct.metadata.title_en, "");
+  assert.equal(trProduct.metadata.bulk_import_language, "tr");
+  const trVariant = await db("product_variant")
+    .where({ product_id: trProduct.id })
+    .first();
+  assert.equal(trVariant.sku, "ÇİLEK-ŞĞÜ-100");
+  const trItem = await db("inventory_item")
+    .where({ sku: trVariant.sku })
+    .first();
+  assert.equal(
+    Number(
+      (
+        await db("inventory_level")
+          .where({ inventory_item_id: trItem.id, location_id: location.id })
+          .first()
+      ).stocked_quantity,
+    ),
+    4,
+  );
+  const trReadiness = await require(
+    root + "/lib/product-readiness.js",
+  ).productReadiness(container, trProduct.id);
+  assert.equal(
+    trReadiness.checks.find((c) => c.code === "content").pass,
+    false,
+  );
+  const duplicateTr = await service.previewImport(
+    container,
+    trActor,
+    Buffer.from(trCsv.toString().replace("ÇİLEK-ŞĞÜ-100", "çilek-şğü-100")),
+    "csv",
+  );
+  assert.equal(duplicateTr.state, "invalid");
+  assert.ok(duplicateTr.rows[0].errors.includes("sku_already_exists"));
+  const disabledCurrency = await service.previewImport(
+    container,
+    trActor,
+    Buffer.from(
+      trCsv
+        .toString()
+        .replace("ÇİLEK-ŞĞÜ-100", "BAŞKA-100")
+        .replace(";USD;", ";TL;"),
+    ),
+    "csv",
+  );
+  assert.equal(disabledCurrency.state, "invalid");
+  assert.ok(disabledCurrency.rows[0].errors.includes("currency_not_enabled"));
+  console.log(
+    "Turkish import native acceptance PASS: supplier headers/semicolon/decimal comma -> native Turkish-source draft, preserved SKU and initial stock; no fake translations; duplicate Unicode SKU and unconfigured TRY rejected",
   );
   for (let i = 0; i < 10; i++)
     await assert.rejects(() =>

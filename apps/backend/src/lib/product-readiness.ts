@@ -15,6 +15,7 @@ export async function productReadiness(scope: MedusaContainer, id: string) {
       "id",
       "title",
       "description",
+      "metadata",
       "thumbnail",
       "status",
       "sales_channels.id",
@@ -116,7 +117,16 @@ export async function productReadiness(scope: MedusaContainer, id: string) {
     { code: "published", pass: product.status === "published" },
     {
       code: "content",
-      pass: Boolean(product.title?.trim() && product.description?.trim()),
+      pass: Boolean(
+        product.title?.trim() &&
+        product.description?.trim() &&
+        (product.metadata?.bulk_import_language !== "tr" ||
+          ["title_en", "title_ar"].every(
+            (key) =>
+              typeof product.metadata?.[key] === "string" &&
+              String(product.metadata[key]).trim(),
+          )),
+      ),
     },
     { code: "image", pass: Boolean(product.thumbnail) },
     {

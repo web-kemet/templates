@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   productInput,
   initialPrice,
+  needsStorefrontTranslations,
 } from "../apps/dashboard/lib/merchant-validation.ts";
 function form(values = {}) {
   const f = new FormData();
@@ -62,6 +63,7 @@ test("stock counts and simple price guards protect unsupported input", async () 
     assert.equal(simplePrices(prices), false);
   assert.throws(() => skuInput(form({ sku: "not a sku" })));
   assert.equal(skuInput(form({ sku: "SKU_123-TEST" })), "SKU_123-TEST");
+  assert.equal(skuInput(form({ sku: "ÇİLEK-ŞĞÜ-100" })), "ÇİLEK-ŞĞÜ-100");
 });
 
 test("currency precision follows ISO currency fraction digits", () => {
@@ -69,4 +71,26 @@ test("currency precision follows ISO currency fraction digits", () => {
   assert.throws(() => initialPrice(form({ price: "10.5" }), "jpy"));
   assert.equal(initialPrice(form({ price: "10.125" }), "kwd"), 10.125);
   assert.throws(() => initialPrice(form({ price: "10.1251" }), "kwd"));
+});
+
+test("Turkish imported text cannot masquerade as storefront translations", () => {
+  assert.equal(
+    needsStorefrontTranslations({
+      bulk_import_language: "tr",
+      title_tr: "Çilek sabunu",
+      title_en: "",
+      title_ar: "",
+    }),
+    true,
+  );
+  assert.equal(
+    needsStorefrontTranslations({
+      bulk_import_language: "tr",
+      title_tr: "Çilek sabunu",
+      title_en: "Soap",
+      title_ar: "صابون",
+    }),
+    false,
+  );
+  assert.equal(needsStorefrontTranslations({ title_en: "Legacy" }), false);
 });

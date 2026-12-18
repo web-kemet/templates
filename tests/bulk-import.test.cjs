@@ -278,3 +278,81 @@ test("all import API surfaces reject customer/machine/anonymous actors before to
         }
     }
 });
+test("Turkish headers, arbitrary order, semicolon CSV and preserved Turkish source/identifiers", async () => {
+  const headers = [
+    "Stok Miktarı",
+    "Fiyat",
+    "Ürün Adı",
+    "Stok Kodu",
+    "Para Birimi",
+    "Açıklama",
+  ];
+  const text =
+    headers.join(";") +
+    "\r\n1.000;1.234,50;Çilek ve zeytinyağı sabunu;ÇİLEK-ŞĞÜ-100;TL;Özgün açıklama ıİşğçöü\r\n";
+  const parsed = validateRows(await boundedParse(Buffer.from(text), "csv"));
+  const r = parsed.rows[0];
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.title_tr, "Çilek ve zeytinyağı sabunu");
+  assert.equal(r.description_tr, "Özgün açıklama ıİşğçöü");
+  assert.equal(r.title_en, "");
+  assert.equal(r.title_ar, "");
+  assert.equal(r.sku, "ÇİLEK-ŞĞÜ-100");
+  assert.equal(r.price, "1234.50");
+  assert.equal(r.stock_quantity, "1000");
+  assert.equal(r.currency_code, "try");
+  assert.match(r.handle, /^import-[a-f0-9]{24}$/);
+  assert.equal(r.option_name, "Seçenek");
+  assert.equal(r.option_value, "Standart");
+  const { generatedHandle, skuKey } = req(root + "lib/bulk-import/turkish.js");
+  assert.equal(r.handle, generatedHandle(r.sku));
+  assert.equal(skuKey("IŞIK"), skuKey("ışık"));
+  for (const format of ["xlsx", "csv"]) {
+    const data = await template(format, "tr");
+    const rows = await boundedParse(data, format);
+    const t = validateRows(rows).rows[0];
+    assert.deepEqual(t.errors, []);
+    assert.equal(t.title_tr, "Örnek Sabun");
+    assert.equal(t.price, "7.50");
+    assert.equal(t.currency_code, "try");
+    assert.equal(t.title_ar, "");
+  }
+});
+test("Turkish numeric ambiguity, duplicate aliases, missing currency, unknown data and formulas fail closed", async () => {
+  const base = ["Ürün Adı", "Stok Kodu", "Para Birimi", "Fiyat", "Stok"];
+  const csv = (headers, values) => Buffer.from(csvDownload([headers, values]));
+  for (const [headers, values] of [
+    [base, ["Sabun", "SABUN", "TRY", "1.234", "1"]],
+    [
+      [...base, "SKU"],
+      ["Sabun", "SABUN", "TRY", "7,50", "1", "OTHER"],
+    ],
+    [
+      [...base, "Bilinmeyen Alan"],
+      ["Sabun", "SABUN", "TRY", "7,50", "1", "x"],
+    ],
+    [base.filter((h) => h !== "Para Birimi"), ["Sabun", "SABUN", "7,50", "1"]],
+    [base, ["Sabun", "SABUN", "TRY", "1,234.50", "1"]],
+  ])
+    await assert.rejects(parseSpreadsheet(csv(headers, values), "csv"));
+  const w = new Excel.Workbook(),
+    s = w.addWorksheet("Tedarikçi Ürün Listesi");
+  s.addRow(base);
+  s.addRow(["Sabun", "SABUN", "TRY", 1234.5, 1]);
+  const good = validateRows(
+    await parseSpreadsheet(Buffer.from(await w.xlsx.writeBuffer()), "xlsx"),
+  ).rows[0];
+  assert.equal(good.price, "1234.5");
+  assert.equal(good.errors.length, 0);
+  s.getCell("D2").value = { formula: "1+1", result: 2 };
+  await assert.rejects(
+    parseSpreadsheet(Buffer.from(await w.xlsx.writeBuffer()), "xlsx"),
+  );
+  const zeros = validateRows(
+    await parseSpreadsheet(
+      csv(base, ["Sabun", "SABUN", "TRY", "0,00", "0"]),
+      "csv",
+    ),
+  );
+  assert.equal(zeros.rows[0].errors.length, 0);
+});

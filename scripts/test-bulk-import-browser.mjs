@@ -32,6 +32,8 @@ try {
     "components/merchant-import.tsx",
     "components/merchant-submit.tsx",
     "lib/import-actions.ts",
+    "components/merchant-product-form.tsx",
+    "lib/merchant-validation.ts",
     "app/merchant.css",
   ])
     await copyFile(resolve(root, "apps/dashboard", p), resolve(temp, p));
@@ -56,11 +58,20 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
-    `import {fixtureState} from '../../../../lib/medusa-admin';import {MerchantImport} from '../../../../components/merchant-import';export default async function Page({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{id?:string;error?:string}>}){const {locale:l}=await params;const q=await searchParams;const locale=l==='ar'?'ar':'en';const id='imp_'+'a'.repeat(32);const row={line:2,handle:'sample-soap',title_en:'<img src=x onerror="window.importXss=true">',title_ar:'صابون تجريبي',description_en:'Merchant description',description_ar:'وصف آمن',option_name:'Size',option_value:'100 g',sku:'SKU-100',currency_code:'usd',price:'7.50',stock_quantity:'3',category_ids:'',collection_id:'',errors:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><MerchantImport locale={locale} error={q.error} jobs={[]} job={q.id?{id,state:await fixtureState(),preview_hash:'b'.repeat(64),created_at:'2026-12-01T00:00:00Z',expires_at:'2026-12-02T00:00:00Z',setup:{location_name:'Single shipping point'},product_count:1,rows:[row],items:[]}:undefined}/></main>}`,
+    `import {fixtureState} from '../../../../lib/medusa-admin';import {MerchantImport} from '../../../../components/merchant-import';export default async function Page({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{id?:string;error?:string}>}){const {locale:l}=await params;const q=await searchParams;const locale=l==='ar'?'ar':'en';const id='imp_'+'a'.repeat(32);const row={line:2,title_tr:'Çilek sabunu ıİşğçöü',description_tr:'Türkçe açıklama',handle:'sample-soap',title_en:'<img src=x onerror="window.importXss=true">',title_ar:'صابون تجريبي',description_en:'Merchant description',description_ar:'وصف آمن',option_name:'Size',option_value:'100 g',sku:'SKU-100',currency_code:'usd',price:'7.50',stock_quantity:'3',category_ids:'',collection_id:'',errors:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><MerchantImport locale={locale} error={q.error} jobs={[]} job={q.id?{id,state:await fixtureState(),preview_hash:'b'.repeat(64),created_at:'2026-12-01T00:00:00Z',expires_at:'2026-12-02T00:00:00Z',setup:{location_name:'Single shipping point'},product_count:1,rows:[row],items:[]}:undefined}/></main>}`,
+  );
+  await mkdir(resolve(temp, "app/[locale]/source"), { recursive: true });
+  await writeFile(
+    resolve(temp, "lib/merchant-actions.ts"),
+    `"use server";export async function createProduct(f:FormData){}export async function updateProduct(f:FormData){}export async function productStatus(f:FormData){}export async function deleteProduct(f:FormData){}`,
+  );
+  await writeFile(
+    resolve(temp, "app/[locale]/source/page.tsx"),
+    `import {ProductForm,ProductLifecycle} from '../../../components/merchant-product-form';export default async function Page({params}:{params:Promise<{locale:string}>}){const {locale:l}=await params;const locale=l==='ar'?'ar':'en';const product={id:'prod_turkish',title:'Çilek sabunu',handle:'source-test',description:'Türkçe açıklama',metadata:{title_tr:'Çilek sabunu',description_tr:'Türkçe açıklama',title_ar:'',title_en:'',bulk_import_language:'tr'},status:'draft',options:[],variants:[],images:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><h1>Turkish source fixture</h1><ProductForm locale={locale} product={product}/><ProductLifecycle locale={locale} product={product}/></main>}`,
   );
   const probe = createServer();
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
@@ -102,13 +113,11 @@ try {
   for (const locale of ["en", "ar"]) {
     const url = `http://127.0.0.1:${port}/${locale}/products/import`;
     await page.goto(url);
-    await page
-      .locator("[name=file]")
-      .setInputFiles({
-        name: "products.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from("fixture"),
-      });
+    await page.locator("[name=file]").setInputFiles({
+      name: "products.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("fixture"),
+    });
     await page
       .getByRole("button", {
         name: locale === "en" ? "Validate and preview" : "التحقق والمعاينة",
@@ -117,6 +126,8 @@ try {
       .click();
     await expect(page).toHaveURL(/id=imp_/);
     await expect(page.locator("table tbody tr")).toHaveCount(1);
+    await expect(page.locator("table")).toContainText("Çilek sabunu ıİşğçöü");
+    await expect(page.locator('a[href*="template=tr-xlsx"]')).toBeVisible();
     assert.equal(await page.locator("table img").count(), 0);
     assert.equal(await page.evaluate(() => window.importXss), undefined);
     assert.equal(
@@ -161,16 +172,29 @@ try {
       fullPage: true,
     });
   }
+  for (const locale of ["en", "ar"]) {
+    await page.goto(`http://127.0.0.1:${port}/${locale}/source`);
+    await expect(page.locator("[name=title_ar]")).toHaveValue("");
+    await expect(page.locator("[name=title_en]")).toHaveValue("");
+    await expect(page.locator("[name=description_ar]")).toHaveValue("");
+    await expect(
+      page.getByRole("button", {
+        name: locale === "en" ? "Publish product" : "نشر المنتج",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(page.locator("[lang=tr]").first()).toContainText(
+      "Çilek sabunu",
+    );
+  }
   const nojs = await browser.newContext({ javaScriptEnabled: false });
   const p = await nojs.newPage();
   await p.goto(`http://127.0.0.1:${port}/en/products/import`);
-  await p
-    .locator("[name=file]")
-    .setInputFiles({
-      name: "products.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("fixture"),
-    });
+  await p.locator("[name=file]").setInputFiles({
+    name: "products.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("fixture"),
+  });
   await p
     .getByRole("button", { name: "Validate and preview", exact: true })
     .click();

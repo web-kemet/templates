@@ -1,20 +1,13 @@
 import ExcelJS from "exceljs";
 import { inflateRawSync } from "node:zlib";
-export const COLUMNS = [
-  "handle",
-  "title_en",
-  "title_ar",
-  "description_en",
-  "description_ar",
-  "option_name",
-  "option_value",
-  "sku",
-  "currency_code",
-  "price",
-  "stock_quantity",
-  "category_ids",
-  "collection_id",
-] as const;
+import {
+  LEGACY_COLUMNS,
+  IMPORT_COLUMNS,
+  TURKISH_HEADERS,
+  normalizeTable,
+  csvDelimiter,
+} from "./turkish";
+export const COLUMNS = LEGACY_COLUMNS;
 export const MAX_FILE_BYTES = 256 * 1024,
   MAX_ROWS = 200,
   MAX_PRODUCTS = 50;
@@ -177,7 +170,7 @@ export function checkXlsxZip(b: Buffer) {
     invalid();
   return canonicalZip(entries);
 }
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, delimiter: "," | ";" = ","): string[][] {
   if (Buffer.byteLength(text) > MAX_FILE_BYTES || text.includes("\0"))
     invalid();
   text = text.replace(/^\uFEFF/, "");
@@ -190,7 +183,7 @@ export function parseCsv(text: string): string[][] {
     row.push(cell);
     cell = "";
     closed = false;
-    if (row.length > COLUMNS.length) invalid();
+    if (row.length > IMPORT_COLUMNS.length) invalid();
   };
   const line = () => {
     push();
@@ -213,7 +206,7 @@ export function parseCsv(text: string): string[][] {
     } else if (c === '"') {
       if (cell || closed) invalid();
       quoted = true;
-    } else if (c === ",") push();
+    } else if (c === delimiter) push();
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && text[i + 1] === "\n") i++;
       line();
@@ -229,9 +222,10 @@ export function parseCsv(text: string): string[][] {
 }
 export async function parseSpreadsheet(b: Buffer, format: "csv" | "xlsx") {
   let rows: string[][];
+  const numericCells = new Set<string>();
   if (format === "csv") {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(b);
-    rows = parseCsv(text);
+    rows = parseCsv(text, csvDelimiter(text));
   } else {
     const canonical = checkXlsxZip(b);
     const workbook = new ExcelJS.Workbook();
@@ -239,19 +233,19 @@ export async function parseSpreadsheet(b: Buffer, format: "csv" | "xlsx") {
     if (workbook.worksheets.length !== 1) invalid();
     const sheet = workbook.worksheets[0];
     if (
-      sheet.name !== "Products_v1" ||
       sheet.rowCount > MAX_ROWS + 1 ||
-      sheet.columnCount > COLUMNS.length
+      sheet.columnCount > IMPORT_COLUMNS.length
     )
       invalid();
     rows = [];
     let decodedBytes = 0;
     for (let r = 1; r <= sheet.rowCount; r++) {
       const row: string[] = [];
-      for (let c = 1; c <= COLUMNS.length; c++) {
+      for (let c = 1; c <= sheet.columnCount; c++) {
         const v = sheet.getRow(r).getCell(c).value;
         if (v !== null && typeof v !== "string" && typeof v !== "number")
           invalid();
+        if (typeof v === "number") numericCells.add(`${r - 1}:${c - 1}`);
         const text = v === null ? "" : String(v);
         decodedBytes += Buffer.byteLength(text, "utf8");
         if (text.length > 5000 || decodedBytes > 512 * 1024) invalid();
@@ -260,14 +254,7 @@ export async function parseSpreadsheet(b: Buffer, format: "csv" | "xlsx") {
       rows.push(row);
     }
   }
-  if (
-    rows.length < 2 ||
-    rows[0].length !== COLUMNS.length ||
-    rows[0].some((v, i) => v !== COLUMNS[i])
-  )
-    invalid();
-  if (rows.some((row) => row.length !== COLUMNS.length)) invalid();
-  return rows.slice(1);
+  return normalizeTable(rows, numericCells);
 }
 export function safeCell(s: unknown) {
   const text = String(s ?? "");
@@ -288,7 +275,10 @@ export function csvDownload(rows: unknown[][]) {
     "\r\n"
   );
 }
-export async function template(format: "csv" | "xlsx") {
+export async function template(
+  format: "csv" | "xlsx",
+  language: "en-ar" | "tr" = "en-ar",
+) {
   const sample = [
     "example-soap",
     "Example soap",
@@ -304,12 +294,24 @@ export async function template(format: "csv" | "xlsx") {
     "",
     "",
   ];
+  const headers = language === "tr" ? TURKISH_HEADERS : [...COLUMNS];
+  const values =
+    language === "tr"
+      ? [
+          "Örnek Sabun",
+          "Tüccarın sağladığı açıklama",
+          "SABUN-ÇİLEK-100",
+          "TRY",
+          "7,50",
+          "0",
+        ]
+      : sample;
   if (format === "csv")
-    return Buffer.from(csvDownload([[...COLUMNS], sample]), "utf8");
+    return Buffer.from(csvDownload([headers, values]), "utf8");
   const w = new ExcelJS.Workbook();
-  const s = w.addWorksheet("Products_v1");
-  s.addRow([...COLUMNS]);
-  s.addRow(sample);
+  const s = w.addWorksheet(language === "tr" ? "Ürünler" : "Products_v1");
+  s.addRow(headers);
+  s.addRow(values);
   s.getRow(1).font = { bold: true };
   s.views = [{ state: "frozen", ySplit: 1 }];
   s.columns.forEach((c) => {

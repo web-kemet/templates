@@ -1,11 +1,12 @@
 # Merchant spreadsheet import and performance export
 
-**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR. Business-performance/statistics spreadsheet exports and Turkish dashboard localization remain planned, not implemented. No real merchant data or deployment was changed. Overall ~53%, not production-ready.
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. Business-performance/statistics spreadsheet exports and Turkish dashboard localization remain planned, not implemented. No real merchant data or deployment was changed. Overall ~53%, not production-ready.
 
 ## Bulk product/item upload — locally implemented v1
 
 See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) for the authoritative contract.
 
+- [x] Turkish headers/source fields, reordered recognized columns, semicolon CSV, decimal-comma prices, Unicode Turkish SKUs and preserved untranslated source; no automatic translation or publication.
 - [x] Versioned XLSX/UTF-8 CSV templates and authenticated store/category/collection reference CSV.
 - [x] New draft products and variants, merchant-supplied EN/AR content, unique handles/SKUs, one enabled currency/price per variant, existing category/collection links, and tracked initial stock at the one linked shipping point.
 - [x] Upload → bounded parser → row validation → complete-field preview → explicit unchanged-preview confirmation → durable background job → downloadable per-row CSV validation/results.

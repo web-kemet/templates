@@ -262,7 +262,7 @@ export async function MerchantVariants({
                       name="sku"
                       defaultValue={v.sku || ""}
                       required
-                      pattern="[a-zA-Z0-9_-]+"
+                      pattern="[a-zA-Z0-9ÇĞİÖŞÜçğıöşü_\-]+"
                       maxLength={100}
                       dir="ltr"
                     />
@@ -487,7 +487,7 @@ export async function MerchantVariants({
                 <input
                   name="sku"
                   required
-                  pattern="[a-zA-Z0-9_-]+"
+                  pattern="[a-zA-Z0-9ÇĞİÖŞÜçğıöşü_\-]+"
                   maxLength={100}
                   dir="ltr"
                 />

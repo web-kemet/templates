@@ -1,4 +1,7 @@
-import { currencyStep } from "../lib/merchant-validation";
+import {
+  currencyStep,
+  needsStorefrontTranslations,
+} from "../lib/merchant-validation";
 import { defaultCurrency } from "../lib/medusa-admin";
 import type { AdminProduct } from "../lib/medusa-admin";
 import {
@@ -46,12 +49,35 @@ export async function ProductForm({
       {!product && <input type="hidden" name="currency" value={currency} />}
       {product && <input type="hidden" name="product" value={product.id} />}
       <h2>{ar ? "معلومات المنتج" : "Product information"}</h2>
+      {meta("title_tr") && (
+        <section className="m-content">
+          <h3>
+            {ar
+              ? "النص التركي الأصلي — غير مترجم"
+              : "Original Turkish text — not translated"}
+          </h3>
+          <p lang="tr" dir="ltr">
+            {meta("title_tr")}
+          </p>
+          <p lang="tr" dir="ltr" style={{ whiteSpace: "pre-wrap" }}>
+            {meta("description_tr")}
+          </p>
+          <p>
+            {ar
+              ? "أدخل العنوانين بالإنجليزية والعربية قبل النشر. تُحفظ النصوص التركية الأصلية دون استبدال."
+              : "Supply English and Arabic titles before publishing. The original Turkish source is retained without relabeling it."}
+          </p>
+        </section>
+      )}
       <div className="m-form-grid">
         {[
           {
             name: "title_ar",
             label: ar ? "الاسم بالعربية" : "Arabic title",
-            value: meta("title_ar") || product?.title || "",
+            value:
+              meta("title_ar") ||
+              (meta("title_tr") ? "" : product?.title) ||
+              "",
             dir: "rtl",
           },
           {
@@ -96,7 +122,11 @@ export async function ProductForm({
             rows={5}
             dir="rtl"
             maxLength={5000}
-            defaultValue={meta("description_ar") || product?.description || ""}
+            defaultValue={
+              meta("description_ar") ||
+              (meta("title_tr") ? "" : product?.description) ||
+              ""
+            }
           />
         </label>
         <label>
@@ -118,7 +148,7 @@ export async function ProductForm({
                 dir="ltr"
                 required
                 maxLength={100}
-                pattern="[a-zA-Z0-9_-]+"
+                pattern="[a-zA-Z0-9ÇĞİÖŞÜçğıöşü_\-]+"
               />
             </label>
             <label>
@@ -172,30 +202,39 @@ export function ProductLifecycle({
             ? "النشر يُظهر المنتج في كتالوج المتجر. تحقّق من المحتوى والسعر والمخزون قبل النشر."
             : "Publishing exposes the product in the storefront catalog. Check content, price and stock first."}
         </p>
-        <form action={productStatus}>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="product" value={product.id} />
-          <input
-            type="hidden"
-            name="status"
-            value={product.status === "published" ? "draft" : "published"}
-          />
-          <label className="m-check">
-            <input type="checkbox" name="confirm" value="yes" required />
+        {product.status !== "published" &&
+        needsStorefrontTranslations(product.metadata) ? (
+          <p role="status">
             {ar
-              ? "أؤكّد تغيير حالة النشر"
-              : "I confirm this publication change"}
-          </label>
-          <MerchantSubmit>
-            {product.status === "published"
-              ? ar
-                ? "إلغاء النشر"
-                : "Unpublish"
-              : ar
-                ? "نشر المنتج"
-                : "Publish product"}
-          </MerchantSubmit>
-        </form>
+              ? "أضف واحفظ العنوانين بالإنجليزية والعربية قبل النشر."
+              : "Add and save English and Arabic titles before publishing."}
+          </p>
+        ) : (
+          <form action={productStatus}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="product" value={product.id} />
+            <input
+              type="hidden"
+              name="status"
+              value={product.status === "published" ? "draft" : "published"}
+            />
+            <label className="m-check">
+              <input type="checkbox" name="confirm" value="yes" required />
+              {ar
+                ? "أؤكّد تغيير حالة النشر"
+                : "I confirm this publication change"}
+            </label>
+            <MerchantSubmit>
+              {product.status === "published"
+                ? ar
+                  ? "إلغاء النشر"
+                  : "Unpublish"
+                : ar
+                  ? "نشر المنتج"
+                  : "Publish product"}
+            </MerchantSubmit>
+          </form>
+        )}
       </section>
       <section className="m-panel m-danger">
         <h2>{ar ? "إزالة المنتج" : "Remove product"}</h2>

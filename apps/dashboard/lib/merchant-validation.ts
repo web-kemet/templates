@@ -51,8 +51,9 @@ export function shortText(form: FormData, name: string, max = 100) {
   return value;
 }
 export function skuInput(form: FormData) {
-  const sku = shortText(form, "sku");
-  if (!/^[a-zA-Z0-9_-]+$/.test(sku)) throw new Error("Invalid SKU");
+  const sku = shortText(form, "sku").normalize("NFC");
+  if (!/^[a-zA-Z0-9ÇĞİÖŞÜçğıöşü_-]+$/u.test(sku))
+    throw new Error("Invalid SKU");
   return sku;
 }
 export function stockInput(form: FormData) {
@@ -79,6 +80,19 @@ export function simplePrices(
         p.min_quantity == null &&
         p.max_quantity == null &&
         !Object.keys(p.rules || {}).length,
+    )
+  );
+}
+
+/** Imported Turkish source is not an English/Arabic translation. */
+export function needsStorefrontTranslations(
+  metadata?: Record<string, unknown> | null,
+) {
+  return (
+    metadata?.bulk_import_language === "tr" &&
+    !["title_en", "title_ar"].every(
+      (key) =>
+        typeof metadata[key] === "string" && String(metadata[key]).trim(),
     )
   );
 }

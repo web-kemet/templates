@@ -48,8 +48,8 @@ export function MerchantImport({
         "استخدم handle بأحرف لاتينية صغيرة وأرقام وواصلات (١٠٠ كحد أقصى)",
       ],
       titles_required_max_200: [
-        "Both titles are required (max 200 characters each)",
-        "العنوانان مطلوبان (٢٠٠ محرف لكل منهما كحد أقصى)",
+        "Provide a Turkish title OR both English and Arabic titles (max 200 each)",
+        "أدخل عنواناً تركياً أو عنوانين بالإنجليزية والعربية (٢٠٠ محرف لكل منها)",
       ],
       description_max_4000: [
         "Description exceeds 4,000 characters",
@@ -60,8 +60,8 @@ export function MerchantImport({
         "أدخل اسم الخيار وقيمته (٨٠ / ١٠٠ محرف كحد أقصى)",
       ],
       invalid_sku: [
-        "SKU must use letters, numbers, underscores or hyphens (max 100)",
-        "يجب أن يتكون SKU من أحرف لاتينية وأرقام وشرطات (١٠٠ كحد أقصى)",
+        "SKU: English/Turkish letters, numbers, underscores or hyphens (max 100)",
+        "SKU: أحرف إنجليزية أو تركية وأرقام وشرطات (١٠٠ كحد أقصى)",
       ],
       invalid_price_currency: [
         "Use a supported currency and decimal price from 0 to 1,000,000 with valid currency precision",
@@ -173,14 +173,38 @@ export function MerchantImport({
         </p>
         <p>
           {t(
-            "Keep column names and the Products_v1 sheet unchanged. Supply both English and Arabic titles/descriptions; text is not automatically translated. Use enabled lowercase currency codes and decimal prices (not minor units). Stock is an absolute INITIAL quantity at the store's single linked shipping point, never an adjustment to existing stock. Use existing category IDs separated by | and an optional collection ID; leave both blank if unused.",
-            "احتفظ بأسماء الأعمدة وورقة Products_v1. أدخل العناوين والأوصاف بالإنجليزية والعربية؛ لا ترجمة تلقائية. استخدم رموز العملات المفعّلة بأحرف صغيرة والأسعار العشرية. كمية المخزون أولية مطلقة في نقطة الشحن الوحيدة وليست تعديلاً لمخزون موجود. استخدم معرّفات تصنيفات موجودة تفصلها | ومعرّف مجموعة اختياري، أو اتركهما فارغين.",
+            "Use recognized English/Turkish headers in any order and one worksheet with any name. Turkish-only titles/descriptions stay Turkish; they are not automatically translated into English or Arabic. Use enabled lowercase currency codes and decimal prices (not minor units). Stock is an absolute INITIAL quantity at the store's single linked shipping point, never an adjustment to existing stock. Use existing category IDs separated by | and an optional collection ID; leave both blank if unused.",
+            "استخدم عناوين أعمدة إنجليزية أو تركية معروفة بأي ترتيب وورقة واحدة بأي اسم. تبقى النصوص التركية تركية ولا تُترجم تلقائياً إلى الإنجليزية أو العربية. استخدم رموز العملات المفعّلة بأحرف صغيرة والأسعار العشرية. كمية المخزون أولية مطلقة في نقطة الشحن الوحيدة وليست تعديلاً لمخزون موجود. استخدم معرّفات تصنيفات موجودة تفصلها | ومعرّف مجموعة اختياري، أو اتركهما فارغين.",
           )}
         </p>
         <p>
           {t(
-            "Plain values only: no formulas, macros, hyperlinks, embedded media, external workbook links or remote image downloads. CSV uses commas and UTF-8; quote fields containing commas/newlines. Maximum 10 uploads per day, including rejected files. Previews expire in 24 hours.",
+            "Plain values only: no formulas, macros, hyperlinks, embedded media, external workbook links or remote image downloads. CSV uses commas or semicolons and UTF-8; quote fields containing commas/newlines. Maximum 10 uploads per day, including rejected files. Previews expire in 24 hours.",
             "قيم بسيطة فقط: دون صيغ أو ماكرو أو روابط أو وسائط مضمنة أو مصنفات خارجية أو تنزيل صور. CSV بفواصل وترميز UTF-8؛ ضع الحقول التي تتضمن فاصلة أو سطراً جديداً بين علامتي اقتباس. الحد ١٠ عمليات رفع يومياً بما فيها المرفوضة. تنتهي المعاينة بعد ٢٤ ساعة.",
+          )}
+        </p>
+      </section>
+      <section className="m-panel m-content">
+        <h2>{t("Turkish item lists", "قوائم المنتجات التركية")}</h2>
+        <p>
+          <a href="/api/merchant/product-imports/download?template=tr-xlsx">
+            Türkçe XLSX şablonu
+          </a>
+          {" · "}
+          <a href="/api/merchant/product-imports/download?template=tr-csv">
+            Türkçe CSV şablonu
+          </a>
+        </p>
+        <p>
+          {t(
+            "Recognized headers include Ürün Adı, Açıklama, Stok Kodu / Ürün Kodu, Para Birimi, Fiyat and Stok Miktarı / Adet. Column order and the single worksheet's name may vary. Unknown or duplicate/ambiguous columns are rejected, not guessed. Prices may use 7,50 or 1.234,50; CSV with decimal commas should use semicolons or quoted values. Ambiguous text prices such as 1.234 are rejected—use 1234 or 1234,00. Currency is required: TL/₺ explicitly means TRY, which must be enabled; Turkish text does not select a currency.",
+            "من العناوين المعروفة: Ürün Adı وAçıklama وStok Kodu / Ürün Kodu وPara Birimi وFiyat وStok Miktarı / Adet. يمكن تغيير ترتيب الأعمدة واسم الورقة الوحيدة. تُرفض الأعمدة المجهولة أو المتكررة دون تخمين. تُقبل أسعار مثل 7,50 أو 1.234,50؛ استخدم فاصلة منقوطة أو اقتباسات في CSV. تُرفض القيمة النصية الملتبسة 1.234؛ استخدم 1234 أو 1234,00. العملة مطلوبة: TL/₺ تعني TRY ويجب تفعيلها؛ لا تختار اللغة العملة تلقائياً.",
+          )}
+        </p>
+        <p>
+          {t(
+            "If no handle is supplied, a stable technical handle is derived from the SKU and shown in preview; titles are never used to merge products. If option columns are absent, one Seçenek / Standart variant is created. To group variants, provide the same handle plus distinct option values. Turkish SKU letters are preserved. Turkish text is stored in title_tr/description_tr; English/Arabic translations remain blank until you supply them. Review the source text and supply storefront translations in the product editor before using the dashboard Publish action. This does not add a Turkish storefront or dashboard locale.",
+            "عند غياب handle يُشتق معرّف تقني ثابت من SKU ويظهر في المعاينة؛ لا تُدمج المنتجات حسب العنوان. عند غياب الخيارات يُنشأ متغير Seçenek / Standart واحد. لتجميع المتغيرات أدخل handle نفسه وقيماً مختلفة للخيار. تُحفظ أحرف SKU التركية والنصوص في title_tr/description_tr دون ملء الترجمات تلقائياً. راجع النص وأضف ترجمات المتجر في محرر المنتج قبل النشر من لوحة التحكم. لا يضيف ذلك واجهة متجر أو لوحة باللغة التركية.",
           )}
         </p>
       </section>
@@ -271,6 +295,8 @@ export function MerchantImport({
                   {[
                     "line",
                     "handle",
+                    "title_tr",
+                    "description_tr",
                     "title_en",
                     "title_ar",
                     "description_en",
@@ -297,6 +323,8 @@ export function MerchantImport({
                     {[
                       "line",
                       "handle",
+                      "title_tr",
+                      "description_tr",
                       "title_en",
                       "title_ar",
                       "description_en",

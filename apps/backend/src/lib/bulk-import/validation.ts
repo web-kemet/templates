@@ -1,6 +1,7 @@
 import { COLUMNS, MAX_ROWS, MAX_PRODUCTS } from "./spreadsheet";
+import { IMPORT_COLUMNS, skuKey } from "./turkish";
 import { checkoutFiatMinorUnits } from "../checkout-persistence/fiat-amount";
-export type ImportRow = Record<(typeof COLUMNS)[number], string> & {
+export type ImportRow = Record<(typeof IMPORT_COLUMNS)[number], string> & {
   line: number;
   errors: string[];
 };
@@ -16,10 +17,17 @@ export function validateRows(input: string[][]): {
   if (!input.length || input.length > MAX_ROWS)
     throw Error("Between 1 and 200 rows required");
   const rows: ImportRow[] = input.map((cells, i) => {
-    if (cells.length !== COLUMNS.length) throw Error("Invalid columns");
+    if (
+      cells.length !== COLUMNS.length &&
+      cells.length !== IMPORT_COLUMNS.length
+    )
+      throw Error("Invalid columns");
     const r = {
       ...Object.fromEntries(
-        COLUMNS.map((k, c) => [k, cells[c].trim().normalize("NFC")]),
+        IMPORT_COLUMNS.map((k, c) => [
+          k,
+          (cells[c] || "").trim().normalize("NFC"),
+        ]),
       ),
       line: i + 2,
       errors: [],
@@ -37,13 +45,17 @@ export function validateRows(input: string[][]): {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.handle) || r.handle.length > 100)
       error("invalid_handle");
     if (
-      !r.title_en ||
-      !r.title_ar ||
+      (!r.title_tr && (!r.title_en || !r.title_ar)) ||
+      r.title_tr.length > 200 ||
       r.title_en.length > 200 ||
       r.title_ar.length > 200
     )
       error("titles_required_max_200");
-    if (r.description_en.length > 4000 || r.description_ar.length > 4000)
+    if (
+      r.description_en.length > 4000 ||
+      r.description_ar.length > 4000 ||
+      r.description_tr.length > 4000
+    )
       error("description_max_4000");
     if (
       !r.option_name ||
@@ -52,7 +64,10 @@ export function validateRows(input: string[][]): {
       r.option_value.length > 100
     )
       error("option_required_max_80_100");
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(r.sku)) error("invalid_sku");
+    if (
+      !/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü][A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{0,99}$/u.test(r.sku)
+    )
+      error("invalid_sku");
     if (
       Number(r.price) > 1000000 ||
       !/^[a-z]{3}$/.test(r.currency_code) ||
@@ -79,11 +94,11 @@ export function validateRows(input: string[][]): {
   const products: ImportProduct[] = [];
   const skus = new Map<string, ImportRow>();
   for (const r of rows) {
-    const prior = skus.get(r.sku.toLowerCase());
+    const prior = skus.get(skuKey(r.sku));
     if (prior) {
       prior.errors.push("duplicate_sku");
       r.errors.push("duplicate_sku");
-    } else skus.set(r.sku.toLowerCase(), r);
+    } else skus.set(skuKey(r.sku), r);
     let p = products.find((p) => p.handle === r.handle);
     if (!p) {
       p = { handle: r.handle, lines: [], rows: [] };
@@ -96,6 +111,8 @@ export function validateRows(input: string[][]): {
   for (const p of products) {
     const first = p.rows[0],
       fields = [
+        "title_tr",
+        "description_tr",
         "title_en",
         "title_ar",
         "description_en",

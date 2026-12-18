@@ -11,6 +11,7 @@ import {
   createInventoryLevelsWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { boundedParse } from "./parse";
+import { skuKey, IMPORT_COLUMNS } from "./turkish";
 import { MAX_FILE_BYTES } from "./spreadsheet";
 import { validateRows, type ImportRow, type ImportProduct } from "./validation";
 export const digest = (v: unknown) =>
@@ -92,7 +93,7 @@ export async function checkReferences(
   const db = dbFor(s),
     rows = products.flatMap((p) => p.rows);
   const handles = [...new Set(products.map((p) => p.handle))],
-    skus = [...new Set(rows.map((r) => r.sku.toLowerCase()))];
+    skus = [...new Set(rows.map((r) => skuKey(r.sku)))];
   const categoryIds = [
     ...new Set(
       rows
@@ -111,11 +112,17 @@ export async function checkReferences(
     await Promise.all([
       db("product").distinct("handle").whereIn("handle", handles),
       db("product_variant")
-        .distinct(db.raw("lower(sku) as sku"))
-        .whereRaw("lower(sku) = any(?::text[])", [skus]),
+        .distinct(db.raw("lower(translate(sku,'ÇĞİÖŞÜı','çğiöşüi')) as sku"))
+        .whereRaw(
+          "lower(translate(sku,'ÇĞİÖŞÜı','çğiöşüi')) = any(?::text[])",
+          [skus],
+        ),
       db("inventory_item")
-        .distinct(db.raw("lower(sku) as sku"))
-        .whereRaw("lower(sku) = any(?::text[])", [skus]),
+        .distinct(db.raw("lower(translate(sku,'ÇĞİÖŞÜı','çğiöşüi')) as sku"))
+        .whereRaw(
+          "lower(translate(sku,'ÇĞİÖŞÜı','çğiöşüi')) = any(?::text[])",
+          [skus],
+        ),
       db("product_category")
         .select("id")
         .whereIn("id", categoryIds)
@@ -132,8 +139,7 @@ export async function checkReferences(
   for (const p of products)
     for (const row of p.rows) {
       if (handleSet.has(p.handle)) row.errors.push("handle_already_exists");
-      if (skuSet.has(row.sku.toLowerCase()))
-        row.errors.push("sku_already_exists");
+      if (skuSet.has(skuKey(row.sku))) row.errors.push("sku_already_exists");
       if (!setup.currencies.includes(row.currency_code))
         row.errors.push("currency_not_enabled");
       if (row.collection_id && !collectionSet.has(row.collection_id))
@@ -283,21 +289,9 @@ export async function confirmImport(
     if (digest(setup) !== digest(r.setup))
       reject("Store setup changed; upload again");
     const parsed = validateRows(
-      (r.payload.rows as ImportRow[]).map((row) => [
-        row.handle,
-        row.title_en,
-        row.title_ar,
-        row.description_en,
-        row.description_ar,
-        row.option_name,
-        row.option_value,
-        row.sku,
-        row.currency_code,
-        row.price,
-        row.stock_quantity,
-        row.category_ids,
-        row.collection_id,
-      ]),
+      (r.payload.rows as ImportRow[]).map((row) =>
+        IMPORT_COLUMNS.map((key) => row[key] || ""),
+      ),
     );
     await checkReferences(s, parsed.products, setup);
     if (parsed.rows.some((r) => r.errors.length))
@@ -424,12 +418,16 @@ export async function processImport(s: MedusaContainer) {
       input: {
         products: [
           {
-            title: r.title_ar,
+            title: r.title_ar || r.title_tr || r.title_en,
             handle: p.handle,
-            description: r.description_ar,
+            description:
+              r.description_ar || r.description_tr || r.description_en,
             status: "draft",
             shipping_profile_id: setup.profile_id,
             metadata: {
+              title_tr: r.title_tr || "",
+              description_tr: r.description_tr || "",
+              bulk_import_language: r.title_tr ? "tr" : "en-ar",
               title_ar: r.title_ar,
               title_en: r.title_en,
               description_ar: r.description_ar,

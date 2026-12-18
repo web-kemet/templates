@@ -6,7 +6,9 @@ const headers = {
 };
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams,
-    format = q.get("template"),
+    requested = q.get("template"),
+    turkish = requested === "tr-csv" || requested === "tr-xlsx",
+    format = turkish ? requested!.slice(3) : requested,
     id = q.get("id"),
     reference = q.get("reference") === "1";
   if (
@@ -25,7 +27,7 @@ export async function GET(req: NextRequest) {
     const path = reference
       ? "reference"
       : format
-        ? `template?format=${format}`
+        ? `template?format=${format}${turkish ? "&language=tr" : ""}`
         : `${id}/results`;
     const response = await fetch(
       `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/product-imports/${path}`,
@@ -65,7 +67,7 @@ export async function GET(req: NextRequest) {
         "Content-Type": xlsx
           ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           : "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${reference ? "product-import-reference-v1" : format ? "products-v1" : "product-import-results-v1"}.${xlsx ? "xlsx" : "csv"}"`,
+        "Content-Disposition": `attachment; filename="${reference ? "product-import-reference-v1" : format ? (turkish ? "products-tr-v1" : "products-v1") : "product-import-results-v1"}.${xlsx ? "xlsx" : "csv"}"`,
       },
     });
   } catch {
