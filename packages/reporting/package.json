@@ -1,0 +1,16 @@
+{
+  "name": "@bubbles/reporting",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./index.cjs",
+  "types": "./index.d.cts",
+  "exports": {
+    ".": {
+      "types": "./index.d.cts",
+      "default": "./index.cjs"
+    }
+  },
+  "dependencies": {
+    "@js-temporal/polyfill": "0.5.1"
+  }
+}

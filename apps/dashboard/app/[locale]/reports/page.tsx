@@ -1,61 +1,174 @@
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale";
+import {
+  reportRange,
+  REPORT_PRESETS,
+  type ReportRange,
+} from "@bubbles/reporting";
 import { requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
   const ar = locale === "ar";
+  const input = await searchParams;
+  let range: ReportRange | undefined,
+    error = false;
+  if (Object.keys(input).length) {
+    try {
+      range = reportRange(input);
+    } catch {
+      error = true;
+    }
+  }
+  const names: Record<string, [string, string]> = {
+    today: ["Today", "اليوم"],
+    yesterday: ["Yesterday", "أمس"],
+    last7: ["Last 7 days (including today)", "آخر ٧ أيام بما فيها اليوم"],
+    last30: ["Last 30 days (including today)", "آخر ٣٠ يومًا بما فيها اليوم"],
+    month: ["This month", "هذا الشهر"],
+    "previous-month": ["Previous month", "الشهر السابق"],
+    ytd: ["Year to date", "من بداية السنة"],
+    custom: ["Custom dates", "تواريخ مخصصة"],
+    all: ["All retained history", "كل السجل المحتفظ به"],
+  };
+  const download = (format: string) => {
+    const q = new URLSearchParams({
+      format,
+      timezone: range!.timezone,
+      preset: range!.from ? "custom" : "all",
+    });
+    if (range!.from && range!.to) {
+      q.set("from", range!.from);
+      q.set("to", range!.to);
+    }
+    return "/api/merchant/reports?" + q.toString();
+  };
   return (
     <MerchantShell locale={locale} active="reports">
       <div className="m-page-heading">
         <h1>{ar ? "تقارير محاسبة الطلبات" : "Order accounting reports"}</h1>
       </div>
       <section className="m-panel">
-        <h2>{ar ? "تنزيل البيانات الفعلية" : "Download actual records"}</h2>
+        <h2>{ar ? "إعداد فترة التقرير" : "Prepare report range"}</h2>
         <p>
           {ar
-            ? "التواريخ حسب UTC وشاملة لليومين. استخدم رابط كل السجل لتنزيل السجل المحتفظ به. الحد ٥٠٠٠ طلب؛ لا تُقتطع النتائج، بل يُرفض التقرير الأكبر. العملات منفصلة ولا تحويل بينها."
-            : "Dates use UTC and include both selected days. Use the separate all-history download for all retained history. Maximum 5,000 orders: larger reports are rejected, never silently truncated. Currencies are separate; no exchange conversion."}
+            ? "اختر المنطقة الزمنية والفترة، ثم راجع الحدود الدقيقة قبل التنزيل. الحد ٥٠٠٠ طلب؛ تُرفض النتائج الأكبر ولا تُقتطع. العملات منفصلة ولا تحويل بينها."
+            : "Choose a timezone and period, then review the exact boundaries before downloading. Maximum 5,000 orders: larger results reject, never truncate. Currencies stay separate; no conversion."}
         </p>
         <p>
           {ar
             ? "يعرض التقرير المحاسبة الحالية للطلبات المنشأة خلال الفترة، وليس حركة المدفوعات خلال الفترة أو الربح أو فاتورة ضريبية. تُستبعد المسودات والطلبات المحذوفة. المبالغ نص عشري دقيق."
             : "This reports current accounting for orders created in the range—not payment movements during the range, profit, or a tax invoice. Draft and deleted orders are excluded. Amounts are exact decimal text."}
         </p>
-        <form action="/api/merchant/reports" method="get">
+        <form action={`/${locale}/reports`} method="get">
           <label>
-            {ar ? "من (UTC)" : "From (UTC)"}
-            <input type="date" name="from" required />
+            {ar ? "المنطقة الزمنية (IANA)" : "Timezone (IANA)"}
+            <input
+              name="timezone"
+              required
+              maxLength={80}
+              defaultValue={range?.timezone || "UTC"}
+              placeholder="Europe/Istanbul"
+              dir="ltr"
+            />
           </label>
           <label>
-            {ar ? "إلى (UTC)" : "Through (UTC)"}
-            <input type="date" name="to" required />
-          </label>
-          <label>
-            {ar ? "التنسيق" : "Format"}
-            <select name="format">
-              <option value="xlsx">XLSX</option>
-              <option value="csv">CSV</option>
+            {ar ? "الفترة" : "Period"}
+            <select name="preset" defaultValue={range?.preset || "last30"}>
+              {REPORT_PRESETS.map((p) => (
+                <option key={p} value={p}>
+                  {names[p][ar ? 1 : 0]}
+                </option>
+              ))}
             </select>
           </label>
+          <p>
+            {ar
+              ? "املأ التاريخين للفترة المخصصة فقط؛ اتركهما فارغين للفترات الجاهزة."
+              : "Fill both dates only for Custom dates; leave them blank for presets."}
+          </p>
+          <label>
+            {ar ? "من (يوم محلي شامل)" : "From (local day, inclusive)"}
+            <input
+              type="date"
+              name="from"
+              defaultValue={range?.preset === "custom" ? range.from : undefined}
+            />
+          </label>
+          <label>
+            {ar ? "إلى (يوم محلي شامل)" : "Through (local day, inclusive)"}
+            <input
+              type="date"
+              name="to"
+              defaultValue={range?.preset === "custom" ? range.to : undefined}
+            />
+          </label>
           <button className="m-button" type="submit">
-            {ar ? "تنزيل الفترة المحددة" : "Download selected range"}
+            {ar ? "مراجعة الفترة" : "Review range"}
           </button>
         </form>
-        <p>
-          <a className="m-button" href="/api/merchant/reports?format=xlsx">
-            {ar ? "كل السجل المحتفظ به (XLSX)" : "All retained history (XLSX)"}
-          </a>{" "}
-          <a href="/api/merchant/reports?format=csv">
-            {ar ? "كل السجل (CSV)" : "All history (CSV)"}
-          </a>
-        </p>
+        {error && (
+          <p role="alert">
+            {ar
+              ? "تحقق من المنطقة الزمنية والفترة والتاريخين. لا يمكن استخدام يوم غير موجود في المنطقة المحددة."
+              : "Check timezone, preset and dates. Invalid or skipped local dates are not accepted."}
+          </p>
+        )}
+        {range && (
+          <section aria-labelledby="report-range">
+            <h2 id="report-range">
+              {ar ? "الفترة المختارة" : "Selected range"}
+            </h2>
+            <dl>
+              <dt>{ar ? "المنطقة الزمنية" : "Timezone"}</dt>
+              <dd>
+                <bdi>{range.timezone}</bdi>
+              </dd>
+              <dt>
+                {ar ? "الأيام المحلية (شاملة)" : "Local days (inclusive)"}
+              </dt>
+              <dd>
+                <bdi>
+                  {range.from && range.to
+                    ? `${range.from} — ${range.to}`
+                    : ar
+                      ? "كل السجل المحتفظ به"
+                      : "All retained history"}
+                </bdi>
+              </dd>
+              <dt>{ar ? "البداية UTC (شاملة)" : "UTC start (inclusive)"}</dt>
+              <dd>
+                <bdi>
+                  {range.start || (ar ? "بلا حد بداية" : "No lower bound")}
+                </bdi>
+              </dd>
+              <dt>{ar ? "النهاية UTC (غير شاملة)" : "UTC end (exclusive)"}</dt>
+              <dd>
+                <bdi>
+                  {range.end ||
+                    (ar ? "وقت إنشاء التقرير" : "Report snapshot cutoff")}
+                </bdi>
+              </dd>
+            </dl>
+            <p>
+              {ar
+                ? "تُثبّت أيام الفترة المختارة في روابط التنزيل. تُقرأ المحاسبة الحالية عند إنشاء الملف، وليس عند المعاينة."
+                : "Download links pin these selected calendar days. Current accounting is read when the file is generated, not at this range preview."}
+            </p>
+            <a className="m-button" href={download("xlsx")}>
+              {ar ? "تنزيل XLSX" : "Download XLSX"}
+            </a>{" "}
+            <a href={download("csv")}>{ar ? "تنزيل CSV" : "Download CSV"}</a>
+          </section>
+        )}
       </section>
     </MerchantShell>
   );

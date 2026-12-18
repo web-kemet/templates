@@ -16,20 +16,20 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-bf6cf4b8-7063-4779-a6fd-adcd2f4cfb77/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-8a816ac4-7d03-45cb-8101-89489878979c/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **52 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
+| Focused regression suite | PASS — **58 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
 | Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and accounting exports; synthetic provider I/O |
-| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import |
+| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import and timezone-range preview |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
 | Dashboard production build | PASS | No Turkish dashboard completion implied |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |
 
-Release-mode run also exercised `pnpm test:acceptance:release`: all eight local checks passed and the command returned **2**, correctly refusing release/deployment acceptance. No failure was reclassified as a deployment pass.
+The preceding baseline release-mode run (`.local/acceptance-bf6cf4b8-7063-4779-a6fd-adcd2f4cfb77/`) also exercised `pnpm test:acceptance:release`: all eight local checks passed and the command returned **2**, correctly refusing release/deployment acceptance. No failure was reclassified as a deployment pass.
 
 A later change must rerun relevant checks; this record is evidence of the named run, not a permanent green status for future source.
 

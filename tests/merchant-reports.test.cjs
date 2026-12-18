@@ -28,8 +28,6 @@ const row = (overrides = {}) => ({
 });
 test("report dates are strict UTC inclusive calendar dates, never silently normalized", () => {
   assert.deepEqual(reportQuery({ format: "xlsx" }), {
-    from: undefined,
-    to: undefined,
     format: "xlsx",
   });
   assert.equal(
@@ -41,7 +39,7 @@ test("report dates are strict UTC inclusive calendar dates, never silently norma
     { format: "csv", from: "2026-02-30", to: "2026-03-01" },
     { format: "csv", from: "2026-02-01" },
     { format: "csv", from: "2026-03-02", to: "2026-03-01" },
-    { format: "csv", timezone: "Europe/Istanbul" },
+    { format: "csv", timezone: "Not/AZone" },
     { format: ["csv"] },
   ])
     assert.throws(() => reportQuery(q));

@@ -1,6 +1,6 @@
 # Merchant spreadsheet import and performance export
 
-**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, large-history jobs, merchant-timezone presets and Turkish dashboard localization remain unfinished. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, large-history jobs, Turkish dashboard localization remain unfinished; merchant-timezone presets and range review are locally verified. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
 
 ## Bulk product/item upload — locally implemented v1
 
@@ -19,7 +19,7 @@ See [implementation, security limits and verification](BULK-PRODUCT-IMPORT.md) f
 
 ## Bounded order-accounting extract — locally verified, partial reporting delivery
 
-See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticated EN/AR reports download actual native summaries as XLSX/CSV, with exact currency-separated current accounting totals and UTC custom/all-retained-history ranges. Reports exceeding 5,000 orders or containing incomplete/ambiguous accounting reject instead of truncating. No customer contact/address data is selected. This is not gross/net sales, profit, movement-period reporting or a legal invoice.
+See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticated EN/AR reports download actual native summaries as XLSX/CSV, with exact currency-separated current accounting totals and named-timezone presets/custom/all-retained-history ranges, with exact UTC boundary preview. Reports exceeding 5,000 orders or containing incomplete/ambiguous accounting reject instead of truncating. No customer contact/address data is selected. This is not gross/net sales, profit, movement-period reporting or a legal invoice.
 
 - [x] Actual native current-accounting records, structured XLSX/CSV, metadata/cutoff, separate currency totals and exact decimal text.
 - [x] Authenticated private bounded downloads, CSV formula neutralization, typed-string XLSX and generic errors.
@@ -30,12 +30,12 @@ See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticate
 
 - [ ] Provide `.xlsx` report downloads; consider CSV for individual datasets. Do not export
       a screenshot/chart image in place of structured data. Use actual Medusa records.
-- [ ] Date presets: today, yesterday, last 7 days, last 30 days, this month, previous month,
+- [x] Bounded accounting export date presets: today, yesterday, last 7 days, last 30 days, this month, previous month,
       year-to-date, custom from/to and **all-time**. Display exact range and timezone before
       download; all-time means all retained accessible history, not fabricated missing data.
-- [ ] Define inclusive merchant-local date inputs converted to UTC half-open intervals;
+- [x] Bounded accounting export defines inclusive merchant-local dates converted to UTC half-open intervals;
       test DST/month/year boundaries, invalid/reversed ranges and empty results. All-time
-      has no artificial start date but still uses bounded background processing.
+      has no artificial start date, but the current synchronous export rejects over 5,000 orders; background large-history processing remains open.
 - [ ] Define metric contracts: orders, gross sales, discounts, tax, shipping, refunds and
       net sales with explicit status/date recognition rules. Do not imply profit/margin
       when product costs/fees are unavailable. Distinguish refunded amount vs refund count.

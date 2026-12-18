@@ -1,3 +1,4 @@
+import { reportRange } from "@bubbles/reporting";
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 const headers = {
@@ -7,17 +8,16 @@ const headers = {
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const format = q.get("format");
-  if (
-    !["csv", "xlsx"].includes(format || "") ||
-    [...q.keys()].some(
-      (k) => !["from", "to", "format"].includes(k) || q.getAll(k).length !== 1,
-    ) ||
-    q.has("from") !== q.has("to") ||
-    [q.get("from"), q.get("to")].some(
-      (v) => v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v),
+  try {
+    if (
+      !["csv", "xlsx"].includes(format || "") ||
+      [...q.keys()].some((k) => q.getAll(k).length !== 1)
     )
-  )
+      throw Error();
+    reportRange(Object.fromEntries(q));
+  } catch {
     return new Response("Invalid filters", { status: 400, headers });
+  }
   const token = (await cookies()).get("bubbles-merchant")?.value;
   if (!token) return new Response("Unavailable", { status: 401, headers });
   try {

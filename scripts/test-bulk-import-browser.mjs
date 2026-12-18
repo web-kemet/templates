@@ -49,7 +49,7 @@ try {
   );
   await writeFile(
     resolve(temp, "next.config.mjs"),
-    `export default {allowedDevOrigins:['127.0.0.1'],outputFileTracingRoot:${JSON.stringify(root)}}`,
+    `export default {serverExternalPackages:['@js-temporal/polyfill','jsbi'],allowedDevOrigins:['127.0.0.1'],outputFileTracingRoot:${JSON.stringify(root)}}`,
   );
   const theme = (
     await readFile(resolve(root, "packages/ui/src/styles/globals.css"), "utf8")
@@ -219,16 +219,14 @@ try {
     ).status(),
     401,
   );
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "bubbles-merchant",
-        value: "synthetic-report-token",
-        url: reportUrl,
-        httpOnly: true,
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "bubbles-merchant",
+      value: "synthetic-report-token",
+      url: reportUrl,
+      httpOnly: true,
+    },
+  ]);
   assert.equal(
     (
       await page.request.get(
@@ -247,10 +245,22 @@ try {
   assert.equal(reportCalls, 1);
   for (const locale of ["en", "ar"]) {
     await page.goto(reportUrl + `/${locale}/reports`);
-    await expect(
-      page.locator('form[action="/api/merchant/reports"]'),
-    ).toBeVisible();
-    await expect(page.locator("[name=from]")).toHaveAttribute("required", "");
+    await expect(page.locator('form[method="get"]')).toBeVisible();
+    await page.locator("[name=timezone]").fill("Europe/Istanbul");
+    await page.locator("[name=preset]").selectOption("custom");
+    await page.locator("[name=from]").fill("2026-12-01");
+    await page.locator("[name=to]").fill("2026-12-09");
+    await page
+      .getByRole("button", {
+        name: locale === "en" ? "Review range" : "مراجعة الفترة",
+        exact: true,
+      })
+      .click();
+    await expect(page.locator("dl")).toContainText("2026-11-30T21:00:00Z");
+    await expect(page.locator('a[href*="format=xlsx"]')).toHaveAttribute(
+      "href",
+      /preset=custom/,
+    );
     await page.setViewportSize({ width: 320, height: 900 });
     assert.equal(
       await page.evaluate(
@@ -286,6 +296,11 @@ try {
     .getByRole("button", { name: "Confirm and queue import", exact: true })
     .click();
   await expect(p).not.toHaveURL(/error=/);
+  await p.goto(
+    `http://127.0.0.1:${port}/en/reports?preset=custom&timezone=Europe%2FIstanbul&from=2026-12-01&to=2026-12-09`,
+  );
+  await expect(p.locator("dl")).toContainText("2026-11-30T21:00:00Z");
+  await expect(p.locator('a[href*="format=xlsx"]')).toBeVisible();
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(

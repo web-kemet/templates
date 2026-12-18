@@ -13,6 +13,7 @@
     "audit:checkout-persistence": "medusa exec ./src/scripts/audit-checkout-persistence.ts"
   },
   "dependencies": {
+    "@bubbles/reporting": "workspace:*",
     "@medusajs/cli": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",

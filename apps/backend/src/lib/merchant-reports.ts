@@ -1,3 +1,4 @@
+import { reportRange, type ReportPreset } from "@bubbles/reporting";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
@@ -15,29 +16,15 @@ export const METRICS = [
 export type ReportQuery = {
   from?: string;
   to?: string;
+  timezone?: string;
+  preset?: ReportPreset;
   format: "csv" | "xlsx";
 };
 export function reportQuery(raw: Record<string, unknown>): ReportQuery {
-  if (Object.keys(raw).some((k) => !["from", "to", "format"].includes(k)))
-    throw Error("Invalid filters");
   if (raw.format !== "csv" && raw.format !== "xlsx")
     throw Error("Invalid format");
-  const date = (v: unknown) => {
-    if (
-      typeof v !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
-      !Number.isFinite(Date.parse(v)) ||
-      new Date(v).toISOString().slice(0, 10) !== v
-    )
-      throw Error("Invalid date");
-    return v;
-  };
-  if ((raw.from === undefined) !== (raw.to === undefined))
-    throw Error("Both dates required");
-  const from = raw.from === undefined ? undefined : date(raw.from);
-  const to = raw.to === undefined ? undefined : date(raw.to);
-  if (from && to && from > to) throw Error("Reversed dates");
-  return { from, to, format: raw.format };
+  reportRange(raw);
+  return { ...raw, format: raw.format } as ReportQuery;
 }
 // Exact decimal arithmetic; no JavaScript floating point or cross-currency totals.
 export function decimal(value: unknown): string {
@@ -120,11 +107,12 @@ export async function orderAccountingReport(
       .whereNull("o.deleted_at")
       .where("o.is_draft_order", false)
       .where("o.created_at", "<", cutoff);
-    if (query.from && query.to)
-      q.where("o.created_at", ">=", query.from + "T00:00:00.000Z").where(
+    const range = reportRange(query, cutoff.toISOString());
+    if (range.start && range.end)
+      q.where("o.created_at", ">=", range.start).where(
         "o.created_at",
         "<",
-        new Date(Date.parse(query.to) + 86400000).toISOString(),
+        range.end,
       );
     const rows = (await q
       .select(
@@ -149,14 +137,18 @@ export async function orderAccountingReport(
       throw Error("Report too large: narrow the date range");
     if (new Set(rows.map((r) => r.id)).size !== rows.length)
       throw Error("Ambiguous accounting summaries");
-    return { cutoff, ...accountingRows(rows), count: rows.length };
+    return { cutoff, range, ...accountingRows(rows), count: rows.length };
   });
   const metadata = [
     ["schema", REPORT_VERSION],
     ["generated_at_utc", result.cutoff.toISOString()],
-    ["timezone", "UTC"],
-    ["from_inclusive_utc", query.from || "all retained history"],
-    ["through_inclusive_utc", query.to || "snapshot cutoff"],
+    ["range_version", "merchant-calendar-v1"],
+    ["timezone", result.range.timezone],
+    ["preset", result.range.preset],
+    ["from_inclusive_local", result.range.from || "all retained history"],
+    ["through_inclusive_local", result.range.to || "snapshot cutoff"],
+    ["start_inclusive_utc", result.range.start || "all retained history"],
+    ["end_exclusive_utc", result.range.end || "snapshot cutoff"],
     [
       "recognition",
       "Orders created in range; current accounting as of snapshot, NOT cash movement in range",

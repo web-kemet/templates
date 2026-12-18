@@ -82,6 +82,27 @@ exports.default = async function probe({ container }) {
     { format: "xlsx" },
   );
   assert.ok(nativeReportXlsx.length > 0);
+
+  const created = (await db("order").where({ id: one.id }).first()).created_at;
+  const localDay = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(created);
+  const localAccounting = (
+    await reportService.orderAccountingReport(container, {
+      format: "csv",
+      from: localDay,
+      to: localDay,
+      timezone: "Europe/Istanbul",
+      preset: "custom",
+    })
+  ).toString("utf8");
+  assert.ok(localAccounting.includes(one.id));
+  assert.ok(localAccounting.includes("Europe/Istanbul"));
+  assert.ok(localAccounting.includes("end_exclusive_utc"));
+
   console.log(
     "Native order accounting reports PASS: real summaries, exact money, CSV/XLSX, empty UTC range; no customer PII requested",
   );
