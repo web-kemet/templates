@@ -192,6 +192,7 @@ try {
     ["blog/post_fixture", "Makaleyi düzenle"],
     ["orders", "Ödenmiş sipariş işlemleri"],
     ["orders/lifecycle", "Teslimat onayı"],
+    ["orders/shipments", "Seçili ürün gönderileri"],
     ["payments", "Ödemeler ve faturalama"],
     ["payments/connection", "Ödeme hesabı bağlantısı"],
     ["payments/setup/stripe", "Stripe"],
@@ -387,6 +388,38 @@ try {
     await expect(stale).toHaveURL(/result=reload/);
     await stale.close();
   }
+  for (const locale of ["en", "ar", "tr"]) {
+    await writeFile(
+      resolve(temp, "partial-state.json"),
+      JSON.stringify({ shipped: 0 }),
+    );
+    await page.goto(origin + `/${locale}/orders/shipments`);
+    const stale = await context.newPage();
+    await stale.goto(page.url());
+    await page.locator("[name=quantity]").fill("1");
+    await page.locator("[name=password]").fill("wrong");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page).toHaveURL(/result=reload/);
+    await expect(page.locator("[name=quantity]")).toHaveAttribute("max", "2");
+    await page.locator("[name=quantity]").fill("1");
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page).toHaveURL(/result=shipped/);
+    await expect(page.locator("[name=quantity]")).toHaveAttribute("max", "1");
+    await stale.locator("[name=quantity]").fill("1");
+    await stale.locator("[name=password]").fill("synthetic-owner");
+    await stale.locator("[name=confirmation]").check();
+    await stale.locator("main form button").click();
+    await expect(stale).toHaveURL(/result=reload/);
+    await stale.close();
+    await page.locator("[name=quantity]").fill("1");
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page.locator("main form")).toHaveCount(0);
+  }
   const missing = await page.goto(origin + "/tr/blog/invalid!");
   assert.equal(missing.status(), 404);
   await expect(page.locator("h1")).toContainText("Sayfa bulunamadı");
@@ -491,6 +524,17 @@ try {
   await p.locator("main form button").click();
   await expect(p).toHaveURL(/result=delivered/);
   await expect(p.locator("main time")).toBeVisible();
+  await writeFile(
+    resolve(temp, "partial-state.json"),
+    JSON.stringify({ shipped: 0 }),
+  );
+  await p.goto(origin + "/tr/orders/shipments");
+  await p.locator("[name=quantity]").fill("1");
+  await p.locator("[name=password]").fill("synthetic-owner");
+  await p.locator("[name=confirmation]").check();
+  await p.locator("main form button").click();
+  await expect(p).toHaveURL(/result=shipped/);
+  await expect(p.locator("[name=quantity]")).toHaveAttribute("max", "1");
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(

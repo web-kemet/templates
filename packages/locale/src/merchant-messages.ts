@@ -5039,9 +5039,9 @@ export const merchantMessages = {
     tr: "Siparişlere dön",
   },
   deliveryScope: {
-    en: "Record only an entire shipment actually received by the customer. This is a manual attestation, not carrier tracking, a refund, a return or a stock change. Financial obligations are not closed by this action.",
-    ar: "سجّل فقط شحنة كاملة استلمها العميل فعليًا. هذا إقرار يدوي وليس تتبعًا للناقل أو استردادًا أو إرجاعًا أو تغييرًا للمخزون. لا يُغلق هذا الإجراء الالتزامات المالية.",
-    tr: "Yalnızca müşterinin gerçekten teslim aldığı tam gönderiyi kaydedin. Bu manuel bir beyandır; kargo takibi, para iadesi, ürün iadesi veya stok değişikliği değildir. Bu işlem mali yükümlülükleri kapatmaz.",
+    en: "Record receipt only when the customer has received every shipment for this order. This is a manual attestation, not carrier tracking, a refund, a return or a stock change. Financial obligations are not closed by this action.",
+    ar: "سجّل الاستلام فقط بعد استلام العميل جميع شحنات هذا الطلب فعليًا. هذا إقرار يدوي وليس تتبعًا للناقل أو استردادًا أو إرجاعًا أو تغييرًا للمخزون. لا يُغلق هذا الإجراء الالتزامات المالية.",
+    tr: "Teslimatı yalnızca müşteri bu siparişin bütün gönderilerini gerçekten teslim aldığında kaydedin. Bu manuel bir beyandır; kargo takibi, para iadesi, ürün iadesi veya stok değişikliği değildir. Bu işlem mali yükümlülükleri kapatmaz.",
   },
   deliveryLimit: {
     en: "Latest 100 shipped or delivery-recorded orders are considered. Unsupported, partially shipped, canceled, returned or refund-in-progress orders are not eligible.",
@@ -5059,9 +5059,9 @@ export const merchantMessages = {
     tr: "Teslimat onayı kullanılamıyor. Hiçbir sipariş değiştirilmedi.",
   },
   deliveryConfirm: {
-    en: "I confirm that the customer has received every item in this shipment.",
-    ar: "أؤكد أن العميل استلم جميع عناصر هذه الشحنة.",
-    tr: "Müşterinin bu gönderideki tüm ürünleri teslim aldığını onaylıyorum.",
+    en: "I confirm that the customer has received every item in every shipment for this order.",
+    ar: "أؤكد أن العميل استلم جميع العناصر في جميع شحنات هذا الطلب.",
+    tr: "Müşterinin bu siparişin bütün gönderilerindeki tüm ürünleri teslim aldığını onaylıyorum.",
   },
   deliverySubmit: {
     en: "Confirm delivery",
@@ -5084,6 +5084,87 @@ export const merchantMessages = {
     tr: "Teslimat kaydedilemedi. Yeniden yükleyip siparişi ve kimlik bilgilerinizi kontrol edin; işlemin başarılı olduğunu varsaymayın.",
   },
   deliveryState: { en: "Delivered", ar: "تم التسليم", tr: "Teslim edildi" },
+  partialTitle: {
+    en: "Selected-item shipments",
+    ar: "شحنات العناصر المحددة",
+    tr: "Seçili ürün gönderileri",
+  },
+  partialScope: {
+    en: "Record only selected quantities already handed to the delivery service from the original single shipping point. Unshipped quantities remain reserved. This does not buy carrier labels, contact a carrier or change payments.",
+    ar: "سجّل فقط الكميات المحددة التي سُلّمت فعليًا لخدمة التوصيل من نقطة الشحن الأصلية الواحدة. تبقى الكميات غير المشحونة محجوزة. لا يشتري هذا الإجراء ملصقات شحن ولا يتصل بالناقل ولا يغيّر المدفوعات.",
+    tr: "Yalnızca asıl tek gönderim noktasından kargo hizmetine gerçekten teslim edilmiş seçili miktarları kaydedin. Gönderilmeyen miktarlar rezerve kalır. Bu işlem kargo etiketi satın almaz, taşıyıcıyla iletişime geçmez veya ödemeleri değiştirmez.",
+  },
+  partialBounds: {
+    en: "Latest 100 accounted admission orders; at most 100 lines and 100 shipments per order. Whole quantities only, with one original 1:1 tracked inventory component per line. Legacy full dispatches, edited/returned orders, bundles and refund/cancellation reviews are excluded.",
+    ar: "أحدث 100 طلب قبول مثبت محاسبيًا؛ بحد أقصى 100 بند و100 شحنة لكل طلب. كميات صحيحة فقط مع مكوّن مخزون أصلي متتبّع واحد بنسبة 1:1 لكل بند. تُستبعد الشحنات الكاملة السابقة والطلبات المعدّلة أو المرتجعة والحزم ومراجعات الاسترداد أو الإلغاء.",
+    tr: "En son 100 muhasebeleştirilmiş kabul siparişi; sipariş başına en fazla 100 kalem ve 100 gönderi. Her kalemde asıl 1:1 takipli stok bileşeniyle yalnızca tam adetler desteklenir. Eski tam gönderimler, düzenlenmiş/iade edilmiş siparişler, paket ürünler ve para iadesi/iptal incelemeleri kapsam dışıdır.",
+  },
+  partialOrdered: { en: "Ordered", ar: "المطلوب", tr: "Sipariş edilen" },
+  partialAlreadyShipped: {
+    en: "Already shipped",
+    ar: "تم شحنه",
+    tr: "Gönderilen",
+  },
+  partialQuantity: {
+    en: "Ship now (zero leaves this line reserved):",
+    ar: "الشحن الآن (الصفر يُبقي هذا البند محجوزًا):",
+    tr: "Şimdi gönder (sıfır, bu kalemin rezervasyonunu korur):",
+  },
+  partialConfirm: {
+    en: "I confirm that exactly the selected quantities have been manually handed to the delivery service.",
+    ar: "أؤكد أن الكميات المحددة بالضبط سُلّمت يدويًا لخدمة التوصيل.",
+    tr: "Tam olarak seçili miktarların kargo hizmetine elden teslim edildiğini onaylıyorum.",
+  },
+  partialSubmit: {
+    en: "Record selected shipment",
+    ar: "تسجيل الشحنة المحددة",
+    tr: "Seçili gönderiyi kaydet",
+  },
+  partialSaved: {
+    en: "Shipment recorded; only the selected quantities were deducted from stock and reservations.",
+    ar: "تم تسجيل الشحنة؛ خُصمت الكميات المحددة فقط من المخزون والحجوزات.",
+    tr: "Gönderi kaydedildi; yalnızca seçili miktarlar stoktan ve rezervasyonlardan düşüldü.",
+  },
+  partialError: {
+    en: "Unable to record shipment. Reload the latest quantities and verify your credentials; do not assume failure means nothing was shipped.",
+    ar: "تعذر تسجيل الشحنة. أعد تحميل أحدث الكميات وتحقق من بيانات الدخول؛ لا تفترض أن تعذر التأكيد يعني عدم تسجيل الشحن.",
+    tr: "Gönderi kaydedilemedi. Güncel miktarları yeniden yükleyip kimlik bilgilerinizi kontrol edin; onay alınamamasını gönderinin kaydedilmediğinin kanıtı saymayın.",
+  },
+  partialUnavailable: {
+    en: "Selected-item shipping unavailable. No action was submitted.",
+    ar: "شحن العناصر المحددة غير متاح. لم يتم إرسال أي إجراء.",
+    tr: "Seçili ürün gönderimi kullanılamıyor. Hiçbir işlem gönderilmedi.",
+  },
+  partialEmpty: {
+    en: "No supported orders in this window.",
+    ar: "لا توجد طلبات مدعومة ضمن هذه القائمة.",
+    tr: "Bu aralıkta desteklenen sipariş yok.",
+  },
+  partialFullyShipped: {
+    en: "All quantities shipped. Confirm delivery only when the customer has received every shipment.",
+    ar: "تم شحن جميع الكميات. أكّد التسليم فقط بعد استلام العميل جميع الشحنات.",
+    tr: "Tüm miktarlar gönderildi. Teslimatı yalnızca müşteri bütün gönderileri teslim aldığında onaylayın.",
+  },
+  partialBlocked: {
+    en: "Further shipping requires review or has reached a safety limit. Existing shipments remain recorded.",
+    ar: "يتطلب الشحن الإضافي مراجعة أو بلغ حد الأمان. تبقى الشحنات السابقة مسجلة.",
+    tr: "Ek gönderim inceleme gerektiriyor veya güvenlik sınırına ulaşıldı. Mevcut gönderiler kayıtlı kalır.",
+  },
+  partialHistory: {
+    en: "Recorded shipments (UTC)",
+    ar: "الشحنات المسجلة (UTC)",
+    tr: "Kayıtlı gönderiler (UTC)",
+  },
+  partialNoHistory: {
+    en: "No shipment recorded through this path.",
+    ar: "لم يتم تسجيل شحنة عبر هذا المسار.",
+    tr: "Bu akışta kayıtlı gönderi yok.",
+  },
+  partialState: {
+    en: "Partially shipped",
+    ar: "مشحون جزئيًا",
+    tr: "Kısmen gönderildi",
+  },
 } as const satisfies Record<string, { en: string; ar: string; tr: string }>;
 export type MerchantMessageKey = keyof typeof merchantMessages;
 export function message(

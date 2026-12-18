@@ -39,22 +39,33 @@ export async function readOrderOperations(scope: MedusaContainer) {
         .where({ order_id: row.order_id })
         .select("created_at")
         .first();
+      const partial = await trx("merchant_partial_dispatch")
+        .where({ order_id: row.order_id })
+        .select("id", "effect")
+        .orderBy("sequence", "desc")
+        .first();
       result.push({
         ...row,
         payment_state: "paid",
         delivered_at: delivery?.created_at || null,
         lifecycle_state: delivery
           ? "delivered"
-          : dispatch
-            ? "shipped"
-            : operations.length
-              ? "review_required"
-              : "pending",
+          : partial
+            ? partial.effect.order_items.every(
+                (i: any) => i.shipped_quantity === i.quantity,
+              )
+              ? "shipped"
+              : "partially_shipped"
+            : dispatch
+              ? "shipped"
+              : operations.length
+                ? "review_required"
+                : "pending",
         fulfillment_id: dispatch?.effect.fulfillment.id || null,
         revision: dispatchRevision(
           row.order_id,
           operations,
-          dispatch?.id || null,
+          dispatch?.id || partial?.id || null,
         ),
         operations,
       });
@@ -108,9 +119,17 @@ export async function requestOrderOperation(
     const dispatch = await trx("merchant_order_dispatch")
       .where({ order_id: orderId })
       .first();
+    const partial = await trx("merchant_partial_dispatch")
+      .where({ order_id: orderId })
+      .select("id")
+      .orderBy("sequence", "desc")
+      .first();
     if (
-      dispatchRevision(orderId, operations, dispatch?.id || null) !==
-      command.revision
+      dispatchRevision(
+        orderId,
+        operations,
+        dispatch?.id || partial?.id || null,
+      ) !== command.revision
     )
       throw Error("Reload order before requesting review");
     const sameKind = operations.find((op) => op.kind === command.kind);

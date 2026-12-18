@@ -113,6 +113,12 @@ test(
       const deliveryMigration = new DeliveryMigration();
       await deliveryMigration.up();
       for (const sql of deliveryMigration.getQueries()) await db.raw(sql);
+      const {
+        Migration20261219210100: PartialMigration,
+      } = require("./.medusa/server/src/modules/payment-ledger/migrations/Migration20261219210100.js");
+      const partialMigration = new PartialMigration();
+      await partialMigration.up();
+      for (const sql of partialMigration.getQueries()) await db.raw(sql);
       process.env.MERCHANT_ORDER_OPERATIONS_ENABLED = "true";
       process.env.MERCHANT_TEST_CHECKOUT_ENABLED = "true";
       process.env.PAYMENT_CHECKOUT_STAGE = "isolated-staging";
@@ -360,4 +366,43 @@ test("manual delivery policy requires exact owner confirmation and rejects money
     { mfa_code: "abcd" },
   ])
     assert.throws(() => deliveryCommand({ ...valid, ...patch }));
+});
+
+test("selected shipment policy rejects authority injection, ambiguous quantities and duplicate lines", () => {
+  const {
+    partialDispatchCommand: parse,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const valid = {
+    command_id: "c".repeat(32),
+    revision: "d".repeat(64),
+    password: "synthetic",
+    mfa_code: "",
+    confirmation: "confirm_selected_items_manually_shipped",
+    items: [{ line_item_id: "ordli_fixture", quantity: 1 }],
+  };
+  assert.equal(parse(valid).items[0].quantity, 1);
+  for (const patch of [
+    { items: [] },
+    { items: Array(101).fill(valid.items[0]) },
+    { items: [valid.items[0], valid.items[0]] },
+    { items: [{ line_item_id: "ordli_fixture", quantity: "1" }] },
+    { items: [{ line_item_id: "ordli_fixture", quantity: 0 }] },
+    { items: [{ line_item_id: "ordli_fixture", quantity: 1.5 }] },
+    { items: [{ line_item_id: "ordli_fixture", quantity: 1000001 }] },
+    {
+      items: [
+        {
+          line_item_id: "ordli_fixture",
+          quantity: 1,
+          location_id: "sloc_other",
+        },
+      ],
+    },
+    { location_id: "sloc_other" },
+    { amount: 1 },
+    { provider: "stripe" },
+    { password: "" },
+    { confirmation: "confirm_full_order_manually_shipped" },
+  ])
+    assert.throws(() => parse({ ...valid, ...patch }));
 });

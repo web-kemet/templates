@@ -5,7 +5,7 @@
 
 Partial lifecycle milestone. Isolated staging only; not production-ready.
 
-Update: native manual delivery confirmation is now locally implemented and verified; see [order lifecycle](ORDER-LIFECYCLE.md). The original exclusions below remain except the delivered transition, which has its own explicit guard installation.
+Update: native manual delivery confirmation is now locally implemented and verified; see [order lifecycle](ORDER-LIFECYCLE.md). Bounded [selected-item shipping](PARTIAL-FULFILLMENT.md) for accounted admission orders also now exists with residual reservations and split-shipment delivery. These paths have their own explicit guard installation; wider native/conventional fulfillment, returns and partial refunds remain open.
 
 ## Available
 

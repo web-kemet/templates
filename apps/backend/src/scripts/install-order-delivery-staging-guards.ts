@@ -10,9 +10,14 @@ export default async function install({ container }: ExecArgs) {
       "isolated-staging-native-2.23.2"
   )
     throw Error("Explicit staging guard install required");
+  const upgrade =
+    process.env.ORDER_DELIVERY_GUARD_UPGRADE_CONFIRM ===
+    "preserve-existing-delivery-facts-native-2.23.2";
+  if (process.env.ORDER_DELIVERY_GUARD_UPGRADE_CONFIRM && !upgrade)
+    throw Error("Invalid delivery upgrade confirmation");
   await container
     .resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
-    .transaction((trx) => installDeliveryGuards(trx));
+    .transaction((trx) => installDeliveryGuards(trx, { upgrade }));
   console.log(
     "Delivery guards installed; no delivery recorded or provider called.",
   );

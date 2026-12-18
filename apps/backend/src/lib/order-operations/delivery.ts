@@ -73,7 +73,7 @@ export async function confirmDelivery(
       })
       .returning("id");
     await trx.raw(
-      `update fulfillment f set delivered_at=e.delivered_at,updated_at=e.updated_at from jsonb_populate_record(null::fulfillment,(select effect->'fulfillment' from merchant_order_delivery where id=?)) e where f.id=e.id`,
+      `update fulfillment f set delivered_at=e.delivered_at,updated_at=e.updated_at from jsonb_populate_recordset(null::fulfillment,(select coalesce(effect->'fulfillments',jsonb_build_array(effect->'fulfillment')) from merchant_order_delivery where id=?)) e where f.id=e.id`,
       [row.id],
     );
     await trx.raw(

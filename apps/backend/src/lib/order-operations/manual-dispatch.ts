@@ -55,6 +55,14 @@ export async function dispatchPaidOrder(
         replay: true,
       };
     }
+    if (
+      await trx("merchant_partial_dispatch")
+        .where({ order_id: orderId })
+        .first()
+    )
+      throw Error(
+        "Only untouched paid orders can use full dispatch; continue selected shipments",
+      );
     const operations = await trx("merchant_order_operation")
       .where({ order_id: orderId })
       .select("id", "kind", "state", "result_code", "created_at")

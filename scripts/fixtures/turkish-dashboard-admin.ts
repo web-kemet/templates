@@ -153,6 +153,65 @@ export async function admin<T = any>(
       limit: 100,
     } as T;
   }
+  if (
+    path === "/merchant-partial-dispatches" ||
+    path === "/merchant-order-operations/order_partialFixture/dispatch-items"
+  ) {
+    const file = process.cwd() + "/partial-state.json";
+    let state = { shipped: 0 };
+    try {
+      state = JSON.parse(await readFile(file, "utf8"));
+    } catch {}
+    const revision = String(state.shipped).repeat(64);
+    if (body) {
+      if (
+        body.password !== "synthetic-owner" ||
+        body.revision !== revision ||
+        body.confirmation !== "confirm_selected_items_manually_shipped" ||
+        body.items?.length !== 1 ||
+        body.items[0].line_item_id !== "ordli_partialFixture" ||
+        !Number.isInteger(body.items[0].quantity) ||
+        body.items[0].quantity < 1 ||
+        body.items[0].quantity > 2 - state.shipped
+      )
+        throw new AdminError(409);
+      state.shipped += body.items[0].quantity;
+      await writeFile(file, JSON.stringify(state));
+      return { fulfillment_id: "ful_synthetic", replay: false } as T;
+    }
+    return {
+      orders: [
+        {
+          id: "order_partialFixture",
+          display_id: 502,
+          currency_code: "try",
+          revision: state.shipped < 2 ? revision : null,
+          lines: [
+            {
+              id: "ordli_partialFixture",
+              title: "Çilek sabunu ıİşğçöü",
+              quantity: "2",
+              shipped_quantity: String(state.shipped),
+            },
+          ],
+          shipments: state.shipped
+            ? [
+                {
+                  id: "mpds_synthetic",
+                  created_at: "2026-12-09T00:00:00.000Z",
+                  selection: [
+                    {
+                      line_item_id: "ordli_partialFixture",
+                      quantity: state.shipped,
+                    },
+                  ],
+                },
+              ]
+            : [],
+        },
+      ],
+    } as T;
+  }
   const result = await read(path, body);
   return result as T;
 }

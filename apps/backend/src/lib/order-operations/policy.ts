@@ -105,3 +105,46 @@ export function deliveryCommand(raw: unknown) {
     confirmation: "request_review_only_no_execution",
   });
 }
+
+export function partialDispatchCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid partial dispatch");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,items,mfa_code,password,revision" ||
+    b.confirmation !== "confirm_selected_items_manually_shipped" ||
+    !Array.isArray(b.items) ||
+    b.items.length < 1 ||
+    b.items.length > 100
+  )
+    throw Error("Explicit selected shipment confirmation required");
+  const items = b.items
+    .map((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item))
+        throw Error("Invalid selected line");
+      const row = item as Record<string, unknown>;
+      if (
+        Object.keys(row).sort().join() !== "line_item_id,quantity" ||
+        typeof row.line_item_id !== "string" ||
+        !/^ordli_[A-Za-z0-9]{1,100}$/.test(row.line_item_id) ||
+        !Number.isSafeInteger(row.quantity) ||
+        Number(row.quantity) < 1 ||
+        Number(row.quantity) > 1000000
+      )
+        throw Error("Invalid selected quantity");
+      return { line_item_id: row.line_item_id, quantity: Number(row.quantity) };
+    })
+    .sort((a, b) => a.line_item_id.localeCompare(b.line_item_id));
+  if (new Set(items.map((i) => i.line_item_id)).size !== items.length)
+    throw Error("Duplicate selected line");
+  const { items: _, ...identity } = b;
+  return {
+    ...orderOperationCommand({
+      ...identity,
+      kind: "fulfill",
+      confirmation: "request_review_only_no_execution",
+    }),
+    items,
+  };
+}

@@ -81,6 +81,9 @@ export default async function Page({
         <a href={`/${locale}/orders/lifecycle`}>
           {message(locale, "deliveryTitle")}
         </a>
+        <a href={`/${locale}/orders/shipments`}>
+          {message(locale, "partialTitle")}
+        </a>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
         <h2 className="text-xl font-semibold">{message(locale, "m0607")}</h2>
@@ -116,13 +119,15 @@ export default async function Page({
               </h2>
               <p>
                 {message(locale, "m0618")} ·{" "}
-                {order.lifecycle_state === "delivered"
-                  ? message(locale, "deliveryState")
-                  : order.lifecycle_state === "shipped"
-                    ? message(locale, "m0619")
-                    : order.lifecycle_state === "review_required"
-                      ? message(locale, "m0620")
-                      : message(locale, "m0621")}
+                {order.lifecycle_state === "partially_shipped"
+                  ? message(locale, "partialState")
+                  : order.lifecycle_state === "delivered"
+                    ? message(locale, "deliveryState")
+                    : order.lifecycle_state === "shipped"
+                      ? message(locale, "m0619")
+                      : order.lifecycle_state === "review_required"
+                        ? message(locale, "m0620")
+                        : message(locale, "m0621")}
               </p>
               <ul>
                 {order.operations.map((op) => (
@@ -132,7 +137,9 @@ export default async function Page({
                 ))}
               </ul>
               {data.execution_enabled &&
-                !["shipped", "delivered"].includes(order.lifecycle_state) &&
+                !["shipped", "delivered", "partially_shipped"].includes(
+                  order.lifecycle_state,
+                ) &&
                 !order.operations.some(
                   (op) => op.kind === "cancel" || op.kind === "refund",
                 ) && (

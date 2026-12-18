@@ -910,6 +910,7 @@ module.exports = async function ({ container }) {
       container,
       orderId: paid.order_id,
     });
+    await require("./native-partial-dispatch.cjs")({ container });
     const finished = await changeNowpaymentsActivation(
       container,
       "user_synthetic",
