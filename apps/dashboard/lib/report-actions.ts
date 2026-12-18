@@ -8,9 +8,9 @@ export async function queueReportExport(form: FormData) {
   let id = "";
   try {
     const raw = Object.fromEntries(
-      ["preset", "timezone", "from", "to", "format"].map((k) => [
+      ["preset", "timezone", "from", "to", "format", "dataset"].map((k) => [
         k,
-        String(form.get(k) || ""),
+        String(form.get(k) || (k === "dataset" ? "accounting" : "")),
       ]),
     );
     reportRange(raw);

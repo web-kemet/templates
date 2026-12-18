@@ -1,6 +1,6 @@
 # Consolidated acceptance — local passed, deployment blocked
 
-Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~62% estimate, not production-ready**.
+Current delivery scope and blockers: [Current checklist](CURRENT-CHECKLIST.md). Overall **~63% estimate, not production-ready**.
 
 ## Repeatable commands
 
@@ -16,15 +16,15 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-28a4bd12-b1ac-42e0-9340-9ef26d9030e2/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-c44d2caf-f621-4397-b0e5-3185c2a28775/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **60 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
-| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and private background accounting exports; synthetic provider I/O |
-| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private job downloads |
+| Focused regression suite | PASS — **66 tests** | Import, reporting, merchant validation, order/refund/email/provider paths |
+| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import and private background accounting/movement exports; synthetic provider I/O |
+| Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private dataset-specific job downloads |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
 | Dashboard production build | PASS | No Turkish dashboard completion implied |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |

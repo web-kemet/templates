@@ -61,7 +61,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued';try{state=await readFile(p,'utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
@@ -95,13 +95,25 @@ try {
     resolve(temp, "components/merchant-shell.tsx"),
     `export function MerchantShell({children,locale}:{children:React.ReactNode;locale:string;active:string}){return <main dir={locale==='ar'?'rtl':'ltr'}>{children}</main>}`,
   );
-  reportBackend = createHttpServer((req, res) => {
+  reportBackend = createHttpServer(async (req, res) => {
     reportCalls++;
     assert.equal(req.headers.authorization, "Bearer synthetic-report-token");
     assert.ok(
       req.url.startsWith("/admin/merchant-reports?") ||
         req.url ===
           `/admin/merchant-report-jobs/rpt_${"c".repeat(32)}/download`,
+    );
+    let movements = req.url.includes("dataset=movements");
+    if (req.url.includes("/merchant-report-jobs/")) {
+      try {
+        movements =
+          (await readFile(resolve(temp, "report-dataset.txt"), "utf8")) ===
+          "movements";
+      } catch {}
+    }
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${movements ? "payment-movements-v1" : "order-accounting-v1"}.csv"`,
     );
     res.setHeader("Content-Type", "text/csv");
     res.end("currency,paid_total\\r\\nusd,10.25");
@@ -256,6 +268,7 @@ try {
   for (const locale of ["en", "ar"]) {
     await page.goto(reportUrl + `/${locale}/reports`);
     await expect(page.locator('form[method="get"]')).toBeVisible();
+    await page.locator("[name=dataset]").selectOption("movements");
     await page.locator("[name=timezone]").fill("Europe/Istanbul");
     await page.locator("[name=preset]").selectOption("custom");
     await page.locator("[name=from]").fill("2026-12-01");
@@ -271,6 +284,10 @@ try {
       "href",
       /preset=custom/,
     );
+    await expect(page.locator("input[type=hidden][name=dataset]")).toHaveValue(
+      "movements",
+    );
+    await page.locator("[name=format]").selectOption("csv");
     await page
       .getByRole("button", {
         name:
@@ -313,6 +330,11 @@ try {
       reportUrl + `/api/merchant/reports?job=rpt_${"c".repeat(32)}`,
     );
     assert.equal(privateFile.status(), 200);
+    assert.ok(
+      privateFile
+        .headers()
+        ["content-disposition"].includes("payment-movements-v1.csv"),
+    );
     assert.equal(privateFile.headers()["cache-control"], "private, no-store");
     assert.ok((await privateFile.text()).includes("10.25"));
     await page.setViewportSize({ width: 320, height: 900 });

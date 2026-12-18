@@ -18,6 +18,7 @@ export const METRICS = [
   "refunded_total",
 ] as const;
 export type ReportQuery = {
+  dataset?: "accounting" | "movements";
   from?: string;
   to?: string;
   timezone?: string;
@@ -237,13 +238,14 @@ export async function renderAccountingReport(
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
-function isolatedReportRender(
-  result: Parameters<typeof renderAccountingReport>[0],
+export function isolatedReportRender(
+  result: unknown,
   format: "csv" | "xlsx",
+  kind: "accounting" | "movements" = "accounting",
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(join(__dirname, "report-render-worker.js"), {
-      workerData: { result, format },
+      workerData: { result, format, kind },
       env: {},
       resourceLimits: {
         maxOldGenerationSizeMb: 256,

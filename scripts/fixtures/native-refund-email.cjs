@@ -12,6 +12,31 @@ module.exports = async function ({
   const { dispatchRefundEmail } = require(base + "/lib/order-email/refund.js");
   const o = await db("order").where({ id: orderId }).first();
   assert.ok(o);
+  if (expected) {
+    const refunds = await db("refund as f")
+      .join("payment as p", "p.id", "f.payment_id")
+      .join(
+        "order_payment_collection as l",
+        "l.payment_collection_id",
+        "p.payment_collection_id",
+      )
+      .where("l.order_id", orderId)
+      .whereNull("f.deleted_at")
+      .select("f.id");
+    if (refunds.length) {
+      const { generateMovementReport } = require(
+        base + "/lib/merchant-movement-report.js",
+      );
+      const report = await generateMovementReport(container, {
+        format: "csv",
+        dataset: "movements",
+      });
+      for (const refund of refunds)
+        assert.ok(report.content.toString().includes(refund.id));
+      assert.ok(report.content.toString().includes("payment-movements-v1"));
+    }
+  }
+
   const settings = {
     MERCHANT_EMAIL_PROVIDER: "brevo",
     ORDER_EMAIL_ENABLED: "true",

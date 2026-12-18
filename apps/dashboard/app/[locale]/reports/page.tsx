@@ -21,6 +21,7 @@ export default async function Page({
   await requireMerchant(locale);
   const ar = locale === "ar";
   const input = await searchParams;
+  const dataset = input.dataset === "movements" ? "movements" : "accounting";
   let range: ReportRange | undefined,
     error = false;
   if (Object.keys(input).length) {
@@ -44,6 +45,7 @@ export default async function Page({
   const download = (format: string) => {
     const q = new URLSearchParams({
       format,
+      dataset,
       timezone: range!.timezone,
       preset: range!.from ? "custom" : "all",
     });
@@ -56,7 +58,9 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="reports">
       <div className="m-page-heading">
-        <h1>{ar ? "تقارير محاسبة الطلبات" : "Order accounting reports"}</h1>
+        <h1>
+          {ar ? "تقارير الطلبات والمدفوعات" : "Order and payment reports"}
+        </h1>
       </div>
       <section className="m-panel">
         <a href={`/${locale}/reports/jobs`}>
@@ -65,15 +69,36 @@ export default async function Page({
         <h2>{ar ? "إعداد فترة التقرير" : "Prepare report range"}</h2>
         <p>
           {ar
-            ? "اختر المنطقة الزمنية والفترة، ثم راجع الحدود الدقيقة قبل التنزيل. الحد ٥٠٠٠ طلب؛ تُرفض النتائج الأكبر ولا تُقتطع. العملات منفصلة ولا تحويل بينها."
-            : "Choose a timezone and period, then review the exact boundaries before downloading. Maximum 5,000 orders: larger results reject, never truncate. Currencies stay separate; no conversion."}
+            ? "اختر المنطقة الزمنية والفترة، ثم راجع الحدود الدقيقة قبل التنزيل. الحد ٥٠٠٠ طلب أو حركة؛ تُرفض النتائج الأكبر ولا تُقتطع. العملات منفصلة ولا تحويل بينها."
+            : "Choose a timezone and period, then review the exact boundaries before downloading. Maximum 5,000 orders or movement events: larger results reject, never truncate. Currencies stay separate; no conversion."}
         </p>
         <p>
           {ar
-            ? "يعرض التقرير المحاسبة الحالية للطلبات المنشأة خلال الفترة، وليس حركة المدفوعات خلال الفترة أو الربح أو فاتورة ضريبية. تُستبعد المسودات والطلبات المحذوفة. المبالغ نص عشري دقيق."
-            : "This reports current accounting for orders created in the range—not payment movements during the range, profit, or a tax invoice. Draft and deleted orders are excluded. Amounts are exact decimal text."}
+            ? "يعرض نوع محاسبة الطلبات المحاسبة الحالية للطلبات المنشأة خلال الفترة، وليس حركة المدفوعات خلال الفترة أو الربح أو فاتورة ضريبية. تُستبعد المسودات والطلبات المحذوفة. المبالغ نص عشري دقيق."
+            : "The order-accounting dataset reports current accounting for orders created in the range—not payment movements during the range, profit, or a tax invoice. Draft and deleted orders are excluded. Amounts are exact decimal text."}
+        </p>
+        <p>
+          {ar
+            ? "تقرير الحركات يختار سجلات القبض والاسترداد الأصلية حسب وقت تسجيل الحركة، بغض النظر عن تاريخ إنشاء الطلب. الأعداد للحركات وليست للطلبات. لا يثبت تسوية البنك ولا يمثل الربح أو المبيعات الصافية."
+            : "Movement reports select native capture/refund records by movement creation time, regardless of order creation date. Counts are events, not orders. They do not prove bank settlement or represent profit/net sales."}
         </p>
         <form action={`/${locale}/reports`} method="get">
+          <label>
+            {ar ? "نوع التقرير" : "Report dataset"}
+            <select name="dataset" defaultValue={dataset}>
+              <option value="accounting">
+                {ar
+                  ? "محاسبة الطلبات حسب تاريخ إنشاء الطلب"
+                  : "Order accounting by order creation date"}
+              </option>
+              <option value="movements">
+                {ar
+                  ? "حركات القبض والاسترداد حسب وقت التسجيل"
+                  : "Capture/refund movements by recorded time"}
+              </option>
+            </select>
+          </label>
+
           <label>
             {ar ? "المنطقة الزمنية (IANA)" : "Timezone (IANA)"}
             <input
@@ -133,6 +158,16 @@ export default async function Page({
               {ar ? "الفترة المختارة" : "Selected range"}
             </h2>
             <dl>
+              <dt>{ar ? "نوع التقرير" : "Report dataset"}</dt>
+              <dd>
+                {dataset === "movements"
+                  ? ar
+                    ? "حركات القبض والاسترداد"
+                    : "Capture/refund movements"
+                  : ar
+                    ? "محاسبة الطلبات"
+                    : "Order accounting"}
+              </dd>
               <dt>{ar ? "المنطقة الزمنية" : "Timezone"}</dt>
               <dd>
                 <bdi>{range.timezone}</bdi>
@@ -170,6 +205,7 @@ export default async function Page({
             </p>
             <form action={queueReportExport}>
               <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="dataset" value={dataset} />
               <input type="hidden" name="timezone" value={range.timezone} />
               <input
                 type="hidden"
@@ -187,8 +223,8 @@ export default async function Page({
               </label>
               <p>
                 {ar
-                  ? "حتى ٢٠٠٠٠ طلب، ملف خاص لمدة ٢٤ ساعة. تُرفض النتائج الأكبر دون اقتطاع."
-                  : "Up to 20,000 orders; private file expires after 24 hours. Larger results reject without truncation."}
+                  ? "حتى ٢٠٠٠٠ طلب أو حركة، ملف خاص لمدة ٢٤ ساعة. تُرفض النتائج الأكبر دون اقتطاع."
+                  : "Up to 20,000 orders or movement events; private file expires after 24 hours. Larger results reject without truncation."}
               </p>
               <MerchantSubmit>
                 {ar ? "إنشاء تقرير في الخلفية" : "Generate background report"}
@@ -197,7 +233,7 @@ export default async function Page({
             <p>
               {ar
                 ? "تنزيل مباشر حتى ٥٠٠٠ طلب:"
-                : "Direct download up to 5,000 orders:"}
+                : "Direct download up to 5,000 orders or movement events:"}
             </p>
             <a className="m-button" href={download("xlsx")}>
               {ar ? "تنزيل XLSX" : "Download XLSX"}

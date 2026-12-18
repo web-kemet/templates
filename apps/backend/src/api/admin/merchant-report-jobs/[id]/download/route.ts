@@ -24,7 +24,7 @@ export async function GET(
     );
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="order-accounting-v1.${file.format}"`,
+      `attachment; filename="${file.dataset === "movements" ? "payment-movements-v1" : "order-accounting-v1"}.${file.format}"`,
     );
     return res.send(file.content);
   } catch {

@@ -1,11 +1,9 @@
+import { generateMerchantReport } from "../../../lib/merchant-report-dispatch";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http";
-import {
-  orderAccountingReport,
-  reportQuery,
-} from "../../../lib/merchant-reports";
+import { reportQuery } from "../../../lib/merchant-reports";
 export async function GET(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
@@ -24,7 +22,7 @@ export async function GET(
     return res.status(400).json({ code: "invalid_report_filters" });
   }
   try {
-    const bytes = await orderAccountingReport(req.scope, query);
+    const { content: bytes } = await generateMerchantReport(req.scope, query);
     res.setHeader(
       "Content-Type",
       query.format === "xlsx"
@@ -33,16 +31,14 @@ export async function GET(
     );
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="order-accounting-v1.${query.format}"`,
+      `attachment; filename="${query.dataset === "movements" ? "payment-movements-v1" : "order-accounting-v1"}.${query.format}"`,
     );
     return res.send(bytes);
   } catch {
-    return res
-      .status(422)
-      .json({
-        code: "report_unavailable",
-        message:
-          "Narrow the date range. Maximum 5000 orders; incomplete or unsupported accounting fails closed.",
-      });
+    return res.status(422).json({
+      code: "report_unavailable",
+      message:
+        "Narrow the date range. Maximum 5000 orders or movement events; incomplete or unsupported accounting fails closed.",
+    });
   }
 }

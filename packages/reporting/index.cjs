@@ -15,13 +15,19 @@ function reportRange(raw, now = new Date().toISOString()) {
   if (
     !raw ||
     Object.keys(raw).some(
-      (k) => !["format", "from", "to", "timezone", "preset"].includes(k),
+      (k) =>
+        !["format", "from", "to", "timezone", "preset", "dataset"].includes(k),
     )
   )
     throw Error("Invalid filters");
   for (const [key, value] of Object.entries(raw))
     if (typeof value !== "string" || value.length > 80)
       throw Error("Invalid " + key);
+  if (
+    raw.dataset !== undefined &&
+    !["accounting", "movements"].includes(raw.dataset)
+  )
+    throw Error("Invalid dataset");
   const timezone = raw.timezone || "UTC";
   // Only named timezones, not offset-only strings or timezone annotations.
   if (!/^[A-Za-z][A-Za-z0-9_+\-/]{0,79}$/.test(timezone))

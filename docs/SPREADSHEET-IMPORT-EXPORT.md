@@ -1,6 +1,6 @@
 # Merchant spreadsheet import and performance export
 
-**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. A bounded native order-accounting XLSX/CSV export is now locally verified; complete performance analytics, beyond-20,000-history processing and Turkish dashboard localization remain unfinished; merchant-timezone presets and range review are locally verified. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
+**Current status:** bounded create-only bulk product upload v1 is implemented and locally verified in EN/AR, including Turkish supplier XLSX/CSV lists. Bounded native order-accounting and event-period capture/refund XLSX/CSV exports are now locally verified; complete performance analytics, beyond-20,000-history processing and Turkish dashboard localization remain unfinished; merchant-timezone presets and range review are locally verified. No real merchant data or deployment was changed. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md).
 
 ## Bulk product/item upload — locally implemented v1
 
@@ -26,6 +26,10 @@ See [contract, security and evidence](ORDER-ACCOUNTING-REPORTS.md). Authenticate
 - [x] Focused tests, actual disposable native summaries, and EN/AR populated synthetic report-page/BFF mobile/axe acceptance.
 - [x] Bounded background queue/status/cancel/private downloads, fixed snapshot files, expiry/redaction, budgets, audit and resource-limited rendering up to 20,000 orders.
 - [ ] Full performance-report contract below remains open; the extract is not completion of that broader requirement.
+
+## Capture/refund movement dataset — locally verified
+
+See [metric/source contract and evidence](PAYMENT-MOVEMENT-REPORTS.md). The dataset recognizes native capture/refund rows by **event record creation time**, not order creation date, with separate currency totals, event counts and exact captured-minus-refunded amount (including refund-only negative periods). It supports the same reviewed timezone ranges, direct/private background downloads and bounds. This closes the movement-period distinction, not gross/net sales, provider/bank reconciliation or full analytics.
 
 ## Full business-performance reporting — remaining requirements
 

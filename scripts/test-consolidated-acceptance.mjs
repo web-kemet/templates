@@ -54,6 +54,7 @@ const suites = [
       "tests/merchant-reports.test.cjs",
       "tests/report-ranges.test.cjs",
       "tests/report-jobs.test.cjs",
+      "tests/movement-reports.test.cjs",
       "tests/order-operations.test.mjs",
       "tests/order-refunds.test.cjs",
       "tests/merchant-email.test.cjs",

@@ -11,7 +11,13 @@ type Job = {
   expires_at: string;
   snapshot_at: string | null;
   row_count: number | null;
-  filters: { format: string; timezone: string; from?: string; to?: string };
+  filters: {
+    dataset?: string;
+    format: string;
+    timezone: string;
+    from?: string;
+    to?: string;
+  };
 };
 export default async function Page({
   params,
@@ -51,8 +57,8 @@ export default async function Page({
       <section className="m-panel">
         <p>
           {ar
-            ? "حد التقارير الخلفية ٢٠٠٠٠ طلب و٨ ميغابايت. طلب واحد نشط و١٠ طلبات خلال ٢٤ ساعة لكل تثبيت. تنتهي الملفات بعد ٢٤ ساعة من الطلب. تُقرأ المحاسبة عند بدء الإنشاء؛ لا تُستأنف المحاولات المتوقفة تلقائيًا."
-            : "Background limit: 20,000 orders / 8 MiB. One active job and 10 requests per rolling 24 hours per installation. Files expire 24 hours after request. Accounting is read when generation starts; abandoned attempts are not automatically retried."}
+            ? "حد التقارير الخلفية ٢٠٠٠٠ طلب أو حركة و٨ ميغابايت. طلب واحد نشط و١٠ طلبات خلال ٢٤ ساعة لكل تثبيت. تنتهي الملفات بعد ٢٤ ساعة من الطلب. تُقرأ المحاسبة عند بدء الإنشاء؛ لا تُستأنف المحاولات المتوقفة تلقائيًا."
+            : "Background limit: 20,000 orders or movement events / 8 MiB. One active job and 10 requests per rolling 24 hours per installation. Files expire 24 hours after request. Accounting is read when generation starts; abandoned attempts are not automatically retried."}
         </p>
         <a href={`/${locale}/reports/jobs`}>
           {ar ? "تحديث الحالة" : "Refresh status"}
@@ -85,6 +91,16 @@ export default async function Page({
                 {(states[job.state] || ["Unavailable", "غير متاح"])[ar ? 1 : 0]}
               </p>
               <dl>
+                <dt>{ar ? "نوع التقرير" : "Report dataset"}</dt>
+                <dd>
+                  {job.filters.dataset === "movements"
+                    ? ar
+                      ? "حركات القبض والاسترداد"
+                      : "Capture/refund movements"
+                    : ar
+                      ? "محاسبة الطلبات"
+                      : "Order accounting"}
+                </dd>
                 <dt>{ar ? "المنطقة الزمنية" : "Timezone"}</dt>
                 <dd>
                   <bdi>{job.filters.timezone}</bdi>
@@ -111,7 +127,15 @@ export default async function Page({
                     <dd>
                       <bdi>{job.snapshot_at}</bdi>
                     </dd>
-                    <dt>{ar ? "عدد الطلبات" : "Orders"}</dt>
+                    <dt>
+                      {job.filters.dataset === "movements"
+                        ? ar
+                          ? "عدد الحركات"
+                          : "Movement events"
+                        : ar
+                          ? "عدد الطلبات"
+                          : "Orders"}
+                    </dt>
                     <dd>{job.row_count}</dd>
                   </>
                 )}

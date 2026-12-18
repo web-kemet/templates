@@ -51,6 +51,24 @@ module.exports = async function ({ container, db, orderId }) {
     "canceled",
   );
   assert.equal((await jobs.processReportJob(container)).state, "idle");
+  const movement = await jobs.queueReport(container, actor, {
+    format: "xlsx",
+    dataset: "movements",
+    preset: "all",
+    timezone: "Europe/Istanbul",
+  });
+  assert.equal((await jobs.processReportJob(container)).state, "complete");
+  const movementFile = await jobs.downloadReportJob(
+    container,
+    actor,
+    movement.id,
+  );
+  assert.equal(movementFile.dataset, "movements");
+  assert.equal(movementFile.format, "xlsx");
+  assert.ok(movementFile.content.length > 0);
+  assert.ok(
+    (await jobs.readReportJob(container, actor, movement.id)).row_count > 0,
+  );
   const generate = reports.generateAccountingReport;
   try {
     reports.generateAccountingReport = async () => {

@@ -1,13 +1,10 @@
+import { generateMerchantReport } from "./merchant-report-dispatch";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { createHash, randomUUID } from "node:crypto";
 import { reportRange } from "@bubbles/reporting";
-import {
-  generateAccountingReport,
-  reportQuery,
-  REPORT_MAX_BYTES,
-} from "./merchant-reports";
+import { reportQuery, REPORT_MAX_BYTES } from "./merchant-reports";
 const dbFor = (s: MedusaContainer) =>
   s.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
 export function reportActor(value: unknown) {
@@ -56,6 +53,7 @@ export async function queueReport(
     // Pin relative presets when queued; worker delays must not move the requested date cohort.
     const filters = {
       format: query.format,
+      dataset: query.dataset || "accounting",
       timezone: range.timezone,
       preset: range.from ? "custom" : "all",
       ...(range.from ? { from: range.from, to: range.to } : {}),
@@ -173,6 +171,7 @@ export async function downloadReportJob(
     return {
       content: row.content as Buffer,
       format: row.filters.format as "csv" | "xlsx",
+      dataset: row.filters.dataset || "accounting",
     };
   });
 }
@@ -241,7 +240,7 @@ export async function processReportJob(scope: MedusaContainer) {
   });
   if (!job) return { state: "idle" };
   try {
-    const result = await generateAccountingReport(
+    const result = await generateMerchantReport(
       scope,
       reportQuery(job.filters),
       true,

@@ -2,6 +2,8 @@
 
 **Locally verified slice, not complete business analytics, legal invoices or deployment acceptance.** Current whole-project status lives in [Current checklist](CURRENT-CHECKLIST.md).
 
+A separate [capture/refund movement dataset](PAYMENT-MOVEMENT-REPORTS.md) is now available for native events recorded during the selected period. It does not change the order-creation-cohort meaning of this original report. Legacy links/jobs remain compatible.
+
 ## Merchant path
 
 Authenticated dashboard → **Order reports**, `/en/reports` or `/ar/reports`. Choose a named merchant timezone and date preset or inclusive custom dates, review the exact local/UTC boundaries, then download XLSX/CSV. All-retained-history remains subject to the same row limit. Actual download passes through the authenticated fixed-path Next BFF `/api/merchant/reports` to `/admin/merchant-reports`. It never exposes the bearer token to browser JavaScript or a public object URL. No external provider is called.

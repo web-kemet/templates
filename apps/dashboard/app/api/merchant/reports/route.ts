@@ -8,6 +8,7 @@ const headers = {
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   let format = q.get("format");
+  let movements = q.get("dataset") === "movements";
   const job = q.get("job");
   try {
     if (job) {
@@ -39,6 +40,10 @@ export async function GET(req: NextRequest) {
         { status: response.status === 422 ? 422 : 403, headers },
       );
     const type = response.headers.get("content-type")?.split(";")[0];
+    if (job)
+      movements =
+        response.headers.get("content-disposition") ===
+        `attachment; filename="payment-movements-v1.${type === "text/csv" ? "csv" : "xlsx"}"`;
     if (job) {
       if (type === "text/csv") format = "csv";
       else if (
@@ -70,7 +75,7 @@ export async function GET(req: NextRequest) {
           format === "xlsx"
             ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             : "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="order-accounting-v1.${format}"`,
+        "Content-Disposition": `attachment; filename="${movements ? "payment-movements-v1" : "order-accounting-v1"}.${format}"`,
       },
     });
   } catch {
