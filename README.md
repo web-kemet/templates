@@ -170,6 +170,6 @@ Native captured-card staging receipt scope and verification: [NATIVE-CARD-RECEIP
 
 Guarded full-refund/cancellation staging notices: [REFUND-CANCELLATION-NOTICES.md](docs/REFUND-CANCELLATION-NOTICES.md).
 
-Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), not full customer CRUD or deployed acceptance. Overall remains ~67%, not production-ready.
+Customer scope: [locally verified read-only native customer directory](docs/MERCHANT-CUSTOMER-DIRECTORY.md), plus [profile and saved-address editing](docs/MERCHANT-CUSTOMER-EDITOR.md), not account identity/consent management or deployed acceptance. Overall remains ~67%, not production-ready.
 
-Catalog organization: [native collection/category CRUD and product memberships](docs/MERCHANT-TAXONOMY.md) are locally verified in EN/AR/TR, with bounded hierarchy/reference protection. This does not complete customer mutations or advanced promotion management.
+Catalog organization: [native collection/category CRUD and product memberships](docs/MERCHANT-TAXONOMY.md) are locally verified in EN/AR/TR, with bounded hierarchy/reference protection. This does not complete account identity/consent or advanced promotion management.

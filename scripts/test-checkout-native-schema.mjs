@@ -265,6 +265,8 @@ try {
     ["exec", "./native-merchant-taxonomy.cjs"],
     "merchant-taxonomy",
   );
+  await copyFile(resolve(root,"scripts/fixtures/native-customer-editor.cjs"),resolve(project,"native-customer-editor.cjs"));
+  await runMedusa(["exec","./native-customer-editor.cjs"],"customer-editor");
   await runMedusa(["exec", "./native-order-boundary.cjs"], "order");
   // Reload the real payment module with merchant adapters, using the same disposable schema.
   const configPath = resolve(project, "medusa-config.js");

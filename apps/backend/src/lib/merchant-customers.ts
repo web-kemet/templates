@@ -70,14 +70,14 @@ export function customerSearchPattern(q: string) {
     "%"
   );
 }
-const customerFields = {
+export const customerFields = {
   first_name: 200,
   last_name: 200,
   company_name: 200,
   email: 320,
   phone: 80,
 };
-const addressFields = {
+export const addressFields = {
   address_name: 100,
   first_name: 200,
   last_name: 200,

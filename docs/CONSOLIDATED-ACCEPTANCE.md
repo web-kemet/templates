@@ -16,17 +16,17 @@ Each run creates private ignored `.local/acceptance-<uuid>/` logs and `report.js
 
 ## Latest completed local run
 
-Evidence directory: `.local/acceptance-8e162c6a-beb7-44b5-af16-65b65470ca4a/` (ignored; generated files are not a deployable artifact).
+Evidence directory: `.local/acceptance-38595d40-1116-4716-bf8f-055332a909f2/` (ignored; generated files are not a deployable artifact).
 
 | Check | Result | Boundary |
 |---|---|---|
 | Workspace typecheck | PASS | Type/build contracts, not runtime authentication |
 | Backend production build | PASS | No merchant schema migration implied |
-| Focused regression suite | PASS — **80 tests** | Merchant locale/dictionary separation and parity, import, reporting, customer boundaries/projections, taxonomy payload/hierarchy/admission, merchant validation, order/refund/email/provider paths |
-| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import, customer/address/customer-ID-only order reads, native taxonomy workflows/assignments/bounds and private background accounting/movement exports; synthetic provider I/O |
+| Focused regression suite | PASS — **81 tests** | Merchant locale/dictionary separation and parity, import, reporting, customer boundaries/projections, taxonomy payload/hierarchy/admission, merchant validation, order/refund/email/provider paths |
+| Disposable native Medusa schema suite | PASS | Fresh guarded scratch PostgreSQL only; native orders/prices/stock/refunds, Turkish import, customer/address/customer-ID-only order reads, profile/address mutation workflows and preservation guards, native taxonomy workflows/assignments/bounds and private background accounting/movement exports; synthetic provider I/O |
 | Import/report browser suite | PASS | Real components/actions/report BFF with synthetic admin/backend; EN/AR, mobile/RTL/axe/no-JS import/range preview/background job request and private dataset-specific job downloads |
 | Blog browser suite | PASS | Real editor/public components with synthetic data/admin, not deployed publication |
-| Customer browser suite | PASS | Real EN/AR directory/detail pages, synthetic authenticated admin, production-mode Next headers, search/paging, mobile/RTL/axe/no-JS, errors/empty and escaped content; not deployed login |
+| Customer browser suite | PASS | Real EN/AR directory/detail pages, synthetic authenticated admin, production-mode Next headers, search/paging, mobile/RTL/axe/no-JS, errors/empty and escaped content; EN/AR/TR customer editor CRUD/stale/deletion-confirmation and no-JS server actions; not deployed login |
 | Turkish dashboard browser suite | PASS | Real production-mode dashboard/proxy/routes/components/actions/BFF; synthetic admin/auth upstream, 36 populated scenarios, open panels, Turkish glyphs, 320/390/1440px, axe, EN/AR, no-JS, preference/filter/token boundaries, taxonomy CRUD and product membership server actions |
 | Dashboard production build | PASS | EN/AR/TR local build; not deployed authentication acceptance |
 | Storefront production build | PASS | No live purchase/provider acceptance implied |

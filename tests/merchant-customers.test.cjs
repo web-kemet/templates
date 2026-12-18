@@ -149,3 +149,42 @@ test("anonymous/customer/machine actors and malformed requests fail before datab
     assert.equal(res.code, 400);
   }
 });
+test("customer edit commands reject protected fields, missing confirmation, stale-token shapes and ambiguous deletions", () => {
+  const { customerEditCommand: parse } = req(
+    base + "lib/merchant-customer-editor.js",
+  );
+  const profile = {
+    operation: "profile",
+    revision: "a".repeat(64),
+    confirm: true,
+    first_name: " Çağrı ",
+    last_name: "Şen",
+    company_name: "",
+    phone: "",
+  };
+  assert.equal(parse(profile).values.first_name, "Çağrı");
+  for (const patch of [
+    { email: "other@example.test" },
+    { has_account: false },
+    { metadata: {} },
+    { password: "secret" },
+    { accepts_marketing: true },
+    { confirm: false },
+    { revision: "stale" },
+    { first_name: "x".repeat(201) },
+    { phone: "x\nvalue" },
+  ])
+    assert.throws(() => parse({ ...profile, ...patch }));
+  const deletion = {
+    operation: "address_delete",
+    revision: "b".repeat(64),
+    confirm: true,
+    address_id: "cuaddr_fixture",
+    confirm_address_id: "cuaddr_fixture",
+  };
+  assert.equal(parse(deletion).address_id, "cuaddr_fixture");
+  assert.throws(() =>
+    parse({ ...deletion, confirm_address_id: "cuaddr_other" }),
+  );
+  assert.throws(() => parse({ ...deletion, is_default_shipping: true }));
+});

@@ -15,6 +15,10 @@ const config: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      {
+        source: "/:locale/customers/:id/edit",
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      },
     ];
   },
   async rewrites() {

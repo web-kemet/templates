@@ -27,7 +27,7 @@ try {
     resolve(temp, "node_modules"),
     "dir",
   );
-  for (const d of ["app/[locale]/customers/[id]", "components", "lib"])
+  for (const d of ["app/[locale]/customers/[id]/edit", "components", "lib"])
     await mkdir(resolve(temp, d), { recursive: true });
   for (const file of [
     "app/merchant.css",
@@ -35,6 +35,8 @@ try {
     "app/[locale]/customers/[id]/page.tsx",
     "components/merchant-customers.tsx",
     "lib/customer-types.ts",
+    "lib/customer-editor-actions.ts",
+    "app/[locale]/customers/[id]/edit/page.tsx",
   ])
     await copyFile(resolve(root, "apps/dashboard", file), resolve(temp, file));
   await writeFile(
@@ -104,7 +106,7 @@ try {
   };
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `const c=${JSON.stringify(c)},address=${JSON.stringify(address)},order=${JSON.stringify(order)};export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');return {id:'user_synthetic'};}export async function admin(path:string):Promise<any>{const u=new URL('http://fixture.test'+path);if(u.pathname==='/merchant-customers'){const q=u.searchParams.get('q')||'',account=u.searchParams.get('account')||'all',offset=Number(u.searchParams.get('offset')||0);if(q==='fail')throw Error('Unavailable');return {customers:q==='empty'?[]:[{...c,id:offset?'cus_secondFixture':c.id,has_account:account!=='guest'}],count:q==='empty'?0:26,offset,limit:25,filters:{q,account,offset}};}if(u.pathname==='/merchant-customers/'+c.id)return {customer:c,addresses:{items:[address],count:26,offset:Number(u.searchParams.get('address_offset')||0),limit:25},orders:{items:[order,{...order,id:'order_unknownAccounting',display_id:43,accounting:null}],count:21,offset:Number(u.searchParams.get('order_offset')||0),limit:20}};throw Error('Unavailable');}`,
+    `const c=${JSON.stringify(c)},address=${JSON.stringify(address)},order=${JSON.stringify(order)};let revision=1;let addresses=[{...address,address_1:'Fixture street',can_edit:true}];export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');return {id:'user_synthetic'};}export async function admin(path:string,body?:any):Promise<any>{if(path==='/merchant-customers/'+c.id+'/edit'){if(body){if(body.revision!==String(revision)||body.confirm!==true)throw Error('Stale');if(body.operation==='profile'){for(const key of ['first_name','last_name','company_name','phone'])c[key]=body[key];}else if(body.operation==='address_create'){addresses.push({...body,id:'cuaddr_created',can_edit:true});}else if(body.operation==='address_update'){const target=addresses.find(a=>a.id===body.address_id);if(!target)throw Error();Object.assign(target,body);}else if(body.operation==='address_delete'){if(body.confirm_address_id!==body.address_id)throw Error();addresses=addresses.filter(a=>a.id!==body.address_id);}else throw Error();revision++;return {id:c.id};}return {revision:String(revision),address_limit:100,customer:{...c,can_edit:true},addresses,countries:['tr','sa','us']};}const u=new URL('http://fixture.test'+path);if(u.pathname==='/merchant-customers'){const q=u.searchParams.get('q')||'',account=u.searchParams.get('account')||'all',offset=Number(u.searchParams.get('offset')||0);if(q==='fail')throw Error('Unavailable');return {customers:q==='empty'?[]:[{...c,id:offset?'cus_secondFixture':c.id,has_account:account!=='guest'}],count:q==='empty'?0:26,offset,limit:25,filters:{q,account,offset}};}if(u.pathname==='/merchant-customers/'+c.id)return {customer:c,addresses:{items:[address],count:26,offset:Number(u.searchParams.get('address_offset')||0),limit:25},orders:{items:[order,{...order,id:'order_unknownAccounting',display_id:43,accounting:null}],count:21,offset:Number(u.searchParams.get('order_offset')||0),limit:20}};throw Error('Unavailable');}`,
   );
   const probe = createServer();
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
@@ -254,6 +256,108 @@ try {
     await expect(page.locator("main [role=alert]")).toBeVisible();
     assert.equal(await page.evaluate(() => Boolean(window.customerXss)), false);
   }
+  // Production-built real editor page and server action; synthetic adapter only.
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(`${origin}/${locale}/customers/cus_customerFixture/edit`);
+    const profile = page
+      .locator("form")
+      .filter({ has: page.locator("[name=operation][value=profile]") });
+    await expect(profile.locator("[name=first_name]")).toBeVisible();
+    for (const field of [
+      "email",
+      "password",
+      "has_account",
+      "metadata",
+      "accepts_marketing",
+      "is_default_shipping",
+    ])
+      await expect(page.locator(`[name=${field}]`)).toHaveCount(0);
+    assert.equal(await page.locator("img").count(), 0);
+    const stale = await context.newPage();
+    await stale.goto(page.url());
+    await profile.locator("[name=first_name]").fill("Çağrı ıİşğçöü");
+    await profile.locator("[name=confirm]").check();
+    await profile.locator("button").click();
+    await expect(page).toHaveURL(/result=saved/);
+    await expect(page.locator("[name=first_name]").first()).toHaveValue(
+      "Çağrı ıİşğçöü",
+    );
+    const staleForm = stale.locator("form").first();
+    await staleForm.locator("[name=first_name]").fill("STALE MUST NOT SAVE");
+    await staleForm.locator("[name=confirm]").check();
+    await staleForm.locator("button").click();
+    await expect(stale).toHaveURL(/result=error/);
+    await stale.close();
+    const create = page
+      .locator("form")
+      .filter({ has: page.locator("[name=operation][value=address_create]") });
+    await create.locator("[name=first_name]").fill("Yeni müşteri");
+    await create.locator("[name=address_1]").fill("İstiklal Caddesi");
+    await create.locator("[name=city]").fill("İstanbul");
+    await create.locator("[name=country_code]").selectOption("tr");
+    await create.locator("[name=confirm]").check();
+    await create.locator("button").click();
+    await expect(page).toHaveURL(/result=saved/);
+    await expect(
+      page.locator("[name=operation][value=address_update]"),
+    ).toHaveCount(2);
+    let edit = page
+      .locator("form")
+      .filter({ has: page.locator("[name=operation][value=address_update]") })
+      .last();
+    await edit.locator("[name=address_name]").fill("Güncellenmiş adres");
+    await edit.locator("[name=confirm]").check();
+    await edit.locator("button").click();
+    await expect(page).toHaveURL(/result=saved/);
+    await expect(page.locator("[name=address_name]").nth(1)).toHaveValue(
+      "Güncellenmiş adres",
+    );
+    await page.reload();
+    await expect(page.locator("[name=address_name]").nth(1)).toHaveValue(
+      "Güncellenmiş adres",
+    );
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `${locale} editor overflow ${width}`,
+      );
+    }
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      axe.violations.map((v) => ({
+        id: v.id,
+        targets: v.nodes.map((n) => n.target),
+      })),
+      [],
+    );
+    await page.locator("details").last().locator("summary").click();
+    const deletion = page
+      .locator("form")
+      .filter({ has: page.locator("[name=operation][value=address_delete]") })
+      .last();
+    await deletion.locator("[name=confirm_address_id]").fill("cuaddr_wrong");
+    await deletion.locator("[name=confirm]").check();
+    await deletion.locator("button").click();
+    await expect(page).toHaveURL(/result=error/);
+    await page.locator("details").last().locator("summary").click();
+    const confirmed = page
+      .locator("form")
+      .filter({ has: page.locator("[name=operation][value=address_delete]") })
+      .last();
+    await confirmed.locator("[name=confirm_address_id]").fill("cuaddr_created");
+    await confirmed.locator("[name=confirm]").check();
+    await confirmed.locator("button").click();
+    await expect(page).toHaveURL(/result=saved/);
+    await expect(
+      page.locator("[name=operation][value=address_update]"),
+    ).toHaveCount(1);
+  }
   const nojs = await browser.newContext({ javaScriptEnabled: false });
   const p = await nojs.newPage();
   await p.goto(origin + "/en/customers");
@@ -266,10 +370,22 @@ try {
   await expect(p.locator("table")).toContainText(
     "9007199254740993.00000000000000000001",
   );
+  await p.goto(origin + "/tr/customers/cus_customerFixture/edit");
+  await p
+    .locator("form")
+    .first()
+    .locator("[name=first_name]")
+    .fill("JavaScript olmadan");
+  await p.locator("form").first().locator("[name=confirm]").check();
+  await p.locator("form").first().locator("button").click();
+  await expect(p).toHaveURL(/result=saved/);
+  await expect(
+    p.locator("form").first().locator("[name=first_name]"),
+  ).toHaveValue("JavaScript olmadan");
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(
-    "PASS native customer page/components with synthetic admin: EN/AR directory/search/pagination/profile/addresses/scoped-order accounting, exact decimals, escaped content, empty/error states, 320–1440px/RTL/axe, privacy headers and no-JavaScript search/detail. Not real login/deployment acceptance.",
+    "PASS native customer page/components with synthetic admin: EN/AR directory/search/pagination/profile/addresses/scoped-order accounting, exact decimals, escaped content, empty/error states, 320–1440px/RTL/axe, privacy headers and no-JavaScript search/detail. EN/AR/TR editor profile/address CRUD, stale forms, exact deletion confirmation, protected fields, mobile/RTL/axe and no-JavaScript server actions. Not real login/deployment acceptance.",
   );
 } finally {
   if (browser) await browser.close();

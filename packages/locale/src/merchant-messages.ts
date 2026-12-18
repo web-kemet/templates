@@ -4940,6 +4940,94 @@ export const merchantMessages = {
     ar: "الصفحة",
     tr: "Sayfa",
   },
+  customerEditorTitle: {
+    en: "Edit customer",
+    ar: "تعديل العميل",
+    tr: "Müşteriyi düzenle",
+  },
+  customerEditorBack: {
+    en: "Back to customer",
+    ar: "العودة إلى العميل",
+    tr: "Müşteriye dön",
+  },
+  customerEditorNote: {
+    en: "Email, account identity, passwords, consent and default-address settings cannot be changed here. Existing orders keep their original addresses. Deleting a default address does not select a replacement.",
+    ar: "لا يمكن تغيير البريد الإلكتروني أو هوية الحساب أو كلمة المرور أو الموافقات أو إعدادات العنوان الافتراضي هنا. تحتفظ الطلبات السابقة بعناوينها الأصلية. حذف العنوان الافتراضي لا يحدد بديلاً.",
+    tr: "E-posta, hesap kimliği, parola, izinler ve varsayılan adres ayarları burada değiştirilemez. Mevcut siparişlerin adresleri korunur. Varsayılan adres silindiğinde yerine başka adres seçilmez.",
+  },
+  customerEditorProfile: { en: "Profile", ar: "الملف الشخصي", tr: "Profil" },
+  customerEditorCreate: {
+    en: "Add saved address",
+    ar: "إضافة عنوان محفوظ",
+    tr: "Kayıtlı adres ekle",
+  },
+  customerEditorEdit: {
+    en: "Edit saved address",
+    ar: "تعديل العنوان المحفوظ",
+    tr: "Kayıtlı adresi düzenle",
+  },
+  customerEditorRemove: {
+    en: "Delete address",
+    ar: "حذف العنوان",
+    tr: "Adresi sil",
+  },
+  customerEditorConfirm: {
+    en: "I confirm this change",
+    ar: "أؤكد هذا التغيير",
+    tr: "Bu değişikliği onaylıyorum",
+  },
+  customerEditorSave: { en: "Save", ar: "حفظ", tr: "Kaydet" },
+  customerEditorDeleteConfirm: {
+    en: "Type the address ID to confirm deletion",
+    ar: "اكتب معرّف العنوان لتأكيد الحذف",
+    tr: "Silmeyi onaylamak için adres kimliğini yazın",
+  },
+  customerEditorSaved: {
+    en: "Change saved.",
+    ar: "تم حفظ التغيير.",
+    tr: "Değişiklik kaydedildi.",
+  },
+  customerEditorError: {
+    en: "Unable to save. Reload the latest data and check the fields before retrying.",
+    ar: "تعذر الحفظ. أعد تحميل البيانات الأحدث وتحقق من الحقول قبل المحاولة مجددًا.",
+    tr: "Kaydedilemedi. Yeniden denemeden önce güncel verileri yükleyip alanları kontrol edin.",
+  },
+  customerEditorUnavailable: {
+    en: "Editing unavailable. The record may exceed safe editing limits.",
+    ar: "التعديل غير متاح. قد يتجاوز السجل حدود التعديل الآمن.",
+    tr: "Düzenleme kullanılamıyor. Kayıt güvenli düzenleme sınırlarını aşmış olabilir.",
+  },
+  customerEditorField0: { en: "First name", ar: "الاسم الأول", tr: "Ad" },
+  customerEditorField1: { en: "Last name", ar: "اسم العائلة", tr: "Soyad" },
+  customerEditorField2: { en: "Company", ar: "الشركة", tr: "Şirket" },
+  customerEditorField3: { en: "Phone", ar: "الهاتف", tr: "Telefon" },
+  customerEditorField4: {
+    en: "Address name",
+    ar: "اسم العنوان",
+    tr: "Adres adı",
+  },
+  customerEditorField5: {
+    en: "Street address",
+    ar: "عنوان الشارع",
+    tr: "Açık adres",
+  },
+  customerEditorField6: {
+    en: "Address line 2",
+    ar: "سطر العنوان الثاني",
+    tr: "Adres satırı 2",
+  },
+  customerEditorField7: { en: "City", ar: "المدينة", tr: "Şehir" },
+  customerEditorField8: { en: "Province", ar: "المنطقة", tr: "İl / bölge" },
+  customerEditorField9: {
+    en: "Postal code",
+    ar: "الرمز البريدي",
+    tr: "Posta kodu",
+  },
+  customerEditorField10: {
+    en: "Country code",
+    ar: "رمز الدولة",
+    tr: "Ülke kodu",
+  },
 } as const satisfies Record<string, { en: string; ar: string; tr: string }>;
 export type MerchantMessageKey = keyof typeof merchantMessages;
 export function message(

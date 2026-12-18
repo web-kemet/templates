@@ -187,6 +187,9 @@ export function MerchantCustomerDetail({
               <bdi>{name(c, locale)}</bdi>
             </h2>
             <p>{message(locale, "m0160")}</p>
+            <a href={`/${locale}/customers/${c.id}/edit`}>
+              {message(locale, "customerEditorTitle")}
+            </a>
             {c.display_shortened && <Shortened locale={locale} />}
             <dl>
               <dt>{message(locale, "m0161")}</dt>
