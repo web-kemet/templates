@@ -1,3 +1,4 @@
+import { OwnerConfirmationNotice } from "../../../../components/owner-confirmation-notice";
 import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -258,6 +259,7 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="orders">
       <h1>{t.title}</h1>
+      <OwnerConfirmationNotice locale={locale} />
       <p>{t.notice}</p>
       {result && (
         <p role="status">

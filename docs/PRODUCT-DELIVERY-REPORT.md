@@ -1,3 +1,11 @@
+## Latest milestone: shared-native-backend post-purchase browser acceptance
+
+Closed the local customer-to-merchant browser gap: actual storefront customer login/request, dashboard merchant login/request recording/approval/inspection/refund and customer recorded status use one native backend/database. Production frontends retain their actual adapters; Medusa API loaders and password/bearer authentication are real. Payment and Brevo HTTP remain synthetic. Original checkout/capture/shipping are prepared through native services, not browser-entered.
+
+Fixed inherited login referrer metadata that blocked the native login Origin check; cross-site login remains rejected. Added EN/AR/TR confirmation-rate notices without changing/bypassing the existing security budget. Verified one refund POST, unchanged stock/payment/captures and four actual lifecycle notifications for the browser-created records.
+
+Opt-in full native/shared-browser run PASS, repository typecheck 4/4 PASS, focused tests 40/40 PASS, broader EN/AR/TR dashboard browser PASS. Reproduction, cooldown/runtime and remaining boundaries: [integration checkpoint](ORDER-TO-REFUND-INTEGRATION.md). Overall remains approximately **60%**, not a test-count score. Actual-provider/deployed acceptance, browser checkout/shipment entry and backup/rollback remain open; VPS paused.
+
 ## Latest local integration checkpoint: customer return/refund notices
 
 The existing native order/return/refund fixture now consumes its actual events through the unified lifecycle worker, real Medusa notification module and synthetic Brevo HTTP. Fixed notification eligibility to require refund status `succeeded`; pending/failed/canceled refunds cannot emit a recorded-refund notice. No duplicate email worker was added.

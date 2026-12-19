@@ -1,3 +1,4 @@
+import { OwnerConfirmationNotice } from "../../../../../components/owner-confirmation-notice";
 import { randomBytes } from "node:crypto";
 import { MerchantSubmit } from "../../../../../components/merchant-submit";
 import { notFound, redirect } from "next/navigation";
@@ -136,6 +137,7 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="orders">
       <h1>{t.title}</h1>
+      <OwnerConfirmationNotice locale={locale} />
       <p role="note">{t.notice}</p>
       <form method="get" className="m-panel">
         <input type="hidden" name="order_id" value={q.order_id || ""} />

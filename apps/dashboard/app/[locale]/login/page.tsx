@@ -4,6 +4,9 @@ import { redirect, notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { currentMerchant } from "../../../lib/medusa-admin";
 import { MerchantSubmit } from "../../../components/merchant-submit";
+// Native form POST must retain its same-origin Origin header for the login CSRF check.
+// Do not send the login URL as a referrer to other origins.
+export const metadata = { referrer: "same-origin" as const };
 export default async function Page({
   params,
   searchParams,

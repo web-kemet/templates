@@ -61,6 +61,11 @@ module.exports = async function ({ container }) {
       const iyziAuth = (libPath) =>
         require(base + "/integrations/iyzico/client.js")[libPath];
       globalThis.fetch = async (url, request) => {
+        if (
+          new URL(url).hostname !== "api.moyasar.com" &&
+          new URL(url).hostname !== "sandbox-api.iyzipay.com"
+        )
+          return oldFetch(url, request);
         const parsed = new URL(url);
         const method = request.method || "GET";
         if (gateway === "moyasar") {
@@ -445,6 +450,11 @@ module.exports = async function ({ container }) {
       const partialSuccess = await paid("selected"),
         partialUnknown = await paid("selected"),
         partialConfirmed = await paid("selected");
+      const browserOrder =
+        gateway === "moyasar" && process.env.CHECKOUT_SHARED_BROWSER_ROOT
+          ? await paid("selected")
+          : null;
+      if (browserOrder) partialIds.add(browserOrder.remoteId);
       for (const v of [partialSuccess, partialUnknown, partialConfirmed])
         partialIds.add(v.remoteId);
       const stockBefore = await db("inventory_level")
@@ -749,6 +759,22 @@ module.exports = async function ({ container }) {
         posts: (id) => refundPosts.get(id) || 0,
         enableSequence: (id) => sequentialIds.add(id),
       });
+      if (browserOrder)
+        await require(
+          process.env.CHECKOUT_SHARED_BROWSER_ROOT +
+            "/scripts/fixtures/native-shared-browser.cjs",
+        )({
+          container,
+          value: browserOrder,
+          channelId: channel.id,
+          root: process.env.CHECKOUT_SHARED_BROWSER_ROOT,
+        });
+      if (browserOrder)
+        assert.equal(
+          refundPosts.get(browserOrder.remoteId),
+          1,
+          "browser refund POST exactly once",
+        );
       assert.ok(readCalls > 0);
       assert.ok(creates >= 3);
       console.log(

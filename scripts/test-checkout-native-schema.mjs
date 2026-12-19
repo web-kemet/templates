@@ -113,6 +113,9 @@ try {
             PATH: process.env.PATH,
             HOME: process.env.HOME,
             NODE_ENV: "test",
+            ...(process.env.CHECKOUT_SHARED_BROWSER === "true"
+              ? { CHECKOUT_SHARED_BROWSER_ROOT: root }
+              : {}),
             MEDUSA_DISABLE_TELEMETRY: "true",
             DATABASE_URL: databaseUrl,
             JWT_SECRET: randomBytes(32).toString("hex"),
@@ -144,10 +147,13 @@ try {
           if (error.code !== "ESRCH") throw error;
         }
       };
-      const timer = setTimeout(() => {
-        stop("SIGTERM");
-        hardTimer = setTimeout(() => stop("SIGKILL"), 5000);
-      }, 90000);
+      const timer = setTimeout(
+        () => {
+          stop("SIGTERM");
+          hardTimer = setTimeout(() => stop("SIGKILL"), 5000);
+        },
+        process.env.CHECKOUT_SHARED_BROWSER === "true" ? 600000 : 90000,
+      );
       for (const stream of [child.stdout, child.stderr])
         stream.on("data", (data) => logs.push(data.toString()));
       child.once("error", (err) => {
