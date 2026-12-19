@@ -66,7 +66,6 @@ account address service, not a new index/database.
 ## Remaining gates
 
 Full signed-in purchase → order/history → shipment/return/refund UI journey remains open.
-The older cart-coupled customer regression still needs its explicit seeded-product
-assumption repaired. Shared login/registration abuse protection, account-change scope,
+The older cart-coupled account regression is now repaired and passes against disposable native Medusa; see [browser checkpoint](CUSTOMER-BROWSER-REGRESSION.md). Shared login/registration abuse protection, account-change scope,
 full no-JavaScript journey acceptance, target HTTPS/Redis/workers and real provider tests
 are not claimed here. VPS changes remain paused.

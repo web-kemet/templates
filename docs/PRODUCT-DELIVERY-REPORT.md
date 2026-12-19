@@ -35,8 +35,9 @@ The previous **~73%** was an informal estimate concentrated on implemented local
 - **Evidence:** backend build, full native schema/regional workflows, whole-repo typecheck,
   populated Turkish dashboard production browser suite, actual backend HTTP ownership/
   analytics/scheduled-offer checks passed. Storefront production build and focused EN/AR
-  disabled-mail recovery/anonymous-detail browser checks passed. Older cart-coupled
-  customer browser regression stopped at its unavailable seeded product; not a pass.
+  disabled-mail recovery/anonymous-detail browser checks passed. The previously blocked cart-coupled
+  customer browser regression is now repaired and passes in EN/AR against disposable
+  native Medusa; see the account/cart checkpoint below.
 - **Still blocked on deployment/provider acceptance:** real Brevo account/sender/API key,
   Redis, HTTPS, Docker/target host, actual inboxes and full connected customer journey.
   See [operator/Brevo setup](CUSTOMER-LIFECYCLE-SETUP.md). Templates contain placeholders,
@@ -75,6 +76,20 @@ application, refreshed manual fields, tax calculation, delivery invalidation and
 cross-customer rejection without cart-address mutation. Typecheck, production build and
 focused validation regressions passed. Full purchase/history/returns browser acceptance
 and shared auth abuse protection remain open; VPS changes remain paused.
+
+### Full existing customer account/cart regression restored
+
+`scripts/test-customer.mjs` now discovers/requires an eligible real product and follows
+the current verified add-to-cart feedback rather than assuming a removed redirect.
+The existing EN/AR regression passed against production Next.js + disposable native
+Medusa with cart transfer/item retention, profile/address CRUD, forged cross-customer
+rejection, saved-address checkout/native cart checks, cookie/logout/stale-form guards,
+no-JavaScript login, six widths and automated accessibility. No original ownership/cart
+checks were removed. [Scope, execution options and evidence](CUSTOMER-BROWSER-REGRESSION.md).
+
+New accounts genuinely have empty history. Populated order detail/returns browser and
+actual sandbox purchase-to-history are still open; this is not paid-purchase acceptance.
+Shared auth abuse protection and VPS pause remain unchanged. Overall estimate stays about 50%.
 
 ### Pre-staging gap review
 

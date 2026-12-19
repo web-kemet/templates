@@ -73,9 +73,10 @@ named frontend directories unless fully qualified. Root requirements file is
    default market, provides country selection and revalidates on the server. Unsupported
    existing addresses remain visible/removable; country-service failure pauses edits
    rather than substituting Saudi Arabia. Shipping eligibility is still checkout's job.
-3. **Full customer browser regression remains unaccepted.** `scripts/test-customer.mjs`
-   assumes `bubbles-olive`; the latest full attempt stopped there. Repair its real data
-   dependency without silently skipping cart transfer, ownership or purchase assertions.
+3. **The original account/cart browser regression is restored; populated-order/purchase acceptance remains open.** `scripts/test-customer.mjs`
+   previously assumed `bubbles-olive` and stopped there. It now uses an eligible real
+   product and verifies current add feedback, item retention and ownership. The full
+   EN/AR account/cart suite passes; paid purchase and populated lifecycle remain open.
 4. **Old feature documents can describe superseded states.** `CUSTOMER-ACCOUNTS.md` still
    contained pre-recovery/no-detail claims; it is historical evidence, not the current
    security specification. Current changes are linked explicitly; do not infer missing
@@ -119,3 +120,11 @@ against actual disposable Medusa in EN/AR, including ownership rejection, native
 calculation and delivery-confirmation invalidation. The queue above records the review's
 original sequence; do not count this implementation as still missing. Full purchase/
 history/returns acceptance, shared abuse controls and account changes remain open.
+
+## Full account/cart regression follow-up
+
+The maintained `scripts/test-customer.mjs` passes EN/AR against production Next.js and
+disposable native Medusa without the fixed `bubbles-olive`/obsolete redirect assumptions.
+Cart transfer/item retention, address ownership, saved checkout, logout/no-JS login and
+responsive/accessibility checks pass. [Exact scope](CUSTOMER-BROWSER-REGRESSION.md).
+Populated-order lifecycle UI and paid purchase-to-history remain unaccepted, not skipped.

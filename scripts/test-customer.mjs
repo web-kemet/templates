@@ -1,15 +1,57 @@
 import { storefrontCartCookieName } from "./storefront-cart-cookie.mjs";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { launchBrowser } from "./browser.mjs";
-const base = "http://127.0.0.1:3000",
-  api = "http://127.0.0.1:9000";
-const key = readFileSync("apps/storefront/.env.local", "utf8").match(
-  /^MEDUSA_PUBLISHABLE_KEY=(.*)$/m,
-)[1];
+const base = process.env.CUSTOMER_TEST_BASE_URL || "http://127.0.0.1:3000",
+  api = process.env.CUSTOMER_TEST_BACKEND_URL || "http://127.0.0.1:9000";
+const key =
+  process.env.CUSTOMER_TEST_PUBLISHABLE_KEY ||
+  readFileSync("apps/storefront/.env.local", "utf8").match(
+    /^MEDUSA_PUBLISHABLE_KEY=(.*)$/m,
+  )?.[1];
+assert.ok(key, "A real test Store API key is required");
+// Do not silently create/modify catalog data or substitute a fictional product.
+// Explicit fixture handle wins; otherwise choose a real published unmanaged/in-stock variant.
+const catalogResponse = await fetch(`${api}/store/commerce-settings`, {
+  headers: { "x-publishable-api-key": key },
+});
+assert.equal(catalogResponse.status, 200, "Configured test market is required");
+const market = await catalogResponse.json();
+const productsResponse = await fetch(
+  `${api}/store/products?limit=100&region_id=${encodeURIComponent(market.region_id)}&fields=id,handle,*variants.calculated_price,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder`,
+  { headers: { "x-publishable-api-key": key } },
+);
+assert.equal(productsResponse.status, 200, "Real test catalog is required");
+const products = (await productsResponse.json()).products;
+const usable = (p) =>
+  p.variants?.some(
+    (v) =>
+      v.calculated_price?.calculated_amount != null &&
+      (!v.manage_inventory || v.allow_backorder || v.inventory_quantity > 0),
+  );
+const product = process.env.CUSTOMER_TEST_PRODUCT_HANDLE
+  ? products.find(
+      (p) => p.handle === process.env.CUSTOMER_TEST_PRODUCT_HANDLE && usable(p),
+    )
+  : products.find(usable);
+assert.ok(
+  product,
+  "No eligible real product in test catalog; provision the isolated fixture or supply CUSTOMER_TEST_PRODUCT_HANDLE. Cart assertions are not skipped.",
+);
+mkdirSync(".local/ui-checks", { recursive: true });
+const cleanupAccounts = JSON.parse(
+  readFileSync(
+    process.env.CUSTOMER_TEST_ACCOUNTS_FILE || ".local/accounts.json",
+    "utf8",
+  ),
+);
+assert.ok(
+  cleanupAccounts.admin?.email && cleanupAccounts.admin?.password,
+  "Private test cleanup credentials are required before creating customers",
+);
 const created = [];
 const browser = await launchBrowser();
 async function customerData(context) {
@@ -45,6 +87,11 @@ async function register(page, context, locale) {
   return { ...credentials, id: customer.id };
 }
 async function fillAddress(form, label) {
+  const countries = await form
+    .locator("[name=country_code] option")
+    .evaluateAll((options) => options.map((o) => o.value).filter(Boolean));
+  assert.ok(countries.length, "Configured address-book country is required");
+  await form.locator("[name=country_code]").selectOption(countries[0]);
   for (const [name, value] of Object.entries({
     address_name: label,
     first_name: "Development",
@@ -94,8 +141,17 @@ try {
       (await context.cookies()).some((c) => c.name === "bubbles-customer"),
       false,
     );
-    await page.goto(`${base}/${locale}/products/bubbles-olive`);
+    await page.goto(
+      `${base}/${locale}/products/${encodeURIComponent(product.handle)}`,
+    );
+    const addedVariant = await page
+      .locator(".f-product-options input[name=variant]:checked")
+      .inputValue();
     await page.locator(".f-product-options").getByRole("button").click();
+    await expect(
+      page.locator(".f-product-options .f-add-feedback"),
+    ).toContainText(ar ? "أُضيف المنتج إلى سلّتك." : "Item added to your cart.");
+    await page.locator(".f-product-options .f-add-feedback a").click();
     await page.waitForURL(`**/${locale}/cart`);
     const credentials = await register(page, context, locale);
     assert.equal(
@@ -114,6 +170,12 @@ try {
       linked.cart.customer_id,
       credentials.id,
       "guest cart belongs to signed-in customer",
+    );
+    assert.ok(
+      linked.cart.items.some(
+        (item) => item.variant_id === addedVariant && item.quantity === 1,
+      ),
+      "The actual added item survives guest cart transfer",
     );
     const cookie = (await context.cookies()).find(
       (c) => c.name === "bubbles-customer",
@@ -162,6 +224,27 @@ try {
     await expect(page.locator(".f-saved-address address")).toContainText(
       "Test city",
     );
+    // Apply the saved address to the genuinely transferred cart, then check native state.
+    await page.goto(`${base}/${locale}/checkout`);
+    const saved = page.locator("[data-saved-checkout-address]");
+    await expect(saved).toBeVisible();
+    await saved.locator("[name=saved_address]").selectOption(addressId);
+    await saved.locator("[name=confirm]").check();
+    await saved.getByRole("button").click();
+    await expect(saved.locator("[role=status]")).toBeVisible();
+    await expect(page.locator("input[name=city]")).toHaveValue("Test city");
+    const appliedResponse = await fetch(
+      `${api}/store/carts/${cartCookie.value}?fields=+customer_id`,
+      { headers: { "x-publishable-api-key": key } },
+    );
+    assert.equal(appliedResponse.status, 200);
+    const applied = (await appliedResponse.json()).cart;
+    assert.equal(applied.customer_id, credentials.id);
+    assert.equal(applied.shipping_address.city, "Test city");
+    assert.equal(applied.billing_address.city, "Test city");
+    assert.equal(applied.metadata.checkout_delivery_revision, null);
+    await accessibility(page);
+    await page.goto(`${base}/${locale}/account`);
     for (const width of [320, 390, 768, 820, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(
@@ -248,18 +331,17 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
     console.log(
-      `PASS customer ${locale}: register, rejected login, profile save/reload, own-address CRUD, cross-customer mutation rejected, real empty orders, HttpOnly session, logout/cart clear, no-JS login, invalid-session guard, six widths, axe, no hydration errors.`,
+      `PASS customer ${locale}: register, rejected login, profile save/reload, own-address CRUD, cross-customer mutation rejected, saved-address checkout/native cart ownership and delivery invalidation, real empty orders, HttpOnly session, logout/cart clear, no-JS login, invalid-session guard, six widths, axe, no hydration errors.`,
     );
   }
 } finally {
   await browser.close();
   // Only delete customers created by this test; credentials/tokens are never printed.
   if (created.length) {
-    const accounts = JSON.parse(readFileSync(".local/accounts.json", "utf8"));
     const auth = await fetch(`${api}/auth/user/emailpass`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(accounts.admin),
+      body: JSON.stringify(cleanupAccounts.admin),
     }).then((r) => r.json());
     assert.ok(auth.token, "cleanup authentication");
     for (const id of created) {

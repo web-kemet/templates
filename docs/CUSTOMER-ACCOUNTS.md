@@ -1,5 +1,7 @@
 # Customer accounts continuation — 2026-12-09
 
+> Restored full account/cart browser regression: [current scope and evidence](CUSTOMER-BROWSER-REGRESSION.md).
+>
 > Owned saved-address checkout follow-up: [behavior and evidence](SAVED-ADDRESS-CHECKOUT.md).
 >
 > Interrupted signup follow-up: [registration recovery](CUSTOMER-REGISTRATION-RECOVERY.md).
