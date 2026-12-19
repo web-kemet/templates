@@ -176,3 +176,62 @@ export function reviewDecisionCommand(raw: unknown) {
     reason: String(reason),
   };
 }
+
+export function returnCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid return");
+  const b = raw as Record<string, any>;
+  if (
+    Object.keys(b).sort().join() !==
+      "action,command_id,confirmation,items,mfa_code,password,request_id,revision" ||
+    b.confirmation !== "record_physical_return_no_money_or_stock" ||
+    !["request", "approve", "reject", "inspect"].includes(b.action) ||
+    typeof b.request_id !== "string" ||
+    !/^[a-f0-9]{32}$/.test(b.request_id)
+  )
+    throw Error("Invalid return command");
+  const items = b.items;
+  if (!Array.isArray(items) || items.length < 1 || items.length > 100)
+    throw Error("Invalid return lines");
+  for (const i of items) {
+    if (
+      !i ||
+      typeof i !== "object" ||
+      Array.isArray(i) ||
+      Object.keys(i).sort().join() !==
+        (b.action === "inspect"
+          ? "damaged,line_item_id,quantity,restockable"
+          : "line_item_id,quantity") ||
+      typeof i.line_item_id !== "string" ||
+      !/^ordli_[A-Za-z0-9]{1,100}$/.test(i.line_item_id) ||
+      !Number.isSafeInteger(i.quantity) ||
+      i.quantity < 1 ||
+      i.quantity > 1000000 ||
+      (b.action === "inspect" &&
+        (!Number.isSafeInteger(i.restockable) ||
+          !Number.isSafeInteger(i.damaged) ||
+          i.restockable < 0 ||
+          i.damaged < 0 ||
+          i.restockable + i.damaged !== i.quantity))
+    )
+      throw Error("Invalid return line");
+  }
+  if (new Set(items.map((i) => i.line_item_id)).size !== items.length)
+    throw Error("Duplicate return line");
+  const identity = orderOperationCommand({
+    password: b.password,
+    mfa_code: b.mfa_code,
+    command_id: b.command_id,
+    revision: b.revision,
+    kind: "fulfill",
+    confirmation: "request_review_only_no_execution",
+  });
+  return {
+    ...identity,
+    action: String(b.action),
+    request_id: b.request_id,
+    items: items
+      .map((i) => ({ ...i }))
+      .sort((a, b) => a.line_item_id.localeCompare(b.line_item_id)),
+  };
+}

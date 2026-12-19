@@ -235,7 +235,143 @@ module.exports = async function ({ container, orderId }) {
     await db("order_transaction").where({ order_id: orderId }).orderBy("id"),
     transactions,
   );
+  // Roll back physical-return acceptance so downstream original full-refund fixture remains unchanged.
+  await assert.rejects(
+    db.transaction(async (trx) => {
+      const scope = {
+        resolve: (key) =>
+          key === ContainerRegistrationKeys.PG_CONNECTION
+            ? trx
+            : container.resolve(key),
+      };
+      process.env.MERCHANT_RETURNS_ENABLED = "true";
+      const { readReturns, recordReturn } = lib("returns");
+      const revision = async () =>
+        (
+          await trx.raw("select merchant_return_revision(?) revision", [
+            orderId,
+          ])
+        ).rows[0].revision;
+      let serial = 200;
+      const make = async (action, items, request = "a".repeat(32)) => ({
+        action,
+        items,
+        request_id: request,
+        command_id: (serial++).toString(16).padStart(32, "0"),
+        revision: await revision(),
+        password: "synthetic-only",
+        mfa_code: "",
+        confirmation: "record_physical_return_no_money_or_stock",
+      });
+      const items = [{ line_item_id: line.id, quantity: 1 }];
+      const first = await make("request", items);
+      const r = await recordReturn(scope, actor, orderId, first);
+      assert.equal(
+        (await recordReturn(scope, actor, orderId, first)).replay,
+        true,
+      );
+      const rejectSafe = async (fn) => {
+        await assert.rejects(
+          trx.transaction(async (nested) =>
+            fn({
+              resolve: (key) =>
+                key === ContainerRegistrationKeys.PG_CONNECTION
+                  ? nested
+                  : container.resolve(key),
+            }),
+          ),
+        );
+      };
+      await rejectSafe((sc) =>
+        recordReturn(sc, actor, orderId, {
+          ...first,
+          command_id: "f".repeat(32),
+        }),
+      );
+      await rejectSafe(async (sc) =>
+        recordReturn(
+          sc,
+          actor,
+          orderId,
+          await make(
+            "request",
+            [{ line_item_id: line.id, quantity: 2 }],
+            "b".repeat(32),
+          ),
+        ),
+      );
+      await recordReturn(scope, actor, orderId, await make("approve", items));
+      await rejectSafe(async (sc) =>
+        recordReturn(sc, actor, orderId, await make("reject", items)),
+      );
+      await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make("inspect", [{ ...items[0], restockable: 1, damaged: 0 }]),
+      );
+      await rejectSafe(async (sc) =>
+        recordReturn(
+          sc,
+          actor,
+          orderId,
+          await make("inspect", [{ ...items[0], restockable: 1, damaged: 0 }]),
+        ),
+      );
+      await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make("request", items, "c".repeat(32)),
+      );
+      await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make("reject", items, "c".repeat(32)),
+      );
+      await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make("request", items, "d".repeat(32)),
+      );
+      assert.equal(
+        Number(
+          (
+            await trx("merchant_return_event")
+              .where({ order_id: orderId })
+              .count("* as n")
+              .first()
+          ).n,
+        ),
+        6,
+      );
+      assert.equal(
+        Number(
+          (await trx("inventory_level").where({ id: level.id }).first())
+            .stocked_quantity,
+        ),
+        Number(level.stocked_quantity) - 2,
+      );
+      await rejectSafe((sc) =>
+        sc
+          .resolve(
+            ContainerRegistrationKeys.PG_CONNECTION,
+          )("merchant_return_event")
+          .where({ id: r.id })
+          .update({ action: "reject" }),
+      );
+      await rejectSafe((sc) =>
+        sc
+          .resolve(ContainerRegistrationKeys.PG_CONNECTION)
+          .raw("truncate merchant_return_event"),
+      );
+      throw Error("physical return acceptance rollback");
+    }),
+    /physical return acceptance rollback/,
+  );
   console.log(
-    "Native conventional selected shipping PASS: original captured/pinned merchant payment -> atomic enrollment + selected quantity -> residual reservation -> second shipment; crash/duplicate/stale/over/tamper rejection; disabled new commands preserve history/replay; payment/captures/transactions unchanged.",
+    "Native physical returns PASS: bounded requests, approval/rejection, exactly-once inspection, immutable journal; no inventory or payment effects. Native conventional selected shipping PASS: original captured/pinned merchant payment -> atomic enrollment + selected quantity -> residual reservation -> second shipment; crash/duplicate/stale/over/tamper rejection; disabled new commands preserve history/replay; payment/captures/transactions unchanged.",
   );
 };

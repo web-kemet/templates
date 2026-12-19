@@ -1,0 +1,309 @@
+import { notFound, redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
+import { isLocale } from "@bubbles/locale/merchant";
+import { message } from "@bubbles/locale/merchant-messages";
+import { admin, requireMerchant } from "../../../../lib/medusa-admin";
+import { MerchantShell } from "../../../../components/merchant-shell";
+import { MerchantSubmit } from "../../../../components/merchant-submit";
+export const dynamic = "force-dynamic";
+export const metadata = { referrer: "same-origin" as const };
+const labels = {
+  en: {
+    title: "Physical returns",
+    notice:
+      "Record requests, decisions and receipt inspection only. This does not refund or restock inventory.",
+    request: "Request return",
+    approve: "Approve",
+    reject: "Reject",
+    inspect: "Record received inspection",
+    quantity: "Return quantity",
+    restockable: "Restockable units",
+    damaged: "Damaged units",
+    confirm: "Confirm physical return record; no money or stock changes",
+    reload: "Reload and check history before retrying.",
+    saved: "Return record saved.",
+    unavailable: "Returns unavailable",
+    requestState: "Requested",
+    approveState: "Approved",
+    rejectState: "Rejected",
+    inspectState: "Inspected",
+  },
+  tr: {
+    title: "Fiziksel iadeler",
+    notice:
+      "Yalnızca talep, karar ve teslim alma kontrolünü kaydeder. Para iadesi yapmaz veya stoku artırmaz.",
+    request: "İade talebi oluştur",
+    approve: "Onayla",
+    reject: "Reddet",
+    inspect: "Teslim alma kontrolünü kaydet",
+    quantity: "İade adedi",
+    restockable: "Yeniden stoklanabilir adet",
+    damaged: "Hasarlı adet",
+    confirm: "Fiziksel iade kaydını onaylıyorum; para veya stok değişmez",
+    reload: "Tekrar denemeden önce yenileyin ve geçmişi kontrol edin.",
+    saved: "İade kaydı kaydedildi.",
+    unavailable: "İadeler kullanılamıyor",
+    requestState: "Talep edildi",
+    approveState: "Onaylandı",
+    rejectState: "Reddedildi",
+    inspectState: "Kontrol edildi",
+  },
+  ar: {
+    title: "المرتجعات الفعلية",
+    notice:
+      "تسجيل الطلب والقرار وفحص الاستلام فقط. لا تُنفّذ استردادًا ماليًا أو زيادة في المخزون.",
+    request: "طلب إرجاع",
+    approve: "موافقة",
+    reject: "رفض",
+    inspect: "تسجيل فحص الاستلام",
+    quantity: "كمية الإرجاع",
+    restockable: "وحدات قابلة لإعادة التخزين",
+    damaged: "وحدات تالفة",
+    confirm: "تأكيد سجل الإرجاع الفعلي دون تغيير المال أو المخزون",
+    reload: "أعد التحميل وتحقق من السجل قبل المحاولة مجددًا.",
+    saved: "تم حفظ سجل الإرجاع.",
+    unavailable: "المرتجعات غير متاحة",
+    requestState: "مطلوب",
+    approveState: "مقبول",
+    rejectState: "مرفوض",
+    inspectState: "تم الفحص",
+  },
+};
+type Item = {
+  line_item_id: string;
+  quantity: number;
+  restockable?: number;
+  damaged?: number;
+};
+type Event = {
+  id: string;
+  request_id: string;
+  action: string;
+  items: Item[];
+  created_at: string;
+};
+type Order = {
+  id: string;
+  display_id: number;
+  revision: string;
+  lines: { line_item_id: string; title: string; shipped_quantity: number }[];
+  events: Event[];
+};
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ result?: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  await requireMerchant(locale);
+  const t = labels[locale];
+  let data: { orders: Order[] } | undefined;
+  try {
+    data = await admin("/merchant-returns");
+  } catch {}
+  const { result } = await searchParams;
+  async function submit(form: FormData) {
+    "use server";
+    await requireMerchant(locale);
+    let ok = false;
+    try {
+      const id = String(form.get("order_id"));
+      if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
+      const action = String(form.get("action"));
+      const lines = JSON.parse(String(form.get("items")));
+      const items =
+        action === "request"
+          ? [
+              {
+                line_item_id: String(form.get("line_item_id")),
+                quantity: Number(form.get("quantity")),
+              },
+            ]
+          : lines.map((i: Item) =>
+              action === "inspect"
+                ? {
+                    ...i,
+                    restockable: Number(
+                      form.get(`restockable_${i.line_item_id}`),
+                    ),
+                    damaged: Number(form.get(`damaged_${i.line_item_id}`)),
+                  }
+                : i,
+            );
+      await admin(`/merchant-returns/${id}`, {
+        action,
+        items,
+        request_id: form.get("request_id"),
+        revision: form.get("revision"),
+        command_id: form.get("command_id"),
+        confirmation: form.get("confirmation"),
+        password: form.get("password"),
+        mfa_code: form.get("mfa_code") || "",
+      });
+      ok = true;
+    } catch {}
+    redirect(`/${locale}/orders/returns?result=${ok ? "saved" : "reload"}`);
+  }
+  const identity = (o: Order, request: string, items: Item[]) => (
+    <>
+      <input type="hidden" name="order_id" value={o.id} />
+      <input type="hidden" name="revision" value={o.revision} />
+      <input
+        type="hidden"
+        name="command_id"
+        value={randomBytes(16).toString("hex")}
+      />
+      <input type="hidden" name="request_id" value={request} />
+      <input type="hidden" name="items" value={JSON.stringify(items)} />
+      <label>
+        {message(locale, "returnPassword")}
+        <input
+          type="password"
+          name="password"
+          required
+          autoComplete="current-password"
+        />
+      </label>
+      <label>
+        MFA
+        <input name="mfa_code" inputMode="numeric" pattern="[0-9]{6,8}" />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          name="confirmation"
+          required
+          value="record_physical_return_no_money_or_stock"
+        />
+        {t.confirm}
+      </label>
+    </>
+  );
+  return (
+    <MerchantShell locale={locale} active="orders">
+      <h1>{t.title}</h1>
+      <p>{t.notice}</p>
+      {result && <p role="status">{result === "saved" ? t.saved : t.reload}</p>}
+      {!data ? (
+        <p>{t.unavailable}</p>
+      ) : (
+        data.orders.map((o) => (
+          <article key={o.id} className="space-y-4 rounded border p-4">
+            <h2>#{o.display_id}</h2>
+            <form action={submit} className="space-y-3">
+              {identity(o, randomBytes(16).toString("hex"), [])}
+              <input type="hidden" name="action" value="request" />
+              <select name="line_item_id">
+                {o.lines.map((l) => (
+                  <option key={l.line_item_id} value={l.line_item_id}>
+                    {l.title} · {l.shipped_quantity}
+                  </option>
+                ))}
+              </select>
+              <label>
+                {t.quantity}
+                <input
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  required
+                />
+              </label>
+              <MerchantSubmit>{t.request}</MerchantSubmit>
+            </form>
+            {o.events.map((e) => (
+              <section key={e.id}>
+                <p>
+                  {
+                    (
+                      {
+                        request: t.requestState,
+                        approve: t.approveState,
+                        reject: t.rejectState,
+                        inspect: t.inspectState,
+                      } as Record<string, string>
+                    )[e.action]
+                  }{" "}
+                  · {e.created_at}
+                </p>
+                {e.items.map((i) => (
+                  <p key={i.line_item_id}>
+                    {o.lines.find((l) => l.line_item_id === i.line_item_id)
+                      ?.title || i.line_item_id}{" "}
+                    · {i.quantity}
+                    {e.action === "inspect" &&
+                      ` · ${t.restockable}: ${i.restockable} · ${t.damaged}: ${i.damaged}`}
+                  </p>
+                ))}
+              </section>
+            ))}
+            {o.events
+              .filter(
+                (e) =>
+                  !o.events.some(
+                    (n) =>
+                      n.request_id === e.request_id &&
+                      o.events.indexOf(n) > o.events.indexOf(e),
+                  ) && ["request", "approve"].includes(e.action),
+              )
+              .map((e) => (
+                <form key={e.id} action={submit} className="space-y-3">
+                  {identity(o, e.request_id, e.items)}
+                  {e.action === "approve" ? (
+                    <>
+                      <input type="hidden" name="action" value="inspect" />
+                      {e.items.map((i) => (
+                        <fieldset key={i.line_item_id}>
+                          <legend>
+                            {
+                              o.lines.find(
+                                (l) => l.line_item_id === i.line_item_id,
+                              )?.title
+                            }{" "}
+                            · {i.quantity}
+                          </legend>
+                          <label>
+                            {t.restockable}
+                            <input
+                              type="number"
+                              min="0"
+                              max={i.quantity}
+                              required
+                              name={`restockable_${i.line_item_id}`}
+                            />
+                          </label>
+                          <label>
+                            {t.damaged}
+                            <input
+                              type="number"
+                              min="0"
+                              max={i.quantity}
+                              required
+                              name={`damaged_${i.line_item_id}`}
+                            />
+                          </label>
+                        </fieldset>
+                      ))}
+                      <MerchantSubmit>{t.inspect}</MerchantSubmit>
+                    </>
+                  ) : (
+                    <>
+                      <select name="action">
+                        <option value="approve">{t.approve}</option>
+                        <option value="reject">{t.reject}</option>
+                      </select>
+                      <MerchantSubmit>{t.confirm}</MerchantSubmit>
+                    </>
+                  )}
+                </form>
+              ))}
+          </article>
+        ))
+      )}
+    </MerchantShell>
+  );
+}

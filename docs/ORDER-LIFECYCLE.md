@@ -60,3 +60,5 @@ No real customer delivery, deployed HTTP ownership, distributed runtime/load, pr
 6. Deployed authenticated, provider sandbox, restart/restore and target-load acceptance.
 
 Selected shipping now also supports explicitly enrolled conventional captured test merchant payments: [installation and evidence](CONVENTIONAL-SHIPPING.md). This does not broaden return or partial-refund authority.
+
+Physical return request/approval/rejection/inspection records are now available behind a separate staging flag: [contract and limitations](PHYSICAL-RETURNS.md). These records do not yet restock or refund; active returns block the incompatible existing full-refund path. Full lifecycle delivery remains incomplete.

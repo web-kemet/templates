@@ -519,3 +519,55 @@ test("conventional shipping installation refuses nontransactions and missing nat
     ),
   );
 });
+
+test("physical return projection rejects stock, money, duplicate and invalid inspection quantities", () => {
+  const {
+    returnCommand,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const body = {
+    action: "request",
+    request_id: "a".repeat(32),
+    command_id: "b".repeat(32),
+    revision: "c".repeat(64),
+    password: "synthetic",
+    mfa_code: "",
+    confirmation: "record_physical_return_no_money_or_stock",
+    items: [{ line_item_id: "ordli_test", quantity: 2 }],
+  };
+  assert.equal(returnCommand(body).items[0].quantity, 2);
+  for (const patch of [
+    { amount: 1 },
+    { location_id: "loc_test" },
+    { action: "refund" },
+    { items: [...body.items, ...body.items] },
+    { items: [{ line_item_id: "ordli_test", quantity: 0 }] },
+    {
+      action: "inspect",
+      items: [
+        { line_item_id: "ordli_test", quantity: 2, restockable: 1, damaged: 0 },
+      ],
+    },
+    {
+      action: "inspect",
+      items: [
+        {
+          line_item_id: "ordli_test",
+          quantity: 2,
+          restockable: -1,
+          damaged: 3,
+        },
+      ],
+    },
+  ])
+    assert.throws(() => returnCommand({ ...body, ...patch }));
+  assert.equal(
+    returnCommand({
+      ...body,
+      action: "inspect",
+      items: [
+        { line_item_id: "ordli_test", quantity: 2, restockable: 1, damaged: 1 },
+      ],
+    }).action,
+    "inspect",
+  );
+});

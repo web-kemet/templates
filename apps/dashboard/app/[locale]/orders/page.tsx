@@ -87,6 +87,9 @@ export default async function Page({
         <a href={`/${locale}/orders/reviews`}>
           {message(locale, "reviewTitle")}
         </a>
+        <a href={`/${locale}/orders/returns`}>
+          {message(locale, "returnTitle")}
+        </a>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
         <h2 className="text-xl font-semibold">{message(locale, "m0607")}</h2>

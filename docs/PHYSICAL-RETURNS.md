@@ -1,0 +1,17 @@
+# Physical return records — staging only, incomplete lifecycle
+
+This slice records physical requests, approval/rejection and receipt inspection for supported native orders with selected-shipment history. It deliberately does **not** execute restocking, refund money or change native order-return counters. Do not interpret an inspected restockable count as an inventory increase. Full lifecycle completion still requires guarded exactly-once restocking, partial refunds, customer statuses and notifications.
+
+## Runtime and security
+
+Apply normal migrations and retain existing shipping/payment protections. Existing isolated-staging order-operations policy and `MERCHANT_RETURNS_ENABLED=true` are required. Owner-only API: GET `/admin/merchant-returns`, POST `/admin/merchant-returns/:id`. Writes use trusted origin, password/MFA step-up/throttling and strict bounded command projection; body capped at 20 KB. Dashboard: `/{locale}/orders/returns`, linked from Orders in EN/AR/TR.
+
+Only pending version-1 orders with selected-shipment history are admitted. Requests cannot cumulatively exceed actually shipped quantities. Rejected requests release their requested allowance; approved/inspected requests continue consuming it. Approval or rejection requires a pending request; inspection requires approval and classifies every approved unit exactly once as restockable or damaged. No arbitrary reason/customer/provider/payment/location data is accepted. Limits: 100 lines per event, one million units per line and 400 immutable events per order. Reads are latest 100 orders. This is an owner-recorded request/receipt, not customer self-service or carrier evidence.
+
+The append-only PostgreSQL journal enforces identity, revisions, transitions, quantities and inspection bounds. Request ID is distinct from per-command retry identity. Exact replay is read-only; changed content under the same command conflicts. Cooperative global advisory locking and transaction table barriers serialize writes with financial operations. An existing refund command blocks return records; an unrejected return blocks insertion of the existing full-refund command. Never bypass that block to force a payment refund. Return snapshots are retained evidence; access, backups and retention require deployed review.
+
+## Evidence
+
+Native fixture `scripts/fixtures/native-conventional-shipping.cjs` tests request/replay/stale/over-quantity, approval, illegal rejection, inspection/repeated inspection, rejected allowance reuse, immutable history and unchanged inventory. Runs against native Stripe, Moyasar and iyzico captured/split-shipped orders using rolled-back return transactions so existing refund acceptance remains independent. Focused tests cover strict HTTP projection, forbidden money/stock fields, duplicate lines and invalid inspection sums. All providers in these tests are synthetic HTTP, not real provider acceptance.
+
+The first consolidated run passed nine gates including native schema, production builds and browser suites; failed the localization static gate on inline ternaries. Those labels were moved to the locale dictionary and the targeted localization tests pass. Fresh consolidated evidence `.local/acceptance-5ad70843-acf0-4b42-873b-0cfe3fb32ef2/report.json`: all ten local gates PASS, 86 focused tests; release command exits 2 because deployment acceptance remains BLOCKED/not run. New return controls still need dedicated populated browser interaction coverage; existing dashboard browser coverage alone is not that evidence.

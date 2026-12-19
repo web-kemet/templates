@@ -177,3 +177,5 @@ Catalog organization: [native collection/category CRUD and product memberships](
 Order lifecycle: [native manual delivery confirmation](docs/ORDER-LIFECYCLE.md) is locally verified in EN/AR/TR, including rollback/replay and preservation of stock/accounting. [Selected-item shipments](docs/PARTIAL-FULFILLMENT.md) now preserve residual reservations for supported admission orders and support delivery across split shipments. [Review-intake withdrawal/escalation](docs/ORDER-REVIEW-DECISIONS.md) now preserves history and safely controls eligible shipping, without clearing financial commands. The full lifecycle remains unfinished: returns, partial refunds, conventional-payment partial shipping and wider provider exception handling are not complete.
 
 Conventional captured merchant-payment selected shipping (isolated staging): [contract, explicit installation and local acceptance](docs/CONVENTIONAL-SHIPPING.md). Returns/partial refunds and deployed acceptance remain unfinished.
+
+Physical return request/decision/inspection records: [staging-only contract](docs/PHYSICAL-RETURNS.md). Inspection does not yet execute stock or money changes.

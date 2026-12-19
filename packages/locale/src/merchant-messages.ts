@@ -1,5 +1,11 @@
 // Merchant UI only. Required language parity is checked by TypeScript and locale tests.
 export const merchantMessages = {
+  returnTitle: {
+    en: "Physical returns",
+    tr: "Fiziksel iadeler",
+    ar: "المرتجعات الفعلية",
+  },
+  returnPassword: { en: "Password", tr: "Parola", ar: "كلمة المرور" },
   m0001: {
     en: "Overview",
     ar: "نظرة عامة",
