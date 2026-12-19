@@ -185,3 +185,5 @@ Inspected returns can now be [restocked exactly once at the original shipping po
 [Partial-refund preview and command-scoped read-only evidence](docs/PARTIAL-REFUND-PREVIEW.md) are implemented locally. Previews themselves do not issue refunds or reserve balances. A separate [executable Stripe test-mode path](docs/PARTIAL-REFUND-EXECUTION.md) now handles reservations, one-shot submission, reconciliation and native accounting; other gateways/general tax-discount allocation and deployment verification remain open.
 
 [iyzico and Moyasar inspected-unit partial refunds](docs/REGIONAL-PARTIAL-REFUNDS.md) now execute through their original pinned test accounts with provider-specific receipts, durable reservations and native accounting. These bounded adapters permit one command per payment; unknown response without a verified receipt remains review. Live-money activation is not enabled.
+
+Developer/operator configuration: start with the root [`.env.example`](.env.example) and [environment ownership/setup guide](docs/OPERATOR-ENVIRONMENT.md). For the full-stack Compose candidate copy to `deploy/.env`; the root file is not automatically loaded by every app.

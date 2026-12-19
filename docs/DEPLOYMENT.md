@@ -4,6 +4,8 @@
 
 This is the primary deployment entry point for the current repository source.
 
+For developer/operator-owned infrastructure, email and encryption settings, start with the root [`.env.example`](../.env.example) and [environment setup/ownership guide](OPERATOR-ENVIRONMENT.md). The full-stack wrapper reads `deploy/.env`, not a shared root `.env`.
+
 **Release status:** development candidate, not a production-approved commerce release.
 M5 payment code exists but NOWPayments is unregistered, both source release gates are
 closed. Migration state is installation-specific; inventory and apply additive migrations only through the documented upgrade procedure.

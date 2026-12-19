@@ -1,0 +1,64 @@
+# Developer/operator environment setup
+
+The root [`.env.example`](../.env.example) answers **what you, as the software developer/operator, must provision**. It is a template, not live credentials or a claim of production readiness. One independent installation/database/storage/secret set per merchant remains the deployment model.
+
+## Which file to use
+
+| Execution path | Private configuration file | Example |
+|---|---|---|
+| Full-stack HTTPS Compose candidate | `deploy/.env` | Root `.env.example` or identical `deploy/.env.example` |
+| Backend running directly on the host | `apps/backend/.env` | `apps/backend/.env.example` |
+| Dashboard running directly on the host | `apps/dashboard/.env.local` | `apps/dashboard/.env.example` |
+| Storefront running directly on the host | `apps/storefront/.env.local` | `apps/storefront/.env.example` |
+
+From a new checkout, if `deploy/.env` does not already exist:
+
+```sh
+cp .env.example deploy/.env
+chmod 600 deploy/.env
+```
+
+Do not overwrite an existing installation file. `scripts/compose.sh` explicitly reads `deploy/.env`. Copying the example to root `.env` does **not** configure all three applications; the root Compose file is database-only. App examples are alternatives for host-run processes, not files you must populate as well for Compose. Runtime Compose environment supplies the app settings in containers.
+
+The template's active keys are all referenced by the current `deploy/compose.yaml`. Backend-only payment example names are comments, deliberately not presented as functioning Compose inputs. No real secret files were read or generated to produce this template.
+
+## What you need as the developer/operator
+
+1. **Hosting and DNS:** deployment host, three distinct HTTPS hostnames, TLS contact and an independent client project identity.
+2. **Database/cache:** PostgreSQL and Redis credentials. Compose assembles internal connection URLs; host-run examples need their own reachable `DATABASE_URL`/`REDIS_URL`.
+3. **Application secrets:** independently generated JWT/cookie secrets and an independent backend/dashboard email bridge secret. Generate each separately with `openssl rand -hex 32`.
+4. **Durable media:** S3-compatible bucket, region, access/secret key, public HTTPS file URL and optional compatible endpoint. Use appropriately scoped credentials; backup/recovery remains your responsibility.
+5. **Store API access:** the target Medusa installation's publishable Store API key, obtained through provisioning—not an admin token, provider public key or a value copied from a fixture. Provision the single merchant login separately.
+6. **Transactional email:** a Brevo account/API key and verified sender/domain; configure the provider-requested DNS records. Optional SendGrid is an alternative, not another mandatory account. This path uses the provider API, not SMTP username/password. The configured account may be operator-managed; keep installations/provider permissions isolated appropriately.
+7. **Merchant credential encryption:** independent installation namespace, active key identifier, a securely backed-up keyring and the authorized single merchant's native user ID. Generate each master key with `openssl rand -base64 32`. `PAYMENT_CREDENTIAL_KEYS` is a JSON map whose key identifier matches `PAYMENT_CREDENTIAL_ACTIVE_KEY_ID`; preserve old entries until safe retirement. Master keys belong outside the database and Git.
+
+Not every optional section is needed just to start inspecting the application. Empty secrets are intentionally unusable; do not replace them with sample strings reused across clients. Hostnames and sender examples must be replaced with yours. Never paste secrets, filled env files, rendered Compose configuration or private backups into chat.
+
+## Developer-owned services versus merchant-owned services
+
+| Item | Normal ownership | Where it is configured |
+|---|---|---|
+| Hosting, database, cache, object storage, encryption and bridge keys | You/operator | Deployment secrets/env |
+| Platform verification/recovery sender and Brevo API key | You/operator, or an isolated client-managed service account | Backend deployment configuration; bridge/origin also reach dashboard |
+| Merchant login/password | Merchant; provisioned securely by operator | Authentication system, **not** a shared env login |
+| Stripe, iyzico, Moyasar, NOWPayments payment account credentials | Each merchant's own account | Supported encrypted merchant credential setup; original account pinned to transactions |
+| Your developer payment sandbox credentials | You, for integration work only | Supported sandbox setup; native reference-path examples are backend-only |
+| Apple Pay or other gateway-supported wallets | Gateway/merchant eligibility plus required domain verification | Respective provider/account setup; no universal Apple Pay API key in this app |
+
+A software developer account is not a substitute merchant payment account. Do not collect client payments into a shared developer gateway account. Merchant gateway enable/disable controls still need the underlying installation wiring, supported mode, verified credentials and provider eligibility. Secrets never belong in frontend public environment variables.
+
+## What is actually wired today
+
+- **Compose inputs work for:** hostnames/TLS, PostgreSQL/Redis, application secrets, S3-compatible media, Store API key, auth verification/recovery email configuration and draft merchant-credential vault/probe settings.
+- **Auth email is configurable, not automatically activated:** migrations/security rollout, Redis, trusted HTTPS dashboard origin, matching bridge secret, provider sender/DNS and actual inbox acceptance are required. Only then enable the auth security/email flags. Keep the security rollout flag on if delivery is subsequently paused.
+- **Order email is not wired for activation in this Compose recipe:** receipt, shipment and full-refund/cancellation email flags are explicitly false in `deploy/compose.yaml`. Adding `ORDER_EMAIL_ENABLED=true` to `deploy/.env` alone has no effect. Customer lifecycle notification coverage is also unfinished.
+- **Payments and new order-operation activation are not turnkey in this recipe:** current merchant checkout, return/refund guard installation and provider paths are isolated-staging-only. Relevant code/configuration exists, but the Compose recipe does not forward their activation settings. Extra env lines cannot override literal Compose values or closed source/runtime gates. See [regional partial refunds](REGIONAL-PARTIAL-REFUNDS.md), [payment execution](PARTIAL-REFUND-EXECUTION.md) and the per-app examples for current technical scope.
+- **No fake integrations:** variables historically listed in the backend example for other integrations do not establish completed support. Do not acquire extra Tabby/Tamara/PayTR accounts merely because a placeholder name exists. Fiscal/ZATCA compliance is not activated by an environment value.
+
+These gaps are product/deployment work to finish—not tasks for you to solve by guessing missing keys or running a growing set of internal fixture scripts. Real provider integration verification belongs on the connected staging product. Live activation needs reviewed implementation and release acceptance, not a bulk switch of test keys to live keys.
+
+## Configuration acceptance
+
+Before test deployment: validate the final Compose mapping privately, verify DNS/TLS, provision without demo seeding, apply the documented migrations, check durable media, then exercise real owner/customer sessions and actual Brevo inbox delivery. Confirm backups include the database/media and separately protected historical keyring. Do not expose admin tokens or API secrets in screenshots/logs.
+
+This documentation/template update does not deploy services, create accounts, activate providers, change feature gates or prove Docker runtime acceptance. See [Deployment](DEPLOYMENT.md) and [current delivery checklist](CURRENT-CHECKLIST.md) for the existing deployment procedure and open release gates.
