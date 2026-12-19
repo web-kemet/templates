@@ -17,7 +17,14 @@ export async function readPartialDispatches(scope: MedusaContainer) {
     await trx.raw(
       "set transaction isolation level repeatable read, read only;set local statement_timeout='3000ms'",
     );
-    const candidates = await trx("gateway_admission_accounting as a")
+    const conventionalInstalled = !!(await trx("merchant_shipping_install")
+      .where({ version: 1 })
+      .first());
+    const candidates = await trx(
+      conventionalInstalled
+        ? "merchant_shipping_accounting as a"
+        : "gateway_admission_accounting as a",
+    )
       .join("order as o", "o.id", "a.order_id")
       .whereNull("o.deleted_at")
       .select("o.id", "o.display_id", "o.currency_code")
@@ -30,6 +37,13 @@ export async function readPartialDispatches(scope: MedusaContainer) {
         "select gateway_partial_revision(?) revision",
         [row.id],
       );
+      if (
+        !(await trx("gateway_admission_accounting")
+          .where({ order_id: row.id })
+          .first()) &&
+        process.env.MERCHANT_CONVENTIONAL_SHIPPING_ENABLED !== "true"
+      )
+        rows[0].revision = null;
       const history = await trx("merchant_partial_dispatch")
         .where({ order_id: row.id })
         .select("id", "created_at", "selection")
@@ -72,7 +86,7 @@ export async function dispatchSelectedItems(
     throw Error("Invalid partial dispatch");
   return database(scope).transaction(async (trx) => {
     await trx.raw(
-      `set local lock_timeout='5s';set local statement_timeout='30000ms';select pg_advisory_xact_lock(76124101);lock table inventory_level,reservation_item,stock_location,sales_channel_stock_location,"order",order_item,order_line_item,order_address,order_fulfillment,fulfillment,fulfillment_item,fulfillment_address,merchant_order_dispatch,merchant_order_operation,merchant_order_refund,merchant_order_delivery,merchant_partial_dispatch,merchant_partial_stock_effect in share row exclusive mode`,
+      `set local lock_timeout='5s';set local statement_timeout='30000ms';select pg_advisory_xact_lock(76124101);lock table inventory_level,reservation_item,stock_location,sales_channel_stock_location,"order",order_item,order_line_item,order_address,order_fulfillment,fulfillment,fulfillment_item,fulfillment_address,merchant_order_dispatch,merchant_order_operation,merchant_order_refund,merchant_order_delivery,merchant_partial_dispatch,merchant_partial_stock_effect,merchant_conventional_shipping,payment,capture,refund,order_payment_collection,merchant_payment_session,order_summary,order_credit_line in share row exclusive mode`,
     );
     const prior = await trx("merchant_partial_dispatch")
       .where({ order_id: id, command_id: command.command_id })
@@ -96,6 +110,37 @@ export async function dispatchSelectedItems(
     );
     if (installed.rows[0].n !== 9)
       throw Error("Partial dispatch guards unavailable");
+    const admission = await trx("gateway_admission_accounting")
+      .where({ order_id: id })
+      .select("admission_id")
+      .first();
+    if (!admission) {
+      if (
+        process.env.MERCHANT_CONVENTIONAL_SHIPPING_ENABLED !== "true" ||
+        !(await trx("merchant_shipping_install").where({ version: 1 }).first())
+      )
+        throw Error("Conventional shipping unavailable");
+      const current = await trx.raw(
+        "select gateway_partial_revision(?) revision",
+        [id],
+      );
+      if (current.rows[0]?.revision !== command.revision)
+        throw Error("Conventional shipment requires reload");
+      if (
+        !(await trx("merchant_conventional_shipping")
+          .where({ order_id: id })
+          .first())
+      )
+        await trx("merchant_conventional_shipping").insert({
+          id: "assigned-by-database",
+          order_id: id,
+          actor_id: actor,
+          created_at: new Date(),
+          completed_at: new Date(),
+          funding: {},
+          inventory: JSON.stringify([]),
+        });
+    }
     const [row] = await trx("merchant_partial_dispatch")
       .insert({
         id: "assigned-by-database",

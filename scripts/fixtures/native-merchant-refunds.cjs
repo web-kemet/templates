@@ -24,6 +24,18 @@ module.exports = async function ({ container }) {
   await db.transaction((trx) =>
     lib("order-operations/refund-guards").installRefundGuards(trx),
   );
+  const priorPartial = await db("merchant_partial_dispatch")
+    .select("*")
+    .orderBy("sequence");
+  await db.transaction((trx) =>
+    lib(
+      "order-operations/conventional-shipping-guards",
+    ).installConventionalShippingGuards(trx),
+  );
+  assert.deepEqual(
+    await db("merchant_partial_dispatch").select("*").orderBy("sequence"),
+    priorPartial,
+  );
   const { admitOrderRefund, reconcileOrderRefund, readNativeRefundOrders } =
     lib("order-operations/refund");
   const payments = container.resolve(Modules.PAYMENT),
@@ -221,7 +233,12 @@ module.exports = async function ({ container }) {
         )
         .whereNull("deleted_at");
       assert.equal(reservations.length, 1);
-      if (shipped) {
+      if (shipped === "selected") {
+        await require("./native-conventional-shipping.cjs")({
+          container,
+          orderId: order.id,
+        });
+      } else if (shipped) {
         // Existing native shipped fixture. Refund must preserve this and must never restock it.
         const fulfillment = { id: "ful_" + order.id };
         await db("fulfillment").insert({
@@ -262,7 +279,7 @@ module.exports = async function ({ container }) {
       return { order, p, reservations };
     }
     const canceled = await paidOrder(),
-      shipped = await paidOrder(true),
+      shipped = await paidOrder("selected"),
       unknown = await paidOrder();
     async function command(order, kind, key) {
       const row = (await readNativeRefundOrders(container)).orders.find(

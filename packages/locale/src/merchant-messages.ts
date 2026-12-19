@@ -5095,9 +5095,9 @@ export const merchantMessages = {
     tr: "Yalnızca asıl tek gönderim noktasından kargo hizmetine gerçekten teslim edilmiş seçili miktarları kaydedin. Gönderilmeyen miktarlar rezerve kalır. Bu işlem kargo etiketi satın almaz, taşıyıcıyla iletişime geçmez veya ödemeleri değiştirmez.",
   },
   partialBounds: {
-    en: "Latest 100 accounted admission orders; at most 100 lines and 100 shipments per order. Whole quantities only, with one original 1:1 tracked inventory component per line. Legacy full dispatches, edited/returned orders, bundles and refund/cancellation reviews are excluded.",
-    ar: "أحدث 100 طلب قبول مثبت محاسبيًا؛ بحد أقصى 100 بند و100 شحنة لكل طلب. كميات صحيحة فقط مع مكوّن مخزون أصلي متتبّع واحد بنسبة 1:1 لكل بند. تُستبعد الشحنات الكاملة السابقة والطلبات المعدّلة أو المرتجعة والحزم ومراجعات الاسترداد أو الإلغاء.",
-    tr: "En son 100 muhasebeleştirilmiş kabul siparişi; sipariş başına en fazla 100 kalem ve 100 gönderi. Her kalemde asıl 1:1 takipli stok bileşeniyle yalnızca tam adetler desteklenir. Eski tam gönderimler, düzenlenmiş/iade edilmiş siparişler, paket ürünler ve para iadesi/iptal incelemeleri kapsam dışıdır.",
+    en: "Latest 100 supported captured orders, including enrolled conventional merchant payments; at most 100 lines and 100 shipments per order. Whole quantities only, with one original 1:1 tracked inventory component per line. Legacy full dispatches, edited/returned orders, bundles and refund/cancellation reviews are excluded.",
+    ar: "أحدث 100 طلب مدعوم ومقبوض الدفع، بما فيها مدفوعات التجار التقليدية المسجّلة؛ بحد أقصى 100 بند و100 شحنة لكل طلب. كميات صحيحة فقط مع مكوّن مخزون أصلي متتبّع واحد بنسبة 1:1 لكل بند. تُستبعد الشحنات الكاملة السابقة والطلبات المعدّلة أو المرتجعة والحزم ومراجعات الاسترداد أو الإلغاء.",
+    tr: "Kaydedilmiş geleneksel satıcı ödemeleri dahil en son 100 desteklenen tahsil edilmiş sipariş; sipariş başına en fazla 100 kalem ve 100 gönderi. Her kalemde asıl 1:1 takipli stok bileşeniyle yalnızca tam adetler desteklenir. Eski tam gönderimler, düzenlenmiş/iade edilmiş siparişler, paket ürünler ve para iadesi/iptal incelemeleri kapsam dışıdır.",
   },
   partialOrdered: { en: "Ordered", ar: "المطلوب", tr: "Sipariş edilen" },
   partialAlreadyShipped: {

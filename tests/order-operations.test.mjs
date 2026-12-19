@@ -493,3 +493,29 @@ test("review decisions reject financial authority, forged outcomes, mismatched r
     "escalate",
   );
 });
+
+test("conventional shipping installation refuses nontransactions and missing native guard prerequisites before changing authority", async () => {
+  const {
+    installConventionalShippingGuards: install,
+  } = require("./.medusa/server/src/lib/order-operations/conventional-shipping-guards.js");
+  await assert.rejects(
+    install({ isTransaction: false }),
+    /Transaction required/,
+  );
+  const sql = [];
+  const transaction = () => ({ first: async () => null });
+  transaction.isTransaction = true;
+  transaction.raw = async (command) => {
+    sql.push(command);
+    return { rows: [{ n: 0 }] };
+  };
+  await assert.rejects(
+    install(transaction),
+    /Active partial dispatch and full refund guards required/,
+  );
+  assert.ok(
+    !sql.some((statement) =>
+      /create (view|function)|alter table/i.test(statement),
+    ),
+  );
+});

@@ -58,3 +58,5 @@ No real customer delivery, deployed HTTP ownership, distributed runtime/load, pr
 4. Wider provider/operator exception handling beyond the now-verified review-intake withdrawal/escalation path. Financial commands cannot be cleared by closing a review; unknown outcomes retain their existing original-command reconciliation requirements.
 5. Customer-facing return/status journeys and corresponding notification facts/templates with locale/privacy/replay protections.
 6. Deployed authenticated, provider sandbox, restart/restore and target-load acceptance.
+
+Selected shipping now also supports explicitly enrolled conventional captured test merchant payments: [installation and evidence](CONVENTIONAL-SHIPPING.md). This does not broaden return or partial-refund authority.

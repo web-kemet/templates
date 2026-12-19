@@ -322,6 +322,10 @@ try {
     resolve(project, "native-nowpayments-merchant.cjs"),
   );
   await copyFile(
+    resolve(root, "scripts/fixtures/native-conventional-shipping.cjs"),
+    resolve(project, "native-conventional-shipping.cjs"),
+  );
+  await copyFile(
     resolve(root, "scripts/fixtures/native-merchant-refunds.cjs"),
     resolve(project, "native-merchant-refunds.cjs"),
   );

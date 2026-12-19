@@ -63,3 +63,7 @@ Both scripts require `MERCHANT_ORDER_OPERATIONS_ENABLED=true`, `MERCHANT_TEST_CH
 - Workspace typecheck and backend/dashboard/storefront production builds PASS.
 
 This is not real login, deployed merchant HTTP, physical delivery, real-provider, restart/restore, legal or production acceptance.
+
+## Conventional captured merchant payments
+
+The same selected-quantity controls can now enroll eligible original captured Stripe, iyzico and Moyasar test merchant payments atomically with their first shipment. Separate explicit installation/flag required; see [conventional shipping](CONVENTIONAL-SHIPPING.md). Native coverage includes two split shipments followed by existing full-refund paths on all three gateways. Returns and partial refunds remain out of scope for this slice.

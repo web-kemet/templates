@@ -362,7 +362,12 @@ module.exports = async function ({ container }) {
           )
           .whereNull("deleted_at");
         assert.equal(reservations.length, 1);
-        if (shipped) {
+        if (shipped === "selected") {
+          await require("./native-conventional-shipping.cjs")({
+            container,
+            orderId: order.id,
+          });
+        } else if (shipped) {
           const fulfillmentId = "ful_" + order.id;
           await db("fulfillment").insert({
             id: fulfillmentId,
@@ -406,7 +411,7 @@ module.exports = async function ({ container }) {
         return { order, p, remoteId, reservations, session };
       }
       const canceled = await paid(),
-        shipped = await paid(true),
+        shipped = await paid("selected"),
         uncertain = await paid(),
         receiptRecovery = gateway === "iyzico" ? await paid() : null;
       const stockBefore = await db("inventory_level")
