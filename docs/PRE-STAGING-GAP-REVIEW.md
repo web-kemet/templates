@@ -128,3 +128,12 @@ disposable native Medusa without the fixed `bubbles-olive`/obsolete redirect ass
 Cart transfer/item retention, address ownership, saved checkout, logout/no-JS login and
 responsive/accessibility checks pass. [Exact scope](CUSTOMER-BROWSER-REGRESSION.md).
 Populated-order lifecycle UI and paid purchase-to-history remain unaccepted, not skipped.
+
+## Latest reassessment / populated order UI
+
+Basic populated native history/detail and owner/other/anonymous/no-JavaScript browser
+checks now pass in EN/AR. Shipment/return/refund execution UI and paid purchase-to-history
+remain open. The master report re-evaluates stale factors from delivered customer,
+scheduling, notification and onboarding work: **about 60%**, planning range **55–65%**,
+59.7-point index with unchanged weights. The original 50% baseline above is historical,
+not a separate current score. No external or fiscal obligations were removed.

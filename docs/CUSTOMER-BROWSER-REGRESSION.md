@@ -81,3 +81,30 @@ actual approved payment sandbox → order/history, full no-JavaScript checkout, 
 email, shared login/registration abuse protection, deployment HTTPS/Redis/storage/workers
 and final security/load/restore acceptance. VPS changes remain paused. The local script's
 successful login is not proof of secure-cookie behavior behind the future CloudPanel proxy.
+
+## Populated order follow-up
+
+The separate maintained `scripts/test-customer-order-browser.mjs` now passes against
+actual disposable Medusa fixture orders: EN/AR native login/history/detail, exact totals,
+other-customer and anonymous rejection, no-JavaScript detail, narrow/wide layouts and
+axe. It is intentionally separate from empty-history assertions for new accounts.
+
+Set `CUSTOMER_TEST_BASE_URL` to the matching production storefront and
+`CUSTOMER_ORDER_TEST_FIXTURE` to a private JSON file, outside Git, with this shape:
+
+```text
+{ cases: [{ email, password, order_id, display_id, title, total, currency }],
+  other: { email, password } }
+```
+
+Supply actual JSON values privately, not this illustrative shorthand. `cases` must be
+owned native unshipped/unenrolled fixture orders and `other` a different native customer;
+the script performs real normal logins and read-only order checks. No credentials are
+printed or passed in argv/env values. Run only against a dedicated test installation.
+The verified run used two fixture orders tested in both locales; all order data came
+from the real backend, not intercepted/synthetic browser responses. The fixtures do not
+establish a paid purchase, shipment, return decision or bank refund. Those end-to-end
+states remain open. Log: `.local/populated-customer-browser.log`.
+
+Current overall estimate is **about 60% (55–65% planning range)** after the explicit
+master-model reassessment; earlier 50% statements above record the earlier checkpoint.

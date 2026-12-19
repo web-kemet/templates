@@ -2,7 +2,7 @@
 
 The **[product delivery report and master checklist](PRODUCT-DELIVERY-REPORT.md)** is the single current delivery ledger.
 
-**Overall: about 50% toward the complete product/handover goal (planning range 45–60%); not production-ready.** The explicit weighted model produces a 51.6% planning index, rounded rather than treated as precise measurement. It supersedes the informal 67–73% implementation-slice estimates. No code was lost; the denominator now explicitly includes deployment, integration, operations and compliance obligations.
+**Overall: about 60% toward the complete product/handover goal (planning range 55–65%); not production-ready.** The explicit weighted model produces a 59.7% planning index, rounded rather than treated as precise measurement. It supersedes the informal 67–73% implementation-slice estimates. No code was lost; the denominator now explicitly includes deployment, integration, operations and compliance obligations.
 
 - [What the final product is](PRODUCT-DELIVERY-REPORT.md#2-what-the-final-product-is)
 - [What the documentation represents](PRODUCT-DELIVERY-REPORT.md#3-what-all-the-markdown-files-should-represent)

@@ -6,7 +6,7 @@ Review date: **2026-12-09**. Scope: current repository and agreed self-hosted me
 
 **A substantial commerce application exists. A turnkey, connected, production-approved product does not yet exist.** Most remaining work is completing/integrating existing foundations, not rewriting the storefront, dashboard or commerce engine.
 
-**Working estimate: approximately 50% of the full delivery goal, with a planning range of 45–60%.** The updated weighting below produces 53.4%, rounded to about 50% to avoid false precision. This is a judgment-based planning index, not measured hours completed. No exact completion percentage is supportable without estimating every remaining task and validating the integrated deployment.
+**Working estimate: approximately 60% of the full delivery goal, with a planning range of 55–65%.** The updated weighting below produces 59.7%, rounded to about 60% to avoid false precision. This is a judgment-based planning index, not measured hours completed. No exact completion percentage is supportable without estimating every remaining task and validating the integrated deployment.
 
 The previous **~73%** was an informal estimate concentrated on implemented local slices. It did not adequately weight turnkey installation, customer lifecycle, real-provider integration, production operations and fiscal requirements. **It is superseded, not evidence that code was lost or regressed.** Passing more local tests does not automatically increase this index.
 
@@ -61,7 +61,7 @@ or blind workflow replay. [Behavior, evidence and recovery limits](CUSTOMER-REGI
 Full native suite and real HTTP checks passed; EN/AR production-storefront browser tests
 against disposable Medusa passed for interrupted retry, wrong password and duplicate/
 profile protection. This addresses one B02 gap, not shared abuse prevention, account
-changes or the full customer purchase journey. Overall estimate stays about 50%.
+changes or the full customer purchase journey. Overall estimate at that checkpoint stayed about 50%; see the updated model in section 7.
 
 ### Saved-address checkout follow-up
 
@@ -89,7 +89,7 @@ checks were removed. [Scope, execution options and evidence](CUSTOMER-BROWSER-RE
 
 New accounts genuinely have empty history. Populated order detail/returns browser and
 actual sandbox purchase-to-history are still open; this is not paid-purchase acceptance.
-Shared auth abuse protection and VPS pause remain unchanged. Overall estimate stays about 50%.
+Shared auth abuse protection and VPS pause remain unchanged. Overall estimate at that checkpoint stayed about 50%; see the updated model in section 7.
 
 ### Pre-staging gap review
 
@@ -214,7 +214,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Protected offline first-account creation and authenticated setup checklist implemented; target HTTPS onboarding acceptance pending                                   | L                                        | A01; no public admin shortcut                                                   |
 | A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                                  | M–L                                      | A03, actual install                                                             |
 | A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                                                     | M                                        | A01–A04                                                                         |
-| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native refund totals implemented and native/HTTP checked; connected signed-in browser acceptance pending                                                | L                                        | Real order paths; strict ownership                                              |
+| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native totals and populated EN/AR browser ownership/history checked; shipment/return/refund UI and paid purchase acceptance pending                     | L                                        | Real order paths; strict ownership                                              |
 | B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Customer reset/verification/fencing and registration interruption/replay implemented; shared abuse controls, account changes and real inbox/HTTPS acceptance pending | L                                        | Email integration; security review                                              |
 | B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Owned review-only intake and merchant handoff native-tested; connected customer/merchant UI and wider orders pending                                                 | L–XL                                     | B01; order/refund supported scope                                               |
 | B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Market-aware address book and owned saved-address checkout locally implemented/native-browser checked; full purchase/history acceptance remains                      | M–L                                      | A04, B01, payment sandbox                                                       |
@@ -247,31 +247,64 @@ Weights represent the importance/work of a **finished deliverable**, not file co
 | Area                                                    |  Weight | Estimated delivery completion | Weighted points |
 | ------------------------------------------------------- | ------: | ----------------------------: | --------------: |
 | Architecture/shared UI/localization foundations         |       8 |                           90% |             7.2 |
-| Storefront/cart/checkout/customer shopping presentation |      10 |                           70% |             7.0 |
+| Storefront/cart/checkout/customer shopping presentation |      10 |                           80% |             8.0 |
 | Catalog/content/Blog/media/import/merchant controls     |      10 |                           85% |             8.5 |
-| Customer account/lifecycle journeys                     |       8 |                           45% |             3.6 |
+| Customer account/lifecycle journeys                     |       8 |                           65% |             5.2 |
 | Merchant order/shipping/returns/refunds                 |      10 |                           65% |             6.5 |
 | Payments/wallet activation and provider correctness     |      12 |                           45% |             5.4 |
 | Reports and analytics                                   |       6 |                           75% |             4.5 |
-| Discounts                                               |       4 |                           35% |             1.4 |
-| Notifications                                           |       5 |                           50% |             2.5 |
-| Deployment and first-run onboarding                     |      10 |                           25% |             2.5 |
-| Security/privacy                                        |       7 |                           40% |             2.8 |
+| Discounts                                               |       4 |                           75% |             3.0 |
+| Notifications                                           |       5 |                           65% |            3.25 |
+| Deployment and first-run onboarding                     |      10 |                           35% |             3.5 |
+| Security/privacy                                        |       7 |                           45% |            3.15 |
 | Upgrade/recovery/operations/release handover            |       5 |                           20% |             1.0 |
 | Legal invoices/fiscal compliance obligations            |       5 |                           10% |             0.5 |
-| **Total**                                               | **100** |      **53.4% planning index** |        **53.4** |
+| **Total**                                               | **100** |      **59.7% planning index** |        **59.7** |
 
-Reporting's delivery factor moves from 45% to 75% because the bounded analytics UI,
-metric contract, full daily inspection and export integration are implemented—not merely
-because tests were added. Its remaining 25% covers connected deployment, operational
-recovery and target-load acceptance. With unchanged weights/other factors, the planning
-index moves from 51.6 to 53.4; the coarse headline remains about 50%.
+### Reassessment after customer/onboarding delivery
 
-Headline: **about 50% toward the complete handover goal**, not 53.4% precisely. Reasonable current planning range: **45–60%**. If compliance or gateway scope changes by agreement, rebaseline the weights openly; do not count deferred work as complete. These factors must be revisited after first deployed integration exposes actual defects.
+The previous **about 50% / 53.4-point** checkpoint was held unchanged for too long.
+Several area factors still described the code before the coordinated customer,
+scheduling, notification and onboarding implementation. This reassessment credits
+those delivered changes without changing weights or removing unresolved obligations.
+It is not a claim that this browser-test turn alone delivered 6.3 points of new features.
 
-There is **no accepted full-stack target deployment recorded**. That is an unpassed release gate, not a claim that every component is 0% built. The approximately 50% index does not mean the code needs a 50% rewrite, nor does it measure elapsed calendar effort.
+| Area adjusted         | Previous → current | Evidence/reason; what prevents 100%                                                                                                                                                                                                               |
+| --------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shopping presentation | 70% → 80%          | Market-aware address book, owned saved-address checkout and restored real native EN/AR cart-transfer/account regression; full payment purchase/market/UI acceptance remains.                                                                      |
+| Customer lifecycle    | 45% → 65%          | Verification/reset/fencing, interruption recovery, owned order detail, review-only return intake, populated native browser history/detail and isolation; shipment/return/refund UI, account changes, real email and shared abuse controls remain. |
+| Discounts             | 35% → 75%          | Agreed simple percentage/code scope plus native start/expiration is implemented and locally exercised; advanced offer types are not required. Connected cart/concurrency/partial-write operational acceptance remains.                            |
+| Notifications         | 50% → 65%          | Customer/merchant auth delivery, durable lifecycle attempts, activity and Compose wiring exist; actual inbox delivery, bounce/suppression and operator monitoring remain.                                                                         |
+| Deployment/onboarding | 25% → 35%          | Native empty provisioning, protected offline first merchant and setup checklist verified locally; CloudPanel variant, Docker/HTTPS/Redis/S3 and actual operator handoff remain.                                                                   |
+| Security/privacy      | 40% → 45%          | Native-identity binding, reset fencing, conservative registration retry and actual owner/cross-customer browser checks; shared rate limits and complete deployment/security/privacy review remain.                                                |
+
+Reports remain at 75%; payment correctness/live admission, operations and fiscal factors
+are unchanged. No deployment/provider/compliance gate is checked merely to increase the
+number. Arithmetic: previous 53.4 + 1.0 + 1.6 + 1.6 + 0.75 + 1.0 + 0.35 = **59.7**.
+
+Headline: **about 60% toward complete product handover**, not 59.7% precisely.
+Planning range: **55–65%**. These are engineering planning judgments, not measured
+hours or a release score. Rebaseline openly if scope changes; do not count deferred
+obligations as complete.
+
+There is **no accepted full-stack target deployment recorded**. VPS modifications
+remain paused. The remaining roughly 40% includes significant implementation as well
+as integration/provider/security/operations acceptance; it is not just adding keys.
 
 ## 8. Verification provenance at this checkpoint
+
+### Populated customer order browser checkpoint
+
+- Production storefront + disposable native Medusa/PostgreSQL: two native fixture orders
+  tested in both EN/AR, history link → exact owned detail/totals, cross-customer history
+  exclusion/detail rejection, anonymous redirect, no-JavaScript login/detail, three
+  widths and automated accessibility passed.
+- Unshipped, unenrolled fixture orders expose no return submission form. No claim of
+  shipment/return/refund execution or successful payment: orders were created through
+  native order service explicitly as test fixtures, with notifications disabled.
+- Full existing customer account/cart regression also passed in the same run.
+- Maintained script: `scripts/test-customer-order-browser.mjs`; private fixture file via
+  `CUSTOMER_ORDER_TEST_FIXTURE`. Evidence: `.local/populated-customer-browser.log`.
 
 ### Latest reports/analytics checkpoint — `5bde9f4`
 

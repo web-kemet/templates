@@ -1,6 +1,6 @@
 # Merchant platform — requirements and completion roadmap
 
-> Delivery status, evidence and effort-labelled open work: [product delivery report and master checklist](docs/PRODUCT-DELIVERY-REPORT.md). Current full-delivery estimate: **about 50% (planning range 45–60%), not production-ready**. This document defines requirements, not a second progress ledger. Older scope entries remain obligations until explicitly superseded or excluded.
+> Delivery status, evidence and effort-labelled open work: [product delivery report and master checklist](docs/PRODUCT-DELIVERY-REPORT.md). Current full-delivery estimate: **about 60% (planning range 55–65%), not production-ready**. This document defines requirements, not a second progress ledger. Older scope entries remain obligations until explicitly superseded or excluded.
 
 ## 1. Product and merchant ownership
 
