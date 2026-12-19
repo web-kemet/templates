@@ -482,6 +482,49 @@ try {
     await expect(page.locator("main [role=status]").last()).toContainText(
       { en: "Restocked", tr: "Stoklandı", ar: "تمت إعادة التخزين" }[locale],
     );
+    const financialState = JSON.parse(
+      await readFile(resolve(temp, "return-state.json"), "utf8"),
+    );
+    financialState.financial = true;
+    await writeFile(
+      resolve(temp, "return-state.json"),
+      JSON.stringify(financialState),
+    );
+    await page.locator("[data-partial-refund-preview]").click();
+    let money = page.locator("[data-partial-refund-execute]");
+    await money.locator("[name=password]").fill("wrong");
+    await money.locator("[name=confirmation]").check();
+    await money.locator("button").click();
+    await expect(page).toHaveURL(/result=refund_status/);
+    await page.locator("[data-partial-refund-preview]").click();
+    const staleMoney = await context.newPage();
+    await staleMoney.goto(page.url());
+    money = page.locator("[data-partial-refund-execute]");
+    await money.locator("[name=password]").fill("synthetic-owner");
+    await money.locator("[name=confirmation]").check();
+    await money.locator("button").click();
+    await expect(page.locator("[data-partial-refund-reconcile]")).toHaveCount(
+      1,
+    );
+    const staleMoneyForm = staleMoney.locator("[data-partial-refund-execute]");
+    await staleMoneyForm.locator("[name=password]").fill("synthetic-owner");
+    await staleMoneyForm.locator("[name=confirmation]").check();
+    await staleMoneyForm.locator("button").click();
+    await expect(staleMoney).toHaveURL(/result=refund_status/);
+    await staleMoney.close();
+    money = page.locator("[data-partial-refund-reconcile]");
+    await money.locator("[name=password]").fill("synthetic-owner");
+    await money.locator("[name=confirmation]").check();
+    await money.locator("button").click();
+    await expect(page).toHaveURL(/result=refund_finished/);
+    await expect(page.locator("[data-partial-refund-reconcile]")).toHaveCount(
+      0,
+    );
+    assert.equal(
+      JSON.parse(await readFile(resolve(temp, "return-state.json"), "utf8"))
+        .partial_refunds.length,
+      1,
+    );
   }
   for (const locale of ["en", "ar", "tr"]) {
     await writeFile(
@@ -649,6 +692,48 @@ try {
   await p.locator("main form button").click();
   await expect(p).toHaveURL(/result=recorded/);
   await expect(p.locator("main form")).toHaveCount(0);
+  await writeFile(
+    resolve(temp, "return-state.json"),
+    JSON.stringify({
+      events: [
+        {
+          id: "mret_" + "a".repeat(64),
+          request_id: "a".repeat(32),
+          action: "inspect",
+          items: [
+            {
+              line_item_id: "ordli_returnFixture",
+              quantity: 2,
+              restockable: 1,
+              damaged: 1,
+            },
+          ],
+          created_at: "2026-12-09T00:00:00Z",
+        },
+      ],
+      restocks: [],
+      financial: true,
+    }),
+  );
+  await p.goto(
+    origin +
+      "/tr/orders/returns/refund-preview?order_id=order_returnFixture&inspection_id=mret_" +
+      "a".repeat(64),
+  );
+  await p
+    .locator("[data-partial-refund-execute] [name=password]")
+    .fill("synthetic-owner");
+  await p.locator("[data-partial-refund-execute] [name=confirmation]").check();
+  await p.locator("[data-partial-refund-execute] button").click();
+  await expect(p.locator("[data-partial-refund-reconcile]")).toHaveCount(1);
+  await p
+    .locator("[data-partial-refund-reconcile] [name=password]")
+    .fill("synthetic-owner");
+  await p
+    .locator("[data-partial-refund-reconcile] [name=confirmation]")
+    .check();
+  await p.locator("[data-partial-refund-reconcile] button").click();
+  await expect(p).toHaveURL(/result=refund_finished/);
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(

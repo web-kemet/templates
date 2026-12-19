@@ -24,10 +24,8 @@ export async function GET(
       ),
     );
   } catch {
-    return res
-      .status(409)
-      .json({
-        code: "partial_refund_preview_requires_reload_or_unsupported_allocation",
-      });
+    return res.status(409).json({
+      code: "partial_refund_preview_requires_reload_or_unsupported_allocation",
+    });
   }
 }

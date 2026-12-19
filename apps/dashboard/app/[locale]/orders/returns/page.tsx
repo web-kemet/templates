@@ -12,6 +12,10 @@ const labels = {
     preview: "Partial refund preview (no execution)",
     restock: "Restock inspected units at original point",
     restocked: "Restocked",
+    refundPending:
+      "Refund reserved or outcome uncertain. Do not resubmit; inspect history and reconcile using the original provider only.",
+    refunded: "Partial refund recorded",
+    reconcile: "Check original provider and recover accounting only",
     title: "Physical returns",
     notice:
       "Record requests, decisions and receipt inspection only. These records do not refund or restock inventory. Use the separate confirmed restock action after inspection.",
@@ -35,6 +39,10 @@ const labels = {
     preview: "Kısmi para iadesi önizlemesi (işlem yapılmaz)",
     restock: "Kontrol edilen birimleri ilk gönderim noktasında stokla",
     restocked: "Stoklandı",
+    refundPending:
+      "İade bakiyesi ayrıldı veya sonuç belirsiz. Yeniden göndermeyin; geçmişi kontrol edip yalnızca ilk sağlayıcı üzerinden uzlaştırın.",
+    refunded: "Kısmi para iadesi kaydedildi",
+    reconcile: "Yalnızca ilk sağlayıcıyı kontrol et ve muhasebeyi kurtar",
     title: "Fiziksel iadeler",
     notice:
       "Yalnızca talep, karar ve teslim alma kontrolünü kaydeder. Bu kayıtlar para iadesi yapmaz veya stoku artırmaz. Kontrolden sonra ayrı stoklama işlemini onaylayın.",
@@ -58,6 +66,10 @@ const labels = {
     preview: "معاينة الاسترداد الجزئي (دون تنفيذ)",
     restock: "إعادة تخزين الوحدات المفحوصة في نقطة الشحن الأصلية",
     restocked: "تمت إعادة التخزين",
+    refundPending:
+      "المبلغ محجوز أو النتيجة غير مؤكدة. لا تُعد الإرسال؛ راجع السجل وطابق عبر المزود الأصلي فقط.",
+    refunded: "تم تسجيل الاسترداد الجزئي",
+    reconcile: "فحص المزود الأصلي واستعادة المحاسبة فقط",
     title: "المرتجعات الفعلية",
     notice:
       "تسجيل الطلب والقرار وفحص الاستلام فقط. هذه السجلات لا تُنفّذ استردادًا ماليًا أو زيادة في المخزون. أكّد إجراء إعادة التخزين المنفصل بعد الفحص.",
@@ -97,6 +109,13 @@ type Order = {
   revision: string;
   lines: { line_item_id: string; title: string; shipped_quantity: number }[];
   events: Event[];
+  partial_refunds?: {
+    id: string;
+    inspection_id: string;
+    amount: string;
+    currency?: string;
+    state: string;
+  }[];
   restocks: { id: string; inspection_id: string; created_at: string }[];
 };
 export default async function Page({
@@ -176,6 +195,25 @@ export default async function Page({
     } catch {}
     redirect(`/${locale}/orders/returns?result=${ok ? "saved" : "reload"}`);
   }
+  async function reconcile(form: FormData) {
+    "use server";
+    await requireMerchant(locale);
+    let result = "refund_status";
+    try {
+      const id = String(form.get("refund_id"));
+      if (!/^mpfr_[a-f0-9]{64}$/.test(id)) throw Error();
+      const r = await admin<{ state: string }>(
+        `/merchant-partial-refunds/${id}/reconcile`,
+        {
+          password: form.get("password"),
+          mfa_code: form.get("mfa_code") || "",
+          confirmation: form.get("confirmation"),
+        },
+      );
+      if (r.state === "refunded") result = "refund_finished";
+    } catch {}
+    redirect(`/${locale}/orders/returns?result=${result}`);
+  }
   const identity = (o: Order, request: string, items: Item[]) => (
     <>
       <input type="hidden" name="order_id" value={o.id} />
@@ -215,13 +253,67 @@ export default async function Page({
     <MerchantShell locale={locale} active="orders">
       <h1>{t.title}</h1>
       <p>{t.notice}</p>
-      {result && <p role="status">{result === "saved" ? t.saved : t.reload}</p>}
+      {result && (
+        <p role="status">
+          {result === "refund_finished"
+            ? t.refunded
+            : result === "refund_status"
+              ? t.refundPending
+              : result === "saved"
+                ? t.saved
+                : t.reload}
+        </p>
+      )}
       {!data ? (
         <p>{t.unavailable}</p>
       ) : (
         data.orders.map((o) => (
           <article key={o.id} className="space-y-4 rounded border p-4">
             <h2>#{o.display_id}</h2>
+            {o.partial_refunds?.map((r) => (
+              <section key={r.id}>
+                <p role="status">
+                  {r.state === "refunded" ? t.refunded : t.refundPending} ·{" "}
+                  {r.amount} {r.currency?.toUpperCase()}
+                </p>
+                {r.state !== "refunded" && (
+                  <form
+                    action={reconcile}
+                    data-partial-refund-reconcile
+                    className="space-y-3"
+                  >
+                    <input type="hidden" name="refund_id" value={r.id} />
+                    <label>
+                      {message(locale, "returnPassword")}
+                      <input
+                        name="password"
+                        type="password"
+                        required
+                        autoComplete="current-password"
+                      />
+                    </label>
+                    <label>
+                      MFA
+                      <input
+                        name="mfa_code"
+                        inputMode="numeric"
+                        pattern="[0-9]{6,8}"
+                      />
+                    </label>
+                    <label>
+                      <input
+                        name="confirmation"
+                        type="checkbox"
+                        value="read_original_provider_only"
+                        required
+                      />
+                      {t.reconcile}
+                    </label>
+                    <MerchantSubmit>{t.reconcile}</MerchantSubmit>
+                  </form>
+                )}
+              </section>
+            ))}
             <form action={submit} className="space-y-3">
               {identity(o, randomBytes(16).toString("hex"), [])}
               <input type="hidden" name="action" value="request" />

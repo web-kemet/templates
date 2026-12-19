@@ -1,6 +1,6 @@
 # Physical return records — staging only, incomplete lifecycle
 
-This record slice handles physical requests, approval/rejection and receipt inspection for supported native orders with selected-shipment history. Recording an inspection deliberately does **not** execute restocking, refund money or change native order-return counters. A separate explicitly installed [exactly-once restock action](RETURN-RESTOCKING.md) is now available. Do not interpret an inspected restockable count as an inventory increase. Full lifecycle completion still requires partial refunds, customer statuses/notifications and stock movement reporting integration.
+This record slice handles physical requests, approval/rejection and receipt inspection for supported native orders with selected-shipment history. Recording an inspection deliberately does **not** execute restocking, refund money or change native order-return counters. A separate explicitly installed [exactly-once restock action](RETURN-RESTOCKING.md) is now available. Do not interpret an inspected restockable count as an inventory increase. A separate bounded [Stripe test-mode partial-refund path](PARTIAL-REFUND-EXECUTION.md) now executes inspected-unit refunds. Full lifecycle completion still requires broader gateway/allocation support, customer statuses/notifications and stock movement reporting integration.
 
 ## Runtime and security
 

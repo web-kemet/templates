@@ -420,6 +420,51 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       refunds,
     });
   }
+  /** One POST only; durable claim and reconciliation are owned by order operations. */
+  async submitPartialOrderRefund(input: {
+    data: Record<string, unknown>;
+    target: PartialRefundIdentity;
+    prior: PartialRefundIdentity[];
+  }) {
+    if (this.gateway !== "stripe")
+      throw Error("Partial refund execution unsupported");
+    const b = await this.bound({ data: input.data });
+    const id = b.data.id;
+    if (
+      typeof id !== "string" ||
+      !/^pi_[A-Za-z0-9]+$/.test(id) ||
+      b.binding.pin.environment !== "test"
+    )
+      throw Error("Original test payment required");
+    stripePartialRefundEvidence({
+      payment_id: id,
+      captured_minor: Number(b.binding.pin.amount_minor),
+      currency: String(b.binding.pin.currency).toLowerCase(),
+      target: input.target,
+      prior: input.prior,
+      payment: null,
+      refunds: null,
+    });
+    const response = await fetch("https://api.stripe.com/v1/refunds", {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        authorization: "Bearer " + b.binding.credentials.secret_key,
+        "content-type": "application/x-www-form-urlencoded",
+        "idempotency-key": input.target.command_id,
+      },
+      body: new URLSearchParams({
+        payment_intent: id,
+        amount: String(input.target.amount_minor),
+        "metadata[merchant_partial_refund_id]": input.target.command_id,
+      }).toString(),
+    });
+    // Response is not monetary confirmation. Subsequent GET evidence must confirm this command.
+    await response.body?.cancel();
+    if (!response.ok)
+      throw Error("Partial refund submission outcome requires inspection");
+  }
   async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
     const b = await this.bound(input);
     return this.output(

@@ -1,4 +1,6 @@
-import { notFound } from "next/navigation";
+import { randomBytes } from "node:crypto";
+import { MerchantSubmit } from "../../../../../components/merchant-submit";
+import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../../../lib/medusa-admin";
 import { MerchantShell } from "../../../../../components/merchant-shell";
@@ -14,6 +16,10 @@ const text = {
     unavailable:
       "Preview unavailable. Reload the return or review its original payment and allocations.",
     back: "Back to returns",
+    execute: "Refund these inspected units through the original Stripe account",
+    password: "Password",
+    confirm:
+      "I confirm this amount, original payment and inspected units. No stock changes. Shipping and delivery changes will be blocked.",
   },
   tr: {
     title: "Kısmi para iadesi önizlemesi",
@@ -24,6 +30,11 @@ const text = {
     unavailable:
       "Önizleme kullanılamıyor. İadeyi yenileyin veya ilk ödemeyi ve dağılımları inceleyin.",
     back: "İadelere dön",
+    execute:
+      "Kontrol edilen birimler için ilk Stripe hesabı üzerinden para iadesi yap",
+    password: "Parola",
+    confirm:
+      "Bu tutarı, ilk ödemeyi ve kontrol edilen birimleri onaylıyorum. Stok değişmez. Gönderim ve teslimat değişiklikleri engellenir.",
   },
   ar: {
     title: "معاينة الاسترداد الجزئي",
@@ -34,6 +45,10 @@ const text = {
     unavailable:
       "المعاينة غير متاحة. أعد تحميل الإرجاع أو راجع الدفعة الأصلية وتوزيع المبالغ.",
     back: "العودة إلى المرتجعات",
+    execute: "استرداد الوحدات المفحوصة عبر حساب Stripe الأصلي",
+    password: "كلمة المرور",
+    confirm:
+      "أؤكد المبلغ والدفعة الأصلية والوحدات المفحوصة. لا يتغير المخزون وتُحظر تغييرات الشحن والتسليم.",
   },
 };
 type Preview = {
@@ -41,6 +56,8 @@ type Preview = {
   currency: string;
   remaining_minor: string;
   execution_enabled: false;
+  execution_available?: boolean;
+  refund_revision?: string;
   items: { line_item_id: string; quantity: number; amount_minor: string }[];
 };
 function major(minor: string) {
@@ -74,6 +91,28 @@ export default async function Page({
       if (p.execution_enabled === false && /^[a-z]{3}$/.test(p.currency))
         preview = p;
     } catch {}
+  async function execute(form: FormData) {
+    "use server";
+    await requireMerchant(locale);
+    let result = "refund_status";
+    try {
+      const id = String(form.get("order_id"));
+      if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
+      const r = await admin<{ state: string }>(
+        `/merchant-returns/${id}/refund`,
+        {
+          inspection_id: form.get("inspection_id"),
+          command_id: form.get("command_id"),
+          revision: form.get("revision"),
+          password: form.get("password"),
+          mfa_code: form.get("mfa_code") || "",
+          confirmation: form.get("confirmation"),
+        },
+      );
+      if (r.state === "refunded") result = "refund_finished";
+    } catch {}
+    redirect(`/${locale}/orders/returns?result=${result}`);
+  }
   return (
     <MerchantShell locale={locale} active="orders">
       <h1>{t.title}</h1>
@@ -91,6 +130,49 @@ export default async function Page({
         </dl>
       ) : (
         <p role="status">{t.unavailable}</p>
+      )}
+      {preview?.execution_available && (
+        <form
+          action={execute}
+          className="space-y-3"
+          data-partial-refund-execute
+        >
+          <input type="hidden" name="order_id" value={q.order_id} />
+          <input type="hidden" name="inspection_id" value={q.inspection_id} />
+          <input
+            type="hidden"
+            name="revision"
+            value={preview.refund_revision}
+          />
+          <input
+            type="hidden"
+            name="command_id"
+            value={randomBytes(16).toString("hex")}
+          />
+          <label>
+            {t.password}
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <label>
+            MFA
+            <input name="mfa_code" inputMode="numeric" pattern="[0-9]{6,8}" />
+          </label>
+          <label>
+            <input
+              name="confirmation"
+              type="checkbox"
+              required
+              value="refund_inspected_units_original_account"
+            />
+            {t.confirm}
+          </label>
+          <MerchantSubmit>{t.execute}</MerchantSubmit>
+        </form>
       )}
       <a href={`/${locale}/orders/returns`}>{t.back}</a>
     </MerchantShell>

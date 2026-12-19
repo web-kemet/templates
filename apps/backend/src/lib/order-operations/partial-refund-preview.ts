@@ -76,6 +76,7 @@ export async function projectPartialRefundPreview(
       "l.unit_price",
       "l.raw_unit_price",
       "i.quantity",
+      "i.shipped_quantity",
       "i.raw_quantity",
     );
   if (
@@ -112,6 +113,10 @@ export async function projectPartialRefundPreview(
     refundMinor(String(original.quote.totals.total)) !== captured
   )
     throw Error("Original captured quote mismatch");
+  const reserved = await trx("merchant_partial_refund as r")
+    .leftJoin("merchant_partial_refund_effect as e", "e.id", "r.id")
+    .where({ "r.order_id": orderId })
+    .select("r.items", "r.inspection_id", "e.id as effect_id");
   const allocation = allocatePartialRefund({
     currency: original.payment.currency_code,
     captured_minor: String(captured),
@@ -121,7 +126,7 @@ export async function projectPartialRefundPreview(
       line_item_id: i.line_item_id,
       quantity: i.quantity,
     })),
-    prior: [],
+    prior: reserved.flatMap((r) => r.items),
   });
   const revision = (
     await trx.raw("select merchant_return_revision(?) revision", [orderId])
@@ -133,6 +138,19 @@ export async function projectPartialRefundPreview(
     ...allocation,
     shipping_refund_minor: "0",
     execution_enabled: false as const,
+    execution_available:
+      process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED === "true" &&
+      original.payment.provider_id === "pp_stripe_stripe" &&
+      nativeLines.every(
+        (l) => Number(l.shipped_quantity) === Number(l.quantity),
+      ) &&
+      !reserved.some((r) => !r.effect_id || r.inspection_id === inspectionId) &&
+      !!(await trx("merchant_partial_refund_install").first()),
+    refund_revision: (
+      await trx.raw("select merchant_partial_refund_revision(?) revision", [
+        orderId,
+      ])
+    ).rows[0].revision,
   };
   return {
     ...payload,

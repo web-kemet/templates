@@ -212,13 +212,63 @@ export async function admin<T = any>(
       ],
     } as T;
   }
-  if (path.startsWith("/merchant-returns/order_returnFixture/refund-preview?"))
+  if (
+    path.startsWith("/merchant-partial-refunds/mpfr_") &&
+    path.endsWith("/reconcile")
+  ) {
+    const file = process.cwd() + "/return-state.json",
+      state = JSON.parse(await readFile(file, "utf8"));
+    if (
+      body?.password !== "synthetic-owner" ||
+      body.confirmation !== "read_original_provider_only"
+    )
+      throw new AdminError(409);
+    state.partial_refunds[0].state = "refunded";
+    await writeFile(file, JSON.stringify(state));
+    return { state: "refunded" } as T;
+  }
+  if (path === "/merchant-returns/order_returnFixture/refund") {
+    const file = process.cwd() + "/return-state.json",
+      state = JSON.parse(await readFile(file, "utf8"));
+    if (
+      body?.password !== "synthetic-owner" ||
+      body.revision !==
+        String(state.events.length + state.restocks.length).repeat(64) ||
+      body.confirmation !== "refund_inspected_units_original_account" ||
+      state.partial_refunds?.length
+    )
+      throw new AdminError(409);
+    state.partial_refunds = [
+      {
+        id: "mpfr_" + "a".repeat(64),
+        inspection_id: body.inspection_id,
+        amount: "22.00",
+        state: "reserved_do_not_resubmit",
+      },
+    ];
+    await writeFile(file, JSON.stringify(state));
+    return { state: "reserved" } as T;
+  }
+  if (
+    path.startsWith("/merchant-returns/order_returnFixture/refund-preview?")
+  ) {
+    let state: any = {};
+    try {
+      state = JSON.parse(
+        await readFile(process.cwd() + "/return-state.json", "utf8"),
+      );
+    } catch {}
     return {
       amount: "22.00",
       currency: "try",
       amount_minor: "2200",
       remaining_minor: "2200",
       execution_enabled: false,
+      execution_available:
+        state.financial === true && !state.partial_refunds?.length,
+      refund_revision: String(
+        (state.events?.length || 0) + (state.restocks?.length || 0),
+      ).repeat(64),
       items: [
         {
           line_item_id: "ordli_returnFixture",
@@ -227,12 +277,13 @@ export async function admin<T = any>(
         },
       ],
     } as T;
+  }
   if (
     path === "/merchant-returns" ||
     path.startsWith("/merchant-returns/order_returnFixture")
   ) {
     const file = process.cwd() + "/return-state.json";
-    let state = { events: [] as any[], restocks: [] as any[] };
+    let state: {events:any[];restocks:any[];partial_refunds?:any[]} = { events: [], restocks: [] };
     try {
       state = JSON.parse(await readFile(file, "utf8"));
     } catch {}
@@ -306,6 +357,7 @@ export async function admin<T = any>(
           ],
           events: state.events,
           restocks: state.restocks,
+          partial_refunds: state.partial_refunds || [],
         },
       ],
       restock_execution_enabled: true,

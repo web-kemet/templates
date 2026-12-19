@@ -142,6 +142,16 @@ export default defineMiddlewares({
       method: "POST",
       bodyParser: { sizeLimit: "4kb" },
     },
+    {
+      matcher: "/admin/merchant-returns/:id/refund",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
+      matcher: "/admin/merchant-partial-refunds/:id/reconcile",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     { matcher: "/admin/*", middlewares: [merchantSessionFence] },
     {
       matcher: "/auth/token/refresh",

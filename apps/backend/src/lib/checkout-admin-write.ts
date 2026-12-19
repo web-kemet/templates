@@ -98,6 +98,14 @@ export async function checkoutAdminWriteMiddleware(
         )
       ) {
         const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        const partialInstalled = await db.raw(
+          "select to_regclass('merchant_partial_refund') is not null as installed",
+        );
+        if (
+          partialInstalled.rows[0]?.installed &&
+          (await db("merchant_partial_refund").first())
+        )
+          checkoutConflict();
         const installed = await db.raw(
           "select to_regclass('merchant_order_refund') is not null as installed",
         );
@@ -250,6 +258,17 @@ export async function checkoutAdminWriteMiddleware(
     };
     const assertNoRefund = async (cartId: string) => {
       const db = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+      const partialInstalled = await db.raw(
+        "select to_regclass('merchant_partial_refund') is not null as installed",
+      );
+      if (
+        partialInstalled.rows[0]?.installed &&
+        (await db("merchant_partial_refund as r")
+          .join("order_cart as c", "c.order_id", "r.order_id")
+          .where({ "c.cart_id": cartId })
+          .first())
+      )
+        checkoutConflict();
       const installed = await db.raw(
         "select to_regclass('merchant_order_refund') is not null as installed",
       );

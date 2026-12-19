@@ -260,3 +260,28 @@ export function returnRestockCommand(raw: unknown) {
     inspection_id: b.inspection_id,
   };
 }
+
+export function partialRefundCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid partial refund");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,inspection_id,mfa_code,password,revision" ||
+    b.confirmation !== "refund_inspected_units_original_account" ||
+    typeof b.inspection_id !== "string" ||
+    !/^mret_[a-f0-9]{64}$/.test(b.inspection_id)
+  )
+    throw Error("Explicit original-account refund required");
+  return {
+    ...orderOperationCommand({
+      password: b.password,
+      mfa_code: b.mfa_code,
+      command_id: b.command_id,
+      revision: b.revision,
+      kind: "refund",
+      confirmation: "request_review_only_no_execution",
+    }),
+    inspection_id: b.inspection_id,
+  };
+}

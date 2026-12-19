@@ -45,7 +45,29 @@ export async function readReturns(scope: MedusaContainer) {
         .where({ order_id: order.id })
         .select("id", "inspection_id", "created_at")
         .orderBy("created_at");
-      result.push({ ...order, lines, events, revision, restocks });
+      const partial_refunds = await trx("merchant_partial_refund as r")
+        .leftJoin("merchant_partial_refund_effect as e", "e.id", "r.id")
+        .leftJoin("merchant_partial_refund_confirmation as c", "c.id", "r.id")
+        .where({ "r.order_id": order.id })
+        .select(
+          "r.id",
+          "r.inspection_id",
+          "r.amount",
+          trx.raw(
+            "r.baseline->'funding'->'payment'->>'currency_code' as currency",
+          ),
+          trx.raw(
+            "case when e.id is not null then 'refunded' when c.id is not null then 'accounting_pending' else 'reserved_do_not_resubmit' end as state",
+          ),
+        );
+      result.push({
+        ...order,
+        lines,
+        events,
+        revision,
+        restocks,
+        partial_refunds,
+      });
     }
     return {
       orders: result,

@@ -66,3 +66,5 @@ Physical return request/approval/rejection/inspection records are now available 
 Inspected restockable units now have a separate [exactly-once original-point restock action](RETURN-RESTOCKING.md), behind explicit installation and execution flags. Damaged units never increase stock. Return inspection by itself remains non-executing. Partial refunds and customer lifecycle notifications remain unfinished.
 
 Inspected returns now have a [read-only partial-refund preview](PARTIAL-REFUND-PREVIEW.md) with exact integer amounts and original payment binding. It reserves no balance and issues no money. Partial-refund execution/accounting/reconciliation remains unfinished; the old full-refund block is not bypassed.
+
+Executable partial refunds now exist for bounded inspected-unit **Stripe test-mode** conventional orders: [installation, safety contract and acceptance](PARTIAL-REFUND-EXECUTION.md). This supersedes the earlier preview-only limitation for that supported scope, not for iyzico/Moyasar or general tax/discount allocations. Customer lifecycle notification integration and deployment verification remain unfinished.

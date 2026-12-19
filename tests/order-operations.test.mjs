@@ -812,3 +812,29 @@ test("partial refund provider inspection uses pinned read-only Stripe requests a
     globalThis.fetch = originalFetch;
   }
 });
+
+test("executable partial refund projection never accepts browser amounts, accounts or provider selection", () => {
+  const {
+    partialRefundCommand: parse,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const b = {
+    inspection_id: "mret_" + "a".repeat(64),
+    revision: "b".repeat(64),
+    command_id: "c".repeat(32),
+    password: "synthetic",
+    mfa_code: "",
+    confirmation: "refund_inspected_units_original_account",
+  };
+  assert.equal(parse(b).inspection_id, b.inspection_id);
+  for (const patch of [
+    { amount: 1 },
+    { amount_minor: 1 },
+    { currency: "usd" },
+    { provider_id: "stripe" },
+    { credential_version_id: "other" },
+    { quantity: 1 },
+    { confirmation: "read_original_provider_only" },
+    { inspection_id: "bad" },
+  ])
+    assert.throws(() => parse({ ...b, ...patch }));
+});

@@ -1,6 +1,6 @@
 # Exactly-once inspected-return restocking — isolated staging
 
-Extends [physical return records](PHYSICAL-RETURNS.md) with a separate, explicitly confirmed stock action. This is not a refund. Native order-return counters remain unchanged; use the return journal for this operational state. Customer-facing statuses/notifications and partial refunds are still unfinished.
+Extends [physical return records](PHYSICAL-RETURNS.md) with a separate, explicitly confirmed stock action. This is not a refund. Native order-return counters remain unchanged; use the return journal for this operational state. A separate [bounded Stripe test-mode partial-refund path](PARTIAL-REFUND-EXECUTION.md) now exists. Broader gateway/allocation support and customer-facing statuses/notifications remain unfinished.
 
 ## Scope and installation
 

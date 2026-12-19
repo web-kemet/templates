@@ -182,4 +182,4 @@ Physical return request/decision/inspection records: [staging-only contract](doc
 
 Inspected returns can now be [restocked exactly once at the original shipping point](docs/RETURN-RESTOCKING.md) through a separate staging-only confirmed action. Partial refunds, customer lifecycle notification integration and deployment verification remain open.
 
-[Partial-refund preview and command-scoped read-only evidence](docs/PARTIAL-REFUND-PREVIEW.md) are implemented locally. They do not issue refunds or reserve balances; durable partial-refund execution/accounting remains unfinished.
+[Partial-refund preview and command-scoped read-only evidence](docs/PARTIAL-REFUND-PREVIEW.md) are implemented locally. Previews themselves do not issue refunds or reserve balances. A separate [executable Stripe test-mode path](docs/PARTIAL-REFUND-EXECUTION.md) now handles reservations, one-shot submission, reconciliation and native accounting; other gateways/general tax-discount allocation and deployment verification remain open.

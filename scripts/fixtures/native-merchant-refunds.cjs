@@ -281,6 +281,11 @@ module.exports = async function ({ container }) {
     const canceled = await paidOrder(),
       shipped = await paidOrder("selected"),
       unknown = await paidOrder();
+    const partialRefundOrder = await paidOrder("selected");
+    await require("./native-partial-refunds.cjs")({
+      container,
+      orderId: partialRefundOrder.order.id,
+    });
     async function command(order, kind, key) {
       const row = (await readNativeRefundOrders(container)).orders.find(
         (o) => o.id === order.id,
