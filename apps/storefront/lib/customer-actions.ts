@@ -11,9 +11,11 @@ import {
   currentCustomer,
   customerToken,
   customerAddresses,
+  customerAddressCountries,
   setCustomerSession,
   type Customer,
 } from "./customer";
+import { customerAddressInput } from "./customer-address-validation";
 import { allowAuthAttempt } from "./auth-limit";
 function localeOf(form: FormData) {
   return form.get("locale") === "ar" ? "ar" : "en";
@@ -130,25 +132,11 @@ export async function manageCustomerAddress(form: FormData) {
     if (operation === "delete")
       await store(`/customers/me/addresses/${id}`, undefined, "DELETE", token);
     else {
-      const address = {
-        address_name: text(form, "address_name", 100),
-        first_name: text(form, "first_name", 100),
-        last_name: text(form, "last_name", 100),
-        address_1: text(form, "address_1"),
-        address_2: text(form, "address_2"),
-        city: text(form, "city", 100),
-        postal_code: text(form, "postal_code", 30),
-        country_code: "sa",
-        phone: text(form, "phone", 40),
-      };
-      if (
-        !address.first_name ||
-        !address.last_name ||
-        !address.address_1 ||
-        !address.city ||
-        !address.postal_code
-      )
-        throw new Error("Missing address");
+      const countries = await customerAddressCountries();
+      const address = customerAddressInput(
+        form,
+        countries.map((c) => c.iso_2),
+      );
       await store(
         `/customers/me/addresses${operation === "update" ? `/${id}` : ""}`,
         address,

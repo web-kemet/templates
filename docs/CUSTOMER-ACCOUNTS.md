@@ -1,5 +1,12 @@
 # Customer accounts continuation — 2026-12-09
 
+> Historical milestone below. Current recovery/session fencing and owner-bound detail/return
+> behavior: [customer lifecycle setup](CUSTOMER-LIFECYCLE-SETUP.md). Current source gap
+> classification: [pre-staging review](PRE-STAGING-GAP-REVIEW.md). Saved-address countries
+> now follow the configured default market, not a fixed Saudi-only address book.
+> The earlier no-recovery/no-detail statements below describe the original checkpoint,
+> not current capabilities. Connected production/customer acceptance remains open.
+
 Continues the user-requested Furni storefront work. No new UI framework, fetching library or external identity provider was added. Merchant dashboard operations remain a separate milestone.
 
 ## Delivered at `/ar/account` and `/en/account`

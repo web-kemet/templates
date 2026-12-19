@@ -49,6 +49,24 @@ Midnight calendar pinning is fixed; all daily rows can be inspected, and statuse
 translated. Unlimited history, profit/fiscal and gross/net-sales allocation models are
 not claimed as part of these native-accounting metrics.
 
+### Pre-staging gap review
+
+The [repository-backed gap review](PRE-STAGING-GAP-REVIEW.md) classifies every master
+item as missing code, integration verification, external setup and/or scope decision.
+**VPS changes are paused. Current staging preparation is integration work, not final
+release acceptance.** CloudPanel-compatible Compose/proxy configuration is proposed
+but not implemented; existing websites and Redis must remain untouched.
+
+A concrete B04 gap found in source is addressed in this change: customer saved-address
+writes no longer force Saudi Arabia; choices come from the configured default market
+and are revalidated server-side. Remaining B04 saved-address checkout/full purchase
+journeys and B02 registration partial-failure/shared abuse/account-change work stay open.
+Focused EN/AR production-browser checks against the local native backend passed for
+configured-country create/edit/remove, tampered-country rejection and automated
+accessibility. This is not the full cart/purchase regression or multi-market deployment
+acceptance. Typecheck, storefront build and focused input-validation tests passed.
+No percentage increase is claimed for this review or this limited address-book fix.
+
 ## 2. What the final product is
 
 A reusable, versioned software release that you can deploy for a client, with a working storefront and custom merchant dashboard. Each client gets an independent installation, database, media and credentials—not a shared multi-tenant merchant/payment account.
@@ -123,7 +141,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 - [x] Collection/category hierarchy, visibility and product assignment management.
 - [x] Secure bounded bulk product import: preview, explicit confirmation, create-only drafts; Turkish supplier text is not fabricated translation.
 - [x] Live native catalog browsing, variant selection, cart and address/shipping/checkout groundwork.
-- [x] Customer registration/sign-in, profile and scoped saved-address/order-history functionality. Address editing currently has Saudi-specific limitations.
+- [x] Customer registration/sign-in, profile and scoped saved-address/order-history functionality. Address-book country choices now follow the configured default market; full saved-address checkout acceptance remains open.
 - [x] Merchant customer directory, profile and saved-address editing.
 - [x] Basic native promotions: order-wide percentage, manual-code/automatic, draft/edit/activate/deactivate.
 - [x] Date/timezone-aware order-accounting and capture/refund movement exports; private bounded background downloads. Direct limit 5,000 records; background limit 20,000 records / 8 MiB.
@@ -157,7 +175,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native refund totals implemented and native/HTTP checked; connected signed-in browser acceptance pending                                             | L                                        | Real order paths; strict ownership                                              |
 | B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Separate customer recovery/verification and session fencing implemented; real inbox/HTTPS acceptance and wider change flows pending                               | L                                        | Email integration; security review                                              |
 | B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Owned review-only intake and merchant handoff native-tested; connected customer/merchant UI and wider orders pending                                              | L–XL                                     | B01; order/refund supported scope                                               |
-| B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Existing customer editing has country-specific restrictions; end-to-end gaps remain                                                                               | M–L                                      | A04, B01, payment sandbox                                                       |
+| B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Market-aware address book implemented; saved-address checkout and full purchase/history browser acceptance remain                                                 | M–L                                      | A04, B01, payment sandbox                                                       |
 | C01 | [ ] Verify agreed simple percentage/code discounts plus start/expiration on connected staging carts                                         | User narrowed scope to current percentages/codes plus scheduling; implemented/native tested; advanced offer types not required                                    | L–XL                                     | Exact launch subset must be traceable to requirements; native promotions engine |
 | C02 | [x] Finalize bounded merchant reports/analytics and metric definitions (local implementation acceptance)                                    | Complete at `5bde9f4`: per-currency/day totals, localized statuses, all daily rows, CSV/XLSX and private jobs; 22 reporting tests plus native/browser checks pass | Complete locally                         | Connected deployment/load acceptance tracked separately in C03                  |
 | C03 | [ ] Accept reporting on target deployment with representative mixed orders/refunds/discounts, load and worker recovery                      | Local calculations/calendar/export/job checks pass; target-host reconciliation, throughput, restart/expiry and storage/backup checks remain                       | M–L                                      | A01/A02; actual database, workers and representative data                       |
@@ -259,6 +277,6 @@ There is **no accepted full-stack target deployment recorded**. That is an unpas
 4. **Release hardening:** F01–F04, G01/G02 as applicable, operational monitoring and second independent install.
 5. **Handover:** F05 with matching release/images/archive, setup and upgrade instructions, known limitations and acceptance results. No stale M4 ZIP or silent unresolved deliverables.
 
-The immediate next priority is **connected staging acceptance of first-run provisioning, offline account creation and the authenticated setup journey**, then remaining customer/provider gates. A remote token-claim UI is not implemented; setup currently uses a protected operator-assisted native account creation command. The report does not reset the project into a new planning-only phase.
+The immediate next priority is **locally actionable customer journey gaps from the pre-staging review**, followed by connected integration acceptance. VPS modifications remain paused; this is not final release staging. A remote token-claim UI is not implemented; setup currently uses a protected operator-assisted native account creation command. The report does not reset the project into a new planning-only phase.
 
 **Completion rule:** the agreed first-release feature set is implemented; actual UI/API journeys pass on the target deployment; integrations are connected and verified at the approved mode; backups/upgrades/restarts/security are accepted; exclusions are explicit; the client can operate it from the handover instructions without undocumented developer intervention.

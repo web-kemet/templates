@@ -2,6 +2,7 @@ import { CustomerRecovery } from "./customer-recovery";
 import {
   currentCustomer,
   customerAddresses,
+  customerAddressCountries,
   customerOrders,
   customerToken,
   type CustomerAddress,
@@ -21,9 +22,11 @@ function LocaleField({ locale }: { locale: Locale }) {
 function AddressForm({
   locale,
   address,
+  countries,
 }: {
   locale: Locale;
   address?: CustomerAddress;
+  countries: { iso_2: string; display_name: string }[];
 }) {
   const ar = locale === "ar";
   return (
@@ -83,10 +86,31 @@ function AddressForm({
           />
         </label>
       ))}
+      <label className="f-full">
+        {ar ? "الدولة" : "Country"}
+        <select
+          name="country_code"
+          autoComplete="country"
+          required
+          defaultValue={
+            address?.country_code ||
+            (countries.length === 1 ? countries[0].iso_2 : "")
+          }
+        >
+          <option value="" disabled>
+            {ar ? "اختر دولة" : "Choose a country"}
+          </option>
+          {countries.map((c) => (
+            <option key={c.iso_2} value={c.iso_2}>
+              {c.display_name}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="f-full">
         {ar
-          ? "الدولة: السعودية. دعم الدول الأخرى سيُضاف لاحقًا."
-          : "Country: Saudi Arabia. More countries will be supported later."}
+          ? "الدول حسب سوق المتجر الحالي. حفظ العنوان لا يضمن توفر الشحن."
+          : "Countries follow the store’s current market. Saving an address does not guarantee shipping availability."}
       </p>
       <Submit className="f-btn f-full">
         {address
@@ -300,6 +324,13 @@ async function AccountDetails({
   const ar = locale === "ar";
   const token = (await customerToken())!;
   let addresses: CustomerAddress[] = [];
+  let countries: Awaited<ReturnType<typeof customerAddressCountries>> = [];
+  let countriesError = false;
+  try {
+    countries = await customerAddressCountries();
+  } catch {
+    countriesError = true;
+  }
   let addressError = false,
     ordersError = false;
   const parsed = Number(page);
@@ -519,13 +550,17 @@ async function AccountDetails({
                   </address>
                   <details>
                     <summary>{ar ? "تعديل العنوان" : "Edit address"}</summary>
-                    {address.country_code === "sa" ? (
-                      <AddressForm address={address} locale={locale} />
+                    {countries.some((c) => c.iso_2 === address.country_code) ? (
+                      <AddressForm
+                        address={address}
+                        locale={locale}
+                        countries={countries}
+                      />
                     ) : (
                       <p>
                         {ar
-                          ? "تعديل عناوين الدول الأخرى غير متاح بعد."
-                          : "Editing addresses outside Saudi Arabia is not supported yet."}
+                          ? "الدولة غير متاحة في السوق الحالي أو تعذّر تحميل الدول. يمكنك إزالة العنوان."
+                          : "This country is outside the current market, or countries could not be loaded. You can still remove the address."}
                       </p>
                     )}
                   </details>
@@ -553,10 +588,20 @@ async function AccountDetails({
                 {ar ? "لا توجد عناوين محفوظة بعد." : "No saved addresses yet."}
               </p>
             )}
-            <details className="f-panel f-add-address">
-              <summary>{ar ? "إضافة عنوان جديد" : "Add a new address"}</summary>
-              <AddressForm locale={locale} />
-            </details>
+            {countriesError || !countries.length ? (
+              <p role="alert">
+                {ar
+                  ? "تعذّر تحميل الدول. لا يمكن إضافة عناوين الآن؛ أعد المحاولة لاحقاً."
+                  : "Address countries are unavailable. Adding addresses is paused; retry later."}
+              </p>
+            ) : (
+              <details className="f-panel f-add-address">
+                <summary>
+                  {ar ? "إضافة عنوان جديد" : "Add a new address"}
+                </summary>
+                <AddressForm locale={locale} countries={countries} />
+              </details>
+            )}
           </>
         )}
       </section>

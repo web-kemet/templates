@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
+import { checkoutCountries } from "./checkout";
+import { region } from "./commerce";
 import { CommerceError, store } from "./commerce";
 export type Customer = {
   id: string;
@@ -108,4 +110,15 @@ export async function setCustomerSession(token: string) {
     path: "/",
     maxAge: 60 * 60 * 8,
   });
+}
+
+export async function customerAddressCountries() {
+  const market = await region();
+  const countries = await checkoutCountries({ region_id: market.id });
+  if (
+    !countries.length ||
+    countries.some((c) => !c || !/^[a-z]{2}$/.test(c.iso_2))
+  )
+    throw Error("Address countries unavailable");
+  return countries;
 }

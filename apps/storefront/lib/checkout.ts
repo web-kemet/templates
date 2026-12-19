@@ -4,7 +4,7 @@ import { store, type Cart } from "./commerce";
 export type CheckoutCountry = { iso_2: string; display_name: string };
 export type ShippingQuote = { id: string; name: string; amount: number };
 export async function checkoutCountries(
-  cart: Cart,
+  cart: Pick<Cart, "region_id">,
 ): Promise<CheckoutCountry[]> {
   const { region } = await store<{ region: { countries: CheckoutCountry[] } }>(
     `/regions/${cart.region_id}`,
