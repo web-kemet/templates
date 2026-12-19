@@ -1,5 +1,8 @@
 # Local and production deployment
 
+> **CloudPanel/shared Nginx:** use [CloudPanel staging](CLOUDPANEL-STAGING.md), not the
+> direct-Caddy wrapper below. Local configuration only; host changes remain paused.
+
 > Current delivery gates: [Current checklist](CURRENT-CHECKLIST.md). Run [consolidated local acceptance](CONSOLIDATED-ACCEPTANCE.md) before target deployment; it does not replace deployed acceptance.
 
 This is the primary deployment entry point for the current repository source.

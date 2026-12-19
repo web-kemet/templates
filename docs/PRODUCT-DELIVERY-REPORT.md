@@ -130,13 +130,30 @@ socket peers, not untrusted forwarded headers; CloudPanel per-client-IP edge lim
 ingress isolation and deployment/load acceptance remain open. This does not close F01
 or the full B02 account-change/production-abuse gate. Overall estimate remains about 60%.
 
+### CloudPanel packaging follow-up (local configuration only)
+
+- Standalone `deploy/compose.cloudpanel.yaml` reuses existing services without Caddy,
+  exposing backend/storefront/dashboard only on explicit IPv4 loopback ports. Data
+  services remain unpublished; migration/provisioning tools remain explicit profiles.
+- `scripts/compose-cloudpanel.sh` selects only this topology. Panel-managed HTTPS
+  snippets overwrite forwarded headers, disable proxy caching, apply initial edge
+  request/write/connection limits and deny all until an operator allowlist is installed.
+- YAML/service/loopback/tool-profile/volume checks, example-input parity, shell syntax,
+  mocked wrapper argument forwarding and Docker-missing refusal passed. Docker Compose
+  resolution, image builds, Nginx syntax/effective configuration, firewall isolation,
+  real HTTPS sessions and target capacity were **not** tested; neither tool is installed.
+- [Operator procedure](CLOUDPANEL-STAGING.md) requires backup/rollback and explicit host
+  change approval first. No VPS access, package install, reload or credential request.
+  Existing payment/email gates are unchanged. Overall delivery remains about **60%**.
+
 ### Pre-staging gap review
 
 The [repository-backed gap review](PRE-STAGING-GAP-REVIEW.md) classifies every master
 item as missing code, integration verification, external setup and/or scope decision.
 **VPS changes are paused. Current staging preparation is integration work, not final
-release acceptance.** CloudPanel-compatible Compose/proxy configuration is proposed
-but not implemented; existing websites and Redis must remain untouched.
+release acceptance.** CloudPanel-compatible Compose/proxy configuration is now an additive local candidate;
+Docker/Nginx execution and target acceptance remain open. Existing websites and Redis
+must remain untouched. See [CloudPanel staging](CLOUDPANEL-STAGING.md).
 
 A concrete B04 gap found in source is addressed in this change: customer saved-address
 writes no longer force Saudi Arabia; choices come from the configured default market
@@ -248,7 +265,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 
 | ID  | Remaining deliverable / acceptance                                                                                                          | Current state                                                                                                                                                                                                    | Effort                                   | Dependencies                                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | Candidate configuration; Docker unavailable in current workspace                                                                                                                                                 | M                                        | Docker-capable target/build host                                                |
+| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | Dedicated-host and CloudPanel configuration candidates; Docker/Nginx runtime unavailable in current workspace                                                                                                                                                 | M                                        | Docker-capable target/build host                                                |
 | A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together                             | Configuration/code existing; target integration unverified                                                                                                                                                       | M–L                                      | A01, storage/Redis                                                              |
 | A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Protected offline first-account creation and authenticated setup checklist implemented; target HTTPS onboarding acceptance pending                                                                               | L                                        | A01; no public admin shortcut                                                   |
 | A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                                                                              | M–L                                      | A03, actual install                                                             |
@@ -314,7 +331,7 @@ It is not a claim that this browser-test turn alone delivered 6.3 points of new 
 | Customer lifecycle    | 45% → 65%          | Verification/reset/fencing, interruption recovery, owned order detail, review-only return intake, populated native browser history/detail and isolation; shipment/return/refund UI, account changes, real email and shared abuse controls remain. |
 | Discounts             | 35% → 75%          | Agreed simple percentage/code scope plus native start/expiration is implemented and locally exercised; advanced offer types are not required. Connected cart/concurrency/partial-write operational acceptance remains.                            |
 | Notifications         | 50% → 65%          | Customer/merchant auth delivery, durable lifecycle attempts, activity and Compose wiring exist; actual inbox delivery, bounce/suppression and operator monitoring remain.                                                                         |
-| Deployment/onboarding | 25% → 35%          | Native empty provisioning, protected offline first merchant and setup checklist verified locally; CloudPanel variant, Docker/HTTPS/Redis/S3 and actual operator handoff remain.                                                                   |
+| Deployment/onboarding | 25% → 35%          | Native empty provisioning, protected offline first merchant and setup checklist verified locally; CloudPanel candidate added; Docker/Nginx/HTTPS/Redis/S3 and actual operator handoff acceptance remain.                                                                   |
 | Security/privacy      | 40% → 45%          | Native-identity binding, reset fencing, conservative registration retry and actual owner/cross-customer browser checks; shared rate limits and complete deployment/security/privacy review remain.                                                |
 
 Reports remain at 75%; payment correctness/live admission, operations and fiscal factors

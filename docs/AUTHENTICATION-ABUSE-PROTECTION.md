@@ -116,8 +116,9 @@ Do not "fix" it by trusting arbitrary forwarded headers or increasing thresholds
 Before public CloudPanel staging: keep backend/Next published ports private/localhost,
 use panel-managed Nginx, establish header overwriting/trusted hops and per-client-IP
 request/connection limits at the actual edge, review NAT/shared-user behavior and test
-that direct ingress cannot bypass the edge. That CloudPanel variant/configuration is
-still not implemented or accepted; VPS changes remain paused. Network volumetric abuse,
+that direct ingress cannot bypass the edge. The [CloudPanel candidate](CLOUDPANEL-STAGING.md) now includes loopback-only
+publication, header overwriting and conservative edge limits with a fail-closed staging
+allowlist. It is not runtime/deployment accepted; VPS changes remain paused. Network volumetric abuse,
 credential-stuffing monitoring, challenges and blanket auth/session/MFA endpoint protection
 are not claimed by this middleware.
 

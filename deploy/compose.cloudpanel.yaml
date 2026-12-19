@@ -1,0 +1,31 @@
+# Standalone entrypoint, NOT an overlay on compose.yaml. No Caddy service or host 80/443.
+# Reuse application/database settings without duplicating their security/feature gates.
+name: ${COMPOSE_PROJECT_NAME:?Set an independent COMPOSE_PROJECT_NAME per merchant}
+services:
+  postgres:
+    extends: {file: compose.yaml, service: postgres}
+  redis:
+    extends: {file: compose.yaml, service: redis}
+  backend:
+    extends: {file: compose.yaml, service: backend}
+    ports:
+      - "127.0.0.1:${CLOUDPANEL_BACKEND_PORT:-19000}:9000"
+  storefront:
+    extends: {file: compose.yaml, service: storefront}
+    ports:
+      - "127.0.0.1:${CLOUDPANEL_STOREFRONT_PORT:-13000}:3000"
+  dashboard:
+    extends: {file: compose.yaml, service: dashboard}
+    ports:
+      - "127.0.0.1:${CLOUDPANEL_DASHBOARD_PORT:-13001}:3001"
+  migrate:
+    extends: {file: compose.yaml, service: migrate}
+  migrate-fresh:
+    extends: {file: compose.yaml, service: migrate-fresh}
+  provision:
+    extends: {file: compose.yaml, service: provision}
+  create-first-merchant:
+    extends: {file: compose.yaml, service: create-first-merchant}
+volumes:
+  postgres_data:
+  redis_data:

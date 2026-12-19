@@ -7,6 +7,7 @@ The root [`.env.example`](../.env.example) answers **what you, as the software d
 | Execution path | Private configuration file | Example |
 |---|---|---|
 | Full-stack HTTPS Compose candidate | `deploy/.env` | Root `.env.example` or identical `deploy/.env.example` |
+| CloudPanel/shared Nginx Compose candidate | `deploy/.env` | Same example; optional `CLOUDPANEL_*_PORT` settings |
 | Backend running directly on the host | `apps/backend/.env` | `apps/backend/.env.example` |
 | Dashboard running directly on the host | `apps/dashboard/.env.local` | `apps/dashboard/.env.example` |
 | Storefront running directly on the host | `apps/storefront/.env.local` | `apps/storefront/.env.example` |
@@ -20,7 +21,11 @@ chmod 600 deploy/.env
 
 Do not overwrite an existing installation file. `scripts/compose.sh` explicitly reads `deploy/.env`. Copying the example to root `.env` does **not** configure all three applications; the root Compose file is database-only. App examples are alternatives for host-run processes, not files you must populate as well for Compose. Runtime Compose environment supplies the app settings in containers.
 
-The template's active keys are all referenced by the current `deploy/compose.yaml`. Backend-only payment example names are comments, deliberately not presented as functioning Compose inputs. No real secret files were read or generated to produce this template.
+Use `scripts/compose-cloudpanel.sh` for the [CloudPanel topology](CLOUDPANEL-STAGING.md);
+it reads the same private file, without starting Caddy. Do not combine the two entrypoints.
+
+The template's active keys are referenced by `deploy/compose.yaml` or the optional
+`deploy/compose.cloudpanel.yaml` topology. Backend-only payment example names are comments, deliberately not presented as functioning Compose inputs. No real secret files were read or generated to produce this template.
 
 ## What you need as the developer/operator
 

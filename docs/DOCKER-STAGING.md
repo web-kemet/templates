@@ -7,6 +7,10 @@
 > procedure; it is not production certification. The standalone M4 ZIP is not the
 > current repository M5 deployment artifact.
 
+> **Shared CloudPanel host:** do not run this direct-Caddy entrypoint. Use the separate
+> [CloudPanel staging candidate](CLOUDPANEL-STAGING.md) and `scripts/compose-cloudpanel.sh`.
+> No host changes are authorized until backup/rollback and installation approval.
+
 ## What this is
 
 A single-merchant **staging packaging candidate**, not production certification or
