@@ -17,6 +17,8 @@ rebuilt with the current M5 work. Do not use it as the current deployment artifa
 Use an approved, versioned repository checkout/artifact and deploy matching backend,
 storefront and dashboard versions. Do not mix source, migrations or image tags.
 
+For a new empty full-stack database, use [non-demo fresh provisioning](FRESH-INSTALLATION.md). Track integrated progress in the [staging launch checklist](STAGING-LAUNCH.md).
+
 ## 1. Choose the correct deployment path
 
 | Path | Intended use | Database/media | Start method |

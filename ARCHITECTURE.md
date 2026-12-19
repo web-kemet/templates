@@ -1,5 +1,7 @@
 # E-Commerce Platform — Architecture Blueprint (Phase 1 + Approved Decisions)
 
+> **Reading notice:** the milestone status statements below are historical, not the current delivery ledger. Later approved requirements/corrections supersede old “one milestone per session”, staff/warehouse, gateway and incomplete-dashboard statements. Use the [product delivery report/master checklist](docs/PRODUCT-DELIVERY-REPORT.md) for current scope, progress and remaining work; use [requirements](REQUIREMENTS-AND-ROADMAP.md) for unresolved obligations. The original blueprint is preserved for traceability, not as proof those features shipped.
+
 **Status:** `APPROVED — Milestone 2 in progress; design gate OPEN` · **Branch:** `arena/36416a84-templates` · **Date:** 2026-12-09
 **Latest user-authorized correction:** Furni-first visual port plus live catalog/guest cart/address/shipping wiring is implemented; see `docs/FURNI-PORT.md`. This explicitly overrides earlier “do not start M3” restrictions only for that requested correction. It does not mark M2 accepted or full M3 complete. Historical milestone records below are preserved.
 

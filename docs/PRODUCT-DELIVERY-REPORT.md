@@ -1,0 +1,193 @@
+# Product delivery report and master checklist
+
+Review date: **2026-12-09**. Scope: current repository and agreed self-hosted merchant product. This is the **single current product-delivery checklist**; older milestone reports are evidence, not competing completion ledgers.
+
+## 1. Executive assessment
+
+**A substantial commerce application exists. A turnkey, connected, production-approved product does not yet exist.** Most remaining work is completing/integrating existing foundations, not rewriting the storefront, dashboard or commerce engine.
+
+**Working estimate: approximately 50% of the full delivery goal, with a planning range of 45–60%.** The explicit weighting below produces 51.6%, rounded to about 50% to avoid false precision. This is a judgment-based planning index, not measured hours completed. No exact completion percentage is supportable without estimating every remaining task and validating the integrated deployment.
+
+The previous **~73%** was an informal estimate concentrated on implemented local slices. It did not adequately weight turnkey installation, customer lifecycle, real-provider integration, production operations and fiscal requirements. **It is superseded, not evidence that code was lost or regressed.** Passing more local tests does not automatically increase this index.
+
+- **Implemented:** substantial storefront/dashboard, native catalog/cart/account operations, content/Blog/media management, basic promotions, bounded reports, shipping/returns/restocking/refunds and notification infrastructure.
+- **Partially implemented:** complete customer lifecycle, broad discounts/analytics, payment activation/recovery, customer identity lifecycle, end-to-end onboarding and operational tooling.
+- **Not accepted:** full-stack target-host installation, actual provider sandbox and inbox acceptance, live operation, restore/upgrade/load/security acceptance and legal invoice compliance.
+- **Immediate target:** a real connected staging installation. No frontend-only demo project is planned.
+
+## 2. What the final product is
+
+A reusable, versioned software release that you can deploy for a client, with a working storefront and custom merchant dashboard. Each client gets an independent installation, database, media and credentials—not a shared multi-tenant merchant/payment account.
+
+- Medusa v2 is the commerce authority; Next.js storefront/dashboard share packages in a pnpm/Turborepo repository.
+- One merchant account and one shipping point. Authentication/recovery/access controls remain required; staff hierarchies and multi-warehouse features are out of scope.
+- Merchant UI: EN/AR/TR. Storefront: EN/AR, including RTL and responsive behavior.
+- Protected first-run account creation/claim and store setup; no public administrator registration or demo passwords.
+- Optional third-party integrations clearly distinguish unconfigured, configured, verified and enabled. Missing payment/email credentials must not be disguised as working integrations.
+- Merchant-owned payment accounts; required current focus includes Stripe, iyzico, Moyasar, NOWPayments and eligible gateway-supported Apple Pay/wallets. No locally hosted crypto infrastructure.
+- Versioned deployable folder/archive, documented install/upgrade, secure configuration, persistence, backups, recovery and merchant/operator instructions.
+- Earlier requirements for other named gateways, fiscal/ZATCA functionality and exact market coverage remain unresolved obligations where not superseded. They must be explicitly implemented or excluded by agreement; they are not silently marked done or removed here.
+
+## 3. What all the Markdown files should represent
+
+Documentation must describe the product—not manufacture progress. A document, test script or design proposal is not itself proof that the feature works on deployment.
+
+| Document class | Purpose | Authority / maintenance rule |
+|---|---|---|
+| This report | Current scope, completion model, checklist, effort and blockers | Single current delivery ledger; update when scope/code/evidence changes |
+| `CURRENT-CHECKLIST.md`, `PROJECT-STATUS.md` | Short entry points | Point here; do not maintain independent percentages or stale feature claims |
+| `REQUIREMENTS-AND-ROADMAP.md` | Requirement IDs and acceptance obligations | Records what was requested, including unresolved scope; not evidence of implementation |
+| `ARCHITECTURE.md` | System boundaries, ownership and design decisions | Separate durable decisions from dated milestone history; later approved corrections override historical text |
+| Feature documents, e.g. `REGIONAL-PARTIAL-REFUNDS.md` | Supported behavior, native data contracts, limitations, migrations, code paths and verification provenance | Specify exactly what a slice does; label native/synthetic/actual-provider/deployed evidence separately |
+| `DEPLOYMENT.md`, `DOCKER-STAGING.md`, `FRESH-INSTALLATION.md`, `OPERATOR-ENVIRONMENT.md` | Operator runbooks and safe setup | Must match runnable commands; candidate procedures remain labelled unverified until exercised |
+| `STAGING-LAUNCH.md` | Deployment-specific implementation/connection/verification tracking | Supporting release gate, not another overall feature score |
+| Acceptance documents | What was actually checked, against which dependencies and with what result | A local pass never means actual-provider/deployed acceptance |
+| `docs/archive/`, dated milestone/incident records | Traceability and lessons | Historical evidence, not current instructions or new requirements |
+| Licenses/notices | Provenance and redistribution obligations | Preserve required attribution and license terms in delivery |
+| Package/module READMEs | Local interfaces and maintenance instructions | Consistent with system requirements and current implementation |
+
+There are currently about **79 top-level entries under `docs/`**, including directories. That count is not a completion metric. The main problem is overlapping/stale status claims. This update reconciles the main entry points; it does **not** claim every sentence across every feature/history document has been re-audited.
+
+Every maintained feature document should state: purpose; implementation paths; supported/unsupported behavior; prerequisites; verification actually performed; unresolved work; last relevant revision. Legacy references to “staff” must not be interpreted as approval to build a role hierarchy.
+
+## 4. Status and effort vocabulary
+
+- **Implemented locally:** executable code exists, with the stated local evidence. Not necessarily a complete feature or deployed acceptance.
+- **Partial:** working functionality exists, but required behavior is missing.
+- **Open:** required implementation or acceptance has not been delivered.
+- **Connected:** real target dependencies configured/reachable; not implied by a mock or env example.
+- **Deployment accepted:** actual target-host UI/API journey verified with the required dependencies and recorded evidence.
+
+Effort below means **remaining engineering effort**, including integration and focused verification—not elapsed calendar time or a quoted delivery commitment:
+
+| Label | Approximate active engineering time | Meaning |
+|---|---|---|
+| S | Up to 2 engineer-days | Bounded configuration/UI or verification work |
+| M | 3–5 engineer-days | A coherent workflow or integration task |
+| L | 6–10 engineer-days | Several connected paths, failure handling and acceptance |
+| XL | 11–20 engineer-days | Cross-cutting implementation/integration |
+| XXL | More than 20 engineer-days, or not responsibly bounded yet | Large regulatory or provider-dependent work |
+| External | Waiting/access/approval time, additional to engineering | Provider eligibility, DNS, account approval, qualified review |
+
+These are preliminary sizing bands, not estimates from a complete code audit. Do not add all row ranges: parent rows/subtasks overlap, and integration findings can change sizes. No aggregate completion date is justified yet.
+
+## 5. Built functionality: checked implementation checklist
+
+**A checked box below means the named implementation exists, NOT that its entire area is production-ready.** Remaining work follows in section 6.
+
+### Platform, presentation and content
+
+- [x] Three-application monorepo: Medusa backend, Next.js storefront and custom dashboard; shared UI/localization/reporting packages.
+- [x] Furni-derived storefront and InApp-derived merchant layout using the shared styling stack.
+- [x] EN/AR storefront and EN/AR/TR merchant UI; RTL, merchant locale negotiation/preferences and localized merchant-auth email routing.
+- [x] Branding/settings, storefront content/navigation, product imagery/media-management slices.
+- [x] Blog CMS/editor/publication implementation with native and browser evidence.
+
+### Commerce and merchant controls
+
+- [x] Native product draft creation/edit/publication/removal; variants/options/prices and inventory-management slices.
+- [x] Collection/category hierarchy, visibility and product assignment management.
+- [x] Secure bounded bulk product import: preview, explicit confirmation, create-only drafts; Turkish supplier text is not fabricated translation.
+- [x] Live native catalog browsing, variant selection, cart and address/shipping/checkout groundwork.
+- [x] Customer registration/sign-in, profile and scoped saved-address/order-history functionality. Address editing currently has Saudi-specific limitations.
+- [x] Merchant customer directory, profile and saved-address editing.
+- [x] Basic native promotions: order-wide percentage, manual-code/automatic, draft/edit/activate/deactivate.
+- [x] Date/timezone-aware order-accounting and capture/refund movement exports; private bounded background downloads. Direct limit 5,000 records; background limit 20,000 records / 8 MiB.
+
+### Orders, integrations and delivery groundwork
+
+- [x] Guarded shipping, selected-item partial fulfillment and delivery confirmation for supported order/payment admission paths.
+- [x] Review intake with withdrawal/escalation; these do not resolve uncertain money commands.
+- [x] Physical return recording, inspection and explicit native restocking independent of refunds.
+- [x] Supported full refunds/cancellations; inspected-unit partial refund execution for Stripe, iyzico and Moyasar in bounded test scope.
+- [x] Original gateway/account binding, durable financial reservations, command receipts and native accounting/reconciliation paths.
+- [x] Merchant credential vault/drafts and selected test checkout adapters; native reference paths and gated NOWPayments groundwork.
+- [x] Brevo/optional SendGrid abstraction; merchant verification/recovery and selected receipt/shipment/full-refund/cancellation notice implementations.
+- [x] Full-stack Docker/Compose candidate: apps, PostgreSQL, Redis, Caddy; shared backend server/worker configuration.
+- [x] Operator env example and ownership guide; non-demo native fresh-install provisioning and fresh migration/link synchronization commands.
+
+**Major boundaries:** refunds do not yet support general tax/discount allocation or shipping reimbursement; iyzico/Moyasar currently allow one refund command per original payment. Receipt-less uncertain outcomes remain reserved/review. Tests do not establish live payment safety. Reports are accounting/movement datasets, not complete sales analytics or legal invoices.
+
+## 6. Remaining product and launch checklist
+
+**Every box here is open until its named acceptance is complete.** “Existing” means code exists, not that the task is merely adding credentials.
+
+| ID | Remaining deliverable / acceptance | Current state | Effort | Dependencies |
+|---|---|---|---|---|
+| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host | Candidate configuration; Docker unavailable in current workspace | M | Docker-capable target/build host |
+| A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together | Configuration/code existing; target integration unverified | M–L | A01, storage/Redis |
+| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow | Operator bare-store provisioning exists; merchant onboarding incomplete | L | A01; no public admin shortcut |
+| A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states | Native dashboard controls exist; turnkey initial journey incomplete | M–L | A03, actual install |
+| A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data | Requirement open | M | A01–A04 |
+| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility | Account/history groundwork exists; complete customer lifecycle missing | L | Real order paths; strict ownership |
+| B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Merchant auth email is not customer account recovery | L | Email integration; security review |
+| B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states | Merchant physical-return/refund slices exist; full customer journey incomplete | L–XL | B01; order/refund supported scope |
+| B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys | Existing customer editing has country-specific restrictions; end-to-end gaps remain | M–L | A04, B01, payment sandbox |
+| C01 | [ ] Finish required discounts beyond the simple percentage editor; verify application/stacking/concurrency through real carts | Fixed amount, shipping offers, targeting, scheduling/campaigns, limits and eligibility not covered by current editor | L–XL | Exact launch subset must be traceable to requirements; native promotions engine |
+| C02 | [ ] Complete meaningful merchant sales analytics and metric definitions | Exports/accounting/movements exist; full metric projection/dashboard absent | L | Native tax/discount/shipping/item components |
+| C03 | [ ] Verify reports/exports with real mixed order/refund/discount data, date boundaries and target load; resolve above-limit expectations | Bounded exports exist; unlimited history not implemented | M–L | C02, actual database/load |
+| D01 | [ ] Connect and verify real Stripe, iyzico and Moyasar sandbox purchase/capture/refund/webhook journeys on deployment | Synthetic/native evidence only; Compose activation wiring incomplete | L–XL + External | Target HTTPS, sandbox accounts, callbacks; not just keys |
+| D02 | [ ] Complete reviewed live-mode admission/configuration and merchant enable/disable experience for supported providers | Current bounded paths deliberately test-only | L–XL + External | D01; merchant approval/eligibility |
+| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes | Bounded exact-unit refunds exist; wider supported orders/recovery missing | L–XL | Money/accounting review; provider evidence |
+| D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution | One-command/payment implementation limit in iyzico/Moyasar | L + External | Provider capabilities; not assumed universally prohibited |
+| D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation | Gated implementation; closed release gates and actual-provider acceptance pending | XL + External | Provider/account/legal eligibility; no local nodes |
+| D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways | Account/domain-specific, not universally implemented or approved | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements |
+| E01 | [ ] Connect Brevo and demonstrate real verification/recovery inbox delivery | Adapter/auth wiring exists; real sender/DNS/transport acceptance missing | S–M + External | Sender/account, HTTPS, DNS |
+| E02 | [ ] Finish lifecycle notice coverage and deployment wiring, including customer-facing partial shipment/returns/refunds | Some events exist; broader lifecycle incomplete; Compose order-email flags forced off | M–L | B01/B03, E01 |
+| E03 | [ ] Establish usable notification failure/bounce/suppression monitoring and safe uncertain-send procedures | Journals exist; inbound delivery/bounce tracking not implemented | M + External | E01, operator monitoring |
+| F01 | [ ] Whole-application security/dependency/privacy hardening and actual owner/customer HTTP isolation checks | Local safeguards exist; no complete security acceptance | L–XL | Integrated stack; fixes may add scope |
+| F02 | [ ] Demonstrate backup/restore, upgrade without reseeding, restart without money/stock/email replay | Procedures/candidate controls exist; operational acceptance absent | L | Target storage, DB, keyring, providers |
+| F03 | [ ] Verify 2 CPU / 8 GB / 100 GB target capacity; logs, alerts and disk/worker health | Budgets configured; no capacity guarantee measured | M–L | Actual representative deployment/load |
+| F04 | [ ] Complete responsive/RTL/accessibility/design and localized error-state acceptance across finished journeys | Existing local coverage is substantial, not complete final UI acceptance | M–L | Remaining feature UI, actual data |
+| F05 | [ ] Package current versioned application folder/archive and release notes; clean install, upgrade and client/operator handover | Repository exists; old standalone ZIP is stale | M | A05, completed scope, release evidence |
+| G01 | [ ] Complete legally valid invoice/credit-note and ZATCA requirements where promised/applicable | Persistence scaffold only; no compliant issuance/signing/clearance | XXL + External | Qualified jurisdiction-specific review, certificates, authority sandbox |
+| G02 | [ ] Resolve exact first-release exclusions, optional gateways/markets and compliance obligations explicitly | Some old blueprint scope conflicts with later narrowing | S–M + External | Preserve requirements until explicit disposition; do not silently omit |
+
+This is not a promise to add every possible e-commerce feature. In particular, C01/D06/G02 require a bounded launch contract, not arbitrary expansion into a custom promotion engine or every historic gateway. The existing Medusa capabilities should be reused where appropriate.
+
+## 7. Transparent progress model
+
+Weights represent the importance/work of a **finished deliverable**, not file counts. Completion factors below are coarse engineering judgments based on current scope/evidence. They are not empirical measurements or independent security/provider certification.
+
+| Area | Weight | Estimated delivery completion | Weighted points |
+|---|---:|---:|---:|
+| Architecture/shared UI/localization foundations | 8 | 90% | 7.2 |
+| Storefront/cart/checkout/customer shopping presentation | 10 | 70% | 7.0 |
+| Catalog/content/Blog/media/import/merchant controls | 10 | 85% | 8.5 |
+| Customer account/lifecycle journeys | 8 | 45% | 3.6 |
+| Merchant order/shipping/returns/refunds | 10 | 65% | 6.5 |
+| Payments/wallet activation and provider correctness | 12 | 45% | 5.4 |
+| Reports and analytics | 6 | 45% | 2.7 |
+| Discounts | 4 | 35% | 1.4 |
+| Notifications | 5 | 50% | 2.5 |
+| Deployment and first-run onboarding | 10 | 25% | 2.5 |
+| Security/privacy | 7 | 40% | 2.8 |
+| Upgrade/recovery/operations/release handover | 5 | 20% | 1.0 |
+| Legal invoices/fiscal compliance obligations | 5 | 10% | 0.5 |
+| **Total** | **100** | **51.6% planning index** | **51.6** |
+
+Headline: **about 50% toward the complete handover goal**, not 51.6% precisely. Reasonable current planning range: **45–60%**. If compliance or gateway scope changes by agreement, rebaseline the weights openly; do not count deferred work as complete. These factors must be revisited after first deployed integration exposes actual defects.
+
+There is **no accepted full-stack target deployment recorded**. That is an unpassed release gate, not a claim that every component is 0% built. The approximately 50% index does not mean the code needs a 50% rewrite, nor does it measure elapsed calendar effort.
+
+## 8. Verification provenance at this checkpoint
+
+- Last recorded full release suite before the new provisioning changes: **10 local gates passed / 94 focused tests**; expected release exit 2 because deployment acceptance was blocked. Report: `.local/acceptance-1b36cfad-cdd8-4e2e-91ce-1ab463f7d6ff/report.json` (private local evidence, not a release artifact).
+- Payment-provider HTTP in that local suite was synthetic. Browser coverage often used synthetic admin adapters. Those results are valuable regressions, not proof of actual settlement, deployed sessions or inbox delivery.
+- New provisioning work: backend build/typecheck and actual Medusa/PostgreSQL fresh migrations, default data/provisioning, empty commerce/account tables and repeat refusal passed.
+- Actual backend HTTP also checked: native health; empty Store API catalog using provisioned publishable key; anonymous admin rejection. Log: `.local/provision-verification.log`.
+- Those provisioning checks did not exercise Docker, S3 requests, Redis, Caddy, frontend UI, actual providers or production onboarding.
+- The full release suite has **not** been rerun after the provisioning changes. The 94-test checkpoint must not be attributed to the current changes.
+- Some provisioning/packaging changes were still uncommitted at the start of this report. Git status/release history, not this prose, determines what is included in any release.
+
+## 9. Execution order and definition of done
+
+1. **Runnable actual stack:** A01–A04, with the infrastructure portions of F01. Prove persistent media, required workers and real authenticated UI/API requests. Finish merchant claiming, not a demo bypass.
+2. **Missing product journeys:** B01–B04, C01–C03, E02 and required order/refund completion. Use actual native integration paths and focused regressions alongside feature work.
+3. **Actual external connections:** E01 and D01 as soon as target readiness allows; then D02–D06 within approved scope. Credentials go into secure settings, never chat.
+4. **Release hardening:** F01–F04, G01/G02 as applicable, operational monitoring and second independent install.
+5. **Handover:** F05 with matching release/images/archive, setup and upgrade instructions, known limitations and acceptance results. No stale M4 ZIP or silent unresolved deliverables.
+
+The immediate next implementation priority remains **protected first-run merchant onboarding and completing the real staging installation path**. The report does not reset the project into a new planning-only phase.
+
+**Completion rule:** the agreed first-release feature set is implemented; actual UI/API journeys pass on the target deployment; integrations are connected and verified at the approved mode; backups/upgrades/restarts/security are accepted; exclusions are explicit; the client can operate it from the handover instructions without undocumented developer intervention.

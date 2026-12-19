@@ -125,6 +125,18 @@ services:
     mem_limit: 2g
     logging: *logging
 
+  # Fresh database only: synchronize native relationship tables as well as modules.
+  # Keep the existing migrate tool unchanged for reviewed upgrades of restored data.
+  migrate-fresh:
+    extends: migrate
+    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, db:migrate, --skip-scripts, --execute-safe-links, --execute-safe-search]
+
+  # Offline operator action, before any merchant account or app traffic exists.
+  # Pass PROVISION_* explicitly with `run -e`; no provider credentials required.
+  provision:
+    extends: migrate
+    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, exec, ./src/scripts/provision-installation.js]
+
   storefront:
     image: ${COMPOSE_PROJECT_NAME}-storefront:${APP_IMAGE_TAG:-staging}
     build:

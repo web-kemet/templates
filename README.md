@@ -1,6 +1,6 @@
 # bubbles commerce
 
-> **Current status: ~67% estimate, not production-ready.** The [single current checklist](docs/CURRENT-CHECKLIST.md) is authoritative for delivery status, evidence and release gates.
+> **Current status: about 50% toward full product handover (planning range 45–60%), not production-ready.** See the [product report and effort-labelled master checklist](docs/PRODUCT-DELIVERY-REPORT.md) for the transparent reassessment, implemented features and remaining work.
 
 Customizable Medusa v2 commerce template. Demo vertical: soap, branded **bubbles**. See [ARCHITECTURE.md](ARCHITECTURE.md) for approved scope, milestones and release requirements.
 

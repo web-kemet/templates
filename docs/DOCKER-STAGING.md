@@ -74,11 +74,11 @@ Set real hostnames, certificate contact and staging S3 configuration. No secrets
 Docker build arguments or required to be embedded in images. Next's baked `/media`
 rewrite points to `http://backend:9000`; browser-facing requests remain relative.
 
-`MEDUSA_PUBLISHABLE_KEY` is an installation Store API key, not an admin token. This
-guide targets an existing configured merchant clone; obtain its key securely. A
-fresh-install provisioning flow (staff/API key/channel/stock/market setup without
-demo reseeding) remains to be completed. Do not launch an empty fresh install and
-assume Compose has provisioned those records.
+`MEDUSA_PUBLISHABLE_KEY` is an installation Store API key, not an admin token. For an existing configured merchant clone, obtain its key securely. For a brand-new
+installation use [fresh installation provisioning](FRESH-INSTALLATION.md), which
+reuses native defaults and adds a single shipping point without demo seeding.
+Merchant account claiming/onboarding is still unfinished; this is operator provisioning,
+not a completed client first-run wizard.
 
 Docker environment variables are visible to administrators with Docker access;
 protect the env file/backups/host. Docker socket access is root-equivalent. A managed

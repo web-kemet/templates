@@ -1,6 +1,6 @@
 # Merchant platform — requirements and completion roadmap
 
-> Delivery status, evidence and open gates: [single current checklist](docs/CURRENT-CHECKLIST.md). Overall **~67% estimate, not production-ready**. This document defines requirements, not a second progress ledger.
+> Delivery status, evidence and effort-labelled open work: [product delivery report and master checklist](docs/PRODUCT-DELIVERY-REPORT.md). Current full-delivery estimate: **about 50% (planning range 45–60%), not production-ready**. This document defines requirements, not a second progress ledger. Older scope entries remain obligations until explicitly superseded or excluded.
 
 ## 1. Product and merchant ownership
 
@@ -77,7 +77,7 @@ No country/provider approval is implied by inclusion in the target list. Public 
 - Work in the current tracked branch/session; no repo migration or replacement.
 - Follow approved plans; stop for unsafe commercial decisions, unknown scope or necessary access. Ask for exact keys/access only when needed, never passwords/tokens in chat.
 - All server-side tests and approvals are deferred to deployment **unless necessary for development continuity**. Builds/typechecks and useful UI checks can continue. Do not mark deferred checks passed. This postpones verification, not release requirements.
-- Every progress reply includes a very small **overall project completion percentage** (explicitly estimated), plus brief **Next immediate steps** and **Untested / needs your action** notes. Percentage covers the whole project, not only current payment work; use `docs/PROJECT-STATUS.md` as the reporting baseline.
+- Every progress reply includes a very small **overall project completion percentage** (explicitly estimated), plus brief **Next immediate steps** and **Untested / needs your action** notes. Percentage covers the whole project, not only current payment work; use `docs/PRODUCT-DELIVERY-REPORT.md` as the reporting baseline.
 - Maintain this requirements register as work proceeds, with honest implementation versus verification status. Keep linked technical docs consistent; historical milestone names may differ from the current platform roadmap.
 - Arena embedded-preview login remains an open blocker for preview dashboard review. Credentials were accepted; cookies were not received by subsequent observed application requests. Exact browser/application/proxy cause is unverified. User elected to defer troubleshooting and continue development. Never bypass authentication or mark login review passed. See `docs/ARENA-PREVIEW-COOKIE-INCIDENT.md`.
 
@@ -85,7 +85,7 @@ No country/provider approval is implied by inclusion in the target list. Public 
 
 The single executable delivery checklist is [Current checklist](docs/CURRENT-CHECKLIST.md). Do not maintain competing unchecked payment milestones here: later local work has superseded many historical scaffold-only descriptions.
 
-Current execution order: reconcile evidence → Turkish dashboard and complete exports → remaining merchant/order/invoice/compliance paths → consolidated local checks → target deployment/provider acceptance when prerequisites are available. Local checks must never be relabeled deployed acceptance.
+Current execution order: runnable actual staging stack and protected merchant onboarding → missing customer lifecycle, agreed discounts and meaningful analytics → actual provider sandboxes/Brevo when ready → integrated UI/API, security/recovery/load/compliance acceptance → versioned handover. Turkish dashboard and bounded exports already exist; they are not new planning tasks. Local checks must never be relabeled deployed acceptance.
 
 ## 9. Inputs needed later — request only at the appropriate stage
 
