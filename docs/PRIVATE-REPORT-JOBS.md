@@ -1,10 +1,10 @@
 # Private background order-accounting exports
 
-**Locally implemented and verified; not deployed acceptance or complete analytics.** Authoritative whole-product status: [Current checklist](CURRENT-CHECKLIST.md), **~67% estimate, not production-ready**.
+**Locally implemented and verified; not deployed acceptance or complete analytics.** Authoritative whole-product status: [Current checklist](CURRENT-CHECKLIST.md), **approximately 50% overall estimate, not production-ready**.
 
 ## Merchant journey
 
-EN/AR dashboard → Order reports → choose timezone/preset/custom dates → Review range → **Generate background report** (XLSX or CSV). Server action queues an owned job, then redirects to `/en/reports/jobs` or `/ar/reports/jobs`. Refresh displays queued/generating/ready/failed/canceled/expired state, selected local dates/timezone, file expiry and, after success, snapshot time and order count. Queued jobs can be canceled; running jobs cannot be canceled through this UI.
+EN/AR/TR dashboard → Order reports → choose timezone/preset/custom dates → Review range → **Generate background report** (XLSX or CSV). Server action queues an owned job, then redirects to `/en/reports/jobs` or `/ar/reports/jobs`. Refresh displays queued/generating/ready/failed/canceled/expired state, selected local dates/timezone, file expiry and, after success, snapshot time and order count. Queued jobs can be canceled; running jobs cannot be canceled through this UI.
 
 Completed files download through authenticated `/api/merchant/reports?job=rpt_…`, not a public object link. Tokens stay server-side. Range review and queue/cancel actions also work without JavaScript. Existing direct downloads remain available up to 5,000 orders or movement events.
 
@@ -43,4 +43,8 @@ Scheduler: `merchant-report-export`, once per minute, expiry plus one job per ti
 
 ## Remaining reporting work
 
-Full performance metric contracts/dashboard reconciliation (gross/discount/tax/shipping/net sales ); larger-than-20,000-order processing and storage strategy; Turkish labels with whole-dashboard localization; configurable operational retention/rate/load acceptance; actual deployed HTTP/worker restart/storage/backup-restore checks. The current bounded snapshot is deliberately not an unlimited export engine or compliant invoice system.
+Bounded dashboard analytics and Turkish reporting labels are implemented; see
+[analytics closeout](MERCHANT-ANALYTICS.md). Operational retention/rate/load acceptance
+and actual deployed HTTP/worker restart/storage/backup-restore checks remain open.
+Larger-than-20,000-row processing and gross/tax/shipping/net-sales allocation models
+are separate extensions. This is not an unlimited export engine or compliant invoice system.

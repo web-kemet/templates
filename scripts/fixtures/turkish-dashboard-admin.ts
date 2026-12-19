@@ -604,23 +604,26 @@ async function read(path: string, body?: any): Promise<any> {
     return {
       accounting: {
         generated_at: "2026-12-09T12:00:00.000Z",
-        count: 2,
-        summary: [["usd", "2", "50", "45", "45", "5"]],
+        count: 35,
+        summary: [["usd", "35", "875", "787.5", "787.5", "87.5"]],
       },
       movements: {
         generated_at: "2026-12-09T12:00:00.001Z",
         count: 3,
         summary: [["usd", "2", "1", "45", "5", "40"]],
       },
-      daily: [
-        {
-          date: "2026-12-09",
-          currency: "usd",
-          orders: 2,
-          totals: ["50", "45", "45", "5"],
-        },
-      ],
-      statuses: [{ status: "pending", count: 2 }],
+      daily: Array.from({ length: 35 }, (_, i) => ({
+        date: new Date(Date.UTC(2026, 10, i + 1)).toISOString().slice(0, 10),
+        currency: "usd",
+        orders: 1,
+        totals: ["25", "22.5", "22.5", "2.5"],
+      })),
+      statuses: [{ status: "pending", count: 35 }],
+      range: {
+        timezone: "Europe/Istanbul",
+        from: "2026-11-01",
+        to: "2026-12-05",
+      },
     };
   if (p === "/promotions")
     return {

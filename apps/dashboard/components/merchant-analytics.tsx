@@ -4,6 +4,7 @@ type Data = {
   movements: { generated_at: string; count: number; summary: string[][] };
   daily: { date: string; currency: string; orders: number; totals: string[] }[];
   statuses: { status: string; count: number }[];
+  range?: { timezone: string; from?: string; to?: string };
 };
 export async function MerchantAnalytics({
   locale,
@@ -36,7 +37,9 @@ export async function MerchantAnalytics({
         <thead>
           <tr>
             {headers.map((h) => (
-              <th key={h}>{h}</th>
+              <th key={h} scope="col">
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -65,6 +68,23 @@ export async function MerchantAnalytics({
   );
   const currency = t("Currency", "العملة", "Para birimi"),
     orders = t("Orders", "الطلبات", "Siparişler");
+  const statusName = (status: string) =>
+    ({
+      pending: t("Processing", "قيد المعالجة", "İşleniyor"),
+      completed: t("Completed", "مكتمل", "Tamamlandı"),
+      canceled: t("Cancelled", "ملغى", "İptal edildi"),
+      archived: t("Archived", "مؤرشف", "Arşivlendi"),
+      requires_action: t("Requires action", "يتطلب إجراءً", "İşlem gerekli"),
+    })[status] || status;
+  const dailyHeaders = [
+    t("Date", "التاريخ", "Tarih"),
+    currency,
+    orders,
+    t("Current total", "الإجمالي الحالي", "Güncel toplam"),
+  ];
+  const dailyRows = [...data.daily]
+    .reverse()
+    .map((d) => [d.date, d.currency, String(d.orders), d.totals[1]]);
   return (
     <section className="m-panel" data-merchant-analytics>
       <h2>{t("Business activity", "نشاط المتجر", "Mağaza etkinliği")}</h2>
@@ -75,6 +95,28 @@ export async function MerchantAnalytics({
           "Sipariş toplamları, seçili aralıkta oluşturulan iptal edilmiş siparişler dahil güncel muhasebe değerleridir. Brüt satış, kâr veya vergi raporu değildir. Para birimleri birleştirilmez.",
         )}
       </p>
+      <dl>
+        <div>
+          <dt>{orders}</dt>
+          <dd>{data.accounting.count}</dd>
+        </div>
+        <div>
+          <dt>{t("Payment events", "حركات الدفع", "Ödeme hareketleri")}</dt>
+          <dd>{data.movements.count}</dd>
+        </div>
+        <div>
+          <dt>
+            {t(
+              "Calendar timezone",
+              "المنطقة الزمنية للتقويم",
+              "Takvim saat dilimi",
+            )}
+          </dt>
+          <dd>
+            <bdi>{data.range?.timezone || filters.timezone || "UTC"}</bdi>
+          </dd>
+        </div>
+      </dl>
       <h3>
         {t(
           "Orders created in range",
@@ -131,7 +173,7 @@ export async function MerchantAnalytics({
       </h3>
       {table(
         [t("Status", "الحالة", "Durum"), orders],
-        data.statuses.map((s) => [s.status, String(s.count)]),
+        data.statuses.map((s) => [statusName(s.status), String(s.count)]),
       )}
       <h3>
         {t(
@@ -140,18 +182,27 @@ export async function MerchantAnalytics({
           "Günlük sipariş etkinliği — son 31 tarih/para birimi satırı",
         )}
       </h3>
-      {table(
-        [
-          t("Date", "التاريخ", "Tarih"),
-          currency,
-          orders,
-          t("Current total", "الإجمالي الحالي", "Güncel toplam"),
-        ],
-        data.daily
-          .slice(-31)
-          .reverse()
-          .map((d) => [d.date, d.currency, String(d.orders), d.totals[1]]),
+      {table(dailyHeaders, dailyRows.slice(0, 31))}
+      {dailyRows.length > 31 && (
+        <details>
+          <summary>
+            {t(
+              "Show earlier date/currency rows",
+              "عرض صفوف التاريخ والعملات السابقة",
+              "Önceki tarih/para birimi satırlarını göster",
+            )}{" "}
+            ({dailyRows.length - 31})
+          </summary>
+          {table(dailyHeaders, dailyRows.slice(31))}
+        </details>
       )}
+      <p>
+        {t(
+          "Days without orders are omitted, not evidence that payment activity was zero. Daily amounts are current order totals grouped by creation date in the selected timezone.",
+          "تُحذف الأيام دون طلبات، ولا يعني ذلك انعدام حركات الدفع. القيم اليومية هي إجماليات الطلبات الحالية حسب تاريخ الإنشاء في المنطقة الزمنية المحددة.",
+          "Sipariş olmayan günler gösterilmez; bu, ödeme hareketi olmadığı anlamına gelmez. Günlük tutarlar, seçili saat dilimindeki oluşturulma tarihine göre güncel sipariş toplamlarıdır.",
+        )}
+      </p>
       <p>
         {t("Snapshots (UTC)", "أوقات اللقطات (UTC)", "Anlık görüntüler (UTC)")}:{" "}
         <bdi>{data.accounting.generated_at}</bdi> /{" "}

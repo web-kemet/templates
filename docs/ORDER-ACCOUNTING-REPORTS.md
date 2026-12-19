@@ -6,7 +6,7 @@ A separate [capture/refund movement dataset](PAYMENT-MOVEMENT-REPORTS.md) is now
 
 ## Merchant path
 
-Authenticated dashboard → **Order reports**, `/en/reports` or `/ar/reports`. Choose a named merchant timezone and date preset or inclusive custom dates, review the exact local/UTC boundaries, then download XLSX/CSV. All-retained-history remains subject to the same row limit. Actual download passes through the authenticated fixed-path Next BFF `/api/merchant/reports` to `/admin/merchant-reports`. It never exposes the bearer token to browser JavaScript or a public object URL. No external provider is called.
+Authenticated dashboard → **Order reports**, `/en/reports`, `/ar/reports` or `/tr/reports`. Choose a named merchant timezone and date preset or inclusive custom dates, review the exact local/UTC boundaries, then download XLSX/CSV. All-retained-history remains subject to the same row limit. Actual download passes through the authenticated fixed-path Next BFF `/api/merchant/reports` to `/admin/merchant-reports`. It never exposes the bearer token to browser JavaScript or a public object URL. No external provider is called.
 
 - Direct download maximum **5,000 orders**; [private background exports](PRIVATE-REPORT-JOBS.md) support **20,000 orders / 8 MiB**. For direct downloads, 5,001 results reject the entire report. This is NOT unlimited all-time processing. Narrow the date range when rejected.
 - One UTC repeatable-read, read-only PostgreSQL snapshot; eight-second SQL statement timeout. Snapshot timestamp is exported. Order creation range is `[start of selected local day, start of local day after through-date)`, converted to UTC with actual timezone rules and also bounded by snapshot cutoff. DST days are not assumed to be 24 hours.
@@ -41,7 +41,10 @@ The direct synchronous path remains bounded at 5,000 and has no persisted result
 
 ## Still open
 
-Full gross/discount/tax/shipping/net-sales metric contracts and UI reconciliation; larger-than-20,000 history processing/storage; operational retention and throughput acceptance; Turkish labels with the whole-dashboard localization; target HTTP/load/recovery acceptance. Do not issue fiscal documents from this export.
+Connected deployment/load/recovery acceptance and operational retention/throughput remain open.
+The bounded analytics dashboard is now implemented; see [analytics closeout](MERCHANT-ANALYTICS.md).
+Unlimited history and gross/discount/tax/shipping/net-sales allocation models are separate
+extensions, not claims of this native-accounting report. Do not issue fiscal documents from it.
 
 ## Calendar dependency review
 

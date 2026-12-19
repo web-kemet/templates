@@ -233,6 +233,19 @@ try {
       );
     }
     if (path === "reports") {
+      const analytics = page.locator("[data-merchant-analytics]");
+      await expect(analytics).toContainText("İşleniyor");
+      await expect(analytics).toContainText("Europe/Istanbul");
+      // The route sweep above opens all details for full-page accessibility checks.
+      await analytics.locator("summary").click();
+      await expect(analytics.locator("details")).not.toHaveAttribute(
+        "open",
+        "",
+      );
+      await analytics.locator("summary").click();
+      await expect(analytics.locator("details")).toHaveAttribute("open", "");
+      await expect(analytics.locator("details")).toContainText("2026-11-01");
+      await expect(analytics.locator("details tbody tr")).toHaveCount(4);
       await expect(page.locator("[data-merchant-analytics]")).toContainText(
         "Mağaza etkinliği",
       );
