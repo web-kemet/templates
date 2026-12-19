@@ -45,7 +45,11 @@ function fixture() {
   };
   provider.client_.refundPayment = async (_id, amount) => {
     refundCalls++;
-    remote = { ...remote, status: "refunded", refunded: amount };
+    remote = {
+      ...remote,
+      status: "refunded",
+      refunded: remote.refunded + amount,
+    };
     return remote;
   };
   return {
@@ -216,4 +220,56 @@ test("Moyasar webhooks require secret/mode, retrieve provider state and ignore s
       "not_supported",
     );
   assert.equal(f.reads, 1);
+});
+
+test("Moyasar internal sequential receipt validates prior and cumulative amounts; native one-refund path stays closed", async () => {
+  const f = fixture(),
+    data = await f.start();
+  await f.provider.capturePayment({ data });
+  const first = await f.provider.refundSequencedPaymentWithReceipt(
+    { data, amount: 11 },
+    0,
+  );
+  assert.equal(first.receipt.prior_amount_minor, "0");
+  assert.equal(first.receipt.cumulative_refunded_minor, "1100");
+  for (const prior of [0, 900, -1, 1.5])
+    await assert.rejects(
+      f.provider.refundSequencedPaymentWithReceipt({ data, amount: 11 }, prior),
+    );
+  await assert.rejects(
+    f.provider.refundPayment({ data, amount: 11 }),
+    /one refund/,
+  );
+  await assert.rejects(
+    f.provider.refundSequencedPaymentWithReceipt({ data, amount: 11.01 }, 1100),
+  );
+  assert.equal(f.refundCalls, 1);
+  const second = await f.provider.refundSequencedPaymentWithReceipt(
+    { data, amount: 11 },
+    1100,
+  );
+  assert.equal(second.receipt.prior_amount_minor, "1100");
+  assert.equal(second.receipt.cumulative_refunded_minor, "2200");
+  assert.equal(f.refundCalls, 2);
+  await assert.rejects(
+    f.provider.refundSequencedPaymentWithReceipt({ data, amount: 0.01 }, 2200),
+  );
+  assert.equal(f.refundCalls, 2);
+});
+test("Moyasar unexpected cumulative response is uncertain and never automatically resubmitted", async () => {
+  const f = fixture(),
+    data = await f.start();
+  await f.provider.capturePayment({ data });
+  await f.provider.refundSequencedPaymentWithReceipt({ data, amount: 11 }, 0);
+  let posts = 0;
+  const read = f.provider.client_.retrievePayment;
+  f.provider.client_.refundPayment = async (id) => {
+    posts++;
+    return { ...(await read(id)), refunded: 2100 };
+  };
+  await assert.rejects(
+    f.provider.refundSequencedPaymentWithReceipt({ data, amount: 11 }, 1100),
+    /not confirmed/,
+  );
+  assert.equal(posts, 1);
 });

@@ -48,7 +48,8 @@ module.exports = async function ({ container }) {
       const states = new Map(),
         forms = new Map(),
         refundPosts = new Map(),
-        partialIds = new Set();
+        partialIds = new Set(),
+        sequentialIds = new Set();
       let creates = 0,
         readCalls = 0,
         loseResponseFor = null,
@@ -103,9 +104,13 @@ module.exports = async function ({ container }) {
           }
           assert.equal(match[2], "refund");
           assert.equal(body.amount, partialIds.has(state.id) ? 1100 : 2200);
-          assert.equal(state.refunded, 0, "no second monetary submission");
+          assert.equal(
+            state.refunded,
+            sequentialIds.has(state.id) ? 1100 : 0,
+            "new command requires exact accounted previous aggregate",
+          );
           refundPosts.set(state.id, (refundPosts.get(state.id) || 0) + 1);
-          state.refunded = body.amount;
+          state.refunded += body.amount;
           state.status = "refunded";
           if (loseResponseFor === state.id)
             throw Error("synthetic response lost after refund committed");
@@ -742,6 +747,7 @@ module.exports = async function ({ container }) {
           loseResponseFor = id;
         },
         posts: (id) => refundPosts.get(id) || 0,
+        enableSequence: (id) => sequentialIds.add(id),
       });
       assert.ok(readCalls > 0);
       assert.ok(creates >= 3);

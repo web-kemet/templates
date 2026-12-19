@@ -335,15 +335,27 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
     const result = await this.refundPaymentWithReceipt(input);
     return { data: result.data };
   }
-  async refundPaymentWithReceipt({ amount, data }: RefundPaymentInput) {
+  async refundPaymentWithReceipt(input: RefundPaymentInput) {
+    return this.refundSequencedPaymentWithReceipt(input, 0);
+  }
+  /** Internal original-payment wrapper: prior must come from accounted durable command receipts. */
+  async refundSequencedPaymentWithReceipt(
+    { amount, data }: RefundPaymentInput,
+    priorMinor: number,
+  ) {
+    if (!Number.isSafeInteger(priorMinor) || priorMinor < 0)
+      throw Error("Exact prior Moyasar refunds required");
     const session = this.sessionData(data),
       payment = await this.requirePayment(session.payment_id);
     this.requireMatch(payment, session);
     const minor = toMinorUnits(amount, session.currency);
     if (
-      !["paid", "captured"].includes(payment.status) ||
-      payment.refunded !== 0 ||
-      minor > payment.amount
+      !["paid", "captured", ...(priorMinor > 0 ? ["refunded"] : [])].includes(
+        payment.status,
+      ) ||
+      payment.refunded !== priorMinor ||
+      !Number.isSafeInteger(priorMinor + minor) ||
+      priorMinor + minor > payment.amount
     )
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
@@ -351,7 +363,7 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
       );
     const refunded = await this.client_.refundPayment(payment.id, minor);
     this.requireMatch(refunded, session);
-    if (refunded.refunded !== minor)
+    if (refunded.refunded !== priorMinor + minor)
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
         "Moyasar refund not confirmed; do not retry blindly",
@@ -361,6 +373,8 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
       receipt: {
         payment_id: refunded.id,
         amount_minor: String(minor),
+        prior_amount_minor: String(priorMinor),
+        cumulative_refunded_minor: String(refunded.refunded),
         currency: refunded.currency.toLowerCase(),
         captured_minor: String(refunded.amount),
       },

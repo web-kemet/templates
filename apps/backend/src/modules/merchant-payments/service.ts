@@ -1,3 +1,4 @@
+import { moyasarSequentialRefundsInstalled } from "../../lib/order-operations/moyasar-sequential-refund-install";
 import {
   stripePartialRefundEvidence,
   type PartialRefundIdentity,
@@ -361,7 +362,17 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     if (
       !["iyzico", "moyasar"].includes(this.gateway) ||
       b.binding.pin.environment !== "test" ||
-      input.prior.length !== 0 ||
+      (this.gateway === "iyzico" && input.prior.length !== 0) ||
+      !Array.isArray(input.prior) ||
+      input.prior.some(
+        (p) =>
+          !/^mpfr_[a-f0-9]{64}$/.test(p.command_id) ||
+          p.command_id === input.target.command_id ||
+          !Number.isSafeInteger(p.amount_minor) ||
+          p.amount_minor <= 0,
+      ) ||
+      new Set(input.prior.map((p) => p.command_id)).size !==
+        input.prior.length ||
       !/^mpfr_[a-f0-9]{64}$/.test(input.target.command_id) ||
       !Number.isSafeInteger(input.target.amount_minor) ||
       input.target.amount_minor <= 0 ||
@@ -379,6 +390,73 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       !(await db("merchant_regional_partial_refund_install").first())
     )
       throw Error("Regional refund authority unavailable");
+    const moyasarHash = (
+      target: PartialRefundIdentity,
+      prior: PartialRefundIdentity[],
+    ) =>
+      createHmac("sha256", b.binding.bindingSecret)
+        .update(
+          JSON.stringify([
+            "moyasar-partial-v1",
+            b.binding.pin.session_id,
+            b.data.payment_id,
+            target.command_id,
+            String(target.amount_minor),
+            b.binding.pin.amount_minor,
+            String(b.binding.pin.currency).toLowerCase(),
+            ...(prior.length
+              ? [prior.map((p) => [p.command_id, String(p.amount_minor)])]
+              : []),
+          ]),
+        )
+        .digest("hex");
+    let priorMinor = 0;
+    if (this.gateway === "moyasar") {
+      if (
+        input.prior.length > 98 ||
+        (input.prior.length > 0 &&
+          !(await moyasarSequentialRefundsInstalled(db)))
+      )
+        throw Error("Moyasar sequential authority required");
+      const ids = new Set<string>();
+      for (const previous of input.prior) {
+        if (
+          !/^mpfr_[a-f0-9]{64}$/.test(previous.command_id) ||
+          ids.has(previous.command_id) ||
+          previous.command_id === input.target.command_id ||
+          !Number.isSafeInteger(previous.amount_minor) ||
+          previous.amount_minor <= 0
+        )
+          throw Error("Invalid previous Moyasar command");
+        ids.add(previous.command_id);
+        const receipt = await db(
+          "merchant_regional_partial_refund_receipt as x",
+        )
+          .join("merchant_partial_refund_effect as e", "e.id", "x.refund_id")
+          .where({ "x.refund_id": previous.command_id })
+          .first("x.*");
+        if (
+          !receipt ||
+          receipt.provider_id !== "pp_moyasar_moyasar" ||
+          receipt.session_id !== b.binding.pin.session_id ||
+          receipt.payment_id !== b.data.payment_id ||
+          receipt.amount_minor !== String(previous.amount_minor) ||
+          receipt.currency !== String(b.binding.pin.currency).toLowerCase() ||
+          receipt.prior_amount_minor !== String(priorMinor) ||
+          receipt.request_hash !==
+            moyasarHash(previous, input.prior.slice(0, ids.size - 1))
+        )
+          throw Error("Accounted original Moyasar receipt chain required");
+        priorMinor += previous.amount_minor;
+        if (!Number.isSafeInteger(priorMinor))
+          throw Error("Unsafe previous Moyasar amount");
+      }
+      if (
+        priorMinor + input.target.amount_minor >
+        Number(b.binding.pin.amount_minor)
+      )
+        throw Error("Moyasar refund exceeds original capture");
+    }
     const currency = String(b.binding.pin.currency).toLowerCase();
     const hash = createHmac("sha256", b.binding.bindingSecret)
       .update(
@@ -402,18 +480,27 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
                 String(input.target.amount_minor),
                 b.binding.pin.amount_minor,
                 currency,
+                ...(input.prior.length
+                  ? [
+                      input.prior.map((p) => [
+                        p.command_id,
+                        String(p.amount_minor),
+                      ]),
+                    ]
+                  : []),
               ],
         ),
       )
       .digest("hex");
-    return { b, db, hash, currency };
+    return { b, db, hash, currency, priorMinor };
   }
   private async inspectRegionalPartialRefund(input: {
     data: Record<string, unknown>;
     target: PartialRefundIdentity;
     prior: PartialRefundIdentity[];
   }) {
-    const { b, db, hash, currency } = await this.regionalPartialBinding(input);
+    const { b, db, hash, currency, priorMinor } =
+      await this.regionalPartialBinding(input);
     if (this.gateway === "iyzico") {
       const id =
         "iyzrf_" +
@@ -446,7 +533,8 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
         row.payment_id !== b.data.payment_id ||
         row.amount_minor !== String(input.target.amount_minor) ||
         row.currency !== currency ||
-        row.request_hash !== hash
+        row.request_hash !== hash ||
+        row.prior_amount_minor !== String(priorMinor)
       )
         return { state: "review_required" as const, reference: "" };
       return {
@@ -464,8 +552,10 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       payment.id !== b.data.payment_id ||
       payment.currency.toLowerCase() !== currency ||
       payment.amount !== Number(b.binding.pin.amount_minor) ||
-      payment.refunded !== 0 ||
-      !["paid", "captured"].includes(payment.status)
+      payment.refunded !== priorMinor ||
+      !["paid", "captured", ...(priorMinor > 0 ? ["refunded"] : [])].includes(
+        payment.status,
+      )
     )
       return { state: "review_required" as const, reference: "" };
     return { state: "none" as const, reference: "" };
@@ -475,7 +565,8 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     target: PartialRefundIdentity;
     prior: PartialRefundIdentity[];
   }) {
-    const { b, db, hash, currency } = await this.regionalPartialBinding(input);
+    const { b, db, hash, currency, priorMinor } =
+      await this.regionalPartialBinding(input);
     const minor = BigInt(input.target.amount_minor);
     const amount = `${minor / 100n}.${String(minor % 100n).padStart(2, "0")}`;
     if (this.gateway === "iyzico") {
@@ -490,17 +581,23 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     }
     const result = await (
       b.provider as MoyasarProvider
-    ).refundPaymentWithReceipt({
-      data: b.data,
-      amount,
-      context: { idempotency_key: input.target.command_id },
-    });
+    ).refundSequencedPaymentWithReceipt(
+      {
+        data: b.data,
+        amount,
+        context: { idempotency_key: input.target.command_id },
+      },
+      priorMinor,
+    );
     const receipt = result.receipt;
     if (
       receipt.payment_id !== b.data.payment_id ||
       receipt.amount_minor !== String(input.target.amount_minor) ||
       receipt.currency !== currency ||
-      receipt.captured_minor !== b.binding.pin.amount_minor
+      receipt.captured_minor !== b.binding.pin.amount_minor ||
+      receipt.prior_amount_minor !== String(priorMinor) ||
+      receipt.cumulative_refunded_minor !==
+        String(priorMinor + input.target.amount_minor)
     )
       throw Error("Exact Moyasar submission receipt required");
     await db("merchant_regional_partial_refund_receipt").insert({
@@ -511,6 +608,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       amount_minor: receipt.amount_minor,
       currency,
       request_hash: hash,
+      prior_amount_minor: String(priorMinor),
     });
   }
   /** Read-only command-scoped partial-refund recovery; never submits money. */

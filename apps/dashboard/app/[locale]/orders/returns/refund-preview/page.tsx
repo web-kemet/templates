@@ -211,6 +211,16 @@ export default async function Page({
           )[preview.provider_id] || ""}
         </p>
       )}
+      {preview?.refund_command_limit === 99 &&
+        preview.provider_id === "pp_moyasar_moyasar" && (
+          <p role="note" data-moyasar-sequential-limit>
+            {locale === "ar"
+              ? "يسمح هذا التثبيت بما يصل إلى 99 أمر استرداد؛ يتطلب كل أمر تالٍ إيصالًا دائمًا وقيدًا محاسبيًا مكتملًا للسابق. النتيجة غير المؤكدة تبقى للمراجعة دون إعادة إرسال."
+              : locale === "tr"
+                ? "Bu kurulum en fazla 99 iade komutuna izin verir; sonraki komut için öncekinin kalıcı makbuzu ve tamamlanmış muhasebe kaydı gerekir. Belirsiz sonuç yeniden gönderilmez, incelemede kalır."
+                : "This installation allows up to 99 refund commands; each later command requires the previous durable receipt and completed accounting. An uncertain outcome stays in review, without resubmission."}
+          </p>
+        )}
       {preview?.refund_command_limit === 1 && (
         <p role="note" data-regional-refund-limit>
           {t.limit}

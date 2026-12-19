@@ -1,3 +1,4 @@
+import { moyasarSequentialRefundsInstalled } from "./moyasar-sequential-refund-install";
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
@@ -83,6 +84,9 @@ export async function projectPartialRefundPreview(
   const revision = (
     await trx.raw("select merchant_return_revision(?) revision", [orderId])
   ).rows[0].revision;
+  const sequentialMoyasar =
+    original.payment.provider_id === "pp_moyasar_moyasar" &&
+    (await moyasarSequentialRefundsInstalled(trx));
   const payload = {
     order_id: orderId,
     inspection_id: inspectionId,
@@ -95,14 +99,16 @@ export async function projectPartialRefundPreview(
     rounding_components: roundingComponents,
     provider_id: original.payment.provider_id,
     refund_command_limit:
-      original.payment.provider_id === "pp_stripe_stripe" ? 99 : 1,
+      original.payment.provider_id === "pp_stripe_stripe" || sequentialMoyasar
+        ? 99
+        : 1,
     refund_shipping: refundShipping,
     execution_enabled: false as const,
     execution_available:
       process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED === "true" &&
       (original.payment.provider_id === "pp_stripe_stripe" ||
         (!!(await trx("merchant_regional_partial_refund_install").first()) &&
-          reserved.length === 0 &&
+          (sequentialMoyasar ? reserved.length < 99 : reserved.length === 0) &&
           ["pp_iyzico_iyzico", "pp_moyasar_moyasar"].includes(
             original.payment.provider_id,
           ) &&

@@ -66,8 +66,8 @@ or a rule about which party is legally entitled to shipping reimbursement.
 
 - Original pending version-1 order, fully shipped enrolled conventional payment,
   inspected units, existing supported test gateways and USD/EUR/SAR/TRY/GBP only.
-- No full/partial-refund mixing or edits/pre-existing credit lines. Existing regional
-  one-command/payment restriction remains; a regional partial refund can leave a
+- No full/partial-refund mixing or edits/pre-existing credit lines. The base regional
+  one-command/payment restriction remains unless the optional Moyasar sequential upgrade is explicitly installed (iyzico unchanged); a regional partial refund can leave a
   remaining balance that this implementation cannot refund with another command.
 - Fractional **grand totals** or any mismatch between raw original components, original
   quote and exact capture remain rejected. This does not change checkout precision,

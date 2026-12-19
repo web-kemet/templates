@@ -577,9 +577,10 @@ try {
     );
   }
   for (const locale of ["en", "ar", "tr"])
-    for (const [gateway, name] of [
-      ["pp_iyzico_iyzico", "iyzico"],
-      ["pp_moyasar_moyasar", "Moyasar"],
+    for (const [gateway, name, sequential] of [
+      ["pp_iyzico_iyzico", "iyzico", false],
+      ["pp_moyasar_moyasar", "Moyasar", false],
+      ["pp_moyasar_moyasar", "Moyasar", true],
     ]) {
       await writeFile(
         resolve(temp, "return-state.json"),
@@ -603,6 +604,7 @@ try {
           restocks: [],
           financial: true,
           gateway,
+          sequential,
         }),
       );
       await page.goto(
@@ -612,8 +614,18 @@ try {
       );
       await expect(
         page.locator("[data-partial-refund-provider]"),
-      ).toContainText(name);
-      await expect(page.locator("[data-regional-refund-limit]")).toBeVisible();
+      ).toContainText(String(name));
+      if (sequential) {
+        await expect(
+          page.locator("[data-moyasar-sequential-limit]"),
+        ).toBeVisible();
+        await expect(page.locator("[data-regional-refund-limit]")).toHaveCount(
+          0,
+        );
+      } else
+        await expect(
+          page.locator("[data-regional-refund-limit]"),
+        ).toBeVisible();
       let form = page.locator("[data-partial-refund-execute]");
       await form.locator("[name=password]").fill("synthetic-owner");
       await form.locator("[name=confirmation]").check();
