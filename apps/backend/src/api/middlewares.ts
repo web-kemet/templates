@@ -41,6 +41,18 @@ export default defineMiddlewares({
       method: "POST",
       bodyParser: { sizeLimit: "6kb" },
     },
+    {
+      matcher: "/store/customer-password",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [authenticate("customer", ["bearer"])],
+    },
+    {
+      matcher: "/admin/merchant-password",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [authenticate("user", ["bearer"])],
+    },
     { matcher: "/store/*", middlewares: [customerSessionFence] },
     {
       matcher: "/store/customer-registration",

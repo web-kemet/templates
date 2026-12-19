@@ -73,6 +73,37 @@ not claimed as part of these native-accounting metrics.
   Wider tax/discount/shipping allocations remain restricted; VPS is still paused.
   Overall estimate stays **about 60%** until a substantive delivery reassessment.
 
+### Password changes and confirmed scope (local)
+
+- Customer account email changes are **out of scope by explicit user decision**;
+  customer and single merchant password changes are required. The initial merchant
+  account remains operator-created; no staff/invitation/public merchant signup system.
+- Signed-in customer EN/AR and merchant EN/AR/TR password forms now call authenticated
+  native-backed endpoints. Current password and existing enabled TOTP are required;
+  posted email/actor IDs are refused. Existing merchant verification/recovery UI remains.
+- Independent durable auth protection and the respective session-security flag are
+  required. Password change does not require Brevo or email-enabled flags. Existing
+  database migrations, `AUTH_RATE_LIMIT_ENABLED=true`, independent `AUTH_RATE_LIMIT_SECRET`,
+  and `CUSTOMER_AUTH_SECURITY_ENABLED=true` / `MERCHANT_AUTH_SECURITY_ENABLED=true` must
+  be configured before rollout. Do not disable session fencing after issuing sessions.
+- Shared per-account/global attempt budgets, serialized identity mutations, stale-session
+  recheck, native identity-bound reauthentication and committed revocation before/after
+  credential mutation. No replacement token is minted. Browser cookie cleared after
+  submission; failures disclose uncertainty and tell the user to sign in/recover, not
+  blindly retry. Newly issued JWTs in the revocation second can also require a retry.
+- Backend/storefront/dashboard builds, project typecheck, 7 focused input/MFA tests,
+  full native schema suite and actual native production-browser flows passed. Browser
+  tested customer EN/AR and merchant EN/TR/AR without JavaScript: form submission,
+  cleared cookies, revoked old JWTs and login with the new password. Existing account,
+  checkout and owned-order regressions also passed. Security page alone uses same-origin
+  referrer policy so no-JavaScript Server Actions retain native Origin protection;
+  no CSRF/origin check is bypassed. Evidence: `.local/password-*.log`.
+- Broader full/partial refund allocations for discounts, applicable taxes and explicit
+  shipping reimbursement are now **agreed implementation scope**, not yet implemented.
+  Existing restricted refund guards remain until those allocations are safely delivered.
+- VPS remains paused; backup/restore readiness is unverified. No credentials needed for
+  this local work. Overall estimate remains **about 60%**, not development-complete.
+
 ### Customer registration recovery follow-up
 
 Identity-created interruptions can now resume through native password authentication
@@ -271,7 +302,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                                                                              | M–L                                      | A03, actual install                                                             |
 | A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                                                                                                 | M                                        | A01–A04                                                                         |
 | B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail, shipment/inspection/refund projections and native lifecycle checked; EN/AR unshipped browser checks pass; paid cross-UI/deployed acceptance pending                                                                 | L                                        | Real order paths; strict ownership                                              |
-| B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Customer reset/verification/fencing and registration interruption/replay implemented; shared backend quotas implemented; trusted edge/client-IP rollout, account changes and real inbox/HTTPS acceptance pending | L                                        | Email integration; security review                                              |
+| B02 | [ ] Complete customer recovery/verification and password changes (no customer email changes); fix registration partial-failure/session/abuse handling | Customer reset/verification/fencing and registration interruption/replay implemented; shared backend quotas and signed-in password changes implemented; trusted edge/client-IP rollout and real inbox/HTTPS acceptance pending | L                                        | Email integration; security review                                              |
 | B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Intake eligibility, merchant inspection detail and pending/full/partial refund projection integrated/native-tested; paid cross-UI/deployment and wider orders pending                                                                                             | L–XL                                     | B01; order/refund supported scope                                               |
 | B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Market-aware address book and owned saved-address checkout locally implemented/native-browser checked; full purchase/history acceptance remains                                                                  | M–L                                      | A04, B01, payment sandbox                                                       |
 | C01 | [ ] Verify agreed simple percentage/code discounts plus start/expiration on connected staging carts                                         | User narrowed scope to current percentages/codes plus scheduling; implemented/native tested; advanced offer types not required                                                                                   | L–XL                                     | Exact launch subset must be traceable to requirements; native promotions engine |
@@ -279,7 +310,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | C03 | [ ] Accept reporting on target deployment with representative mixed orders/refunds/discounts, load and worker recovery                      | Local calculations/calendar/export/job checks pass; target-host reconciliation, throughput, restart/expiry and storage/backup checks remain                                                                      | M–L                                      | A01/A02; actual database, workers and representative data                       |
 | D01 | [ ] Connect and verify real Stripe, iyzico and Moyasar sandbox purchase/capture/refund/webhook journeys on deployment                       | Synthetic/native evidence only; Compose activation wiring incomplete                                                                                                                                             | L–XL + External                          | Target HTTPS, sandbox accounts, callbacks; not just keys                        |
 | D02 | [ ] Complete reviewed live-mode admission/configuration and merchant enable/disable experience for supported providers                      | Current bounded paths deliberately test-only                                                                                                                                                                     | L–XL + External                          | D01; merchant approval/eligibility                                              |
-| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes                               | Bounded exact-unit refunds exist; wider supported orders/recovery missing                                                                                                                                        | L–XL                                     | Money/accounting review; provider evidence                                      |
+| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes                               | Bounded exact-unit refunds exist; tax/discount allocations and explicit shipping reimbursement agreed, implementation/recovery still open                                                                                                                                        | L–XL                                     | Money/accounting review; provider evidence                                      |
 | D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution                                       | One-command/payment implementation limit in iyzico/Moyasar                                                                                                                                                       | L + External                             | Provider capabilities; not assumed universally prohibited                       |
 | D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation          | Gated implementation; closed release gates and actual-provider acceptance pending                                                                                                                                | XL + External                            | Provider/account/legal eligibility; no local nodes                              |
 | D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways                                                  | Account/domain-specific, not universally implemented or approved                                                                                                                                                 | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements        |

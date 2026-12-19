@@ -138,3 +138,23 @@ are not claimed by this middleware.
   no-JS login, cart transfer, address checkout and cross-customer rejection.
 - Logs: `.local/auth-abuse-{build,tests,native,http-browser,typecheck}.log`. No real Redis,
   HTTPS/Docker, email/payment traffic, load or CloudPanel proxy acceptance is implied.
+
+## Signed-in password changes
+
+`POST /store/customer-password` and `POST /admin/merchant-password` require native
+bearer authentication plus the configured shared auth guard and respective
+customer/merchant session-security flag. They use the existing atomic quota storage:
+5 attempts per actor account / 15 minutes and 120 combined / 15 minutes before expensive
+password verification. These are distinct from native login quotas. They do not need
+transactional email configuration. Unknown/disabled/invalid attempts return generic
+failure and the UI clears its local auth cookie; native authentication still rejects
+anonymous and wrong-actor callers. No email/identity change fields are accepted.
+
+Native emailpass password verification and existing enabled TOTP step-up precede
+mutation. Identity changes serialize under an advisory lock, recheck the session fence,
+and commit revocation before/after updating through the native auth service. A failure
+can be uncertain; sign in with the new password first, then the old password or recovery.
+No token is returned and already-admitted in-flight operations cannot be undone. As
+with recovery, keep fencing enabled; sessions minted in the same second as revocation
+may require signing in again after that second. HTTPS/proxy/provider acceptance remains
+open. The merchant security page retains its verification/recovery controls.

@@ -160,6 +160,13 @@ export async function MerchantShell({
         <header className="m-topbar">
           <span>{message(locale, "dynamic3", { v0: storeName })}</span>
           <div className="m-top-actions">
+            <a href={`/${locale}/security`}>
+              {locale === "ar"
+                ? "أمان الحساب"
+                : locale === "tr"
+                  ? "Hesap güvenliği"
+                  : "Account security"}
+            </a>
             <form action={merchantLogout}>
               <input type="hidden" name="locale" value={locale} />
               <MerchantSubmit className="m-button m-outline">

@@ -19,6 +19,7 @@ exports.default = async function ({ container }) {
     customers = container.resolve(Modules.CUSTOMER);
   const beforeStock = await db("inventory_level").orderBy("id"),
     beforeRefunds = await db("refund").orderBy("id");
+  await require("./native-password-change.cjs")({ container, lib });
   const { consumeAuthBudgets } = lib("auth-abuse");
   const abuseKey = "auth-abuse:native-atomic-counter";
   const decisions = await Promise.all(

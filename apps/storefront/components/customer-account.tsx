@@ -352,6 +352,9 @@ async function AccountDetails({
   }
   return (
     <>
+      <a href={`/${locale}/account/security`}>
+        {ar ? "تغيير كلمة المرور" : "Change password"}
+      </a>
       <div className="f-account-heading">
         <div>
           <h2>

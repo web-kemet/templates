@@ -380,6 +380,10 @@ try {
     resolve(root, "scripts/fixtures/native-customer-product-journeys.cjs"),
     resolve(project, "native-customer-product-journeys.cjs"),
   );
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-password-change.cjs"),
+    resolve(project, "native-password-change.cjs"),
+  );
   await runMedusa(
     ["exec", "./native-customer-product-journeys.cjs"],
     "customer-product-journeys",

@@ -1,9 +1,12 @@
+import { MerchantPassword } from "../../../components/merchant-password";
 import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { requireMerchant, admin } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
 import { MerchantRecovery } from "../../../components/merchant-recovery";
+// Preserve same-origin POST Origin for native no-JavaScript forms; no token is in this URL.
+export const metadata = {referrer:"same-origin" as const};
 export default async function Page({
   params,
 }: {
@@ -24,6 +27,7 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="settings">
       <h1>{message(locale, "m0825")}</h1>
+      <MerchantPassword locale={locale} />
       <section className="m-panel">
         <h2>{message(locale, "m0826")}</h2>
         <p dir="ltr">{user.email}</p>
