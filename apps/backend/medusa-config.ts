@@ -1,3 +1,4 @@
+import { authAbuseConfiguration } from "./src/lib/auth-abuse";
 import { lifecycleEmailConfiguration } from "./src/lib/customer-lifecycle-email";
 import { customerEmailConfiguration } from "./src/lib/customer-email/configuration";
 import { notificationModuleConfiguration } from "./src/lib/email-provider-configuration";
@@ -21,6 +22,7 @@ import { assertNowpaymentsReleaseConfiguration } from "./src/integrations/nowpay
 import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
+authAbuseConfiguration();
 assertNowpaymentsReleaseConfiguration();
 orderEmailConfiguration();
 shipmentEmailConfiguration();

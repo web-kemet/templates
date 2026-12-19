@@ -19,6 +19,46 @@ exports.default = async function ({ container }) {
     customers = container.resolve(Modules.CUSTOMER);
   const beforeStock = await db("inventory_level").orderBy("id"),
     beforeRefunds = await db("refund").orderBy("id");
+  const { consumeAuthBudgets } = lib("auth-abuse");
+  const abuseKey = "auth-abuse:native-atomic-counter";
+  const decisions = await Promise.all(
+    Array.from({ length: 12 }, () =>
+      consumeAuthBudgets(container, [{ key: abuseKey, max: 3, seconds: 900 }]),
+    ),
+  );
+  assert.equal(decisions.filter((d) => d.allowed).length, 3);
+  const charged = await db("merchant_email_limit")
+    .where({ id: abuseKey })
+    .first();
+  assert.equal(charged.count, 3);
+  await consumeAuthBudgets(container, [
+    { key: abuseKey, max: 3, seconds: 900 },
+  ]);
+  assert.equal(
+    new Date(
+      (await db("merchant_email_limit").where({ id: abuseKey }).first())
+        .expires_at,
+    ).getTime(),
+    new Date(charged.expires_at).getTime(),
+  );
+  await db("merchant_email_limit")
+    .where({ id: abuseKey })
+    .update({ expires_at: new Date(Date.now() - 1000) });
+  assert.equal(
+    (
+      await consumeAuthBudgets(container, [
+        { key: abuseKey, max: 3, seconds: 900 },
+      ])
+    ).allowed,
+    true,
+  );
+  assert.equal(
+    (await db("merchant_email_limit").where({ id: abuseKey }).first()).count,
+    1,
+  );
+  console.log(
+    "PASS: shared auth atomic quota under concurrency, denial without extending expiry and recovery after expiry.",
+  );
   // Registration interruptions: native identity first, completion independently retryable.
   const registration = lib("customer-registration"),
     regAuth = container.resolve(Modules.AUTH);

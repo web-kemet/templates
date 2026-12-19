@@ -6,15 +6,17 @@ export default async function cleanupMerchantEmailLimits(
 ) {
   if (
     process.env.MERCHANT_AUTH_EMAIL_ENABLED !== "true" &&
-    process.env.CUSTOMER_AUTH_EMAIL_ENABLED !== "true"
+    process.env.CUSTOMER_AUTH_EMAIL_ENABLED !== "true" &&
+    process.env.AUTH_RATE_LIMIT_ENABLED !== "true"
   )
     return;
   const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   await db.transaction(async (trx) => {
+    await trx.raw("set local statement_timeout='5000ms'");
     const rows = await trx("merchant_email_limit")
       .where("expires_at", "<", trx.fn.now())
       .select("id")
-      .limit(1000)
+      .limit(5000)
       .forUpdate()
       .skipLocked();
     if (rows.length)
@@ -29,5 +31,5 @@ export default async function cleanupMerchantEmailLimits(
 }
 export const config = {
   name: "merchant-email-limit-cleanup",
-  schedule: "17 * * * *",
+  schedule: "* * * * *",
 };

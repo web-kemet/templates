@@ -132,7 +132,7 @@ Changing bridge secret, origin or sender invalidates queued encrypted mail. Drai
 <=15-minute pending queue first, rotate securely with both services stopped, and request fresh
 links. Bridge rotation also changes limiter HMAC keys; never rotate as a rate-limit workaround.
 Old JWT/session fences must survive backup/restore; DB owners can bypass them and must be
-trusted/restricted. Only expired rate-counter rows are cleaned (hourly, 1,000-row maximum);
+trusted/restricted. Only expired rate-counter rows are cleaned (each minute, up to 5,000 rows with a five-second SQL timeout);
 no session, credential or verification evidence is deleted by cleanup.
 
 ## Pending deployment acceptance

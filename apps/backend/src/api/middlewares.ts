@@ -1,3 +1,7 @@
+import {
+  authAbuseMiddleware,
+  registrationAbuseMiddleware,
+} from "../lib/auth-abuse";
 import { customerSessionFence } from "../lib/customer-email/session-fence";
 import { merchantSessionFence } from "../lib/merchant-email/session-fence";
 import { merchantNativeResetGuard } from "../lib/merchant-email/native-guard";
@@ -17,6 +21,22 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/auth/*",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [authAbuseMiddleware],
+    },
+    {
+      matcher: "/store/customers",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [
+        authenticate("customer", ["bearer", "session"], {
+          allowUnregistered: true,
+        }),
+        registrationAbuseMiddleware,
+      ],
+    },
+    {
       matcher: "/integrations/customer-auth",
       method: "POST",
       bodyParser: { sizeLimit: "6kb" },
@@ -28,6 +48,7 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "4kb" },
       middlewares: [
         authenticate("customer", ["bearer"], { allowUnregistered: true }),
+        registrationAbuseMiddleware,
       ],
     },
     {
@@ -44,7 +65,8 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "6kb" },
       middlewares: [
         (_req: MedusaRequest, res: any, next: any) =>
-          process.env.CUSTOMER_AUTH_SECURITY_ENABLED === "true"
+          process.env.CUSTOMER_AUTH_SECURITY_ENABLED === "true" ||
+          process.env.AUTH_RATE_LIMIT_ENABLED === "true"
             ? res.status(404).json({ code: "use_customer_recovery" })
             : next(),
       ],

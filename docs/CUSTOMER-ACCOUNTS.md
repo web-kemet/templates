@@ -1,5 +1,7 @@
 # Customer accounts continuation — 2026-12-09
 
+> Shared backend auth quotas: [rollout and limits](AUTHENTICATION-ABUSE-PROTECTION.md).
+>
 > Restored full account/cart browser regression: [current scope and evidence](CUSTOMER-BROWSER-REGRESSION.md).
 >
 > Owned saved-address checkout follow-up: [behavior and evidence](SAVED-ADDRESS-CHECKOUT.md).

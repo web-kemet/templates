@@ -137,3 +137,13 @@ remain open. The master report re-evaluates stale factors from delivered custome
 scheduling, notification and onboarding work: **about 60%**, planning range **55–65%**,
 59.7-point index with unchanged weights. The original 50% baseline above is historical,
 not a separate current score. No external or fiscal obligations were removed.
+
+## Shared authentication guard follow-up
+
+The backend now has shared native PostgreSQL quotas for password login/registration and
+customer completion, with direct API coverage, alternate-path closure, bounded bodies,
+expiry and fail-closed behavior. [Contract and evidence](AUTHENTICATION-ABUSE-PROTECTION.md).
+The frontend per-process guard is no longer the only available protection when the new
+backend flag is enabled. Trusted end-client-IP/edge control, public rollout, monitoring
+and account-change coverage remain open; socket-peer limits behind Next are shared.
+No VPS change or production security sign-off is implied. Overall estimate remains about 60%.
