@@ -829,6 +829,9 @@ test("executable partial refund projection never accepts browser amounts, accoun
     confirmation: "refund_inspected_units_original_account",
   };
   assert.equal(parse(b).inspection_id, b.inspection_id);
+  assert.equal(parse(b).refund_shipping, false);
+  assert.equal(parse({ ...b, refund_shipping: true }).refund_shipping, true);
+  assert.throws(() => parse({ ...b, refund_shipping: "true" }));
   for (const patch of [
     { amount: 1 },
     { amount_minor: 1 },

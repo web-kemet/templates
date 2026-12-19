@@ -6,13 +6,13 @@ This adds real application execution (against synthetic Stripe HTTP in local acc
 
 - Original captured, pinned **Stripe test merchant payment**, conventionally enrolled through selected shipping; pending native version-1 order, every line fully shipped/fulfilled.
 - One committed physical inspection per refund command. Refund all units of that inspection, regardless of damaged/restockable disposition; monetary refund does not restock.
-- Five supported two-decimal original currencies: USD/EUR/SAR/TRY/GBP. Exact positive unit-price allocations with no tax lines, discounts or credits in the original quote. Shipping reimbursement is zero. General taxed/discounted allocation is unfinished.
+- Five supported two-decimal original currencies: USD/EUR/SAR/TRY/GBP. Original paid allocations now include bounded native tax/discount treatment and explicit all-original-shipping reimbursement once; pre-existing credits and unsupported precision remain blocked. See [paid allocation scope](REFUND-PAID-ALLOCATIONS.md).
 - At most 99 commands per order. One unresolved financial command at a time; its entire amount remains reserved for pending, failed, absent or unknown remote outcomes. Inspections cannot be refunded twice. Each subsequent command requires a fresh server revision.
 - No full/partial-refund mixing. New shipping/delivery writes are blocked after financial reservation; perform any delivery attestation before refunding. Return request/decision/inspection records and separately authorized restocking remain independent; another inspected return may be recorded while a previous monetary outcome is unresolved, but cannot receive another monetary command until the earlier one is accounted.
 
 ## Installation and runtime
 
-Apply migrations including `Migration20261219260100`, retaining existing native order/accounting, selected shipping, returns and conventional-shipping guards. Run `src/scripts/install-partial-refund-staging-guards.ts` through Medusa exec in isolated Medusa 2.23.2 staging with existing order-operations flags and:
+Apply migrations including `Migration20261219260100` and `Migration20261224010100`, retaining existing native order/accounting, selected shipping, returns and conventional-shipping guards. Run `src/scripts/install-partial-refund-staging-guards.ts` through Medusa exec in isolated Medusa 2.23.2 staging with existing order-operations flags and:
 
 `PARTIAL_REFUND_INSTALL_CONFIRM=isolated-staging-native-2.23.2`
 

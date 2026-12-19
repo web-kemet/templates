@@ -264,7 +264,10 @@ export function returnRestockCommand(raw: unknown) {
 export function partialRefundCommand(raw: unknown) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
     throw Error("Invalid partial refund");
-  const b = raw as Record<string, unknown>;
+  const input = raw as Record<string, unknown>;
+  const { refund_shipping = false, ...b } = input;
+  if (typeof refund_shipping !== "boolean")
+    throw Error("Explicit shipping choice required");
   if (
     Object.keys(b).sort().join() !==
       "command_id,confirmation,inspection_id,mfa_code,password,revision" ||
@@ -274,6 +277,7 @@ export function partialRefundCommand(raw: unknown) {
   )
     throw Error("Explicit original-account refund required");
   return {
+    refund_shipping,
     ...orderOperationCommand({
       password: b.password,
       mfa_code: b.mfa_code,

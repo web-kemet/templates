@@ -42,6 +42,7 @@ export async function partialRefundState(scope: MedusaContainer, id: string) {
     order_id: r.order_id,
     inspection_id: r.inspection_id,
     amount: String(r.amount),
+    shipping_amount: String(r.shipping_amount),
     currency: r.baseline.funding.payment.currency_code,
     state: effect
       ? "refunded"
@@ -90,6 +91,7 @@ export async function admitPartialRefund(
         if (previous) {
           if (
             previous.inspection_id !== c.inspection_id ||
+            previous.refund_shipping !== c.refund_shipping ||
             previous.revision !== c.revision
           )
             throw Error("Partial refund command identity conflict");
@@ -103,6 +105,7 @@ export async function admitPartialRefund(
             actor_id: actor,
             command_id: c.command_id,
             revision: c.revision,
+            refund_shipping: c.refund_shipping,
             amount: 1,
             items: "[]",
             baseline: "{}",

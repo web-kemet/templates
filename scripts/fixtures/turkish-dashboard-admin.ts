@@ -258,11 +258,17 @@ export async function admin<T = any>(
         await readFile(process.cwd() + "/return-state.json", "utf8"),
       );
     } catch {}
+    const shipping =
+      new URL(path, "http://fixture.invalid").searchParams.get(
+        "refund_shipping",
+      ) === "true";
     return {
-      amount: "22.00",
+      amount: shipping ? "25.00" : "22.00",
       currency: "try",
-      amount_minor: "2200",
-      remaining_minor: "2200",
+      refund_shipping: shipping,
+      shipping_refund_minor: shipping ? "300" : "0",
+      amount_minor: shipping ? "2500" : "2200",
+      remaining_minor: shipping ? "1900" : "2200",
       execution_enabled: false,
       execution_available:
         state.financial === true && !state.partial_refunds?.length,

@@ -387,7 +387,19 @@ module.exports = async function ({ container, orderId }) {
         inspected.id,
       );
       assert.equal(preview.execution_enabled, false);
-      assert.equal(preview.amount_minor, String(BigInt(payment.amount) * 50n));
+      assert.equal(
+        preview.amount_minor,
+        String(
+          BigInt(
+            (
+              await trx.raw(
+                "select trim_scale(net_minor)::text net_minor from merchant_refund_lines(?)",
+                [orderId],
+              )
+            ).rows[0].net_minor,
+          ) / 2n,
+        ),
+      );
       assert.equal(preview.shipping_refund_minor, "0");
       assert.equal(preview.items[0].quantity, 1);
       assert.equal(

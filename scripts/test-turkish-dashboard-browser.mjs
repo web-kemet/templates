@@ -507,8 +507,21 @@ try {
     await expect(page.locator("[data-refund-preview-amount]")).toHaveText(
       "22.00 TRY",
     );
-    await expect(page.locator("main form")).toHaveCount(0);
-    await page.goBack();
+    await expect(page.locator("[data-partial-refund-execute]")).toHaveCount(0);
+    await page.locator("[name=refund_shipping]").check();
+    await page.locator("form[method=get] button").click();
+    await expect(page.locator("[data-refund-preview-amount]")).toHaveText(
+      "25.00 TRY",
+    );
+    await expect(page.locator("[data-refund-preview-shipping]")).toHaveText(
+      "3.00 TRY",
+    );
+    await page.locator("[name=refund_shipping]").uncheck();
+    await page.locator("form[method=get] button").click();
+    await expect(page.locator("[data-refund-preview-amount]")).toHaveText(
+      "22.00 TRY",
+    );
+    await page.goto(new URL(`/${locale}/orders/returns`, page.url()).href);
     form = page.locator("[data-return-restock]");
     await expect(form).toHaveCount(1);
     await form.locator("[name=password]").fill("synthetic-owner");

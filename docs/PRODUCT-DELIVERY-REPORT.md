@@ -73,6 +73,26 @@ not claimed as part of these native-accounting metrics.
   Wider tax/discount/shipping allocations remain restricted; VPS is still paused.
   Overall estimate stays **about 60%** until a substantive delivery reassessment.
 
+### Paid refund allocation follow-up (local, bounded)
+
+- Shared SQL now prices preview/admission from native item-allocated discounts and
+  inclusive/exclusive taxes, with exact paid-component/capture reconciliation and
+  cumulative unit rounding. Original paid shipping is an explicit all-or-none choice,
+  reserved at most once; no caller-entered monetary overrides or new provider path.
+- Deferred original-evidence guards now cover item tax/discount and shipping records.
+  Full native suite passed with an actual native taxed/discounted cart: 22.00 capture →
+  10.80 unit + explicit 0.40 shipping → remaining 10.80; forced lost response/accounting
+  crash recovery, duplicate shipping and quote tampering checks passed. Provider HTTP
+  is synthetic, and the new allocated execution fixture is Stripe.
+- Backend build/typecheck, 25 focused tests and production EN/AR/TR dashboard fixture
+  checks passed, including shipping-choice recalculation. Browser admin responses are
+  synthetic, not connected paid UI acceptance. See [scope/evidence](REFUND-PAID-ALLOCATIONS.md).
+- Fractional-minor-unit original components, general order-level rounding allocation,
+  wider edited orders, regional repeated refunds and actual provider/target acceptance
+  remain open. This is meaningful implementation, not completion of all refund scope.
+  Apply `Migration20261224010100` before matching app deployment. VPS remains paused;
+  overall delivery remains **about 60%** without a new weighted reassessment.
+
 ### Password changes and confirmed scope (local)
 
 - Customer account email changes are **out of scope by explicit user decision**;
@@ -99,8 +119,8 @@ not claimed as part of these native-accounting metrics.
   referrer policy so no-JavaScript Server Actions retain native Origin protection;
   no CSRF/origin check is bypassed. Evidence: `.local/password-*.log`.
 - Broader full/partial refund allocations for discounts, applicable taxes and explicit
-  shipping reimbursement are now **agreed implementation scope**, not yet implemented.
-  Existing restricted refund guards remain until those allocations are safely delivered.
+  shipping reimbursement are **agreed implementation scope**. The bounded paid-allocation follow-up above
+  now covers exact original components; broader allocation/precision cases remain open.
 - VPS remains paused; backup/restore readiness is unverified. No credentials needed for
   this local work. Overall estimate remains **about 60%**, not development-complete.
 
@@ -288,7 +308,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 - [x] Full-stack Docker/Compose candidate: apps, PostgreSQL, Redis, Caddy; shared backend server/worker configuration.
 - [x] Operator env example and ownership guide; non-demo native fresh-install provisioning and fresh migration/link synchronization commands.
 
-**Major boundaries:** refunds do not yet support general tax/discount allocation or shipping reimbursement; iyzico/Moyasar currently allow one refund command per original payment. Receipt-less uncertain outcomes remain reserved/review. Tests do not establish live payment safety. Reports are accounting/movement datasets, not complete sales analytics or legal invoices.
+**Major boundaries:** refunds now support bounded exact native tax/discount allocations and once-only original shipping; general component rounding/edited orders remain restricted; iyzico/Moyasar currently allow one refund command per original payment. Receipt-less uncertain outcomes remain reserved/review. Tests do not establish live payment safety. Reports are accounting/movement datasets, not complete sales analytics or legal invoices.
 
 ## 6. Remaining product and launch checklist
 
@@ -310,7 +330,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | C03 | [ ] Accept reporting on target deployment with representative mixed orders/refunds/discounts, load and worker recovery                      | Local calculations/calendar/export/job checks pass; target-host reconciliation, throughput, restart/expiry and storage/backup checks remain                                                                      | M–L                                      | A01/A02; actual database, workers and representative data                       |
 | D01 | [ ] Connect and verify real Stripe, iyzico and Moyasar sandbox purchase/capture/refund/webhook journeys on deployment                       | Synthetic/native evidence only; Compose activation wiring incomplete                                                                                                                                             | L–XL + External                          | Target HTTPS, sandbox accounts, callbacks; not just keys                        |
 | D02 | [ ] Complete reviewed live-mode admission/configuration and merchant enable/disable experience for supported providers                      | Current bounded paths deliberately test-only                                                                                                                                                                     | L–XL + External                          | D01; merchant approval/eligibility                                              |
-| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes                               | Bounded exact-unit refunds exist; tax/discount allocations and explicit shipping reimbursement agreed, implementation/recovery still open                                                                                                                                        | L–XL                                     | Money/accounting review; provider evidence                                      |
+| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes                               | Exact paid tax/discount components and explicit original shipping implemented/native-tested; general rounding/wider orders, regional repeat commands and connected recovery acceptance remain open                                                                                                                                        | L–XL                                     | Money/accounting review; provider evidence                                      |
 | D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution                                       | One-command/payment implementation limit in iyzico/Moyasar                                                                                                                                                       | L + External                             | Provider capabilities; not assumed universally prohibited                       |
 | D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation          | Gated implementation; closed release gates and actual-provider acceptance pending                                                                                                                                | XL + External                            | Provider/account/legal eligibility; no local nodes                              |
 | D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways                                                  | Account/domain-specific, not universally implemented or approved                                                                                                                                                 | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements        |

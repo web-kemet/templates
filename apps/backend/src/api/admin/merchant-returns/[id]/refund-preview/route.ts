@@ -12,7 +12,11 @@ export async function GET(
   try {
     await connectionOwner(req);
     if (
-      Object.keys(req.query).sort().join() !== "inspection_id" ||
+      Object.keys(req.query).some(
+        (k) => !["inspection_id", "refund_shipping"].includes(k),
+      ) ||
+      (req.query.refund_shipping !== undefined &&
+        !["true", "false"].includes(String(req.query.refund_shipping))) ||
       typeof req.query.inspection_id !== "string"
     )
       throw Error();
@@ -21,6 +25,7 @@ export async function GET(
         req.scope,
         req.params.id,
         req.query.inspection_id,
+        req.query.refund_shipping === "true",
       ),
     );
   } catch {

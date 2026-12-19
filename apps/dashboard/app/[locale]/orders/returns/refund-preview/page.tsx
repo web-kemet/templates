@@ -13,7 +13,7 @@ const text = {
       "This adapter allows one refund per payment. If the submission response is lost without a verified receipt, the outcome stays in review; no automatic retry or aggregate-only confirmation.",
     title: "Partial refund preview",
     notice:
-      "Calculation only. No refund is issued and no balance is reserved. Taxed or discounted orders are not supported yet. Shipping is excluded.",
+      "Calculation only; no refund or reservation. Original discounts and taxes are included when exact paid allocations reconcile. Shipping is excluded unless explicitly selected below. Unsupported precision or accounting remains blocked.",
     amount: "Calculated original-currency amount",
     remaining: "Hypothetical remaining captured balance",
     unavailable:
@@ -31,7 +31,7 @@ const text = {
       "Bu bağdaştırıcı ödeme başına tek para iadesine izin verir. Doğrulanmış makbuz olmadan gönderim yanıtı kaybolursa sonuç incelemede kalır; otomatik tekrar veya yalnızca toplam tutara dayalı onay yapılmaz.",
     title: "Kısmi para iadesi önizlemesi",
     notice:
-      "Yalnızca hesaplama. Para iadesi yapılmaz ve bakiye ayrılmaz. Vergili veya indirimli siparişler henüz desteklenmiyor. Kargo dahil değildir.",
+      "Yalnızca hesaplama; iade veya bakiye ayırma yapılmaz. Kesin ödenen tutarla eşleşen ilk indirim ve vergiler dahildir. Kargo yalnızca açıkça seçilirse eklenir. Desteklenmeyen hassasiyet veya muhasebe engellenir.",
     amount: "İlk para biriminde hesaplanan tutar",
     remaining: "İşlem yapılsaydı kalan tahsil edilmiş bakiye",
     unavailable:
@@ -49,7 +49,7 @@ const text = {
       "يسمح هذا المهايئ باسترداد واحد لكل دفعة. إذا فُقد رد الإرسال دون إيصال موثّق تبقى النتيجة قيد المراجعة، دون إعادة محاولة تلقائية أو تأكيد اعتمادًا على المجموع فقط.",
     title: "معاينة الاسترداد الجزئي",
     notice:
-      "حساب فقط. لا يُنفّذ استرداد مالي ولا يُحجز رصيد. الطلبات ذات الضرائب أو الخصومات غير مدعومة بعد. الشحن مستثنى.",
+      "حساب فقط دون استرداد أو حجز رصيد. تشمل الخصومات والضرائب الأصلية عند تطابق التوزيع الدقيق مع المدفوع. لا يشمل الشحن إلا عند اختياره صراحةً. تُحظر الدقة أو المحاسبة غير المدعومة.",
     amount: "المبلغ المحسوب بالعملة الأصلية",
     remaining: "الرصيد المقبوض المتبقي افتراضيًا",
     unavailable:
@@ -63,6 +63,8 @@ const text = {
 };
 type Preview = {
   amount: string;
+  shipping_refund_minor: string;
+  refund_shipping: boolean;
   currency: string;
   remaining_minor: string;
   execution_enabled: false;
@@ -82,7 +84,11 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ order_id?: string; inspection_id?: string }>;
+  searchParams: Promise<{
+    order_id?: string;
+    inspection_id?: string;
+    refund_shipping?: string;
+  }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -98,7 +104,7 @@ export default async function Page({
   )
     try {
       const p = await admin<Preview>(
-        `/merchant-returns/${q.order_id}/refund-preview?inspection_id=${q.inspection_id}`,
+        `/merchant-returns/${q.order_id}/refund-preview?inspection_id=${q.inspection_id}&refund_shipping=${q.refund_shipping === "true"}`,
       );
       if (p.execution_enabled === false && /^[a-z]{3}$/.test(p.currency))
         preview = p;
@@ -114,6 +120,7 @@ export default async function Page({
         `/merchant-returns/${id}/refund`,
         {
           inspection_id: form.get("inspection_id"),
+          refund_shipping: form.get("refund_shipping") === "true",
           command_id: form.get("command_id"),
           revision: form.get("revision"),
           password: form.get("password"),
@@ -129,11 +136,50 @@ export default async function Page({
     <MerchantShell locale={locale} active="orders">
       <h1>{t.title}</h1>
       <p role="note">{t.notice}</p>
+      <form method="get" className="m-panel">
+        <input type="hidden" name="order_id" value={q.order_id || ""} />
+        <input
+          type="hidden"
+          name="inspection_id"
+          value={q.inspection_id || ""}
+        />
+        <label>
+          <input
+            type="checkbox"
+            name="refund_shipping"
+            value="true"
+            defaultChecked={q.refund_shipping === "true"}
+          />
+          {locale === "ar"
+            ? "تضمين كامل رسوم الشحن المدفوعة (مرة واحدة)"
+            : locale === "tr"
+              ? "Ödenen kargonun tamamını dahil et (bir kez)"
+              : "Include all original paid shipping (once only)"}
+        </label>
+        <button type="submit">
+          {locale === "ar"
+            ? "إعادة حساب المعاينة"
+            : locale === "tr"
+              ? "Önizlemeyi yeniden hesapla"
+              : "Recalculate preview"}
+        </button>
+      </form>
       {preview ? (
         <dl>
           <dt>{t.amount}</dt>
           <dd data-refund-preview-amount>
             {preview.amount} {preview.currency.toUpperCase()}
+          </dd>
+          <dt>
+            {locale === "ar"
+              ? "الشحن المضمن"
+              : locale === "tr"
+                ? "Dahil edilen kargo"
+                : "Included shipping"}
+          </dt>
+          <dd data-refund-preview-shipping>
+            {major(preview.shipping_refund_minor)}{" "}
+            {preview.currency.toUpperCase()}
           </dd>
           <dt>{t.remaining}</dt>
           <dd>
@@ -166,6 +212,11 @@ export default async function Page({
           className="space-y-3"
           data-partial-refund-execute
         >
+          <input
+            type="hidden"
+            name="refund_shipping"
+            value={String(preview.refund_shipping)}
+          />
           <input type="hidden" name="order_id" value={q.order_id} />
           <input type="hidden" name="inspection_id" value={q.inspection_id} />
           <input

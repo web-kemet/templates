@@ -176,7 +176,7 @@ module.exports = async function ({ container }) {
     const [region] = await container
       .resolve(Modules.REGION)
       .listRegions({ currency_code: "usd" });
-    async function paidOrder(shipped = false) {
+    async function paidOrder(shipped = false, allocated = false) {
       const cart = await cartService.createCarts({
         region_id: region.id,
         sales_channel_id: channel.id,
@@ -195,10 +195,35 @@ module.exports = async function ({ container }) {
         variant_id: variant.id,
         product_id: product.id,
         quantity: 2,
-        unit_price: 11,
+        unit_price: allocated ? 10 : 11,
         is_tax_inclusive: false,
         requires_shipping: false,
       });
+      if (allocated) {
+        const [line] = await db("cart_line_item").where({ cart_id: cart.id });
+        await cartService.setLineItemTaxLines(cart.id, [
+          {
+            item_id: line.id,
+            code: "VAT20",
+            rate: 20,
+            description: "Synthetic VAT",
+          },
+        ]);
+        await cartService.setLineItemAdjustments(cart.id, [
+          {
+            item_id: line.id,
+            code: "NATIVE_RETURN_DISCOUNT",
+            amount: 2,
+            is_tax_inclusive: false,
+          },
+        ]);
+        await cartService.addShippingMethods({
+          cart_id: cart.id,
+          name: "Original paid shipping",
+          amount: 0.4,
+          is_tax_inclusive: false,
+        });
+      }
       await createPaymentCollectionForCartWorkflow(container).run({
         input: { cart_id: cart.id },
       });
@@ -285,6 +310,12 @@ module.exports = async function ({ container }) {
     await require("./native-partial-refunds.cjs")({
       container,
       orderId: partialRefundOrder.order.id,
+    });
+    const allocatedRefundOrder = await paidOrder("selected", true);
+    await require("./native-partial-refunds.cjs")({
+      container,
+      orderId: allocatedRefundOrder.order.id,
+      allocated: true,
     });
     async function command(order, kind, key) {
       const row = (await readNativeRefundOrders(container)).orders.find(

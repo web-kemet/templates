@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-module.exports = async function ({ container, orderId }) {
+module.exports = async function ({ container, orderId, allocated = false }) {
   const {
     ContainerRegistrationKeys,
     Modules,
@@ -7,9 +7,67 @@ module.exports = async function ({ container, orderId }) {
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION),
     base = process.env.CHECKOUT_MERCHANT_MODULE_ROOT,
     lib = (n) => require(base + "/lib/order-operations/" + n + ".js");
-  await db.transaction((trx) =>
-    lib("partial-refund-install").installPartialRefundGuards(trx),
-  );
+  if (!(await db("merchant_partial_refund_install").first()))
+    await db.transaction((trx) =>
+      lib("partial-refund-install").installPartialRefundGuards(trx),
+    );
+  if (allocated) {
+    const { getLineItemTotals } = require("@medusajs/framework/utils");
+    for (const inclusive of [false, true])
+      for (const inclusiveDiscount of [false, true]) {
+        const input = {
+          unit_price: inclusive ? 12 : 10,
+          quantity: 2,
+          is_tax_inclusive: inclusive,
+          tax_lines: [{ rate: 20 }],
+          adjustments: [
+            {
+              amount: inclusiveDiscount ? 2.4 : 2,
+              is_tax_inclusive: inclusiveDiscount,
+            },
+          ],
+        };
+        const native = getLineItemTotals(structuredClone(input), {
+          includeTax: false,
+        });
+        const sql = (
+          await db.raw(
+            "select merchant_refund_component_minor(?::jsonb)::text amount",
+            [JSON.stringify(input)],
+          )
+        ).rows[0].amount;
+        assert.equal(Number(sql), 2160);
+        assert.equal(Number(native.total), 21.6);
+      }
+    for (const input of [
+      {
+        unit_price: 0.01,
+        quantity: 1,
+        is_tax_inclusive: false,
+        tax_lines: [{ rate: 20 }],
+        adjustments: [],
+      },
+      {
+        unit_price: 10,
+        quantity: 1,
+        is_tax_inclusive: false,
+        tax_lines: [],
+        adjustments: [{ amount: 11 }],
+      },
+      {
+        unit_price: 10,
+        quantity: 1,
+        is_tax_inclusive: false,
+        tax_lines: [{ rate: -1 }],
+        adjustments: [],
+      },
+    ])
+      await assert.rejects(
+        db.raw("select merchant_refund_component_minor(?::jsonb)", [
+          JSON.stringify(input),
+        ]),
+      );
+  }
   process.env.MERCHANT_RETURNS_ENABLED = "true";
   process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED = "true";
   const { recordReturn } = lib("returns"),
@@ -67,7 +125,53 @@ module.exports = async function ({ container, orderId }) {
     mfa_code: "",
     confirmation: "refund_inspected_units_original_account",
   });
-  const firstCommand = await command(inspections[0]);
+  const firstCommand = {
+    ...(await command(inspections[0])),
+    ...(allocated ? { refund_shipping: true } : {}),
+  };
+  if (allocated) {
+    const { previewPartialRefund } = lib("partial-refund-preview");
+    process.env.MERCHANT_PARTIAL_REFUND_PREVIEW_ENABLED = "true";
+    const without = await previewPartialRefund(
+      container,
+      orderId,
+      inspections[0].id,
+    );
+    const withShipping = await previewPartialRefund(
+      container,
+      orderId,
+      inspections[0].id,
+      true,
+    );
+    assert.equal(without.amount_minor, "1080");
+    assert.equal(withShipping.amount_minor, "1120");
+    assert.equal(withShipping.shipping_refund_minor, "40");
+    const tax = await db("order_line_item_tax_line")
+      .where({ item_id: line.item_id })
+      .first();
+    const discount = await db("order_line_item_adjustment")
+      .where({ item_id: line.item_id })
+      .first();
+    const shipping = await db("order_shipping")
+      .where({ order_id: orderId })
+      .first();
+    await assert.rejects(
+      db("order_line_item_tax_line").where({ id: tax.id }).update({ rate: 21 }),
+    );
+    await assert.rejects(
+      db("order_line_item_adjustment")
+        .where({ id: discount.id })
+        .update({ amount: 3 }),
+    );
+    await assert.rejects(
+      db("order_shipping_method")
+        .where({ id: shipping.shipping_method_id })
+        .update({ amount: 0.5 }),
+    );
+    await assert.rejects(
+      db("order_shipping").where({ order_id: orderId }).del(),
+    );
+  }
   const cartLink = await db("order_cart").where({ order_id: orderId }).first();
   await require(
     base + "/lib/checkout-write-barrier.js",
@@ -154,17 +258,20 @@ module.exports = async function ({ container, orderId }) {
       posts++;
       const body = new URLSearchParams(opts.body);
       assert.equal(body.get("payment_intent"), payment.data.id);
-      assert.equal(body.get("amount"), "1100");
+      assert.equal(
+        body.get("amount"),
+        allocated ? (posts === 1 ? "1120" : "1080") : "1100",
+      );
       assert.equal(
         opts.headers["idempotency-key"],
         body.get("metadata[merchant_partial_refund_id]"),
       );
       refunds.push({
-        id: "re_partial" + posts,
+        id: "re_partial" + payment.id.replace(/[^A-Za-z0-9]/g, "") + posts,
         livemode: false,
         payment_intent: payment.data.id,
         currency: "usd",
-        amount: 1100,
+        amount: allocated ? (posts === 1 ? 1120 : 1080) : 1100,
         status: "succeeded",
         metadata: {
           merchant_partial_refund_id: body.get(
@@ -235,7 +342,7 @@ module.exports = async function ({ container, orderId }) {
         (await db("order_summary").where({ order_id: orderId }).first()).totals
           .refunded_total,
       ),
-      11,
+      allocated ? 11.2 : 11,
     );
     process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED = "true";
     lose = false;
@@ -258,6 +365,15 @@ module.exports = async function ({ container, orderId }) {
       }),
       /Confirmed partial refund required/,
     );
+    if (allocated) {
+      await assert.rejects(
+        admitPartialRefund(container, "user_synthetic", orderId, {
+          ...(await command(inspections[1])),
+          refund_shipping: true,
+        }),
+        /Shipping absent or already reserved/,
+      );
+    }
     const second = await admitPartialRefund(
       container,
       "user_synthetic",
@@ -306,6 +422,10 @@ module.exports = async function ({ container, orderId }) {
   } finally {
     globalThis.fetch = oldFetch;
   }
+  if (allocated)
+    console.log(
+      "Native allocated refund PASS: tax-inclusive/exclusive and discount-inclusive/exclusive parity with Medusa; native discounted/taxed cart and shipping -> 10.80 unit + explicit 0.40 shipping -> lost acknowledgement/accounting crash recovery -> remaining 10.80; shipping cannot be reserved twice; native total 22; no stock/capture mutation.",
+    );
   console.log(
     "Native executable partial refunds PASS: committed original Stripe capture -> two inspected refunds; durable concurrent reservation, unresolved balance block, lost-ack single POST, read-only recovery after disable, cumulative exact native accounting, no stock/capture/payment changes. Synthetic HTTP only.",
   );

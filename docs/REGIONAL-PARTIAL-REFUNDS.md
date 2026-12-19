@@ -4,7 +4,7 @@ Extends the [partial-refund execution contract](PARTIAL-REFUND-EXECUTION.md) to 
 
 ## Scope and important difference from Stripe
 
-The same owner/password/MFA/origin controls, durable original-cart admission lane, immutable financial reservation, one-shot dispatch, exact original-currency unit pricing, native accounting and stock isolation apply. Orders must be conventionally enrolled, pending version 1 and fully shipped. Tax/discount allocation and shipping reimbursement remain unsupported.
+The same owner/password/MFA/origin controls, durable original-cart admission lane, immutable financial reservation, one-shot dispatch, exact original-currency unit pricing, native accounting and stock isolation apply. Orders must be conventionally enrolled, pending version 1 and fully shipped. The shared [paid-allocation extension](REFUND-PAID-ALLOCATIONS.md) now supports exact native taxed/discounted components and explicit once-only original shipping, subject to its precision restrictions. Its new native taxed/shipping execution fixture is Stripe; regional taxed/shipping provider acceptance remains open.
 
 **These regional adapters currently permit only one refund command per original payment.** This is an intentional bounded implementation limitation, not a claim that every provider/account universally prohibits repeated refunds. A completed partial refund does not enable another command for the remaining captured balance. The EN/AR/TR confirmation page states the limitation before submission. Choose the inspection to refund carefully; multiple inspections are not automatically combined. Stripe retains its separately tested sequential-refund contract.
 
