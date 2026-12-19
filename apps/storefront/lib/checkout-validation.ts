@@ -75,3 +75,36 @@ export function addressError(code: string, ar: boolean) {
   };
   return (messages[code] || messages.invalid)[ar ? 1 : 0];
 }
+
+/** Pure allowlisted projection; caller must load addresses through the verified customer session. */
+export function savedCheckoutAddress(
+  addresses: { id: string; [key: string]: unknown }[],
+  id: unknown,
+  email: string,
+  allowed: string[],
+) {
+  if (typeof id !== "string" || !/^[A-Za-z0-9_]{1,120}$/.test(id))
+    throw Error("Invalid saved address");
+  const owned = addresses.filter((a) => a.id === id);
+  if (owned.length !== 1) throw Error("Saved address unavailable");
+  const form = new FormData();
+  for (const name of [
+    "first_name",
+    "last_name",
+    "address_1",
+    "address_2",
+    "city",
+    "postal_code",
+    "country_code",
+    "phone",
+  ])
+    form.set(
+      name,
+      typeof owned[0][name] === "string" ? (owned[0][name] as string) : "",
+    );
+  form.set("email", email);
+  const result = addressInput(form, allowed);
+  if (Object.keys(result.errors).length)
+    throw Error("Saved address not valid for this cart");
+  return result.values;
+}

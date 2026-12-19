@@ -13,6 +13,11 @@ import { storefrontContent } from "../lib/content";
 import { brandSettings } from "../lib/brand";
 import { cartFeedback, MAX_CART_QUANTITY } from "../lib/cart-validation";
 import { mediaUrl } from "../lib/commerce";
+import {
+  currentCustomer,
+  customerToken,
+  customerAddresses,
+} from "../lib/customer";
 import { CustomerAccount } from "./customer-account";
 import { notFound } from "next/navigation";
 import {
@@ -47,6 +52,7 @@ import {
   CheckoutPaymentForm,
   CheckoutFormsProvider,
   CheckoutAddressForm,
+  SavedCheckoutAddressForm,
   CheckoutShippingForm,
 } from "./checkout-forms";
 import {
@@ -299,7 +305,16 @@ function ShopListing({
             {new Intl.NumberFormat(locale).format(view.total)}{" "}
             {ar ? "منتج" : "products"}
             {view.collection &&
-              ` · ${groups.find((p) => p.collection?.handle === view.collection) ? collectionTitle(groups.find((p) => p.collection?.handle === view.collection)!, locale) : view.collection}`}
+              ` · ${
+                groups.find((p) => p.collection?.handle === view.collection)
+                  ? collectionTitle(
+                      groups.find(
+                        (p) => p.collection?.handle === view.collection,
+                      )!,
+                      locale,
+                    )
+                  : view.collection
+              }`}
           </p>
         </div>
       </section>
@@ -695,6 +710,30 @@ async function Checkout({
       shippingError = true;
     }
   }
+  let savedAddresses: { id: string; label: string }[] = [];
+  let savedAddressError = false;
+  try {
+    const customer = await currentCustomer(),
+      token = await customerToken();
+    if (customer && token) {
+      const addresses = await customerAddresses(token);
+      savedAddresses = addresses
+        .filter((a) => countries.some((c) => c.iso_2 === a.country_code))
+        .map((a) => ({
+          id: a.id,
+          label: [
+            a.address_name,
+            a.address_1,
+            a.city,
+            a.country_code.toUpperCase(),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        }));
+    }
+  } catch {
+    savedAddressError = true;
+  }
   const revision = checkoutRevision(cart);
   const selected = cart.shipping_methods?.[0]?.shipping_option_id;
   const confirmed =
@@ -716,8 +755,21 @@ async function Checkout({
                   : "Available countries could not be loaded. Reload to retry."}
               </p>
             )}
+            {savedAddressError && (
+              <p role="alert">
+                {ar
+                  ? "تعذّر تحميل العناوين المحفوظة. يمكنك إدخال العنوان يدوياً."
+                  : "Saved addresses could not be loaded. You can enter an address manually."}
+              </p>
+            )}
+            {savedAddresses.length > 0 && (
+              <SavedCheckoutAddressForm
+                locale={locale}
+                addresses={savedAddresses}
+              />
+            )}
             <CheckoutAddressForm
-              key={cart.id}
+              key={cart.id + JSON.stringify(cart.shipping_address) + cart.email}
               locale={locale}
               countries={countries}
               initial={{

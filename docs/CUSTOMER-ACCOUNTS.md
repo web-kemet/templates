@@ -1,5 +1,7 @@
 # Customer accounts continuation — 2026-12-09
 
+> Owned saved-address checkout follow-up: [behavior and evidence](SAVED-ADDRESS-CHECKOUT.md).
+>
 > Interrupted signup follow-up: [registration recovery](CUSTOMER-REGISTRATION-RECOVERY.md).
 >
 > Historical milestone below. Current recovery/session fencing and owner-bound detail/return

@@ -28,6 +28,7 @@ export type Product = {
   };
 };
 export type Cart = {
+  customer_id?: string | null;
   id: string;
   region_id: string;
   metadata?: Record<string, unknown>;

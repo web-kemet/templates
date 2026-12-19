@@ -12,6 +12,8 @@ import {
 } from "react";
 import {
   saveCheckoutAddress,
+  applySavedCheckoutAddress,
+  type SavedAddressState,
   saveCheckoutShipping,
 } from "../lib/checkout-actions";
 import {
@@ -36,6 +38,76 @@ export function CheckoutFormsProvider({ children }: { children: ReactNode }) {
     <CheckoutFormsContext.Provider value={value}>
       {children}
     </CheckoutFormsContext.Provider>
+  );
+}
+export function SavedCheckoutAddressForm({
+  locale,
+  addresses,
+}: {
+  locale: "en" | "ar";
+  addresses: { id: string; label: string }[];
+}) {
+  const ar = locale === "ar";
+  const [state, action, pending] = useActionState<SavedAddressState, FormData>(
+    applySavedCheckoutAddress,
+    {},
+  );
+  const { setDirty } = useContext(CheckoutFormsContext);
+  useEffect(() => {
+    if (state.notice === "saved") setDirty(false);
+  }, [state, setDirty]);
+  return (
+    <form
+      action={action}
+      className="f-panel f-address"
+      data-saved-checkout-address
+      aria-busy={pending}
+      onChange={() => setDirty(true)}
+    >
+      <input type="hidden" name="locale" value={locale} />
+      <label className="f-full">
+        {ar ? "عنوان محفوظ" : "Saved address"}
+        <select name="saved_address" required defaultValue="">
+          <option value="" disabled>
+            {ar ? "اختر عنواناً" : "Choose an address"}
+          </option>
+          {addresses.map((a) => (
+            <option value={a.id} key={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="f-full">
+        <input type="checkbox" name="confirm" value="yes" required />
+        {ar
+          ? "استبدال عنوان التوصيل والفوترة المدخل بهذا العنوان. يلزم تأكيد الشحن من جديد."
+          : "Replace the entered delivery and billing address. Delivery must be confirmed again."}
+      </label>
+      <button className="f-btn f-full" disabled={pending}>
+        {ar
+          ? "استخدام العنوان وحساب الضريبة"
+          : "Use saved address & calculate tax"}
+      </button>
+      {state.notice && (
+        <p
+          className="f-full"
+          role={state.notice === "saved" ? "status" : "alert"}
+        >
+          {state.notice === "saved"
+            ? ar
+              ? "تم تطبيق العنوان. راجع التفاصيل وأكّد التوصيل."
+              : "Address applied. Review the details and confirm delivery."
+            : state.notice === "tax"
+              ? ar
+                ? "تم حفظ العنوان لكن تعذّر حساب الضريبة. أعد المحاولة قبل المتابعة."
+                : "Address saved, but tax calculation failed. Retry before continuing."
+              : ar
+                ? "تعذّر تطبيق العنوان. ربما تغيّر أو لم يعد متاحاً لهذا السوق أو لهذه السلّة. حدّث الصفحة أو أدخل العنوان يدوياً."
+                : "Address could not be applied. It may have changed or be unavailable for this market or cart. Reload or enter an address manually."}
+        </p>
+      )}
+    </form>
   );
 }
 export function CheckoutAddressForm({

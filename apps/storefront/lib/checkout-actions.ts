@@ -1,4 +1,6 @@
 "use server";
+import { currentCustomer, customerToken, customerAddresses } from "./customer";
+import { savedCheckoutAddress } from "./checkout-validation";
 import { revalidatePath } from "next/cache";
 import { currentCart, store, type Cart } from "./commerce";
 import {
@@ -47,6 +49,64 @@ export async function saveCheckoutAddress(
   revalidatePath(`/${locale}/checkout`);
   return result;
 }
+export type SavedAddressState = {
+  notice?: "saved" | "invalid" | "connection" | "tax" | "empty";
+};
+export async function applySavedCheckoutAddress(
+  _previous: SavedAddressState,
+  form: FormData,
+): Promise<SavedAddressState> {
+  const locale = form.get("locale") === "ar" ? "ar" : "en";
+  let result: SavedAddressState = { notice: "invalid" };
+  try {
+    if (form.get("confirm") !== "yes") return result;
+    const customer = await currentCustomer(),
+      token = await customerToken();
+    if (!customer || !token) return result;
+    const current = await currentCart();
+    if (!current?.items.length) return { notice: "empty" };
+    // An authenticated address must never be copied into another customer's or a
+    // guest cart when cart transfer failed. No posted cart/customer ID is trusted.
+    const { cart } = await store<{ cart: Cart }>(
+      `/carts/${current.id}?fields=+customer_id`,
+      undefined,
+      "GET",
+      token,
+    );
+    if (cart.completed_at || cart.customer_id !== customer.id) return result;
+    const countries = await checkoutCountries(cart);
+    const values = savedCheckoutAddress(
+      await customerAddresses(token),
+      form.get("saved_address"),
+      customer.email,
+      countries.map((c) => c.iso_2),
+    );
+    const { email, ...address } = values;
+    result = { notice: "connection" };
+    await store(
+      `/carts/${cart.id}`,
+      {
+        email,
+        shipping_address: address,
+        billing_address: address,
+        metadata: {
+          ...(cart.metadata || {}),
+          checkout_delivery_revision: null,
+        },
+      },
+      "POST",
+      token,
+    );
+    result = { notice: "tax" };
+    await store(`/carts/${cart.id}/taxes`, {}, "POST", token);
+    result = { notice: "saved" };
+  } catch {
+    /* No address/token details in failures. Partial tax failure stays explicit. */
+  }
+  revalidatePath(`/${locale}/checkout`);
+  return result;
+}
+
 export type ShippingState = {
   notice?: "saved" | "stale" | "invalid" | "connection" | "empty";
 };
