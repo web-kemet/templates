@@ -11,10 +11,11 @@ snapshots. Previews reserve nothing. The hash is not execution authority: Postgr
 revalidates and prices the separate execution command.
 
 The [original paid-allocation extension](REFUND-PAID-ALLOCATIONS.md) now handles exact
-native tax/discount components, cumulative unit allocation and explicit once-only
+native tax/discount components, deterministic fractional-cent apportionment against an
+exact original capture, cumulative unit allocation and explicit once-only
 shipping reimbursement. The shared SQL projection is used by preview and admission;
 `partial-refund-amounts.ts` also retains its independently tested BigInt unit-allocation
-utility. Unsupported component precision, changed evidence, pre-existing credits and
+utility. Mismatched/fractional grand totals, changed evidence, pre-existing credits and
 existing full-refund commands fail closed. Pending/unknown commands retain capacity.
 `execution_available` indicates separate eligibility; `execution_enabled:false` marks
 the preview response itself as non-executing. Apply the matching allocation migration

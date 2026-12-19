@@ -12,7 +12,7 @@ This adds real application execution (against synthetic Stripe HTTP in local acc
 
 ## Installation and runtime
 
-Apply migrations including `Migration20261219260100` and `Migration20261224010100`, retaining existing native order/accounting, selected shipping, returns and conventional-shipping guards. Run `src/scripts/install-partial-refund-staging-guards.ts` through Medusa exec in isolated Medusa 2.23.2 staging with existing order-operations flags and:
+Apply migrations including `Migration20261219260100`, `Migration20261224010100` and `Migration20261224010200`, retaining existing native order/accounting, selected shipping, returns and conventional-shipping guards. Run `src/scripts/install-partial-refund-staging-guards.ts` through Medusa exec in isolated Medusa 2.23.2 staging with existing order-operations flags and:
 
 `PARTIAL_REFUND_INSTALL_CONFIRM=isolated-staging-native-2.23.2`
 

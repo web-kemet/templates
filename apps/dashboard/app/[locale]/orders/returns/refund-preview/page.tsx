@@ -13,7 +13,7 @@ const text = {
       "This adapter allows one refund per payment. If the submission response is lost without a verified receipt, the outcome stays in review; no automatic retry or aggregate-only confirmation.",
     title: "Partial refund preview",
     notice:
-      "Calculation only; no refund or reservation. Original discounts and taxes are included when exact paid allocations reconcile. Shipping is excluded unless explicitly selected below. Unsupported precision or accounting remains blocked.",
+      "Calculation only; no refund or reservation. Original discounts and taxes are included when original paid allocations reconcile. Shipping is excluded unless explicitly selected below. Unsupported precision or accounting remains blocked.",
     amount: "Calculated original-currency amount",
     remaining: "Hypothetical remaining captured balance",
     unavailable:
@@ -65,6 +65,7 @@ type Preview = {
   amount: string;
   shipping_refund_minor: string;
   refund_shipping: boolean;
+  rounding_adjusted?: boolean;
   currency: string;
   remaining_minor: string;
   execution_enabled: false;
@@ -188,6 +189,15 @@ export default async function Page({
         </dl>
       ) : (
         <p role="status">{t.unavailable}</p>
+      )}
+      {preview?.rounding_adjusted && (
+        <p role="note" data-refund-rounding>
+          {locale === "ar"
+            ? "وُزعت كسور أصغر وحدة نقدية على البنود والشحن بطريقة أكبر البواقي. يظل مجموع التوزيع مساويًا للدفعة الأصلية؛ لا يُعاد حسابه لكل طلب استرداد."
+            : locale === "tr"
+              ? "Kesirli kuruşlar, en büyük kalan yöntemiyle ürünlere ve kargoya dağıtıldı. Dağılım toplamı ilk ödemeyle aynıdır; her iade için yeniden dağıtılmaz."
+              : "Fractional cents were apportioned across original items and shipping by largest remainder. Their fixed total equals the original capture; it is not redistributed for each refund."}
+        </p>
       )}
       {preview?.provider_id && (
         <p data-partial-refund-provider>

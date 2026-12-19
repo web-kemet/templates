@@ -70,6 +70,12 @@ export async function projectPartialRefundPreview(
       [orderId, JSON.stringify(inspection.items), refundShipping],
     )
   ).rows[0].allocation;
+  const roundingComponents = (
+    await trx.raw(
+      'select component_key,raw_minor::text,net_minor::text,rounding_delta_minor::text from merchant_refund_paid_buckets(?) order by component_key collate "C"',
+      [orderId],
+    )
+  ).rows;
   const reserved = await trx("merchant_partial_refund as r")
     .leftJoin("merchant_partial_refund_effect as e", "e.id", "r.id")
     .where({ "r.order_id": orderId })
@@ -82,6 +88,11 @@ export async function projectPartialRefundPreview(
     inspection_id: inspectionId,
     revision,
     ...allocation,
+    rounding_policy: "largest_remainder_original_capture_v1",
+    rounding_adjusted: roundingComponents.some(
+      (b: any) => !/^[-+]?0(?:\.0+)?$/.test(b.rounding_delta_minor),
+    ),
+    rounding_components: roundingComponents,
     provider_id: original.payment.provider_id,
     refund_command_limit:
       original.payment.provider_id === "pp_stripe_stripe" ? 99 : 1,

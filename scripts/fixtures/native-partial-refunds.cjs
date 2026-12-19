@@ -1,5 +1,10 @@
 const assert = require("node:assert/strict");
-module.exports = async function ({ container, orderId, allocated = false }) {
+module.exports = async function ({
+  container,
+  orderId,
+  allocated = false,
+  rounded = false,
+}) {
   const {
     ContainerRegistrationKeys,
     Modules,
@@ -11,6 +16,77 @@ module.exports = async function ({ container, orderId, allocated = false }) {
     await db.transaction((trx) =>
       lib("partial-refund-install").installPartialRefundGuards(trx),
     );
+  if (rounded) {
+    const apportion = async (components, captured) =>
+      (
+        await db.raw(
+          "select merchant_refund_apportion(?::jsonb,?::numeric) allocation",
+          [JSON.stringify(components), captured],
+        )
+      ).rows[0].allocation;
+    for (let a = 0; a <= 12; a += 3)
+      for (let b = 0; b <= 12; b += 3) {
+        const c = (10 - ((a + b) % 10)) % 10,
+          captured = (a + b + c) / 10;
+        if (!captured) continue;
+        const components = [
+          { key: "item:a", raw_minor: (a / 10).toFixed(1) },
+          { key: "item:b", raw_minor: (b / 10).toFixed(1) },
+          { key: "shipping", raw_minor: (c / 10).toFixed(1) },
+        ];
+        const result = await apportion(components, captured);
+        assert.deepEqual(
+          result,
+          await apportion([...components].reverse(), captured),
+        );
+        assert.equal(
+          result.reduce((n, l) => n + BigInt(l.net_minor), 0n),
+          BigInt(captured),
+        );
+        for (const l of result) {
+          const raw = Number(components.find((c) => c.key === l.key).raw_minor);
+          assert.ok(
+            Number(l.net_minor) >= Math.floor(raw) &&
+              Number(l.net_minor) <= Math.ceil(raw),
+          );
+        }
+      }
+    assert.deepEqual(
+      (
+        await apportion(
+          [
+            { key: "shipping", raw_minor: "0.5" },
+            { key: "item:a", raw_minor: "0.5" },
+          ],
+          1,
+        )
+      ).map((l) => [l.key, l.net_minor]),
+      [
+        ["item:a", "1"],
+        ["shipping", "0"],
+      ],
+    );
+    for (const [components, captured] of [
+      [[{ key: "a", raw_minor: "0.5" }], 1],
+      [
+        [
+          { key: "a", raw_minor: "0.5" },
+          { key: "a", raw_minor: "0.5" },
+        ],
+        1,
+      ],
+      [
+        [
+          { key: "a", raw_minor: "-1" },
+          { key: "b", raw_minor: "2" },
+        ],
+        1,
+      ],
+      [[{ key: "a", raw_minor: "1.5" }], 1.5],
+      [[{ key: "a", raw_minor: "9007199254740992" }], "9007199254740992"],
+    ])
+      await assert.rejects(apportion(components, captured));
+  }
   if (allocated) {
     const { getLineItemTotals } = require("@medusajs/framework/utils");
     for (const inclusive of [false, true])
@@ -143,9 +219,26 @@ module.exports = async function ({ container, orderId, allocated = false }) {
       inspections[0].id,
       true,
     );
-    assert.equal(without.amount_minor, "1080");
-    assert.equal(withShipping.amount_minor, "1120");
-    assert.equal(withShipping.shipping_refund_minor, "40");
+    assert.equal(without.amount_minor, rounded ? "1089" : "1080");
+    assert.equal(withShipping.amount_minor, rounded ? "1111" : "1120");
+    assert.equal(withShipping.shipping_refund_minor, rounded ? "22" : "40");
+    assert.equal(withShipping.rounding_adjusted, rounded);
+    assert.equal(
+      withShipping.rounding_policy,
+      "largest_remainder_original_capture_v1",
+    );
+    if (rounded) {
+      const item = withShipping.rounding_components.find(
+        (b) => b.component_key === "item:" + line.item_id,
+      );
+      const shipping = withShipping.rounding_components.find(
+        (b) => b.component_key === "shipping",
+      );
+      assert.equal(Number(item.raw_minor), 2177.5);
+      assert.equal(Number(item.net_minor), 2178);
+      assert.equal(Number(shipping.raw_minor), 22.5);
+      assert.equal(Number(shipping.net_minor), 22);
+    }
     const tax = await db("order_line_item_tax_line")
       .where({ item_id: line.item_id })
       .first();
@@ -158,11 +251,12 @@ module.exports = async function ({ container, orderId, allocated = false }) {
     await assert.rejects(
       db("order_line_item_tax_line").where({ id: tax.id }).update({ rate: 21 }),
     );
-    await assert.rejects(
-      db("order_line_item_adjustment")
-        .where({ id: discount.id })
-        .update({ amount: 3 }),
-    );
+    if (discount)
+      await assert.rejects(
+        db("order_line_item_adjustment")
+          .where({ id: discount.id })
+          .update({ amount: 3 }),
+      );
     await assert.rejects(
       db("order_shipping_method")
         .where({ id: shipping.shipping_method_id })
@@ -195,6 +289,32 @@ module.exports = async function ({ container, orderId, allocated = false }) {
     .map((r) => r.value);
   assert.equal(admitted.filter((r) => !r.replay).length, 1);
   const id = admitted[0].id;
+  const ledger = await db("merchant_partial_refund").where({ id }).first();
+  assert.equal(
+    ledger.baseline.allocation_policy,
+    "largest_remainder_original_capture_v1",
+  );
+  assert.equal(
+    ledger.baseline.paid_buckets.reduce((n, b) => n + Number(b.net_minor), 0),
+    2200,
+  );
+  if (rounded) {
+    assert.equal(
+      Number(
+        ledger.baseline.paid_buckets.find((b) => b.component_key === "shipping")
+          .net_minor,
+      ),
+      22,
+    );
+    await assert.rejects(
+      db("merchant_partial_refund")
+        .where({ id })
+        .update({
+          baseline: { ...ledger.baseline, allocation_policy: "other" },
+        }),
+    );
+  }
+
   assert.equal(
     (
       await admitPartialRefund(
@@ -215,6 +335,33 @@ module.exports = async function ({ container, orderId, allocated = false }) {
   inspections.push(
     await db("merchant_return_event").where({ id: nextInspection.id }).first(),
   );
+  if (rounded) {
+    const preview = await lib("partial-refund-preview").previewPartialRefund(
+      container,
+      orderId,
+      inspections[1].id,
+    );
+    assert.equal(preview.amount_minor, "1089");
+    assert.equal(preview.remaining_minor, "0");
+    assert.equal(preview.rounding_adjusted, true);
+    const buckets = preview.rounding_components;
+    assert.equal(
+      Number(
+        buckets.find((b) => b.component_key === "item:" + line.item_id)
+          .net_minor,
+      ),
+      2178,
+    );
+    await assert.rejects(
+      lib("partial-refund-preview").previewPartialRefund(
+        container,
+        orderId,
+        inspections[1].id,
+        true,
+      ),
+      /Shipping absent or already reserved/,
+    );
+  }
   await assert.rejects(
     admitPartialRefund(
       container,
@@ -260,7 +407,15 @@ module.exports = async function ({ container, orderId, allocated = false }) {
       assert.equal(body.get("payment_intent"), payment.data.id);
       assert.equal(
         body.get("amount"),
-        allocated ? (posts === 1 ? "1120" : "1080") : "1100",
+        allocated
+          ? posts === 1
+            ? rounded
+              ? "1111"
+              : "1120"
+            : rounded
+              ? "1089"
+              : "1080"
+          : "1100",
       );
       assert.equal(
         opts.headers["idempotency-key"],
@@ -271,7 +426,15 @@ module.exports = async function ({ container, orderId, allocated = false }) {
         livemode: false,
         payment_intent: payment.data.id,
         currency: "usd",
-        amount: allocated ? (posts === 1 ? 1120 : 1080) : 1100,
+        amount: allocated
+          ? posts === 1
+            ? rounded
+              ? 1111
+              : 1120
+            : rounded
+              ? 1089
+              : 1080
+          : 1100,
         status: "succeeded",
         metadata: {
           merchant_partial_refund_id: body.get(
@@ -342,7 +505,7 @@ module.exports = async function ({ container, orderId, allocated = false }) {
         (await db("order_summary").where({ order_id: orderId }).first()).totals
           .refunded_total,
       ),
-      allocated ? 11.2 : 11,
+      allocated ? (rounded ? 11.11 : 11.2) : 11,
     );
     process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED = "true";
     lose = false;
@@ -422,9 +585,13 @@ module.exports = async function ({ container, orderId, allocated = false }) {
   } finally {
     globalThis.fetch = oldFetch;
   }
-  if (allocated)
+  if (allocated && !rounded)
     console.log(
       "Native allocated refund PASS: tax-inclusive/exclusive and discount-inclusive/exclusive parity with Medusa; native discounted/taxed cart and shipping -> 10.80 unit + explicit 0.40 shipping -> lost acknowledgement/accounting crash recovery -> remaining 10.80; shipping cannot be reserved twice; native total 22; no stock/capture mutation.",
+    );
+  if (rounded)
+    console.log(
+      "Native fractional paid allocations PASS: 21.775 item + 0.225 taxed shipping = 22.00 capture -> fixed 21.78/0.22 buckets -> 11.11 first refund including shipping + 10.89 remaining -> native total 22; lost response/accounting recovery and repeated shipping rejection unchanged.",
     );
   console.log(
     "Native executable partial refunds PASS: committed original Stripe capture -> two inspected refunds; durable concurrent reservation, unresolved balance block, lost-ack single POST, read-only recovery after disable, cumulative exact native accounting, no stock/capture/payment changes. Synthetic HTTP only.",

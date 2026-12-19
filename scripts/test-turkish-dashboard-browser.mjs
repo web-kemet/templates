@@ -516,6 +516,7 @@ try {
     await expect(page.locator("[data-refund-preview-shipping]")).toHaveText(
       "3.00 TRY",
     );
+    await expect(page.locator("[data-refund-rounding]")).toBeVisible();
     await page.locator("[name=refund_shipping]").uncheck();
     await page.locator("form[method=get] button").click();
     await expect(page.locator("[data-refund-preview-amount]")).toHaveText(

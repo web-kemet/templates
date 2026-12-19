@@ -176,7 +176,11 @@ module.exports = async function ({ container }) {
     const [region] = await container
       .resolve(Modules.REGION)
       .listRegions({ currency_code: "usd" });
-    async function paidOrder(shipped = false, allocated = false) {
+    async function paidOrder(
+      shipped = false,
+      allocated = false,
+      rounded = false,
+    ) {
       const cart = await cartService.createCarts({
         region_id: region.id,
         sales_channel_id: channel.id,
@@ -205,24 +209,38 @@ module.exports = async function ({ container }) {
           {
             item_id: line.id,
             code: "VAT20",
-            rate: 20,
+            rate: rounded ? 8.875 : 20,
             description: "Synthetic VAT",
           },
         ]);
-        await cartService.setLineItemAdjustments(cart.id, [
-          {
-            item_id: line.id,
-            code: "NATIVE_RETURN_DISCOUNT",
-            amount: 2,
-            is_tax_inclusive: false,
-          },
-        ]);
+        if (!rounded)
+          await cartService.setLineItemAdjustments(cart.id, [
+            {
+              item_id: line.id,
+              code: "NATIVE_RETURN_DISCOUNT",
+              amount: 2,
+              is_tax_inclusive: false,
+            },
+          ]);
         await cartService.addShippingMethods({
           cart_id: cart.id,
           name: "Original paid shipping",
-          amount: 0.4,
+          amount: rounded ? 0.2 : 0.4,
           is_tax_inclusive: false,
         });
+        if (rounded)
+          await cartService.setShippingMethodTaxLines(cart.id, [
+            {
+              shipping_method_id: (
+                await db("cart_shipping_method")
+                  .where({ cart_id: cart.id })
+                  .first()
+              ).id,
+              code: "SHIPPING_TAX",
+              rate: 12.5,
+              description: "Synthetic shipping tax",
+            },
+          ]);
       }
       await createPaymentCollectionForCartWorkflow(container).run({
         input: { cart_id: cart.id },
@@ -316,6 +334,13 @@ module.exports = async function ({ container }) {
       container,
       orderId: allocatedRefundOrder.order.id,
       allocated: true,
+    });
+    const roundedRefundOrder = await paidOrder("selected", true, true);
+    await require("./native-partial-refunds.cjs")({
+      container,
+      orderId: roundedRefundOrder.order.id,
+      allocated: true,
+      rounded: true,
     });
     async function command(order, kind, key) {
       const row = (await readNativeRefundOrders(container)).orders.find(

@@ -266,6 +266,8 @@ export async function admin<T = any>(
       amount: shipping ? "25.00" : "22.00",
       currency: "try",
       refund_shipping: shipping,
+      rounding_adjusted: shipping,
+      rounding_policy: "largest_remainder_original_capture_v1",
       shipping_refund_minor: shipping ? "300" : "0",
       amount_minor: shipping ? "2500" : "2200",
       remaining_minor: shipping ? "1900" : "2200",
