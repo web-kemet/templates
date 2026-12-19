@@ -74,3 +74,38 @@ test("advanced settings must remain read only", () => {
       false,
     );
 });
+
+test("UTC scheduling is explicit, calendar-valid and ordered; only managed windows editable", async () => {
+  const { offerSchedule, simpleSchedule } =
+    await import("../apps/dashboard/lib/promotion-validation.ts");
+  assert.deepEqual(offerSchedule(form({})), { starts_at: null, ends_at: null });
+  assert.deepEqual(
+    offerSchedule(
+      form({ starts_at: "2026-12-09T10:00", ends_at: "2026-12-10T10:00" }),
+    ),
+    {
+      starts_at: "2026-12-09T10:00:00.000Z",
+      ends_at: "2026-12-10T10:00:00.000Z",
+    },
+  );
+  for (const input of [
+    { starts_at: "2026-02-30T10:00" },
+    { starts_at: "2026-12-09T10:00Z" },
+    { starts_at: "2026-12-09T10:00", ends_at: "2026-12-09T09:59" },
+    { starts_at: "2026-12-09T10:00", ends_at: "2026-12-09T10:00" },
+  ])
+    assert.throws(() => offerSchedule(form(input)));
+  const campaign = {
+    id: "procamp_A1",
+    campaign_identifier: "offer-window-" + "a".repeat(32),
+    starts_at: null,
+    ends_at: null,
+    budget: null,
+  };
+  assert.equal(simpleSchedule(campaign), true);
+  assert.equal(simpleSchedule({ ...campaign, budget: { limit: 100 } }), false);
+  assert.equal(
+    simpleSchedule({ ...campaign, campaign_identifier: "external" }),
+    false,
+  );
+});

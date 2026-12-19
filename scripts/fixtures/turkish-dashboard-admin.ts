@@ -600,6 +600,28 @@ async function read(path: string, body?: any): Promise<any> {
         },
       ],
     };
+  if (p === "/merchant-analytics")
+    return {
+      accounting: {
+        generated_at: "2026-12-09T12:00:00.000Z",
+        count: 2,
+        summary: [["usd", "2", "50", "45", "45", "5"]],
+      },
+      movements: {
+        generated_at: "2026-12-09T12:00:00.001Z",
+        count: 3,
+        summary: [["usd", "2", "1", "45", "5", "40"]],
+      },
+      daily: [
+        {
+          date: "2026-12-09",
+          currency: "usd",
+          orders: 2,
+          totals: ["50", "45", "45", "5"],
+        },
+      ],
+      statuses: [{ status: "pending", count: 2 }],
+    };
   if (p === "/promotions")
     return {
       promotions: [
@@ -613,6 +635,14 @@ async function read(path: string, body?: any): Promise<any> {
           limit: null,
           used: 0,
           updated_at: "2026-12-09T00:00:00Z",
+          campaign: {
+            id: "procamp_fixture",
+            campaign_identifier: "offer-window-" + "a".repeat(32),
+            starts_at: "2026-12-09T10:00:00.000Z",
+            ends_at: "2026-12-10T10:00:00.000Z",
+            updated_at: "2026-12-09T00:00:00Z",
+            budget: null,
+          },
           rules: [],
           application_method: {
             type: "percentage",

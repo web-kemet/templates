@@ -1,3 +1,5 @@
+import { lifecycleEmailConfiguration } from "./src/lib/customer-lifecycle-email";
+import { customerEmailConfiguration } from "./src/lib/customer-email/configuration";
 import { notificationModuleConfiguration } from "./src/lib/email-provider-configuration";
 import {
   nativeEmailConfiguration,
@@ -71,6 +73,18 @@ if (
   throw Error("Invalid merchant auth security flag");
 if (process.env.MERCHANT_AUTH_EMAIL_ENABLED === "true")
   merchantEmailConfiguration();
+
+for (const key of [
+  "CUSTOMER_AUTH_EMAIL_ENABLED",
+  "CUSTOMER_AUTH_SECURITY_ENABLED",
+]) {
+  if (process.env[key] && !["true", "false"].includes(process.env[key]!))
+    throw Error("Invalid customer auth flag");
+}
+if (process.env.CUSTOMER_AUTH_EMAIL_ENABLED === "true")
+  customerEmailConfiguration();
+
+lifecycleEmailConfiguration();
 
 function required(name: string): string {
   const value = process.env[name];

@@ -2,6 +2,7 @@ import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantShell } from "./merchant-shell";
 import { MerchantSubmit } from "./merchant-submit";
 import { admin, requireMerchant } from "../lib/medusa-admin";
+import { simpleSchedule } from "../lib/promotion-validation";
 import { simpleOffer, type Offer } from "../lib/promotion-validation";
 import { saveOffer } from "../lib/promotion-actions";
 export async function MerchantOffers({
@@ -30,6 +31,57 @@ export async function MerchantOffers({
       )}
     </>
   );
+  const scheduleFields = (p?: Offer) => {
+    const campaign = simpleSchedule(p?.campaign) ? p.campaign : undefined;
+    const text =
+      locale === "tr"
+        ? [
+            "Başlangıç (UTC, isteğe bağlı)",
+            "Bitiş (UTC, isteğe bağlı)",
+            "Tarihler UTC saatindedir. Etkinleştirme yine gereklidir; başlangıç dahil, bitiş hariçtir. Tarih değişiklikleri yalnızca devre dışıyken yapılabilir.",
+          ]
+        : ar
+          ? [
+              "البداية (UTC، اختياري)",
+              "الانتهاء (UTC، اختياري)",
+              "التواريخ بتوقيت UTC. يجب التفعيل أيضاً؛ البداية مشمولة والنهاية غير مشمولة. عدّل المواعيد بعد إلغاء التفعيل.",
+            ]
+          : [
+              "Starts at (UTC, optional)",
+              "Expires at (UTC, optional)",
+              "Dates use UTC. Activation is still required; start is inclusive and expiry exclusive. Deactivate before changing dates.",
+            ];
+    return (
+      <>
+        {campaign && (
+          <input
+            type="hidden"
+            name="campaign_expected"
+            value={campaign.updated_at}
+          />
+        )}
+        <label>
+          {text[0]}
+          <input
+            name="starts_at"
+            type="datetime-local"
+            defaultValue={campaign?.starts_at?.slice(0, 16) || ""}
+            disabled={p?.status === "active"}
+          />
+        </label>
+        <label>
+          {text[1]}
+          <input
+            name="ends_at"
+            type="datetime-local"
+            defaultValue={campaign?.ends_at?.slice(0, 16) || ""}
+            disabled={p?.status === "active"}
+          />
+        </label>
+        <p className="m-help">{text[2]}</p>
+      </>
+    );
+  };
   const confirm = (
     <label className="m-check">
       <input name="confirm" type="checkbox" value="yes" required />
@@ -98,6 +150,7 @@ export async function MerchantOffers({
               </select>
             </label>
           </div>
+          {scheduleFields()}
           <p className="m-help">{message(locale, "m0290")}</p>
           {confirm}
           <MerchantSubmit>{message(locale, "m0291")}</MerchantSubmit>
@@ -117,6 +170,12 @@ export async function MerchantOffers({
                   ? message(locale, "m0293")
                   : message(locale, "m0294")}
               </summary>
+              {simpleSchedule(p.campaign) && (
+                <p dir="ltr">
+                  UTC: {p.campaign.starts_at || "—"} →{" "}
+                  {p.campaign.ends_at || "—"}
+                </p>
+              )}
               <p>
                 {message(locale, "m0295")}: {p.application_method?.value}{" "}
                 {p.application_method?.type === "percentage"
@@ -160,6 +219,7 @@ export async function MerchantOffers({
                         disabled={p.status === "active"}
                       />
                     </label>
+                    {scheduleFields(p)}
                     {p.status !== "active" ? (
                       <>
                         {confirm}

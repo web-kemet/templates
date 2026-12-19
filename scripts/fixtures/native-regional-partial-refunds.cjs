@@ -26,7 +26,63 @@ module.exports = async function ({
         .orderBy("id"),
       levels = await db("inventory_level").orderBy("id");
     const line = await db("order_item").where({ order_id: orderId }).first(),
-      request = (serial++).toString(16).padStart(32, "0");
+      fallbackRequest = (serial++).toString(16).padStart(32, "0");
+    let request = fallbackRequest;
+    if (value.customer_id) {
+      process.env.CUSTOMER_RETURNS_ENABLED = "true";
+      const customerOrders = require(base + "/lib/customer-orders.js");
+      const detail = await customerOrders.readCustomerOrder(
+        container,
+        value.customer_id,
+        orderId,
+      );
+      assert.equal(detail.return_requests_enabled, true);
+      const submitted = await customerOrders.requestCustomerReturn(
+        container,
+        value.customer_id,
+        orderId,
+        { line_item_id: line.item_id, quantity: 1 },
+      );
+      request = submitted.id;
+      assert.equal(
+        (
+          await customerOrders.requestCustomerReturn(
+            container,
+            value.customer_id,
+            orderId,
+            { line_item_id: line.item_id, quantity: 1 },
+          )
+        ).replay,
+        true,
+      );
+      await assert.rejects(
+        customerOrders.requestCustomerReturn(
+          container,
+          "cus_otherOwner",
+          orderId,
+          { line_item_id: line.item_id, quantity: 1 },
+        ),
+      );
+      await assert.rejects(
+        customerOrders.requestCustomerReturn(
+          container,
+          value.customer_id,
+          orderId,
+          { line_item_id: line.item_id, quantity: 3 },
+        ),
+      );
+      assert.equal(
+        (await db("merchant_return_event").where({ order_id: orderId })).length,
+        0,
+      );
+      assert.deepEqual(await db("inventory_level").orderBy("id"), levels);
+      const inbox = await lib("returns").readReturns(container);
+      assert.ok(
+        inbox.orders
+          .find((o) => o.id === orderId)
+          .customer_requests.some((r) => r.id === request),
+      );
+    }
     let inspection;
     for (const action of ["request", "approve", "inspect"])
       inspection = await recordReturn(container, "user_synthetic", orderId, {

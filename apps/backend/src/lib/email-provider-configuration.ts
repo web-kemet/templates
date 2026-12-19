@@ -22,7 +22,9 @@ export function notificationModuleConfiguration(
 ) {
   const active =
     env.ORDER_EMAIL_ENABLED === "true" ||
-    env.MERCHANT_AUTH_EMAIL_ENABLED === "true";
+    env.MERCHANT_AUTH_EMAIL_ENABLED === "true" ||
+    env.CUSTOMER_AUTH_EMAIL_ENABLED === "true" ||
+    env.CUSTOMER_LIFECYCLE_EMAIL_ENABLED === "true";
   if (active) {
     const config = emailProviderConfiguration(env);
     return [

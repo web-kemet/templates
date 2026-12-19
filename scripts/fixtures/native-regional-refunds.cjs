@@ -252,6 +252,12 @@ module.exports = async function ({ container }) {
         .resolve(Modules.REGION)
         .listRegions({ currency_code: currency });
       assert.ok(region);
+      const customer = await container
+        .resolve(Modules.CUSTOMER)
+        .createCustomers({
+          email: `${gateway}-regional-customer@example.test`,
+          has_account: true,
+        });
       // The pinned merchant wrapper is resolved by the actual native payment module, not a fake provider.
       async function paid(shipped = false) {
         const cart = await carts.createCarts({
@@ -259,6 +265,7 @@ module.exports = async function ({ container }) {
           sales_channel_id: channel.id,
           currency_code: currency,
           email: "regional-refund@example.test",
+          customer_id: customer.id,
           shipping_address: {
             first_name: "Synthetic",
             last_name: "Buyer",
@@ -417,7 +424,14 @@ module.exports = async function ({ container }) {
           db,
           orderId: order.id,
         });
-        return { order, p, remoteId, reservations, session };
+        return {
+          order,
+          p,
+          remoteId,
+          reservations,
+          session,
+          customer_id: customer.id,
+        };
       }
       const canceled = await paid(),
         shipped = await paid("selected"),

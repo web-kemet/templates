@@ -1,3 +1,4 @@
+import { CustomerRecovery } from "./customer-recovery";
 import {
   currentCustomer,
   customerAddresses,
@@ -266,10 +267,15 @@ export async function CustomerAccount({
                     : "New here? Create an account"}
               </a>
             </p>
+            <p>
+              <a href={`/${locale}/account/forgot-password`}>
+                {ar ? "نسيت كلمة المرور؟" : "Forgot your password?"}
+              </a>
+            </p>
             <p className="f-account-note">
               {ar
                 ? "استعادة كلمة المرور والتحقّق بالبريد غير مفعّلين حتى ربط خدمة الرسائل. يمكنك متابعة التسوّق كضيف."
-                : "Password recovery and email verification are not enabled until email delivery is connected. Guest shopping remains available."}
+                : "Password recovery and verification require configured email delivery. Guest shopping remains available."}
             </p>
             <a href={`/${locale}/shop`}>
               {ar ? "متابعة التسوّق" : "Continue shopping"}
@@ -374,13 +380,24 @@ async function AccountDetails({
             ))}
             <p className="f-full">
               {ar
-                ? "تغيير البريد وكلمة المرور غير متاح بعد."
-                : "Email and password changes are not available yet."}
+                ? "استخدم رابط إعادة تعيين كلمة المرور أدناه لتغييرها. تغيير البريد غير متاح."
+                : "Use the password reset link below to change your password. Email changes are not available."}
             </p>
             <Submit className="f-btn f-full">
               {ar ? "حفظ الملف الشخصي" : "Save profile"}
             </Submit>
           </form>
+        </section>
+        <section className="f-panel">
+          <h2>{ar ? "أمان الحساب" : "Account security"}</h2>
+          <a href={`/${locale}/account/forgot-password`}>
+            {ar ? "إعادة تعيين كلمة المرور" : "Reset password"}
+          </a>
+          <CustomerRecovery
+            locale={locale}
+            mode="verify-request"
+            enabled={process.env.CUSTOMER_AUTH_EMAIL_ENABLED === "true"}
+          />
         </section>
         <section id="orders" className="f-panel">
           <h2>{ar ? "طلباتي" : "My orders"}</h2>
@@ -424,7 +441,11 @@ async function AccountDetails({
                   <tbody>
                     {result.orders.map((order) => (
                       <tr key={order.id}>
-                        <td>#{order.display_id}</td>
+                        <td>
+                          <a href={`/${locale}/account/orders/${order.id}`}>
+                            #{order.display_id}
+                          </a>
+                        </td>
                         <td>
                           {new Intl.DateTimeFormat(locale, {
                             dateStyle: "medium",
@@ -444,11 +465,7 @@ async function AccountDetails({
               </div>
             </>
           ) : (
-            <p>
-              {ar
-                ? "لا توجد طلبات لعرضها. لم يُفعّل إتمام الشراء الإلكتروني بعد."
-                : "No orders to display. Online order completion is not enabled yet."}
-            </p>
+            <p>{ar ? "لا توجد طلبات لعرضها." : "No orders to display."}</p>
           )}
           {!ordersError && result.count > 10 && (
             <nav

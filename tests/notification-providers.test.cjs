@@ -267,3 +267,58 @@ test("confidential recovery uses selected Medusa provider without persisting a n
     }
   }
 });
+
+test("customer auth requires isolated bridge/origin and lifecycle notices require deliberate nonoverlapping rollout", () => {
+  const { customerEmailConfiguration } = require(
+    base + "lib/customer-email/configuration.js",
+  );
+  const { lifecycleEmailConfiguration, lifecycleMessage } = require(
+    base + "lib/customer-lifecycle-email.js",
+  );
+  const config = {
+    ...env,
+    CUSTOMER_AUTH_EMAIL_ENABLED: "true",
+    CUSTOMER_AUTH_SECURITY_ENABLED: "true",
+    REDIS_URL: "redis://localhost",
+    CUSTOMER_AUTH_BRIDGE_SECRET: "independent-customer-bridge-123456789",
+    CUSTOMER_STOREFRONT_ORIGIN: "https://store.example.test",
+  };
+  assert.equal(
+    customerEmailConfiguration(config).origin,
+    "https://store.example.test",
+  );
+  for (const patch of [
+    { CUSTOMER_AUTH_SECURITY_ENABLED: "false" },
+    { CUSTOMER_STOREFRONT_ORIGIN: "http://store.example.test" },
+    { CUSTOMER_STOREFRONT_ORIGIN: "https://store.example.test/path" },
+    { MERCHANT_AUTH_BRIDGE_SECRET: config.CUSTOMER_AUTH_BRIDGE_SECRET },
+  ])
+    assert.throws(() => customerEmailConfiguration({ ...config, ...patch }));
+  const rollout = {
+    ...env,
+    CUSTOMER_LIFECYCLE_EMAIL_ENABLED: "true",
+    CUSTOMER_LIFECYCLE_EMAIL_START_AT: "2026-12-09T12:00:00.000Z",
+    ORDER_EMAIL_STORE_NAME: "Store",
+  };
+  assert.equal(lifecycleEmailConfiguration(rollout).provider, "brevo");
+  for (const patch of [
+    { CUSTOMER_LIFECYCLE_EMAIL_START_AT: "" },
+    { ORDER_SHIPMENT_EMAIL_ENABLED: "true" },
+    { ORDER_REFUND_EMAIL_ENABLED: "true" },
+  ])
+    assert.throws(() => lifecycleEmailConfiguration({ ...rollout, ...patch }));
+  const msg = lifecycleMessage(
+    {
+      kind: "refund_recorded",
+      display_id: 12,
+      event_at: "2026-12-09T12:00:00Z",
+      locale: "ar",
+      currency_code: "usd",
+      amount: "10.01",
+    },
+    "<Store>",
+  );
+  assert.ok(msg.htmlContent.includes("&lt;Store&gt;"));
+  assert.ok(msg.textContent.includes("10.01 USD"));
+  assert.ok(!msg.htmlContent.includes("<Store>"));
+});

@@ -37,7 +37,7 @@ export function simpleOffer(p: Offer) {
   const a = p.application_method;
   return (
     p.type === "standard" &&
-    !p.campaign &&
+    (!p.campaign || simpleSchedule(p.campaign)) &&
     !p.limit &&
     !p.is_tax_inclusive &&
     !p.rules?.length &&
@@ -48,5 +48,45 @@ export function simpleOffer(p: Offer) {
     !a.max_quantity &&
     !a.buy_rules?.length &&
     !a.target_rules?.length
+  );
+}
+
+/** Merchant inputs explicitly use UTC, independent of browser/server timezone. */
+export function offerSchedule(form: FormData) {
+  const date = (name: string) => {
+    const raw = String(form.get(name) || "");
+    if (!raw) return null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw))
+      throw Error("Use UTC date and time");
+    const iso = raw + ":00.000Z";
+    if (
+      !Number.isFinite(Date.parse(iso)) ||
+      new Date(iso).toISOString() !== iso
+    )
+      throw Error("Invalid schedule date");
+    return iso;
+  };
+  const starts_at = date("starts_at"),
+    ends_at = date("ends_at");
+  if (starts_at && ends_at && starts_at >= ends_at)
+    throw Error("End must follow start");
+  return { starts_at, ends_at };
+}
+export function simpleSchedule(campaign: unknown): campaign is {
+  id: string;
+  campaign_identifier: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  updated_at: string;
+  budget?: unknown;
+} {
+  if (!campaign || typeof campaign !== "object") return false;
+  const c = campaign as Record<string, unknown>;
+  return (
+    typeof c.id === "string" &&
+    /^procamp_[A-Za-z0-9]+$/.test(c.id) &&
+    typeof c.campaign_identifier === "string" &&
+    /^offer-window-[a-f0-9]{32}$/.test(c.campaign_identifier) &&
+    !c.budget
   );
 }

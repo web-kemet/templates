@@ -1,3 +1,4 @@
+import { customerSessionFence } from "../lib/customer-email/session-fence";
 import { merchantSessionFence } from "../lib/merchant-email/session-fence";
 import { merchantNativeResetGuard } from "../lib/merchant-email/native-guard";
 import { checkoutAdminWriteMiddleware } from "../lib/checkout-admin-write";
@@ -15,6 +16,39 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/integrations/customer-auth",
+      method: "POST",
+      bodyParser: { sizeLimit: "6kb" },
+    },
+    { matcher: "/store/*", middlewares: [customerSessionFence] },
+    {
+      matcher: "/auth/token/refresh",
+      method: "POST",
+      middlewares: [customerSessionFence],
+    },
+    ...[
+      "/auth/customer/emailpass/reset-password",
+      "/auth/customer/emailpass/update",
+    ].map((matcher) => ({
+      matcher,
+      method: "POST" as const,
+      bodyParser: { sizeLimit: "6kb" },
+      middlewares: [
+        (_req: MedusaRequest, res: any, next: any) =>
+          process.env.CUSTOMER_AUTH_SECURITY_ENABLED === "true"
+            ? res.status(404).json({ code: "use_customer_recovery" })
+            : next(),
+      ],
+    })),
+    {
+      matcher: "/store/customer-security",
+      middlewares: [authenticate("customer", ["bearer", "session"])],
+    },
+    {
+      matcher: "/store/customer-orders/*",
+      middlewares: [authenticate("customer", ["bearer", "session"])],
+    },
     {
       matcher: "/admin/merchant-report-jobs",
       method: "POST",
@@ -292,8 +326,7 @@ export default defineMiddlewares({
           try {
             const coverage = await deliveryCoverage(req.scope, req.params.id);
             const body = req.body as
-              | { option_id?: string }
-              | { option_id?: string }[];
+              { option_id?: string } | { option_id?: string }[];
             const options = Array.isArray(body) ? body : [body];
             if (
               !coverage.supported ||

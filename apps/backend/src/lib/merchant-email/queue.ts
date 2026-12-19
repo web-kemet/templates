@@ -10,8 +10,9 @@ import { merchantEmailConfiguration } from "./configuration";
 import type { MerchantMailKind } from "./delivery";
 export const merchantEmailEvent = "merchant.auth_email_requested";
 export type MailEnvelope = { iv: string; ciphertext: string; tag: string };
-function material() {
-  const { bridge, origin, from } = merchantEmailConfiguration();
+type MailConfiguration = { bridge: string; origin: string; from: string };
+function material(config?: MailConfiguration) {
+  const { bridge, origin, from } = config || merchantEmailConfiguration();
   return {
     key: Buffer.from(
       hkdfSync("sha256", bridge, origin, "merchant-auth-mail-v1", 32),
@@ -19,14 +20,17 @@ function material() {
     aad: Buffer.from(`${origin}|${from}|v1`),
   };
 }
-export function sealMerchantMail(message: {
-  email: string;
-  kind: MerchantMailKind;
-  token: string;
-  locale: string;
-  expires: number;
-}): MailEnvelope {
-  const { key, aad } = material(),
+export function sealMerchantMail(
+  message: {
+    email: string;
+    kind: MerchantMailKind;
+    token: string;
+    locale: string;
+    expires: number;
+  },
+  config?: MailConfiguration,
+): MailEnvelope {
+  const { key, aad } = material(config),
     iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   cipher.setAAD(aad);
@@ -40,7 +44,10 @@ export function sealMerchantMail(message: {
     tag: cipher.getAuthTag().toString("base64url"),
   };
 }
-export function openMerchantMail(envelope: MailEnvelope) {
+export function openMerchantMail(
+  envelope: MailEnvelope,
+  config?: MailConfiguration,
+) {
   if (
     !envelope ||
     typeof envelope.ciphertext !== "string" ||
@@ -51,7 +58,7 @@ export function openMerchantMail(envelope: MailEnvelope) {
     envelope.tag.length > 32
   )
     throw Error("Invalid mail envelope");
-  const { key, aad } = material();
+  const { key, aad } = material(config);
   const decipher = createDecipheriv(
     "aes-256-gcm",
     key,

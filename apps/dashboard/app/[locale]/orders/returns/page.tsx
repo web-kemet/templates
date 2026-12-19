@@ -116,6 +116,12 @@ type Order = {
     currency?: string;
     state: string;
   }[];
+  customer_requests?: {
+    id: string;
+    line_item_id: string;
+    quantity: number;
+    created_at: string;
+  }[];
   restocks: { id: string; inspection_id: string; created_at: string }[];
 };
 export default async function Page({
@@ -270,6 +276,42 @@ export default async function Page({
         data.orders.map((o) => (
           <article key={o.id} className="space-y-4 rounded border p-4">
             <h2>#{o.display_id}</h2>
+            {o.customer_requests?.map((r) => (
+              <section className="m-panel" key={r.id}>
+                <h3>
+                  {locale === "tr"
+                    ? "Müşteri iade talebi"
+                    : locale === "ar"
+                      ? "طلب إرجاع من العميل"
+                      : "Customer return request"}
+                </h3>
+                <p>
+                  {
+                    o.lines.find((l) => l.line_item_id === r.line_item_id)
+                      ?.title
+                  }{" "}
+                  × {r.quantity} · <bdi>{r.created_at}</bdi>
+                </p>
+                <p>
+                  {locale === "tr"
+                    ? "İlk olarak fiziksel iade kaydına alın; bu işlem onay, para iadesi veya stoklama yapmaz."
+                    : locale === "ar"
+                      ? "سجّل الطلب أولاً في سجل المرتجعات؛ لا تُنفّذ هذه الخطوة موافقة أو استرداداً أو تخزيناً."
+                      : "First record this in the physical-return workflow; this does not approve, refund or restock."}
+                </p>
+                <form action={submit} className="m-action-form">
+                  {identity(o, r.id, [])}
+                  <input type="hidden" name="action" value="request" />
+                  <input
+                    type="hidden"
+                    name="line_item_id"
+                    value={r.line_item_id}
+                  />
+                  <input type="hidden" name="quantity" value={r.quantity} />
+                  <MerchantSubmit>{t.request}</MerchantSubmit>
+                </form>
+              </section>
+            ))}
             {o.partial_refunds?.map((r) => (
               <section key={r.id}>
                 <p role="status">

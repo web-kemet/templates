@@ -15,6 +15,34 @@ The previous **~73%** was an informal estimate concentrated on implemented local
 - **Not accepted:** full-stack target-host installation, actual provider sandbox and inbox acceptance, live operation, restore/upgrade/load/security acceptance and legal invoice compliance.
 - **Immediate target:** a real connected staging installation. No frontend-only demo project is planned.
 
+### Latest coordinated implementation (local acceptance only)
+
+- **Discounts:** optional UTC start/end on native campaigns, manual activation retained;
+  future/current/expired eligibility exercised against native Medusa. No scheduler or
+  complex promotion engine added. Edit only while inactive; campaign/promotion writes
+  are separate, so an error can leave partial changes or an unattached campaign.
+  Reload/review before retrying or activating; no atomic-save guarantee.
+- **Analytics:** populated merchant dashboard with exact per-currency totals and separate
+  accounting/event-movement views, local-day ranges and bounded reads. Not profit,
+  provider settlement or an unlimited data warehouse.
+- **Customer lifecycle:** verification/reset, durable session fencing, owned order detail,
+  review-only customer return intake and merchant handoff implemented. Returns remain
+  limited to the supported enrolled staging workflow; no unrestricted self-service
+  money/stock changes. Connected signed-in storefront browser acceptance still open.
+- **Notifications:** shared provider configuration, confidential auth delivery and durable
+  shipment/delivery/return/refund lifecycle attempts implemented. Ambiguous attempts
+  are never automatically resent; operator recovery is manual. Real inbox acceptance open.
+- **Evidence:** backend build, full native schema/regional workflows, whole-repo typecheck,
+  populated Turkish dashboard production browser suite, actual backend HTTP ownership/
+  analytics/scheduled-offer checks passed. Storefront production build and focused EN/AR
+  disabled-mail recovery/anonymous-detail browser checks passed. Older cart-coupled
+  customer browser regression stopped at its unavailable seeded product; not a pass.
+- **Still blocked on deployment/provider acceptance:** real Brevo account/sender/API key,
+  Redis, HTTPS, Docker/target host, actual inboxes and full connected customer journey.
+  See [operator/Brevo setup](CUSTOMER-LIFECYCLE-SETUP.md). Templates contain placeholders,
+  not fabricated credentials. These changes do not raise the overall estimate merely
+  because additional local tests pass.
+
 ## 2. What the final product is
 
 A reusable, versioned software release that you can deploy for a client, with a working storefront and custom merchant dashboard. Each client gets an independent installation, database, media and credentials—not a shared multi-tenant merchant/payment account.
@@ -32,19 +60,19 @@ A reusable, versioned software release that you can deploy for a client, with a 
 
 Documentation must describe the product—not manufacture progress. A document, test script or design proposal is not itself proof that the feature works on deployment.
 
-| Document class | Purpose | Authority / maintenance rule |
-|---|---|---|
-| This report | Current scope, completion model, checklist, effort and blockers | Single current delivery ledger; update when scope/code/evidence changes |
-| `CURRENT-CHECKLIST.md`, `PROJECT-STATUS.md` | Short entry points | Point here; do not maintain independent percentages or stale feature claims |
-| `REQUIREMENTS-AND-ROADMAP.md` | Requirement IDs and acceptance obligations | Records what was requested, including unresolved scope; not evidence of implementation |
-| `ARCHITECTURE.md` | System boundaries, ownership and design decisions | Separate durable decisions from dated milestone history; later approved corrections override historical text |
-| Feature documents, e.g. `REGIONAL-PARTIAL-REFUNDS.md` | Supported behavior, native data contracts, limitations, migrations, code paths and verification provenance | Specify exactly what a slice does; label native/synthetic/actual-provider/deployed evidence separately |
-| `DEPLOYMENT.md`, `DOCKER-STAGING.md`, `FRESH-INSTALLATION.md`, `OPERATOR-ENVIRONMENT.md` | Operator runbooks and safe setup | Must match runnable commands; candidate procedures remain labelled unverified until exercised |
-| `STAGING-LAUNCH.md` | Deployment-specific implementation/connection/verification tracking | Supporting release gate, not another overall feature score |
-| Acceptance documents | What was actually checked, against which dependencies and with what result | A local pass never means actual-provider/deployed acceptance |
-| `docs/archive/`, dated milestone/incident records | Traceability and lessons | Historical evidence, not current instructions or new requirements |
-| Licenses/notices | Provenance and redistribution obligations | Preserve required attribution and license terms in delivery |
-| Package/module READMEs | Local interfaces and maintenance instructions | Consistent with system requirements and current implementation |
+| Document class                                                                           | Purpose                                                                                                    | Authority / maintenance rule                                                                                 |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| This report                                                                              | Current scope, completion model, checklist, effort and blockers                                            | Single current delivery ledger; update when scope/code/evidence changes                                      |
+| `CURRENT-CHECKLIST.md`, `PROJECT-STATUS.md`                                              | Short entry points                                                                                         | Point here; do not maintain independent percentages or stale feature claims                                  |
+| `REQUIREMENTS-AND-ROADMAP.md`                                                            | Requirement IDs and acceptance obligations                                                                 | Records what was requested, including unresolved scope; not evidence of implementation                       |
+| `ARCHITECTURE.md`                                                                        | System boundaries, ownership and design decisions                                                          | Separate durable decisions from dated milestone history; later approved corrections override historical text |
+| Feature documents, e.g. `REGIONAL-PARTIAL-REFUNDS.md`                                    | Supported behavior, native data contracts, limitations, migrations, code paths and verification provenance | Specify exactly what a slice does; label native/synthetic/actual-provider/deployed evidence separately       |
+| `DEPLOYMENT.md`, `DOCKER-STAGING.md`, `FRESH-INSTALLATION.md`, `OPERATOR-ENVIRONMENT.md` | Operator runbooks and safe setup                                                                           | Must match runnable commands; candidate procedures remain labelled unverified until exercised                |
+| `STAGING-LAUNCH.md`                                                                      | Deployment-specific implementation/connection/verification tracking                                        | Supporting release gate, not another overall feature score                                                   |
+| Acceptance documents                                                                     | What was actually checked, against which dependencies and with what result                                 | A local pass never means actual-provider/deployed acceptance                                                 |
+| `docs/archive/`, dated milestone/incident records                                        | Traceability and lessons                                                                                   | Historical evidence, not current instructions or new requirements                                            |
+| Licenses/notices                                                                         | Provenance and redistribution obligations                                                                  | Preserve required attribution and license terms in delivery                                                  |
+| Package/module READMEs                                                                   | Local interfaces and maintenance instructions                                                              | Consistent with system requirements and current implementation                                               |
 
 There are currently about **79 top-level entries under `docs/`**, including directories. That count is not a completion metric. The main problem is overlapping/stale status claims. This update reconciles the main entry points; it does **not** claim every sentence across every feature/history document has been re-audited.
 
@@ -60,14 +88,14 @@ Every maintained feature document should state: purpose; implementation paths; s
 
 Effort below means **remaining engineering effort**, including integration and focused verification—not elapsed calendar time or a quoted delivery commitment:
 
-| Label | Approximate active engineering time | Meaning |
-|---|---|---|
-| S | Up to 2 engineer-days | Bounded configuration/UI or verification work |
-| M | 3–5 engineer-days | A coherent workflow or integration task |
-| L | 6–10 engineer-days | Several connected paths, failure handling and acceptance |
-| XL | 11–20 engineer-days | Cross-cutting implementation/integration |
-| XXL | More than 20 engineer-days, or not responsibly bounded yet | Large regulatory or provider-dependent work |
-| External | Waiting/access/approval time, additional to engineering | Provider eligibility, DNS, account approval, qualified review |
+| Label    | Approximate active engineering time                        | Meaning                                                       |
+| -------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
+| S        | Up to 2 engineer-days                                      | Bounded configuration/UI or verification work                 |
+| M        | 3–5 engineer-days                                          | A coherent workflow or integration task                       |
+| L        | 6–10 engineer-days                                         | Several connected paths, failure handling and acceptance      |
+| XL       | 11–20 engineer-days                                        | Cross-cutting implementation/integration                      |
+| XXL      | More than 20 engineer-days, or not responsibly bounded yet | Large regulatory or provider-dependent work                   |
+| External | Waiting/access/approval time, additional to engineering    | Provider eligibility, DNS, account approval, qualified review |
 
 These are preliminary sizing bands, not estimates from a complete code audit. Do not add all row ranges: parent rows/subtasks overlap, and integration findings can change sizes. No aggregate completion date is justified yet.
 
@@ -112,36 +140,36 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 
 **Every box here is open until its named acceptance is complete.** “Existing” means code exists, not that the task is merely adding credentials.
 
-| ID | Remaining deliverable / acceptance | Current state | Effort | Dependencies |
-|---|---|---|---|---|
-| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host | Candidate configuration; Docker unavailable in current workspace | M | Docker-capable target/build host |
-| A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together | Configuration/code existing; target integration unverified | M–L | A01, storage/Redis |
-| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow | Operator bare-store provisioning exists; merchant onboarding incomplete | L | A01; no public admin shortcut |
-| A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states | Native dashboard controls exist; turnkey initial journey incomplete | M–L | A03, actual install |
-| A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data | Requirement open | M | A01–A04 |
-| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility | Account/history groundwork exists; complete customer lifecycle missing | L | Real order paths; strict ownership |
-| B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Merchant auth email is not customer account recovery | L | Email integration; security review |
-| B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states | Merchant physical-return/refund slices exist; full customer journey incomplete | L–XL | B01; order/refund supported scope |
-| B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys | Existing customer editing has country-specific restrictions; end-to-end gaps remain | M–L | A04, B01, payment sandbox |
-| C01 | [ ] Finish required discounts beyond the simple percentage editor; verify application/stacking/concurrency through real carts | Fixed amount, shipping offers, targeting, scheduling/campaigns, limits and eligibility not covered by current editor | L–XL | Exact launch subset must be traceable to requirements; native promotions engine |
-| C02 | [ ] Complete meaningful merchant sales analytics and metric definitions | Exports/accounting/movements exist; full metric projection/dashboard absent | L | Native tax/discount/shipping/item components |
-| C03 | [ ] Verify reports/exports with real mixed order/refund/discount data, date boundaries and target load; resolve above-limit expectations | Bounded exports exist; unlimited history not implemented | M–L | C02, actual database/load |
-| D01 | [ ] Connect and verify real Stripe, iyzico and Moyasar sandbox purchase/capture/refund/webhook journeys on deployment | Synthetic/native evidence only; Compose activation wiring incomplete | L–XL + External | Target HTTPS, sandbox accounts, callbacks; not just keys |
-| D02 | [ ] Complete reviewed live-mode admission/configuration and merchant enable/disable experience for supported providers | Current bounded paths deliberately test-only | L–XL + External | D01; merchant approval/eligibility |
-| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes | Bounded exact-unit refunds exist; wider supported orders/recovery missing | L–XL | Money/accounting review; provider evidence |
-| D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution | One-command/payment implementation limit in iyzico/Moyasar | L + External | Provider capabilities; not assumed universally prohibited |
-| D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation | Gated implementation; closed release gates and actual-provider acceptance pending | XL + External | Provider/account/legal eligibility; no local nodes |
-| D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways | Account/domain-specific, not universally implemented or approved | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements |
-| E01 | [ ] Connect Brevo and demonstrate real verification/recovery inbox delivery | Adapter/auth wiring exists; real sender/DNS/transport acceptance missing | S–M + External | Sender/account, HTTPS, DNS |
-| E02 | [ ] Finish lifecycle notice coverage and deployment wiring, including customer-facing partial shipment/returns/refunds | Some events exist; broader lifecycle incomplete; Compose order-email flags forced off | M–L | B01/B03, E01 |
-| E03 | [ ] Establish usable notification failure/bounce/suppression monitoring and safe uncertain-send procedures | Journals exist; inbound delivery/bounce tracking not implemented | M + External | E01, operator monitoring |
-| F01 | [ ] Whole-application security/dependency/privacy hardening and actual owner/customer HTTP isolation checks | Local safeguards exist; no complete security acceptance | L–XL | Integrated stack; fixes may add scope |
-| F02 | [ ] Demonstrate backup/restore, upgrade without reseeding, restart without money/stock/email replay | Procedures/candidate controls exist; operational acceptance absent | L | Target storage, DB, keyring, providers |
-| F03 | [ ] Verify 2 CPU / 8 GB / 100 GB target capacity; logs, alerts and disk/worker health | Budgets configured; no capacity guarantee measured | M–L | Actual representative deployment/load |
-| F04 | [ ] Complete responsive/RTL/accessibility/design and localized error-state acceptance across finished journeys | Existing local coverage is substantial, not complete final UI acceptance | M–L | Remaining feature UI, actual data |
-| F05 | [ ] Package current versioned application folder/archive and release notes; clean install, upgrade and client/operator handover | Repository exists; old standalone ZIP is stale | M | A05, completed scope, release evidence |
-| G01 | [ ] Complete legally valid invoice/credit-note and ZATCA requirements where promised/applicable | Persistence scaffold only; no compliant issuance/signing/clearance | XXL + External | Qualified jurisdiction-specific review, certificates, authority sandbox |
-| G02 | [ ] Resolve exact first-release exclusions, optional gateways/markets and compliance obligations explicitly | Some old blueprint scope conflicts with later narrowing | S–M + External | Preserve requirements until explicit disposition; do not silently omit |
+| ID  | Remaining deliverable / acceptance                                                                                                          | Current state                                                                                                                       | Effort                                   | Dependencies                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | Candidate configuration; Docker unavailable in current workspace                                                                    | M                                        | Docker-capable target/build host                                                |
+| A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together                             | Configuration/code existing; target integration unverified                                                                          | M–L                                      | A01, storage/Redis                                                              |
+| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Operator bare-store provisioning exists; merchant onboarding incomplete                                                             | L                                        | A01; no public admin shortcut                                                   |
+| A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                 | M–L                                      | A03, actual install                                                             |
+| A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                    | M                                        | A01–A04                                                                         |
+| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native refund totals implemented and native/HTTP checked; connected signed-in browser acceptance pending               | L                                        | Real order paths; strict ownership                                              |
+| B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Separate customer recovery/verification and session fencing implemented; real inbox/HTTPS acceptance and wider change flows pending | L                                        | Email integration; security review                                              |
+| B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Owned review-only intake and merchant handoff native-tested; connected customer/merchant UI and wider orders pending                | L–XL                                     | B01; order/refund supported scope                                               |
+| B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Existing customer editing has country-specific restrictions; end-to-end gaps remain                                                 | M–L                                      | A04, B01, payment sandbox                                                       |
+| C01 | [ ] Verify agreed simple percentage/code discounts plus start/expiration on connected staging carts                                         | User narrowed scope to current percentages/codes plus scheduling; implemented/native tested; advanced offer types not required      | L–XL                                     | Exact launch subset must be traceable to requirements; native promotions engine |
+| C02 | [ ] Complete meaningful merchant sales analytics and metric definitions                                                                     | Exact per-currency analytics/dashboard implemented; populated browser/native checks passed, deployed/load acceptance pending        | L                                        | Native tax/discount/shipping/item components                                    |
+| C03 | [ ] Verify reports/exports with real mixed order/refund/discount data, date boundaries and target load; resolve above-limit expectations    | Bounded exports exist; unlimited history not implemented                                                                            | M–L                                      | C02, actual database/load                                                       |
+| D01 | [ ] Connect and verify real Stripe, iyzico and Moyasar sandbox purchase/capture/refund/webhook journeys on deployment                       | Synthetic/native evidence only; Compose activation wiring incomplete                                                                | L–XL + External                          | Target HTTPS, sandbox accounts, callbacks; not just keys                        |
+| D02 | [ ] Complete reviewed live-mode admission/configuration and merchant enable/disable experience for supported providers                      | Current bounded paths deliberately test-only                                                                                        | L–XL + External                          | D01; merchant approval/eligibility                                              |
+| D03 | [ ] Handle required tax/discount/shipping refund allocations and operational recovery for unresolved outcomes                               | Bounded exact-unit refunds exist; wider supported orders/recovery missing                                                           | L–XL                                     | Money/accounting review; provider evidence                                      |
+| D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution                                       | One-command/payment implementation limit in iyzico/Moyasar                                                                          | L + External                             | Provider capabilities; not assumed universally prohibited                       |
+| D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation          | Gated implementation; closed release gates and actual-provider acceptance pending                                                   | XL + External                            | Provider/account/legal eligibility; no local nodes                              |
+| D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways                                                  | Account/domain-specific, not universally implemented or approved                                                                    | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements        |
+| E01 | [ ] Connect Brevo and demonstrate real verification/recovery inbox delivery                                                                 | Adapter/auth wiring exists; real sender/DNS/transport acceptance missing                                                            | S–M + External                           | Sender/account, HTTPS, DNS                                                      |
+| E02 | [ ] Finish lifecycle notice coverage and deployment wiring, including customer-facing partial shipment/returns/refunds                      | Lifecycle notices and independent Compose wiring implemented; actual provider and connected deployment acceptance pending           | M–L                                      | B01/B03, E01                                                                    |
+| E03 | [ ] Establish usable notification failure/bounce/suppression monitoring and safe uncertain-send procedures                                  | Durable unknown/review/accepted history and manual recovery guide exist; inbound bounce/suppression monitoring absent               | M + External                             | E01, operator monitoring                                                        |
+| F01 | [ ] Whole-application security/dependency/privacy hardening and actual owner/customer HTTP isolation checks                                 | Local safeguards exist; no complete security acceptance                                                                             | L–XL                                     | Integrated stack; fixes may add scope                                           |
+| F02 | [ ] Demonstrate backup/restore, upgrade without reseeding, restart without money/stock/email replay                                         | Procedures/candidate controls exist; operational acceptance absent                                                                  | L                                        | Target storage, DB, keyring, providers                                          |
+| F03 | [ ] Verify 2 CPU / 8 GB / 100 GB target capacity; logs, alerts and disk/worker health                                                       | Budgets configured; no capacity guarantee measured                                                                                  | M–L                                      | Actual representative deployment/load                                           |
+| F04 | [ ] Complete responsive/RTL/accessibility/design and localized error-state acceptance across finished journeys                              | Existing local coverage is substantial, not complete final UI acceptance                                                            | M–L                                      | Remaining feature UI, actual data                                               |
+| F05 | [ ] Package current versioned application folder/archive and release notes; clean install, upgrade and client/operator handover             | Repository exists; old standalone ZIP is stale                                                                                      | M                                        | A05, completed scope, release evidence                                          |
+| G01 | [ ] Complete legally valid invoice/credit-note and ZATCA requirements where promised/applicable                                             | Persistence scaffold only; no compliant issuance/signing/clearance                                                                  | XXL + External                           | Qualified jurisdiction-specific review, certificates, authority sandbox         |
+| G02 | [ ] Resolve exact first-release exclusions, optional gateways/markets and compliance obligations explicitly                                 | Some old blueprint scope conflicts with later narrowing                                                                             | S–M + External                           | Preserve requirements until explicit disposition; do not silently omit          |
 
 This is not a promise to add every possible e-commerce feature. In particular, C01/D06/G02 require a bounded launch contract, not arbitrary expansion into a custom promotion engine or every historic gateway. The existing Medusa capabilities should be reused where appropriate.
 
@@ -149,22 +177,22 @@ This is not a promise to add every possible e-commerce feature. In particular, C
 
 Weights represent the importance/work of a **finished deliverable**, not file counts. Completion factors below are coarse engineering judgments based on current scope/evidence. They are not empirical measurements or independent security/provider certification.
 
-| Area | Weight | Estimated delivery completion | Weighted points |
-|---|---:|---:|---:|
-| Architecture/shared UI/localization foundations | 8 | 90% | 7.2 |
-| Storefront/cart/checkout/customer shopping presentation | 10 | 70% | 7.0 |
-| Catalog/content/Blog/media/import/merchant controls | 10 | 85% | 8.5 |
-| Customer account/lifecycle journeys | 8 | 45% | 3.6 |
-| Merchant order/shipping/returns/refunds | 10 | 65% | 6.5 |
-| Payments/wallet activation and provider correctness | 12 | 45% | 5.4 |
-| Reports and analytics | 6 | 45% | 2.7 |
-| Discounts | 4 | 35% | 1.4 |
-| Notifications | 5 | 50% | 2.5 |
-| Deployment and first-run onboarding | 10 | 25% | 2.5 |
-| Security/privacy | 7 | 40% | 2.8 |
-| Upgrade/recovery/operations/release handover | 5 | 20% | 1.0 |
-| Legal invoices/fiscal compliance obligations | 5 | 10% | 0.5 |
-| **Total** | **100** | **51.6% planning index** | **51.6** |
+| Area                                                    |  Weight | Estimated delivery completion | Weighted points |
+| ------------------------------------------------------- | ------: | ----------------------------: | --------------: |
+| Architecture/shared UI/localization foundations         |       8 |                           90% |             7.2 |
+| Storefront/cart/checkout/customer shopping presentation |      10 |                           70% |             7.0 |
+| Catalog/content/Blog/media/import/merchant controls     |      10 |                           85% |             8.5 |
+| Customer account/lifecycle journeys                     |       8 |                           45% |             3.6 |
+| Merchant order/shipping/returns/refunds                 |      10 |                           65% |             6.5 |
+| Payments/wallet activation and provider correctness     |      12 |                           45% |             5.4 |
+| Reports and analytics                                   |       6 |                           45% |             2.7 |
+| Discounts                                               |       4 |                           35% |             1.4 |
+| Notifications                                           |       5 |                           50% |             2.5 |
+| Deployment and first-run onboarding                     |      10 |                           25% |             2.5 |
+| Security/privacy                                        |       7 |                           40% |             2.8 |
+| Upgrade/recovery/operations/release handover            |       5 |                           20% |             1.0 |
+| Legal invoices/fiscal compliance obligations            |       5 |                           10% |             0.5 |
+| **Total**                                               | **100** |      **51.6% planning index** |        **51.6** |
 
 Headline: **about 50% toward the complete handover goal**, not 51.6% precisely. Reasonable current planning range: **45–60%**. If compliance or gateway scope changes by agreement, rebaseline the weights openly; do not count deferred work as complete. These factors must be revisited after first deployed integration exposes actual defects.
 

@@ -87,7 +87,7 @@ type Result = ReturnType<typeof movementRows> & {
   count: number;
 };
 /** Committed native capture/refund records by event creation time, not order creation date or provider bank settlement. */
-export async function generateMovementReport(
+export async function readMovementSnapshot(
   scope: MedusaContainer,
   query: ReportQuery,
   background = false,
@@ -125,6 +125,14 @@ export async function generateMovementReport(
       throw Error("Report too large: narrow the date range");
     return { cutoff, range, ...movementRows(rows), count: rows.length };
   });
+  return result;
+}
+export async function generateMovementReport(
+  scope: MedusaContainer,
+  query: ReportQuery,
+  background = false,
+) {
+  const result = await readMovementSnapshot(scope, query, background);
   const content = background
     ? await isolatedReportRender(result, query.format, "movements")
     : await renderMovementReport(result, query.format);

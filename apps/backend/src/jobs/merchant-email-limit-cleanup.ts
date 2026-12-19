@@ -4,7 +4,11 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 export default async function cleanupMerchantEmailLimits(
   scope: MedusaContainer,
 ) {
-  if (process.env.MERCHANT_AUTH_EMAIL_ENABLED !== "true") return;
+  if (
+    process.env.MERCHANT_AUTH_EMAIL_ENABLED !== "true" &&
+    process.env.CUSTOMER_AUTH_EMAIL_ENABLED !== "true"
+  )
+    return;
   const db = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   await db.transaction(async (trx) => {
     const rows = await trx("merchant_email_limit")

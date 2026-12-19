@@ -24,6 +24,14 @@ x-backend-env: &backend-env
   S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
   S3_ENDPOINT: ${S3_ENDPOINT:-}
   S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+  CUSTOMER_AUTH_EMAIL_ENABLED: ${CUSTOMER_AUTH_EMAIL_ENABLED:-false}
+  CUSTOMER_AUTH_SECURITY_ENABLED: ${CUSTOMER_AUTH_SECURITY_ENABLED:-false}
+  CUSTOMER_AUTH_BRIDGE_SECRET: ${CUSTOMER_AUTH_BRIDGE_SECRET:-}
+  CUSTOMER_STOREFRONT_ORIGIN: https://${STOREFRONT_HOST}
+  CUSTOMER_RETURNS_ENABLED: ${CUSTOMER_RETURNS_ENABLED:-false}
+  CUSTOMER_LIFECYCLE_EMAIL_ENABLED: ${CUSTOMER_LIFECYCLE_EMAIL_ENABLED:-false}
+  CUSTOMER_LIFECYCLE_EMAIL_START_AT: ${CUSTOMER_LIFECYCLE_EMAIL_START_AT:-}
+  ORDER_EMAIL_STORE_NAME: ${ORDER_EMAIL_STORE_NAME:-}
   MERCHANT_AUTH_EMAIL_ENABLED: ${MERCHANT_AUTH_EMAIL_ENABLED:-false}
   MERCHANT_AUTH_SECURITY_ENABLED: ${MERCHANT_AUTH_SECURITY_ENABLED:-false}
   # Paid-order email rollout is staging-only and disabled in this production recipe.
@@ -74,11 +82,20 @@ services:
     image: redis:7-alpine
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-    command: [sh, -c, 'exec redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"']
+    command:
+      [
+        sh,
+        -c,
+        'exec redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"',
+      ]
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      test:
+        [
+          CMD-SHELL,
+          'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG',
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -99,7 +116,13 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:9000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:9000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 6s
       start_period: 90s
@@ -114,7 +137,15 @@ services:
     profiles: [tools]
     image: ${COMPOSE_PROJECT_NAME}-backend:${APP_IMAGE_TAG:-staging}
     environment: *backend-env
-    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, db:migrate, --skip-scripts, --skip-links, --skip-search]
+    command:
+      [
+        node,
+        /app/apps/backend/node_modules/@medusajs/cli/cli.js,
+        db:migrate,
+        --skip-scripts,
+        --skip-links,
+        --skip-search,
+      ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -129,13 +160,27 @@ services:
   # Keep the existing migrate tool unchanged for reviewed upgrades of restored data.
   migrate-fresh:
     extends: migrate
-    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, db:migrate, --skip-scripts, --execute-safe-links, --execute-safe-search]
+    command:
+      [
+        node,
+        /app/apps/backend/node_modules/@medusajs/cli/cli.js,
+        db:migrate,
+        --skip-scripts,
+        --execute-safe-links,
+        --execute-safe-search,
+      ]
 
   # Offline operator action, before any merchant account or app traffic exists.
   # Pass PROVISION_* explicitly with `run -e`; no provider credentials required.
   provision:
     extends: migrate
-    command: [node, /app/apps/backend/node_modules/@medusajs/cli/cli.js, exec, ./src/scripts/provision-installation.js]
+    command:
+      [
+        node,
+        /app/apps/backend/node_modules/@medusajs/cli/cli.js,
+        exec,
+        ./src/scripts/provision-installation.js,
+      ]
 
   storefront:
     image: ${COMPOSE_PROJECT_NAME}-storefront:${APP_IMAGE_TAG:-staging}
@@ -150,11 +195,20 @@ services:
       MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:?Set the installation publishable API key}
       NOWPAYMENTS_STOREFRONT_ENABLED: "false"
       STOREFRONT_SECURE_COOKIES: "true"
+      CUSTOMER_AUTH_EMAIL_ENABLED: ${CUSTOMER_AUTH_EMAIL_ENABLED:-false}
+      CUSTOMER_STOREFRONT_ORIGIN: https://${STOREFRONT_HOST}
+      CUSTOMER_AUTH_BRIDGE_SECRET: ${CUSTOMER_AUTH_BRIDGE_SECRET:-}
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 6s
       start_period: 30s
@@ -184,7 +238,13 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 6s
       start_period: 30s

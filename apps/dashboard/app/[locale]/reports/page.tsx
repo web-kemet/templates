@@ -1,3 +1,4 @@
+import { MerchantAnalytics } from "../../../components/merchant-analytics";
 import { message } from "@bubbles/locale/merchant-messages";
 import { queueReportExport } from "../../../lib/report-actions";
 import { MerchantSubmit } from "../../../components/merchant-submit";
@@ -97,6 +98,22 @@ export default async function Page({
       <div className="m-page-heading">
         <h1>{message(locale, "m0798")}</h1>
       </div>
+      {!error && (
+        <MerchantAnalytics
+          locale={locale}
+          filters={
+            range
+              ? {
+                  timezone: range.timezone,
+                  preset: range.from ? "custom" : "all",
+                  ...(range.from && range.to
+                    ? { from: range.from, to: range.to }
+                    : {}),
+                }
+              : { preset: "last30", timezone: "UTC" }
+          }
+        />
+      )}
       <section className="m-panel">
         <a href={`/${locale}/reports/jobs`}>{message(locale, "m0780")}</a>
         <h2>{message(locale, "m0799")}</h2>

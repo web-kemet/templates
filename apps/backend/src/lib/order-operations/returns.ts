@@ -67,6 +67,16 @@ export async function readReturns(scope: MedusaContainer) {
         revision,
         restocks,
         partial_refunds,
+        customer_requests: await trx("customer_return_request as cr")
+          .where({ "cr.order_id": order.id })
+          .whereNotExists(
+            trx("merchant_return_event as e")
+              .select(trx.raw("1"))
+              .whereRaw("e.order_id=cr.order_id and e.request_id=cr.id"),
+          )
+          .select("cr.id", "cr.line_item_id", "cr.quantity", "cr.created_at")
+          .orderBy("cr.created_at")
+          .limit(100),
       });
     }
     return {

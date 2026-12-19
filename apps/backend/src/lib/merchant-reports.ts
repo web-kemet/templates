@@ -93,7 +93,7 @@ export function accountingRows(rows: Row[]) {
   };
 }
 /** Read-only repeatable snapshot. No customer contact/address fields, provider requests or order writes. */
-export async function generateAccountingReport(
+export async function readAccountingSnapshot(
   scope: MedusaContainer,
   query: ReportQuery,
   background = false,
@@ -147,6 +147,14 @@ export async function generateAccountingReport(
       throw Error("Ambiguous accounting summaries");
     return { cutoff, range, ...accountingRows(rows), count: rows.length };
   });
+  return result;
+}
+export async function generateAccountingReport(
+  scope: MedusaContainer,
+  query: ReportQuery,
+  background = false,
+) {
+  const result = await readAccountingSnapshot(scope, query, background);
   const content = background
     ? await isolatedReportRender(result, query.format)
     : await renderAccountingReport(result, query.format);

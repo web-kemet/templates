@@ -1,6 +1,8 @@
 "use server";
 import { merchantLocale } from "@bubbles/locale/merchant";
 
+import { randomUUID } from "node:crypto";
+import { offerSchedule, simpleSchedule } from "./promotion-validation";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { admin, requireMerchant } from "./medusa-admin";
@@ -14,11 +16,22 @@ export async function saveOffer(form: FormData) {
     if (form.get("confirm") !== "yes") throw new Error("Confirmation required");
     if (operation === "create") {
       const input = offerInput(form);
+      const schedule = offerSchedule(form);
       await admin("/promotions", {
         code: input.code,
         is_automatic: input.is_automatic,
         type: "standard",
         status: "draft",
+        ...(schedule.starts_at || schedule.ends_at
+          ? {
+              campaign: {
+                name: `Offer window: ${input.code}`,
+                campaign_identifier:
+                  "offer-window-" + randomUUID().replaceAll("-", ""),
+                ...schedule,
+              },
+            }
+          : {}),
         application_method: {
           type: "percentage",
           target_type: "order",
@@ -42,6 +55,31 @@ export async function saveOffer(form: FormData) {
         const input = offerInput(form);
         if (input.is_automatic !== promotion.is_automatic)
           throw new Error("Mode cannot change");
+        const schedule = offerSchedule(form);
+        if (promotion.campaign) {
+          if (
+            !simpleSchedule(promotion.campaign) ||
+            promotion.campaign.updated_at !== form.get("campaign_expected")
+          )
+            throw Error("Stale schedule");
+          const linked = await admin<{ count: number }>(
+            `/promotions?campaign_id=${encodeURIComponent(promotion.campaign.id)}&limit=1`,
+          );
+          if (linked.count !== 1) throw Error("Shared campaign is read-only");
+          await admin(`/campaigns/${promotion.campaign.id}`, schedule);
+        } else if (schedule.starts_at || schedule.ends_at) {
+          // Inactive offers only: failure before attachment never activates a discount.
+          const { campaign } = await admin<{ campaign: { id: string } }>(
+            "/campaigns",
+            {
+              name: `Offer window: ${input.code}`,
+              campaign_identifier:
+                "offer-window-" + randomUUID().replaceAll("-", ""),
+              ...schedule,
+            },
+          );
+          await admin(`/promotions/${id}`, { campaign_id: campaign.id });
+        }
         await admin(`/promotions/${id}`, {
           code: input.code,
           application_method: { value: input.value },

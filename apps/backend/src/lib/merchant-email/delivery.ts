@@ -6,6 +6,7 @@ export function merchantMail(
   token: string,
   locale: string,
   origin: string,
+  pathPrefix = "",
 ) {
   if (!token || token.length > 4096) throw Error("Invalid mail token");
   if (!["ar", "en", "tr"].includes(locale))
@@ -24,7 +25,7 @@ export function merchantMail(
           ? "تأكيد البريد الإلكتروني"
           : "Verify your email address";
   // Fragment is not sent in HTTP request URLs/access logs. The page removes it before submitting.
-  const link = `${origin}/${locale}/${kind === "reset" ? "reset-password" : "verify-email"}#token=${encodeURIComponent(token)}`;
+  const link = `${origin}/${locale}/${pathPrefix}${kind === "reset" ? "reset-password" : "verify-email"}#token=${encodeURIComponent(token)}`;
   const explanation =
     locale === "tr"
       ? "Bu bağlantı tek kullanımlıktır ve 15 dakika içinde sona erer. Bu isteği siz yapmadıysanız e-postayı yok sayın. Bağlantıyı kimseyle paylaşmayın."

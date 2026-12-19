@@ -224,6 +224,22 @@ try {
     const body = await page.locator("body").innerText();
     if (path.startsWith("products/import?id="))
       assert.ok(body.includes("Dosyada yinelenen SKU"));
+    if (path === "discounts") {
+      await expect(
+        page.locator("#offer-create [name=starts_at]"),
+      ).toBeVisible();
+      await expect(page.locator("[data-offer] [name=ends_at]")).toHaveValue(
+        "2026-12-10T10:00",
+      );
+    }
+    if (path === "reports") {
+      await expect(page.locator("[data-merchant-analytics]")).toContainText(
+        "Mağaza etkinliği",
+      );
+      await expect(page.locator("[data-merchant-analytics]")).toContainText(
+        "40",
+      );
+    }
     if (path === "media")
       await expect(page.locator("[name=alt_en]").last()).toHaveValue(
         "Merchant image description",

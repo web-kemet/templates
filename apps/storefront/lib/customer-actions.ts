@@ -164,3 +164,32 @@ export async function manageCustomerAddress(form: FormData) {
     `/${locale}/account?${failed ? "error=address" : "saved=address"}#addresses`,
   );
 }
+
+export async function requestReturn(form: FormData) {
+  const locale = localeOf(form),
+    id = String(form.get("order_id") || "");
+  if (!/^order_[A-Za-z0-9]{1,100}$/.test(id)) redirect(`/${locale}/account`);
+  let failed = false;
+  try {
+    const customer = await currentCustomer(),
+      token = await customerToken();
+    if (!customer || !token || form.get("confirm") !== "yes") throw Error();
+    const raw = String(form.get("quantity") || "");
+    if (!/^[1-9][0-9]{0,6}$/.test(raw)) throw Error();
+    await store(
+      `/customer-orders/${id}/return-request`,
+      {
+        line_item_id: String(form.get("line_item_id") || ""),
+        quantity: Number(raw),
+      },
+      "POST",
+      token,
+    );
+  } catch {
+    failed = true;
+  }
+  revalidatePath(`/${locale}/account/orders/${id}`);
+  redirect(
+    `/${locale}/account/orders/${id}?return=${failed ? "unavailable" : "requested"}`,
+  );
+}
