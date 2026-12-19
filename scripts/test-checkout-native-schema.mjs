@@ -302,6 +302,10 @@ try {
     "module.exports=" + JSON.stringify(merchantConfigObject) + ";";
   await writeFile(configPath, merchantConfig);
   await copyFile(
+    resolve(root, "scripts/fixtures/native-regional-partial-refunds.cjs"),
+    resolve(project, "native-regional-partial-refunds.cjs"),
+  );
+  await copyFile(
     resolve(root, "scripts/fixtures/native-partial-refunds.cjs"),
     resolve(project, "native-partial-refunds.cjs"),
   );

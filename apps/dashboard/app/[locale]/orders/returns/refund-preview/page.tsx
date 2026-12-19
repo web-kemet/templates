@@ -8,6 +8,9 @@ export const dynamic = "force-dynamic";
 export const metadata = { referrer: "same-origin" as const };
 const text = {
   en: {
+    provider: "Original gateway",
+    limit:
+      "This adapter allows one refund per payment. If the submission response is lost without a verified receipt, the outcome stays in review; no automatic retry or aggregate-only confirmation.",
     title: "Partial refund preview",
     notice:
       "Calculation only. No refund is issued and no balance is reserved. Taxed or discounted orders are not supported yet. Shipping is excluded.",
@@ -16,12 +19,16 @@ const text = {
     unavailable:
       "Preview unavailable. Reload the return or review its original payment and allocations.",
     back: "Back to returns",
-    execute: "Refund these inspected units through the original Stripe account",
+    execute:
+      "Refund these inspected units through the original gateway account",
     password: "Password",
     confirm:
       "I confirm this amount, original payment and inspected units. No stock changes. Shipping and delivery changes will be blocked.",
   },
   tr: {
+    provider: "İlk ödeme sağlayıcısı",
+    limit:
+      "Bu bağdaştırıcı ödeme başına tek para iadesine izin verir. Doğrulanmış makbuz olmadan gönderim yanıtı kaybolursa sonuç incelemede kalır; otomatik tekrar veya yalnızca toplam tutara dayalı onay yapılmaz.",
     title: "Kısmi para iadesi önizlemesi",
     notice:
       "Yalnızca hesaplama. Para iadesi yapılmaz ve bakiye ayrılmaz. Vergili veya indirimli siparişler henüz desteklenmiyor. Kargo dahil değildir.",
@@ -31,12 +38,15 @@ const text = {
       "Önizleme kullanılamıyor. İadeyi yenileyin veya ilk ödemeyi ve dağılımları inceleyin.",
     back: "İadelere dön",
     execute:
-      "Kontrol edilen birimler için ilk Stripe hesabı üzerinden para iadesi yap",
+      "Kontrol edilen birimler için ilk ödeme sağlayıcısı hesabı üzerinden para iadesi yap",
     password: "Parola",
     confirm:
       "Bu tutarı, ilk ödemeyi ve kontrol edilen birimleri onaylıyorum. Stok değişmez. Gönderim ve teslimat değişiklikleri engellenir.",
   },
   ar: {
+    provider: "بوابة الدفع الأصلية",
+    limit:
+      "يسمح هذا المهايئ باسترداد واحد لكل دفعة. إذا فُقد رد الإرسال دون إيصال موثّق تبقى النتيجة قيد المراجعة، دون إعادة محاولة تلقائية أو تأكيد اعتمادًا على المجموع فقط.",
     title: "معاينة الاسترداد الجزئي",
     notice:
       "حساب فقط. لا يُنفّذ استرداد مالي ولا يُحجز رصيد. الطلبات ذات الضرائب أو الخصومات غير مدعومة بعد. الشحن مستثنى.",
@@ -45,7 +55,7 @@ const text = {
     unavailable:
       "المعاينة غير متاحة. أعد تحميل الإرجاع أو راجع الدفعة الأصلية وتوزيع المبالغ.",
     back: "العودة إلى المرتجعات",
-    execute: "استرداد الوحدات المفحوصة عبر حساب Stripe الأصلي",
+    execute: "استرداد الوحدات المفحوصة عبر حساب بوابة الدفع الأصلي",
     password: "كلمة المرور",
     confirm:
       "أؤكد المبلغ والدفعة الأصلية والوحدات المفحوصة. لا يتغير المخزون وتُحظر تغييرات الشحن والتسليم.",
@@ -56,6 +66,8 @@ type Preview = {
   currency: string;
   remaining_minor: string;
   execution_enabled: false;
+  provider_id?: string;
+  refund_command_limit?: number;
   execution_available?: boolean;
   refund_revision?: string;
   items: { line_item_id: string; quantity: number; amount_minor: string }[];
@@ -130,6 +142,23 @@ export default async function Page({
         </dl>
       ) : (
         <p role="status">{t.unavailable}</p>
+      )}
+      {preview?.provider_id && (
+        <p data-partial-refund-provider>
+          {t.provider}:{" "}
+          {(
+            {
+              pp_stripe_stripe: "Stripe",
+              pp_iyzico_iyzico: "iyzico",
+              pp_moyasar_moyasar: "Moyasar",
+            } as Record<string, string>
+          )[preview.provider_id] || ""}
+        </p>
+      )}
+      {preview?.refund_command_limit === 1 && (
+        <p role="note" data-regional-refund-limit>
+          {t.limit}
+        </p>
       )}
       {preview?.execution_available && (
         <form

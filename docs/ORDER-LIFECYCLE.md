@@ -68,3 +68,5 @@ Inspected restockable units now have a separate [exactly-once original-point res
 Inspected returns now have a [read-only partial-refund preview](PARTIAL-REFUND-PREVIEW.md) with exact integer amounts and original payment binding. It reserves no balance and issues no money. Partial-refund execution/accounting/reconciliation remains unfinished; the old full-refund block is not bypassed.
 
 Executable partial refunds now exist for bounded inspected-unit **Stripe test-mode** conventional orders: [installation, safety contract and acceptance](PARTIAL-REFUND-EXECUTION.md). This supersedes the earlier preview-only limitation for that supported scope, not for iyzico/Moyasar or general tax/discount allocations. Customer lifecycle notification integration and deployment verification remain unfinished.
+
+The [iyzico/Moyasar regional partial-refund extension](REGIONAL-PARTIAL-REFUNDS.md) now adds executable inspected-unit refunds on original pinned test accounts: one command per payment, durable verified receipt required, receipt-less uncertainty stays review without blind retries. All production/provider verification remains separate.

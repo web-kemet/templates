@@ -23,6 +23,11 @@ module.exports = async function ({ container }) {
   const payments = container.resolve(Modules.PAYMENT),
     carts = container.resolve(Modules.CART),
     inv = container.resolve(Modules.INVENTORY);
+  await db.transaction((trx) =>
+    lib(
+      "order-operations/regional-partial-refund-install",
+    ).installRegionalPartialRefundGuards(trx),
+  );
   const oldFetch = globalThis.fetch,
     oldIp = process.env.PAYMENT_REFUND_REQUEST_IP;
   process.env.PAYMENT_REFUND_REQUEST_IP = "192.0.2.72";
@@ -42,7 +47,8 @@ module.exports = async function ({ container }) {
       });
       const states = new Map(),
         forms = new Map(),
-        refundPosts = new Map();
+        refundPosts = new Map(),
+        partialIds = new Set();
       let creates = 0,
         readCalls = 0,
         loseResponseFor = null,
@@ -96,10 +102,10 @@ module.exports = async function ({ container }) {
             return Response.json(state);
           }
           assert.equal(match[2], "refund");
-          assert.equal(body.amount, 2200);
+          assert.equal(body.amount, partialIds.has(state.id) ? 1100 : 2200);
           assert.equal(state.refunded, 0, "no second monetary submission");
           refundPosts.set(state.id, (refundPosts.get(state.id) || 0) + 1);
-          state.refunded = 2200;
+          state.refunded = body.amount;
           state.status = "refunded";
           if (loseResponseFor === state.id)
             throw Error("synthetic response lost after refund committed");
@@ -171,7 +177,10 @@ module.exports = async function ({ container }) {
           return Response.json(response);
         }
         assert.equal(parsed.pathname, "/v2/payment/refund");
-        assert.equal(body.price, "22.00");
+        assert.equal(
+          body.price,
+          partialIds.has(body.paymentId) ? "11.00" : "22.00",
+        );
         assert.equal(body.ip, "192.0.2.72");
         mutations++;
         assert.equal(
@@ -414,6 +423,11 @@ module.exports = async function ({ container }) {
         shipped = await paid("selected"),
         uncertain = await paid(),
         receiptRecovery = gateway === "iyzico" ? await paid() : null;
+      const partialSuccess = await paid("selected"),
+        partialUnknown = await paid("selected"),
+        partialConfirmed = await paid("selected");
+      for (const v of [partialSuccess, partialUnknown, partialConfirmed])
+        partialIds.add(v.remoteId);
       const stockBefore = await db("inventory_level")
         .where({ inventory_item_id: item.id, location_id: location.id })
         .first();
@@ -687,6 +701,15 @@ module.exports = async function ({ container }) {
         assert.equal(Number(summary.totals.refunded_total), 22);
         assert.equal(Number(summary.totals.pending_difference), 0);
       }
+      await require("./native-regional-partial-refunds.cjs")({
+        container,
+        gateway,
+        orders: [partialSuccess, partialUnknown, partialConfirmed],
+        setLost: (id) => {
+          loseResponseFor = id;
+        },
+        posts: (id) => refundPosts.get(id) || 0,
+      });
       assert.ok(readCalls > 0);
       assert.ok(creates >= 3);
       console.log(

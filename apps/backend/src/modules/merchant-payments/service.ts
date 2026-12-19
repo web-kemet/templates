@@ -352,14 +352,175 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
       reference: refund.id,
     };
   }
-  /** Read-only command-scoped partial-refund recovery; intentionally no write/retry method. */
+  private async regionalPartialBinding(input: {
+    data: Record<string, unknown>;
+    target: PartialRefundIdentity;
+    prior: PartialRefundIdentity[];
+  }) {
+    const b = await this.bound({ data: input.data });
+    if (
+      !["iyzico", "moyasar"].includes(this.gateway) ||
+      b.binding.pin.environment !== "test" ||
+      input.prior.length !== 0 ||
+      !/^mpfr_[a-f0-9]{64}$/.test(input.target.command_id) ||
+      !Number.isSafeInteger(input.target.amount_minor) ||
+      input.target.amount_minor <= 0 ||
+      input.target.amount_minor > Number(b.binding.pin.amount_minor)
+    )
+      throw Error(
+        "Regional partial refund requires one exact original test command",
+      );
+    const db = this.scope.resolve<any>(ContainerRegistrationKeys.PG_CONNECTION);
+    const guards = await db.raw(
+      "select count(*)::integer n from pg_trigger where not tgisinternal and tgenabled='O' and tgname in ('merchant_regional_partial_receipt_begin','merchant_regional_partial_receipt_immutable','merchant_regional_partial_receipt_truncate','merchant_regional_partial_install_immutable','merchant_regional_partial_install_truncate')",
+    );
+    if (
+      guards.rows[0].n !== 5 ||
+      !(await db("merchant_regional_partial_refund_install").first())
+    )
+      throw Error("Regional refund authority unavailable");
+    const currency = String(b.binding.pin.currency).toLowerCase();
+    const hash = createHmac("sha256", b.binding.bindingSecret)
+      .update(
+        JSON.stringify(
+          this.gateway === "iyzico"
+            ? [
+                "refund-v2",
+                b.binding.pin.session_id,
+                b.data.token,
+                String(b.data.currency),
+                String(input.target.amount_minor),
+                input.target.command_id,
+                b.binding.credentials.api_key,
+                b.binding.pin.configuration.refundIp,
+              ]
+            : [
+                "moyasar-partial-v1",
+                b.binding.pin.session_id,
+                b.data.payment_id,
+                input.target.command_id,
+                String(input.target.amount_minor),
+                b.binding.pin.amount_minor,
+                currency,
+              ],
+        ),
+      )
+      .digest("hex");
+    return { b, db, hash, currency };
+  }
+  private async inspectRegionalPartialRefund(input: {
+    data: Record<string, unknown>;
+    target: PartialRefundIdentity;
+    prior: PartialRefundIdentity[];
+  }) {
+    const { b, db, hash, currency } = await this.regionalPartialBinding(input);
+    if (this.gateway === "iyzico") {
+      const id =
+        "iyzrf_" +
+        createHash("sha256").update(b.binding.pin.session_id).digest("hex");
+      const rows = await this.scope
+          .resolve<any>("paymentLedger")
+          .listIyzicoRefundAttempts({ id }, { take: 1 }),
+        row = rows[0];
+      if (!row) return { state: "none" as const, reference: "" };
+      if (
+        row.deleted_at ||
+        row.state !== "ready" ||
+        row.session_id !== b.binding.pin.session_id ||
+        row.request_hash !== hash ||
+        row.receipt?.reference !== id ||
+        row.receipt.amount_minor !== String(input.target.amount_minor) ||
+        String(row.receipt.currency).toLowerCase() !== currency ||
+        typeof row.receipt.payment_id !== "string"
+      )
+        return { state: "review_required" as const, reference: "" };
+      return { state: "succeeded" as const, reference: id };
+    }
+    const row = await db("merchant_regional_partial_refund_receipt")
+      .where({ refund_id: input.target.command_id })
+      .first();
+    if (row) {
+      if (
+        row.provider_id !== "pp_moyasar_moyasar" ||
+        row.session_id !== b.binding.pin.session_id ||
+        row.payment_id !== b.data.payment_id ||
+        row.amount_minor !== String(input.target.amount_minor) ||
+        row.currency !== currency ||
+        row.request_hash !== hash
+      )
+        return { state: "review_required" as const, reference: "" };
+      return {
+        state: "succeeded" as const,
+        reference: "moyrf_" + input.target.command_id.slice(5),
+      };
+    }
+    if (typeof b.data.payment_id !== "string")
+      throw Error("Original Moyasar payment required");
+    const payment = await new MoyasarClient({
+      secretKey: b.binding.credentials.secret_key,
+      maxNetworkRetries: 0,
+    }).retrievePayment(b.data.payment_id);
+    if (
+      payment.id !== b.data.payment_id ||
+      payment.currency.toLowerCase() !== currency ||
+      payment.amount !== Number(b.binding.pin.amount_minor) ||
+      payment.refunded !== 0 ||
+      !["paid", "captured"].includes(payment.status)
+    )
+      return { state: "review_required" as const, reference: "" };
+    return { state: "none" as const, reference: "" };
+  }
+  private async submitRegionalPartialRefund(input: {
+    data: Record<string, unknown>;
+    target: PartialRefundIdentity;
+    prior: PartialRefundIdentity[];
+  }) {
+    const { b, db, hash, currency } = await this.regionalPartialBinding(input);
+    const minor = BigInt(input.target.amount_minor);
+    const amount = `${minor / 100n}.${String(minor % 100n).padStart(2, "0")}`;
+    if (this.gateway === "iyzico") {
+      if (!b.binding.pin.configuration.refundIp)
+        throw Error("Original trusted refund IP required");
+      await b.provider.refundPayment({
+        data: b.data,
+        amount,
+        context: { idempotency_key: input.target.command_id },
+      });
+      return;
+    }
+    const result = await (
+      b.provider as MoyasarProvider
+    ).refundPaymentWithReceipt({
+      data: b.data,
+      amount,
+      context: { idempotency_key: input.target.command_id },
+    });
+    const receipt = result.receipt;
+    if (
+      receipt.payment_id !== b.data.payment_id ||
+      receipt.amount_minor !== String(input.target.amount_minor) ||
+      receipt.currency !== currency ||
+      receipt.captured_minor !== b.binding.pin.amount_minor
+    )
+      throw Error("Exact Moyasar submission receipt required");
+    await db("merchant_regional_partial_refund_receipt").insert({
+      refund_id: input.target.command_id,
+      provider_id: "pp_moyasar_moyasar",
+      session_id: b.binding.pin.session_id,
+      payment_id: receipt.payment_id,
+      amount_minor: receipt.amount_minor,
+      currency,
+      request_hash: hash,
+    });
+  }
+  /** Read-only command-scoped partial-refund recovery; never submits money. */
   async inspectPartialOrderRefund(input: {
     data: Record<string, unknown>;
     target: PartialRefundIdentity;
     prior: PartialRefundIdentity[];
   }) {
     if (this.gateway !== "stripe")
-      throw Error("Command-scoped partial refund inspection unsupported");
+      return this.inspectRegionalPartialRefund(input);
     const b = await this.bound({ data: input.data });
     const id = b.data.id,
       captured = Number(b.binding.pin.amount_minor),
@@ -427,7 +588,7 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
     prior: PartialRefundIdentity[];
   }) {
     if (this.gateway !== "stripe")
-      throw Error("Partial refund execution unsupported");
+      return this.submitRegionalPartialRefund(input);
     const b = await this.bound({ data: input.data });
     const id = b.data.id;
     if (

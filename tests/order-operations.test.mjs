@@ -739,7 +739,7 @@ test("Stripe partial refund evidence requires exact command receipts and never t
   assert.throws(() => inspect({ ...base, prior: [target] }));
 });
 
-test("partial refund provider inspection uses pinned read-only Stripe requests and refuses unsupported gateways before network", async () => {
+test("partial refund provider inspection uses pinned read-only Stripe requests and refuses uninstalled regional authority before network", async () => {
   const {
     MerchantStripeProvider,
   } = require("./.medusa/server/src/modules/merchant-payments/service.js");
@@ -797,9 +797,12 @@ test("partial refund provider inspection uses pinned read-only Stripe requests a
     );
     assert.equal(requests.length, 2);
     provider.gateway = "moyasar";
+    const uninstalled = () => ({ first: async () => null });
+    uninstalled.raw = async () => ({ rows: [{ n: 0 }] });
+    provider.scope = { resolve: () => uninstalled };
     await assert.rejects(
       provider.inspectPartialOrderRefund(input),
-      /unsupported/,
+      /authority unavailable/,
     );
     assert.equal(requests.length, 2);
     provider.gateway = "stripe";
@@ -837,4 +840,76 @@ test("executable partial refund projection never accepts browser amounts, accoun
     { inspection_id: "bad" },
   ])
     assert.throws(() => parse({ ...b, ...patch }));
+});
+
+test("regional partial refund execution explicitly refuses live pins and multi-command attempts before network", async () => {
+  const {
+    MerchantMoyasarProvider,
+    MerchantIyzicoProvider,
+  } = require("./.medusa/server/src/modules/merchant-payments/service.js");
+  for (const [Provider, gateway] of [
+    [MerchantMoyasarProvider, "moyasar"],
+    [MerchantIyzicoProvider, "iyzico"],
+  ]) {
+    const p = Object.create(Provider.prototype);
+    p.gateway = gateway;
+    p.scope = {
+      resolve: () => {
+        throw Error("unexpected database access");
+      },
+    };
+    p.bound = async () => ({
+      binding: { pin: { environment: "live", amount_minor: "2200" } },
+      data: {},
+    });
+    const input = {
+      data: {},
+      target: { command_id: "mpfr_" + "a".repeat(64), amount_minor: 1100 },
+      prior: [],
+    };
+    await assert.rejects(
+      p.submitPartialOrderRefund(input),
+      /original test command/,
+    );
+    await assert.rejects(
+      p.inspectPartialOrderRefund(input),
+      /original test command/,
+    );
+    p.bound = async () => ({
+      binding: { pin: { environment: "test", amount_minor: "2200" } },
+      data: {},
+    });
+    await assert.rejects(
+      p.submitPartialOrderRefund({ ...input, prior: [input.target] }),
+      /original test command/,
+    );
+  }
+});
+
+test("regional partial refund installer rejects unknown confirmation definitions without changing money authority", async () => {
+  const {
+    installRegionalPartialRefundGuards: install,
+  } = require("./.medusa/server/src/lib/order-operations/regional-partial-refund-install.js");
+  await assert.rejects(
+    install({ isTransaction: false }),
+    /Transaction required/,
+  );
+  const calls = [];
+  const trx = (name) => ({
+    first: async () =>
+      name === "merchant_partial_refund_install" ? { version: 1 } : null,
+  });
+  trx.isTransaction = true;
+  trx.raw = async (sql) => {
+    calls.push(sql);
+    return { rows: [{ definition: "unknown financial guard" }] };
+  };
+  await assert.rejects(
+    install(trx),
+    /Known original command confirmation guard required/,
+  );
+  assert.equal(
+    calls.some((sql) => /create or replace|insert into/i.test(sql)),
+    false,
+  );
 });

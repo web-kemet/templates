@@ -1,6 +1,6 @@
 # Executable inspected-unit partial refunds — Stripe isolated staging
 
-This adds real application execution (against synthetic Stripe HTTP in local acceptance), not merely a preview. **Not production-ready or live-provider-verified.** Iyzico, Moyasar and NOWPayments partial-refund execution remain unsupported/fail-closed. Do not route those payments through Stripe as a substitute.
+This adds real application execution (against synthetic Stripe HTTP in local acceptance), not merely a preview. **Not production-ready or live-provider-verified.** Iyzico and Moyasar now have a separately installed [bounded regional extension](REGIONAL-PARTIAL-REFUNDS.md), with one command per payment and stricter receipt-less uncertainty handling. NOWPayments partial-refund execution remains unsupported/fail-closed. Do not route those payments through Stripe as a substitute.
 
 ## Supported contract
 
@@ -49,4 +49,4 @@ Native `native-partial-refunds.cjs`: original signed/captured Stripe checkout; s
 
 Production-dashboard synthetic-admin browser suite: EN/AR/TR amount/confirmation, wrong-password rejection, stale-page rejection without second reservation, pending financial history and original-provider reconciliation. Turkish no-JavaScript execution/reconciliation also passes. Browser admin and provider HTTP are synthetic, not actual provider or deployed authentication acceptance.
 
-Still open: iyzico/Moyasar partial execution and gateway-specific evidence, general tax/discount allocation, shipping refunds, delivery-after-refund support, audited operational recovery of undispatched reservations, customer-facing financial statuses/notifications, and deployed/provider/security/load/recovery verification. No accounts, keys or decisions are required from the user for continued local implementation.
+Still open beyond the [regional extension](REGIONAL-PARTIAL-REFUNDS.md): repeated regional partial commands and receipt-less automated recovery, general tax/discount allocation, shipping refunds, delivery-after-refund support, audited operational recovery of undispatched reservations, customer-facing financial statuses/notifications, and deployed/provider/security/load/recovery verification. No accounts, keys or decisions are required from the user for continued local implementation.

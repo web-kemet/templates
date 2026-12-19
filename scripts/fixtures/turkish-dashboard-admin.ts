@@ -266,6 +266,8 @@ export async function admin<T = any>(
       execution_enabled: false,
       execution_available:
         state.financial === true && !state.partial_refunds?.length,
+      provider_id: state.gateway || "pp_stripe_stripe",
+      refund_command_limit: state.gateway ? 1 : 99,
       refund_revision: String(
         (state.events?.length || 0) + (state.restocks?.length || 0),
       ).repeat(64),
@@ -283,7 +285,10 @@ export async function admin<T = any>(
     path.startsWith("/merchant-returns/order_returnFixture")
   ) {
     const file = process.cwd() + "/return-state.json";
-    let state: {events:any[];restocks:any[];partial_refunds?:any[]} = { events: [], restocks: [] };
+    let state: { events: any[]; restocks: any[]; partial_refunds?: any[] } = {
+      events: [],
+      restocks: [],
+    };
     try {
       state = JSON.parse(await readFile(file, "utf8"));
     } catch {}

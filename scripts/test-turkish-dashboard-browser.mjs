@@ -526,6 +526,55 @@ try {
       1,
     );
   }
+  for (const locale of ["en", "ar", "tr"])
+    for (const [gateway, name] of [
+      ["pp_iyzico_iyzico", "iyzico"],
+      ["pp_moyasar_moyasar", "Moyasar"],
+    ]) {
+      await writeFile(
+        resolve(temp, "return-state.json"),
+        JSON.stringify({
+          events: [
+            {
+              id: "mret_" + "a".repeat(64),
+              request_id: "a".repeat(32),
+              action: "inspect",
+              items: [
+                {
+                  line_item_id: "ordli_returnFixture",
+                  quantity: 2,
+                  restockable: 0,
+                  damaged: 2,
+                },
+              ],
+              created_at: "2026-12-09T00:00:00Z",
+            },
+          ],
+          restocks: [],
+          financial: true,
+          gateway,
+        }),
+      );
+      await page.goto(
+        origin +
+          `/${locale}/orders/returns/refund-preview?order_id=order_returnFixture&inspection_id=mret_` +
+          "a".repeat(64),
+      );
+      await expect(
+        page.locator("[data-partial-refund-provider]"),
+      ).toContainText(name);
+      await expect(page.locator("[data-regional-refund-limit]")).toBeVisible();
+      let form = page.locator("[data-partial-refund-execute]");
+      await form.locator("[name=password]").fill("synthetic-owner");
+      await form.locator("[name=confirmation]").check();
+      await form.locator("button").click();
+      await expect(page).toHaveURL(/result=refund_status/);
+      form = page.locator("[data-partial-refund-reconcile]");
+      await form.locator("[name=password]").fill("synthetic-owner");
+      await form.locator("[name=confirmation]").check();
+      await form.locator("button").click();
+      await expect(page).toHaveURL(/result=refund_finished/);
+    }
   for (const locale of ["en", "ar", "tr"]) {
     await writeFile(
       resolve(temp, "review-state.json"),

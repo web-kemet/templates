@@ -136,11 +136,21 @@ export async function projectPartialRefundPreview(
     inspection_id: inspectionId,
     revision,
     ...allocation,
+    provider_id: original.payment.provider_id,
+    refund_command_limit:
+      original.payment.provider_id === "pp_stripe_stripe" ? 99 : 1,
     shipping_refund_minor: "0",
     execution_enabled: false as const,
     execution_available:
       process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED === "true" &&
-      original.payment.provider_id === "pp_stripe_stripe" &&
+      (original.payment.provider_id === "pp_stripe_stripe" ||
+        (!!(await trx("merchant_regional_partial_refund_install").first()) &&
+          reserved.length === 0 &&
+          ["pp_iyzico_iyzico", "pp_moyasar_moyasar"].includes(
+            original.payment.provider_id,
+          ) &&
+          (original.payment.provider_id !== "pp_iyzico_iyzico" ||
+            !!original.pin.configuration.refundIp))) &&
       nativeLines.every(
         (l) => Number(l.shipped_quantity) === Number(l.quantity),
       ) &&

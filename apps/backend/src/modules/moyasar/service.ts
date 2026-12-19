@@ -331,10 +331,11 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
     return { data: session };
   }
 
-  async refundPayment({
-    amount,
-    data,
-  }: RefundPaymentInput): Promise<RefundPaymentOutput> {
+  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
+    const result = await this.refundPaymentWithReceipt(input);
+    return { data: result.data };
+  }
+  async refundPaymentWithReceipt({ amount, data }: RefundPaymentInput) {
     const session = this.sessionData(data),
       payment = await this.requirePayment(session.payment_id);
     this.requireMatch(payment, session);
@@ -355,7 +356,15 @@ export class MoyasarProviderService extends AbstractPaymentProvider<MoyasarOptio
         MedusaError.Types.NOT_ALLOWED,
         "Moyasar refund not confirmed; do not retry blindly",
       );
-    return { data: session };
+    return {
+      data: session,
+      receipt: {
+        payment_id: refunded.id,
+        amount_minor: String(minor),
+        currency: refunded.currency.toLowerCase(),
+        captured_minor: String(refunded.amount),
+      },
+    };
   }
 
   async retrievePayment({

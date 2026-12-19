@@ -128,7 +128,11 @@ async function binding(scope: MedusaContainer, id: string) {
   ]);
   await authority(db);
   const p = r.baseline.funding.payment;
-  if (p.provider_id !== "pp_stripe_stripe")
+  if (
+    !["pp_stripe_stripe", "pp_iyzico_iyzico", "pp_moyasar_moyasar"].includes(
+      p.provider_id,
+    )
+  )
     throw Error("Partial refund provider unsupported");
   const prior = await db("merchant_partial_refund")
     .where({ order_id: r.order_id })
@@ -170,7 +174,9 @@ async function inspect(scope: MedusaContainer, id: string) {
     ) ||
     typeof result.reference !== "string" ||
     (result.state === "succeeded" &&
-      !/^re_[A-Za-z0-9]+$/.test(result.reference))
+      !/^(re_[A-Za-z0-9]+|iyzrf_[a-f0-9]{64}|moyrf_[a-f0-9]{64})$/.test(
+        result.reference,
+      ))
   )
     throw Error("Invalid command refund evidence");
   return result;
