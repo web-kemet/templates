@@ -571,3 +571,27 @@ test("physical return projection rejects stock, money, duplicate and invalid ins
     "inspect",
   );
 });
+
+test("return restock commands accept only original inspection identity, never stock or money amounts", () => {
+  const {
+    returnRestockCommand: parse,
+  } = require("./.medusa/server/src/lib/order-operations/policy.js");
+  const b = {
+    inspection_id: "mret_" + "a".repeat(64),
+    revision: "b".repeat(64),
+    command_id: "c".repeat(32),
+    password: "synthetic",
+    mfa_code: "",
+    confirmation: "restock_inspected_restorable_units_original_point",
+  };
+  assert.equal(parse(b).inspection_id, b.inspection_id);
+  for (const patch of [
+    { quantity: 1 },
+    { location_id: "loc_other" },
+    { amount: 1 },
+    { inspection_id: "mret_bad" },
+    { confirmation: "record_physical_return_no_money_or_stock" },
+    { revision: "bad" },
+  ])
+    assert.throws(() => parse({ ...b, ...patch }));
+});

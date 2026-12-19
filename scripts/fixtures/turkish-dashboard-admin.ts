@@ -213,6 +213,90 @@ export async function admin<T = any>(
     } as T;
   }
   if (
+    path === "/merchant-returns" ||
+    path.startsWith("/merchant-returns/order_returnFixture")
+  ) {
+    const file = process.cwd() + "/return-state.json";
+    let state = { events: [] as any[], restocks: [] as any[] };
+    try {
+      state = JSON.parse(await readFile(file, "utf8"));
+    } catch {}
+    const revision = String(state.events.length + state.restocks.length).repeat(
+      64,
+    );
+    if (body) {
+      if (body.password !== "synthetic-owner" || body.revision !== revision)
+        throw new AdminError(409);
+      if (path.endsWith("/restock")) {
+        if (
+          body.confirmation !==
+            "restock_inspected_restorable_units_original_point" ||
+          !state.events.some(
+            (e) => e.id === body.inspection_id && e.action === "inspect",
+          ) ||
+          state.restocks.some((r) => r.inspection_id === body.inspection_id)
+        )
+          throw new AdminError(409);
+        state.restocks.push({
+          id: "mrst_fixture",
+          inspection_id: body.inspection_id,
+          created_at: "2026-12-09T00:00:00Z",
+        });
+      } else {
+        const prior = state.events
+          .filter((e) => e.request_id === body.request_id)
+          .at(-1);
+        if (
+          body.confirmation !== "record_physical_return_no_money_or_stock" ||
+          (body.action === "request"
+            ? !!prior
+            : ["approve", "reject"].includes(body.action)
+              ? prior?.action !== "request"
+              : prior?.action !== "approve") ||
+          body.items.some(
+            (i: any) =>
+              !Number.isInteger(i.quantity) ||
+              i.quantity < 1 ||
+              i.quantity > 2 ||
+              (body.action === "inspect" &&
+                (i.restockable + i.damaged !== i.quantity ||
+                  i.restockable < 0 ||
+                  i.damaged < 0)),
+          )
+        )
+          throw new AdminError(409);
+        state.events.push({
+          id: "mret_" + String(state.events.length).repeat(64),
+          request_id: body.request_id,
+          action: body.action,
+          items: body.items,
+          created_at: "2026-12-09T00:00:00Z",
+        });
+      }
+      await writeFile(file, JSON.stringify(state));
+      return { replay: false } as T;
+    }
+    return {
+      orders: [
+        {
+          id: "order_returnFixture",
+          display_id: 504,
+          revision,
+          lines: [
+            {
+              line_item_id: "ordli_returnFixture",
+              title: "Synthetic return item",
+              shipped_quantity: 2,
+            },
+          ],
+          events: state.events,
+          restocks: state.restocks,
+        },
+      ],
+      restock_execution_enabled: true,
+    } as T;
+  }
+  if (
     path === "/merchant-order-reviews" ||
     path === "/merchant-order-reviews/moor_" + "a".repeat(32) + "/decision"
   ) {

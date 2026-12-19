@@ -137,6 +137,11 @@ export default defineMiddlewares({
       method: "POST",
       bodyParser: { sizeLimit: "20kb" },
     },
+    {
+      matcher: "/admin/merchant-returns/:id/restock",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
     { matcher: "/admin/*", middlewares: [merchantSessionFence] },
     {
       matcher: "/auth/token/refresh",

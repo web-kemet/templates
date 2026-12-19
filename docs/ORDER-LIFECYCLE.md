@@ -62,3 +62,5 @@ No real customer delivery, deployed HTTP ownership, distributed runtime/load, pr
 Selected shipping now also supports explicitly enrolled conventional captured test merchant payments: [installation and evidence](CONVENTIONAL-SHIPPING.md). This does not broaden return or partial-refund authority.
 
 Physical return request/approval/rejection/inspection records are now available behind a separate staging flag: [contract and limitations](PHYSICAL-RETURNS.md). These records do not yet restock or refund; active returns block the incompatible existing full-refund path. Full lifecycle delivery remains incomplete.
+
+Inspected restockable units now have a separate [exactly-once original-point restock action](RETURN-RESTOCKING.md), behind explicit installation and execution flags. Damaged units never increase stock. Return inspection by itself remains non-executing. Partial refunds and customer lifecycle notifications remain unfinished.

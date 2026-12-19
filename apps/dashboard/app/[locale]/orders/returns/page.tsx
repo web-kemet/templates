@@ -9,9 +9,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { referrer: "same-origin" as const };
 const labels = {
   en: {
+    restock: "Restock inspected units at original point",
+    restocked: "Restocked",
     title: "Physical returns",
     notice:
-      "Record requests, decisions and receipt inspection only. This does not refund or restock inventory.",
+      "Record requests, decisions and receipt inspection only. These records do not refund or restock inventory. Use the separate confirmed restock action after inspection.",
     request: "Request return",
     approve: "Approve",
     reject: "Reject",
@@ -29,9 +31,11 @@ const labels = {
     inspectState: "Inspected",
   },
   tr: {
+    restock: "Kontrol edilen birimleri ilk gönderim noktasında stokla",
+    restocked: "Stoklandı",
     title: "Fiziksel iadeler",
     notice:
-      "Yalnızca talep, karar ve teslim alma kontrolünü kaydeder. Para iadesi yapmaz veya stoku artırmaz.",
+      "Yalnızca talep, karar ve teslim alma kontrolünü kaydeder. Bu kayıtlar para iadesi yapmaz veya stoku artırmaz. Kontrolden sonra ayrı stoklama işlemini onaylayın.",
     request: "İade talebi oluştur",
     approve: "Onayla",
     reject: "Reddet",
@@ -49,9 +53,11 @@ const labels = {
     inspectState: "Kontrol edildi",
   },
   ar: {
+    restock: "إعادة تخزين الوحدات المفحوصة في نقطة الشحن الأصلية",
+    restocked: "تمت إعادة التخزين",
     title: "المرتجعات الفعلية",
     notice:
-      "تسجيل الطلب والقرار وفحص الاستلام فقط. لا تُنفّذ استردادًا ماليًا أو زيادة في المخزون.",
+      "تسجيل الطلب والقرار وفحص الاستلام فقط. هذه السجلات لا تُنفّذ استردادًا ماليًا أو زيادة في المخزون. أكّد إجراء إعادة التخزين المنفصل بعد الفحص.",
     request: "طلب إرجاع",
     approve: "موافقة",
     reject: "رفض",
@@ -88,6 +94,7 @@ type Order = {
   revision: string;
   lines: { line_item_id: string; title: string; shipped_quantity: number }[];
   events: Event[];
+  restocks: { id: string; inspection_id: string; created_at: string }[];
 };
 export default async function Page({
   params,
@@ -100,7 +107,7 @@ export default async function Page({
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
   const t = labels[locale];
-  let data: { orders: Order[] } | undefined;
+  let data: { orders: Order[]; restock_execution_enabled: boolean } | undefined;
   try {
     data = await admin("/merchant-returns");
   } catch {}
@@ -137,6 +144,25 @@ export default async function Page({
         action,
         items,
         request_id: form.get("request_id"),
+        revision: form.get("revision"),
+        command_id: form.get("command_id"),
+        confirmation: form.get("confirmation"),
+        password: form.get("password"),
+        mfa_code: form.get("mfa_code") || "",
+      });
+      ok = true;
+    } catch {}
+    redirect(`/${locale}/orders/returns?result=${ok ? "saved" : "reload"}`);
+  }
+  async function restock(form: FormData) {
+    "use server";
+    await requireMerchant(locale);
+    let ok = false;
+    try {
+      const id = String(form.get("order_id"));
+      if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
+      await admin(`/merchant-returns/${id}/restock`, {
+        inspection_id: form.get("inspection_id"),
         revision: form.get("revision"),
         command_id: form.get("command_id"),
         confirmation: form.get("confirmation"),
@@ -196,7 +222,7 @@ export default async function Page({
             <form action={submit} className="space-y-3">
               {identity(o, randomBytes(16).toString("hex"), [])}
               <input type="hidden" name="action" value="request" />
-              <select name="line_item_id">
+              <select name="line_item_id" aria-label={t.request}>
                 {o.lines.map((l) => (
                   <option key={l.line_item_id} value={l.line_item_id}>
                     {l.title} · {l.shipped_quantity}
@@ -215,6 +241,58 @@ export default async function Page({
               </label>
               <MerchantSubmit>{t.request}</MerchantSubmit>
             </form>
+            {o.events
+              .filter((e) => e.action === "inspect")
+              .map((e) => (
+                <section key={`restock_${e.id}`}>
+                  {o.restocks.some((r) => r.inspection_id === e.id) ? (
+                    <p role="status">{t.restocked}</p>
+                  ) : data.restock_execution_enabled &&
+                    e.items.some((i) => (i.restockable || 0) > 0) ? (
+                    <form
+                      action={restock}
+                      className="space-y-3"
+                      data-return-restock="true"
+                    >
+                      <input type="hidden" name="order_id" value={o.id} />
+                      <input type="hidden" name="inspection_id" value={e.id} />
+                      <input type="hidden" name="revision" value={o.revision} />
+                      <input
+                        type="hidden"
+                        name="command_id"
+                        value={randomBytes(16).toString("hex")}
+                      />
+                      <label>
+                        {message(locale, "returnPassword")}
+                        <input
+                          type="password"
+                          name="password"
+                          required
+                          autoComplete="current-password"
+                        />
+                      </label>
+                      <label>
+                        MFA
+                        <input
+                          name="mfa_code"
+                          inputMode="numeric"
+                          pattern="[0-9]{6,8}"
+                        />
+                      </label>
+                      <label>
+                        <input
+                          name="confirmation"
+                          type="checkbox"
+                          required
+                          value="restock_inspected_restorable_units_original_point"
+                        />
+                        {t.restock}
+                      </label>
+                      <MerchantSubmit>{t.restock}</MerchantSubmit>
+                    </form>
+                  ) : null}
+                </section>
+              ))}
             {o.events.map((e) => (
               <section key={e.id}>
                 <p>
@@ -292,7 +370,7 @@ export default async function Page({
                     </>
                   ) : (
                     <>
-                      <select name="action">
+                      <select name="action" aria-label={t.confirm}>
                         <option value="approve">{t.approve}</option>
                         <option value="reject">{t.reject}</option>
                       </select>

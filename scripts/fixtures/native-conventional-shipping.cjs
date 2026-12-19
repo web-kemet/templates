@@ -367,11 +367,130 @@ module.exports = async function ({ container, orderId }) {
           .resolve(ContainerRegistrationKeys.PG_CONNECTION)
           .raw("truncate merchant_return_event"),
       );
+      process.env.MERCHANT_RETURN_RESTOCK_ENABLED = "true";
+      const { restockReturn } = lib("returns");
+      const inspection = await trx("merchant_return_event")
+        .where({ order_id: orderId, action: "inspect" })
+        .first();
+      const restock = {
+        inspection_id: inspection.id,
+        revision: await revision(),
+        command_id: "e".repeat(32),
+        password: "synthetic-only",
+        mfa_code: "",
+        confirmation: "restock_inspected_restorable_units_original_point",
+      };
+      await rejectSafe((sc) => restockReturn(sc, actor, orderId, restock));
+      await trx("merchant_return_restock_install")
+        .insert({ version: 1 })
+        .onConflict("version")
+        .ignore();
+      // Damaged-only inspection never grants a stock increment.
+      await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make("approve", items, "d".repeat(32)),
+      );
+      const damaged = await recordReturn(
+        scope,
+        actor,
+        orderId,
+        await make(
+          "inspect",
+          [{ ...items[0], restockable: 0, damaged: 1 }],
+          "d".repeat(32),
+        ),
+      );
+      await rejectSafe(async (sc) =>
+        restockReturn(sc, actor, orderId, {
+          ...restock,
+          inspection_id: damaged.id,
+          revision: await revision(),
+        }),
+      );
+      restock.revision = await revision();
+      // A journal without its stock update must fail at the deferred commit barrier.
+      await rejectSafe(async (sc) => {
+        const nested = sc.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        await nested("merchant_return_restock").insert({
+          id: "untrusted",
+          order_id: orderId,
+          inspection_id: inspection.id,
+          actor_id: actor,
+          command_id: restock.command_id,
+          revision: restock.revision,
+          effect: "[]",
+          transaction_id: 0,
+          created_at: new Date(),
+        });
+        await nested.raw("set constraints all immediate");
+      });
+      await rejectSafe(async (sc) => {
+        await restockReturn(sc, actor, orderId, restock);
+        throw Error("synthetic restock crash");
+      });
+      assert.equal(
+        Number(
+          (
+            await trx("merchant_return_restock")
+              .where({ order_id: orderId })
+              .count("* as n")
+              .first()
+          ).n,
+        ),
+        0,
+      );
+      const stocked = await restockReturn(scope, actor, orderId, restock);
+      await trx.raw("set constraints all immediate");
+      assert.equal(
+        (await restockReturn(scope, actor, orderId, restock)).replay,
+        true,
+      );
+      await rejectSafe((sc) =>
+        restockReturn(sc, actor, orderId, {
+          ...restock,
+          command_id: "f".repeat(32),
+          revision: "0".repeat(64),
+        }),
+      );
+      assert.equal(
+        Number(
+          (await trx("inventory_level").where({ id: level.id }).first())
+            .stocked_quantity,
+        ),
+        Number(level.stocked_quantity) - 1,
+      );
+      assert.equal(
+        Number(
+          (
+            await trx("merchant_return_stock_effect")
+              .where({ restock_id: stocked.id })
+              .count("* as n")
+              .first()
+          ).n,
+        ),
+        1,
+      );
+      await rejectSafe((sc) =>
+        sc
+          .resolve(
+            ContainerRegistrationKeys.PG_CONNECTION,
+          )("merchant_return_restock")
+          .where({ id: stocked.id })
+          .update({ effect: "[]" }),
+      );
+      process.env.MERCHANT_RETURN_RESTOCK_ENABLED = "false";
+      assert.equal(
+        (await restockReturn(scope, actor, orderId, restock)).replay,
+        true,
+      );
+      process.env.MERCHANT_RETURN_RESTOCK_ENABLED = "true";
       throw Error("physical return acceptance rollback");
     }),
     /physical return acceptance rollback/,
   );
   console.log(
-    "Native physical returns PASS: bounded requests, approval/rejection, exactly-once inspection, immutable journal; no inventory or payment effects. Native conventional selected shipping PASS: original captured/pinned merchant payment -> atomic enrollment + selected quantity -> residual reservation -> second shipment; crash/duplicate/stale/over/tamper rejection; disabled new commands preserve history/replay; payment/captures/transactions unchanged.",
+    "Native physical returns PASS: bounded requests, approval/rejection, exactly-once inspection, immutable journal; exactly-once original-point restocking, damaged-only rejection, deferred missing-effect/crash rollback, disabled replay; no payment effects. Native conventional selected shipping PASS: original captured/pinned merchant payment -> atomic enrollment + selected quantity -> residual reservation -> second shipment; crash/duplicate/stale/over/tamper rejection; disabled new commands preserve history/replay; payment/captures/transactions unchanged.",
   );
 };

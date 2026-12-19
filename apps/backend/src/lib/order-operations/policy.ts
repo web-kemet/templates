@@ -235,3 +235,28 @@ export function returnCommand(raw: unknown) {
       .sort((a, b) => a.line_item_id.localeCompare(b.line_item_id)),
   };
 }
+
+export function returnRestockCommand(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Invalid restock");
+  const b = raw as Record<string, unknown>;
+  if (
+    Object.keys(b).sort().join() !==
+      "command_id,confirmation,inspection_id,mfa_code,password,revision" ||
+    b.confirmation !== "restock_inspected_restorable_units_original_point" ||
+    typeof b.inspection_id !== "string" ||
+    !/^mret_[a-f0-9]{64}$/.test(b.inspection_id)
+  )
+    throw Error("Explicit original-point restock confirmation required");
+  return {
+    ...orderOperationCommand({
+      password: b.password,
+      mfa_code: b.mfa_code,
+      revision: b.revision,
+      command_id: b.command_id,
+      kind: "fulfill",
+      confirmation: "request_review_only_no_execution",
+    }),
+    inspection_id: b.inspection_id,
+  };
+}

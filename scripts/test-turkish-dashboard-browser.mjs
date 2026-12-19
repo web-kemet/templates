@@ -194,6 +194,7 @@ try {
     ["orders/lifecycle", "Teslimat onayı"],
     ["orders/shipments", "Seçili ürün gönderileri"],
     ["orders/reviews", "Sipariş inceleme kararları"],
+    ["orders/returns", "Fiziksel iadeler"],
     ["payments", "Ödemeler ve faturalama"],
     ["payments/connection", "Ödeme hesabı bağlantısı"],
     ["payments/setup/stripe", "Stripe"],
@@ -420,6 +421,61 @@ try {
     await page.locator("[name=confirmation]").check();
     await page.locator("main form button").click();
     await expect(page.locator("main form")).toHaveCount(0);
+  }
+  for (const locale of ["en", "ar", "tr"]) {
+    await writeFile(
+      resolve(temp, "return-state.json"),
+      JSON.stringify({ events: [], restocks: [] }),
+    );
+    await page.goto(origin + `/${locale}/orders/returns`);
+    let form = page.locator("main form").first();
+    await form.locator("[name=quantity]").fill("2");
+    await form.locator("[name=password]").fill("wrong");
+    await form.locator("[name=confirmation]").check();
+    await form.locator("button").click();
+    await expect(page).toHaveURL(/result=reload/);
+    form = page.locator("main form").first();
+    await form.locator("[name=quantity]").fill("2");
+    await form.locator("[name=password]").fill("synthetic-owner");
+    await form.locator("[name=confirmation]").check();
+    await form.locator("button").click();
+    await expect(page).toHaveURL(/result=saved/);
+    const stale = await context.newPage();
+    await stale.goto(page.url());
+    form = page
+      .locator("main form")
+      .filter({ has: page.locator("select[name=action]") });
+    await form.locator("[name=password]").fill("synthetic-owner");
+    await form.locator("[name=confirmation]").check();
+    await form.locator("button").click();
+    await expect(
+      page.locator("[name=restockable_ordli_returnFixture]"),
+    ).toHaveCount(1);
+    const staleForm = stale
+      .locator("main form")
+      .filter({ has: stale.locator("select[name=action]") });
+    await staleForm.locator("[name=password]").fill("synthetic-owner");
+    await staleForm.locator("[name=confirmation]").check();
+    await staleForm.locator("button").click();
+    await expect(stale).toHaveURL(/result=reload/);
+    await stale.close();
+    form = page
+      .locator("main form")
+      .filter({ has: page.locator("[name=restockable_ordli_returnFixture]") });
+    await form.locator("[name=restockable_ordli_returnFixture]").fill("1");
+    await form.locator("[name=damaged_ordli_returnFixture]").fill("1");
+    await form.locator("[name=password]").fill("synthetic-owner");
+    await form.locator("[name=confirmation]").check();
+    await form.locator("button").click();
+    form = page.locator("[data-return-restock]");
+    await expect(form).toHaveCount(1);
+    await form.locator("[name=password]").fill("synthetic-owner");
+    await form.locator("[name=confirmation]").check();
+    await form.locator("button").click();
+    await expect(page.locator("[data-return-restock]")).toHaveCount(0);
+    await expect(page.locator("main [role=status]").last()).toContainText(
+      { en: "Restocked", tr: "Stoklandı", ar: "تمت إعادة التخزين" }[locale],
+    );
   }
   for (const locale of ["en", "ar", "tr"]) {
     await writeFile(

@@ -179,3 +179,5 @@ Order lifecycle: [native manual delivery confirmation](docs/ORDER-LIFECYCLE.md) 
 Conventional captured merchant-payment selected shipping (isolated staging): [contract, explicit installation and local acceptance](docs/CONVENTIONAL-SHIPPING.md). Returns/partial refunds and deployed acceptance remain unfinished.
 
 Physical return request/decision/inspection records: [staging-only contract](docs/PHYSICAL-RETURNS.md). Inspection does not yet execute stock or money changes.
+
+Inspected returns can now be [restocked exactly once at the original shipping point](docs/RETURN-RESTOCKING.md) through a separate staging-only confirmed action. Partial refunds, customer lifecycle notification integration and deployment verification remain open.

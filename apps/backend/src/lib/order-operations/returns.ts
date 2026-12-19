@@ -1,7 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { orderOperationsInstalled, returnCommand } from "./policy";
+import {
+  orderOperationsInstalled,
+  returnCommand,
+  returnRestockCommand,
+} from "./policy";
 const db = (scope: MedusaContainer) =>
   scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
 function enabled() {
@@ -37,12 +41,17 @@ export async function readReturns(scope: MedusaContainer) {
       const revision = (
         await trx.raw("select merchant_return_revision(?) revision", [order.id])
       ).rows[0].revision;
-      result.push({ ...order, lines, events, revision });
+      const restocks = await trx("merchant_return_restock")
+        .where({ order_id: order.id })
+        .select("id", "inspection_id", "created_at")
+        .orderBy("created_at");
+      result.push({ ...order, lines, events, revision, restocks });
     }
     return {
       orders: result,
       physical_record_only: true,
-      restock_execution_enabled: false,
+      restock_execution_enabled:
+        process.env.MERCHANT_RETURN_RESTOCK_ENABLED === "true",
     };
   });
 }
@@ -89,5 +98,57 @@ export async function recordReturn(
       })
       .returning("id");
     return { id: event.id, replay: false };
+  });
+}
+
+export async function restockReturn(
+  scope: MedusaContainer,
+  actor: string,
+  id: string,
+  raw: unknown,
+) {
+  enabled();
+  const c = returnRestockCommand(raw);
+  if (!/^user_[A-Za-z0-9]+$/.test(actor) || !/^order_[A-Za-z0-9]+$/.test(id))
+    throw Error("Invalid restock identity");
+  return db(scope).transaction(async (trx) => {
+    await trx.raw(
+      `set local lock_timeout='5s';set local statement_timeout='30000ms';select pg_advisory_xact_lock(76124101);lock table inventory_level,stock_location,merchant_return_event,merchant_return_restock,merchant_return_stock_effect,merchant_order_refund,"order",order_item in share row exclusive mode`,
+    );
+    const prior = await trx("merchant_return_restock")
+      .where({ order_id: id, command_id: c.command_id })
+      .first();
+    if (prior) {
+      if (
+        prior.revision !== c.revision ||
+        prior.inspection_id !== c.inspection_id
+      )
+        throw Error("Restock command identity conflict");
+      return { id: prior.id, replay: true };
+    }
+    if (process.env.MERCHANT_RETURN_RESTOCK_ENABLED !== "true")
+      throw Error("Return restocking unavailable");
+    const guards = await trx.raw(
+      "select count(*)::integer n from pg_trigger where not tgisinternal and tgenabled='O' and tgname in ('merchant_return_stock_check','merchant_return_stock_guard','merchant_return_inventory_truncate','merchant_return_restock_begin')",
+    );
+    if (guards.rows[0].n !== 6) throw Error("Restock guards unavailable");
+    const [r] = await trx("merchant_return_restock")
+      .insert({
+        id: "database-assigned",
+        order_id: id,
+        inspection_id: c.inspection_id,
+        actor_id: actor,
+        command_id: c.command_id,
+        revision: c.revision,
+        effect: JSON.stringify([]),
+        transaction_id: 0,
+        created_at: new Date(),
+      })
+      .returning("*");
+    await trx.raw(
+      `update inventory_level l set stocked_quantity=e.stocked_quantity,raw_stocked_quantity=e.raw_stocked_quantity,updated_at=e.updated_at from jsonb_populate_recordset(null::inventory_level,(select jsonb_agg(v->'after') from merchant_return_restock r,jsonb_array_elements(r.effect) v where r.id=?)) e where l.id=e.id`,
+      [r.id],
+    );
+    return { id: r.id, replay: false };
   });
 }
