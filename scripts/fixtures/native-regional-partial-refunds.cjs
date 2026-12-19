@@ -17,6 +17,182 @@ module.exports = async function ({
   const { recordReturn } = lib("returns"),
     { admitPartialRefund, executePartialRefund, reconcilePartialRefund } =
       lib("partial-refund");
+  const lifecycleCutoff = new Date().toISOString();
+  async function checkLifecycle(lose = false) {
+    const { dispatchLifecycleEmail, lifecycleEventSql } = require(
+      base + "/lib/customer-lifecycle-email.js",
+    );
+    const settings = {
+      MERCHANT_EMAIL_PROVIDER: "brevo",
+      CUSTOMER_LIFECYCLE_EMAIL_ENABLED: "true",
+      CUSTOMER_LIFECYCLE_EMAIL_START_AT: lifecycleCutoff,
+      ORDER_SHIPMENT_EMAIL_ENABLED: "false",
+      ORDER_REFUND_EMAIL_ENABLED: "false",
+      ORDER_EMAIL_STORE_NAME: "Synthetic native store",
+      BREVO_API_KEY: "synthetic-native-email-only",
+      MERCHANT_EMAIL_FROM: "sender@example.test",
+    };
+    const prior = Object.fromEntries(
+        Object.keys(settings).map((k) => [k, process.env[k]]),
+      ),
+      oldFetch = globalThis.fetch;
+    const events = (
+      await db.raw(
+        `with e as (${lifecycleEventSql}) select e.*,o.email,o.display_id,o.currency_code from e join "order" o on o.id=e.order_id where e.event_at>=? and o.no_notification=false and o.is_draft_order=false and o.deleted_at is null and not exists(select 1 from customer_lifecycle_notice n where n.id=e.id)`,
+        [lifecycleCutoff],
+      )
+    ).rows;
+    // Exercise the actual event query against native refund records, changing only
+    // the read projection: no invalid monetary row is written into the ledger.
+    for (const status of ["pending", "failed", "canceled", "succeeded"]) {
+      const projected = lifecycleEventSql.replace(
+        "from refund r join",
+        "from (select (jsonb_populate_record(null::refund,to_jsonb(f)||jsonb_build_object('status',?::text))).* from refund f) r join",
+      );
+      const rows = (
+        await db.raw(
+          `select * from (${projected}) e where e.kind='refund_recorded'`,
+          [status],
+        )
+      ).rows;
+      assert.equal(
+        rows.length,
+        status === "succeeded"
+          ? Number(
+              (
+                await db("refund")
+                  .whereNull("deleted_at")
+                  .count("* as n")
+                  .first()
+              ).n,
+            )
+          : 0,
+      );
+    }
+    let sends = 0;
+    const bodies = [];
+    Object.assign(process.env, settings);
+    try {
+      globalThis.fetch = async (url, options) => {
+        if (url !== "https://api.brevo.com/v3/smtp/email")
+          return oldFetch(url, options);
+        const body = JSON.parse(options.body);
+        bodies.push(body);
+        assert.ok(
+          body.textContent.includes("This notice describes a recorded event"),
+        );
+        assert.ok(
+          body.textContent.includes(
+            "A return request is not an approval or refund",
+          ),
+        );
+        sends++;
+        if (lose && sends === 1)
+          throw Error("synthetic lifecycle email response loss");
+        return new Response("{}", { status: 201 });
+      };
+      for (let i = 0; i < events.length + 1; i++)
+        await Promise.all([
+          dispatchLifecycleEmail(container),
+          dispatchLifecycleEmail(container),
+        ]);
+      assert.equal(sends, events.length);
+      assert.equal((await dispatchLifecycleEmail(container)).state, "idle");
+      assert.equal(sends, events.length);
+      for (const event of events) {
+        const notice = await db("customer_lifecycle_notice")
+          .where({ id: event.id })
+          .first();
+        assert.equal(notice.order_id, event.order_id);
+        const native = await db("notification")
+          .where({ idempotency_key: "customer-lifecycle-v1:" + event.id })
+          .first();
+        assert.ok(native);
+        assert.equal(native.resource_id, event.order_id);
+        assert.equal(native.to, event.email);
+        assert.equal(native.provider_id, "brevo");
+        if (event.kind === "refund_recorded") {
+          assert.ok(
+            bodies.some(
+              (b) =>
+                b.subject.includes("Refund recorded") &&
+                b.textContent.includes("Order #" + event.display_id) &&
+                b.textContent.includes(event.currency_code.toUpperCase()) &&
+                b.textContent.includes(
+                  "does not guarantee bank settlement timing",
+                ),
+            ),
+          );
+        }
+        await assert.rejects(
+          db("customer_lifecycle_notice").where({ id: event.id }).del(),
+          /cannot/,
+        );
+      }
+      for (const value of orders) {
+        const journey = (
+          await db.raw(
+            `select * from (${lifecycleEventSql}) e where e.order_id=?`,
+            [value.order.id],
+          )
+        ).rows;
+        for (const kind of [
+          "sent",
+          "return_requested",
+          "return_approve",
+          "return_inspect",
+        ])
+          assert.ok(
+            journey.some((e) => e.kind === kind),
+            "Missing lifecycle event: " + kind,
+          );
+        // Shipping predates the explicit rollout cutoff: no historical shipment replay.
+        for (const event of journey.filter((e) => e.kind === "sent"))
+          assert.equal(
+            await db("customer_lifecycle_notice")
+              .where({ id: event.id })
+              .first(),
+            undefined,
+          );
+        const commands = await db("merchant_partial_refund as r")
+          .where({ "r.order_id": value.order.id })
+          .whereNotExists(
+            db("merchant_partial_refund_effect as e")
+              .select(db.raw("1"))
+              .whereRaw("e.id=r.id"),
+          )
+          .select("r.id");
+        for (const command of commands)
+          assert.equal(
+            await db("customer_lifecycle_notice")
+              .where({ id: "refund:ref_" + command.id })
+              .first(),
+            undefined,
+          );
+      }
+      if (lose && events.length)
+        assert.equal(
+          (
+            await db("customer_lifecycle_notice")
+              .whereIn(
+                "id",
+                events.map((e) => e.id),
+              )
+              .where({ state: "unknown" })
+          ).length,
+          1,
+        );
+    } finally {
+      globalThis.fetch = oldFetch;
+      for (const [k, v] of Object.entries(prior)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+    console.log(
+      "Integrated customer return/refund notices PASS: native services -> committed events -> Medusa notification -> synthetic Brevo; original order/recipient, per-event dedupe, uncertain monetary outcomes silent, lost email acknowledgement no resend.",
+    );
+  }
   let serial = 10000;
   for (let mode = 0; mode < orders.length; mode++) {
     const value = orders[mode],
@@ -199,6 +375,18 @@ module.exports = async function ({
         0,
       );
       await checkRefund("accounting_pending");
+      const { lifecycleEventSql } = require(
+        base + "/lib/customer-lifecycle-email.js",
+      );
+      assert.equal(
+        (
+          await db.raw(`select * from (${lifecycleEventSql}) e where e.id=?`, [
+            "refund:ref_" + admitted.id,
+          ])
+        ).rows.length,
+        0,
+      );
+
       await db.raw(
         "drop trigger synthetic_regional_partial_crash on merchant_partial_refund_effect;drop function synthetic_regional_partial_crash()",
       );
@@ -268,6 +456,7 @@ module.exports = async function ({
     );
     assert.deepEqual(await db("inventory_level").orderBy("id"), levels);
   }
+  await checkLifecycle();
   if (gateway === "moyasar") {
     const sequence = lib("moyasar-sequential-refund-install");
     await db.transaction(sequence.installMoyasarSequentialRefundGuards);
@@ -412,6 +601,7 @@ module.exports = async function ({
       "Native Moyasar sequential refunds PASS: explicit upgrade preserving prior receipts; remaining inspected unit refunded after original command accounted; per-command receipt chain 0->1100->2200; concurrent replay posts once; uncertain first blocks second; lost second response stays review/no retry despite aggregate; owned customer statuses and no stock/payment changes. Synthetic HTTP only.",
     );
   }
+  await checkLifecycle(true);
   setLost(null);
   console.log(
     "Native " +

@@ -1,3 +1,9 @@
+## Latest local integration checkpoint: customer return/refund notices
+
+The existing native order/return/refund fixture now consumes its actual events through the unified lifecycle worker, real Medusa notification module and synthetic Brevo HTTP. Fixed notification eligibility to require refund status `succeeded`; pending/failed/canceled refunds cannot emit a recorded-refund notice. No duplicate email worker was added.
+
+Build, repository typechecks 4/4, focused notification/email/refund tests 36/36, full native suite and production dashboard browser suite PASS. These do **not** establish a single connected storefront/dashboard browser session against the same backend, actual provider acceptance or deployment readiness. See [the checkpoint and remaining acceptance](ORDER-TO-REFUND-INTEGRATION.md). Overall estimate remains about **60%**; VPS paused and backup/rollback unverified.
+
 ## Latest local increment: optional sequential Moyasar refunds
 
 Explicit staging upgrade now permits up to 99 Moyasar commands against the original payment, only after all earlier commands have durable verified receipts and native accounting. Exact prefix/cumulative checks, original pinned credentials and one-shot dispatch remain mandatory. Lost acknowledgements remain review/no resend; iyzico stays one command. No host work or real-money activation.

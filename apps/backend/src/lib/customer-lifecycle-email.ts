@@ -39,7 +39,7 @@ export const lifecycleEventSql = `
  union all select 'delivered:'||f.id,l.order_id,'delivered',f.delivered_at,null::text from fulfillment f join order_fulfillment l on l.fulfillment_id=f.id and l.deleted_at is null where f.deleted_at is null and f.canceled_at is null and f.delivered_at is not null
  union all select 'return:'||e.id,e.order_id,'return_'||e.action,e.created_at,null::text from merchant_return_event e where e.action in ('approve','reject','inspect')
  union all select 'request:'||r.id,r.order_id,'return_requested',r.created_at,null::text from customer_return_request r
- union all select 'refund:'||r.id,l.order_id,'refund_recorded',r.created_at,coalesce(r.raw_amount->>'value',r.amount::text) from refund r join payment p on p.id=r.payment_id and p.deleted_at is null join order_payment_collection l on l.payment_collection_id=p.payment_collection_id and l.deleted_at is null where r.deleted_at is null and (select count(*) from order_payment_collection x where x.payment_collection_id=p.payment_collection_id and x.deleted_at is null)=1
+ union all select 'refund:'||r.id,l.order_id,'refund_recorded',r.created_at,coalesce(r.raw_amount->>'value',r.amount::text) from refund r join payment p on p.id=r.payment_id and p.deleted_at is null join order_payment_collection l on l.payment_collection_id=p.payment_collection_id and l.deleted_at is null where r.deleted_at is null and r.status='succeeded' and (select count(*) from order_payment_collection x where x.payment_collection_id=p.payment_collection_id and x.deleted_at is null)=1
 `;
 const labels: Record<string, [string, string]> = {
   sent: ["Shipment sent", "تم إرسال شحنة"],
