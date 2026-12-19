@@ -45,6 +45,15 @@ module.exports = async function ({ container, orderId }) {
     transactions = await db("order_transaction")
       .where({ order_id: orderId })
       .orderBy("id");
+  const owner = await db("order").where({ id: orderId }).first("customer_id");
+  async function checkCustomerShipping(status) {
+    if (!owner.customer_id) return;
+    const detail = await require(
+      base + "/lib/customer-orders.js",
+    ).readCustomerOrder(container, owner.customer_id, orderId);
+    assert.equal(detail.shipping_status, status);
+  }
+  await checkCustomerShipping("not_shipped");
   const command = {
     command_id: "4".repeat(32),
     revision: order.revision,
@@ -132,6 +141,7 @@ module.exports = async function ({ container, orderId }) {
     ),
   );
   assert.equal(results.filter((r) => !r.replay).length, 1);
+  await checkCustomerShipping("partially_shipped");
   assert.equal(
     Number(
       (await db("reservation_item").where({ id: reservation.id }).first())
@@ -356,9 +366,9 @@ module.exports = async function ({ container, orderId }) {
       );
       await rejectSafe((sc) =>
         sc
-          .resolve(
-            ContainerRegistrationKeys.PG_CONNECTION,
-          )("merchant_return_event")
+          .resolve(ContainerRegistrationKeys.PG_CONNECTION)(
+            "merchant_return_event",
+          )
           .where({ id: r.id })
           .update({ action: "reject" }),
       );
@@ -496,9 +506,9 @@ module.exports = async function ({ container, orderId }) {
       );
       await rejectSafe((sc) =>
         sc
-          .resolve(
-            ContainerRegistrationKeys.PG_CONNECTION,
-          )("merchant_return_restock")
+          .resolve(ContainerRegistrationKeys.PG_CONNECTION)(
+            "merchant_return_restock",
+          )
           .where({ id: stocked.id })
           .update({ effect: "[]" }),
       );
@@ -512,6 +522,7 @@ module.exports = async function ({ container, orderId }) {
     }),
     /physical return acceptance rollback/,
   );
+  await checkCustomerShipping("shipped");
   console.log(
     "Native physical returns PASS: bounded requests, approval/rejection, exactly-once inspection, immutable journal; exactly-once original-point restocking, damaged-only rejection, deferred missing-effect/crash rollback, disabled replay; no payment effects. Native conventional selected shipping PASS: original captured/pinned merchant payment -> atomic enrollment + selected quantity -> residual reservation -> second shipment; crash/duplicate/stale/over/tamper rejection; disabled new commands preserve history/replay; payment/captures/transactions unchanged.",
   );

@@ -50,6 +50,29 @@ Midnight calendar pinning is fixed; all daily rows can be inspected, and statuse
 translated. Unlimited history, profit/fiscal and gross/net-sales allocation models are
 not claimed as part of these native-accounting metrics.
 
+### Shipment → return → refund integration follow-up (local)
+
+- Customer owned order detail now labels not/partially/fully shipped orders, shows
+  per-line merchant return decisions and inspection quantities, and bounds the intake
+  form to remaining eligible shipped units. Existing customer requests, active merchant
+  returns, version changes and full refund commands no longer leave a misleading form.
+- Pending full refund/cancellation commands are now visible alongside pending partial
+  refunds. Processing, uncertain/review-required, provider-confirmed/accounting-pending,
+  and native-recorded refunds remain distinct. Pending outcomes explicitly discourage
+  resubmission; recorded does not promise bank settlement. EN/AR text implemented.
+- Native Medusa/PostgreSQL lifecycle suite passed: selected partial/full shipments,
+  customer intake → merchant review/inspection → refund, lost-response review, accounting
+  crash/reconciliation, one provider POST and unchanged protected stock/payment/capture
+  records. Provider HTTP is synthetic; no actual gateway acceptance is implied.
+- Backend and production storefront builds, whole-project typecheck, and existing EN/AR
+  account/cart/saved-checkout/populated-owned-order browser regressions passed. Browser
+  fixtures remain unshipped orders: the new paid return/refund states were asserted via
+  native integration, not a complete cross-UI paid purchase/return browser acceptance.
+- Evidence: `.local/lifecycle-{build,native,storefront-build,browser}.log` and
+  `.local/customer-lifecycle-typecheck.log`. No new framework or refund execution path.
+  Wider tax/discount/shipping allocations remain restricted; VPS is still paused.
+  Overall estimate stays **about 60%** until a substantive delivery reassessment.
+
 ### Customer registration recovery follow-up
 
 Identity-created interruptions can now resume through native password authentication
@@ -230,9 +253,9 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Protected offline first-account creation and authenticated setup checklist implemented; target HTTPS onboarding acceptance pending                                                                               | L                                        | A01; no public admin shortcut                                                   |
 | A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                                                                              | M–L                                      | A03, actual install                                                             |
 | A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                                                                                                 | M                                        | A01–A04                                                                         |
-| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native totals and populated EN/AR browser ownership/history checked; shipment/return/refund UI and paid purchase acceptance pending                                                                 | L                                        | Real order paths; strict ownership                                              |
+| B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail, shipment/inspection/refund projections and native lifecycle checked; EN/AR unshipped browser checks pass; paid cross-UI/deployed acceptance pending                                                                 | L                                        | Real order paths; strict ownership                                              |
 | B02 | [ ] Complete customer recovery/verification and appropriate email/password changes; fix registration partial-failure/session/abuse handling | Customer reset/verification/fencing and registration interruption/replay implemented; shared backend quotas implemented; trusted edge/client-IP rollout, account changes and real inbox/HTTPS acceptance pending | L                                        | Email integration; security review                                              |
-| B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Owned review-only intake and merchant handoff native-tested; connected customer/merchant UI and wider orders pending                                                                                             | L–XL                                     | B01; order/refund supported scope                                               |
+| B03 | [ ] Finish customer-facing return/refund journey and synchronized merchant/customer states                                                  | Intake eligibility, merchant inspection detail and pending/full/partial refund projection integrated/native-tested; paid cross-UI/deployment and wider orders pending                                                                                             | L–XL                                     | B01; order/refund supported scope                                               |
 | B04 | [ ] Reconcile required market/address/checkout behavior, saved-address use and populated purchase-to-history journeys                       | Market-aware address book and owned saved-address checkout locally implemented/native-browser checked; full purchase/history acceptance remains                                                                  | M–L                                      | A04, B01, payment sandbox                                                       |
 | C01 | [ ] Verify agreed simple percentage/code discounts plus start/expiration on connected staging carts                                         | User narrowed scope to current percentages/codes plus scheduling; implemented/native tested; advanced offer types not required                                                                                   | L–XL                                     | Exact launch subset must be traceable to requirements; native promotions engine |
 | C02 | [x] Finalize bounded merchant reports/analytics and metric definitions (local implementation acceptance)                                    | Complete at `5bde9f4`: per-currency/day totals, localized statuses, all daily rows, CSV/XLSX and private jobs; 22 reporting tests plus native/browser checks pass                                                | Complete locally                         | Connected deployment/load acceptance tracked separately in C03                  |

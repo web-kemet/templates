@@ -24,6 +24,7 @@ type Data = {
     title: string;
     quantity: string;
     shipped_quantity: string;
+    available_return_quantity: number;
   }[];
   shipments: {
     id: string;
@@ -31,7 +32,18 @@ type Data = {
     delivered_at: string | null;
     canceled_at: string | null;
   }[];
-  returns: { request_id: string; action: string; created_at: string }[];
+  shipping_status: string;
+  returns: {
+    request_id: string;
+    action: string;
+    created_at: string;
+    items: {
+      line_item_id: string;
+      quantity: number;
+      restockable?: number;
+      damaged?: number;
+    }[];
+  }[];
   requests: {
     id: string;
     line_item_id: string;
@@ -91,6 +103,17 @@ export default async function Page({
       reject: t("Return declined", "تم رفض الإرجاع"),
       inspect: t("Returned items inspected", "تم فحص المرتجعات"),
       recorded: t("Refund recorded", "تم تسجيل الاسترداد"),
+      not_shipped: t("Not shipped yet", "لم يُشحن بعد"),
+      partially_shipped: t("Partially shipped", "تم الشحن جزئياً"),
+      shipped: t("Fully shipped", "تم الشحن بالكامل"),
+      accounting_pending: t(
+        "Provider confirmed refund — store accounting pending; do not resubmit",
+        "أكد المزود الاسترداد — محاسبة المتجر معلقة؛ لا تُعد الإرسال",
+      ),
+      review_required: t(
+        "Refund outcome needs store review — do not resubmit",
+        "نتيجة الاسترداد تتطلب مراجعة المتجر — لا تُعد الإرسال",
+      ),
       processing: t(
         "Refund processing — do not submit again",
         "الاسترداد قيد المعالجة — لا تُعد الإرسال",
@@ -134,6 +157,7 @@ export default async function Page({
       </section>
       <section className="f-panel">
         <h2>{t("Items and shipping", "المنتجات والشحن")}</h2>
+        <p data-shipping-status>{state(data.shipping_status)}</p>
         <ul>
           {data.items.map((i) => (
             <li key={i.id}>
@@ -185,12 +209,32 @@ export default async function Page({
           </p>
         ))}
         {data.returns.map((e, i) => (
-          <p key={i}>
-            {state(e.action)} — {date(e.created_at)}
-          </p>
+          <div key={i} data-return-event={e.action}>
+            <p>
+              {state(e.action)} — {date(e.created_at)} · {t("Request", "الطلب")}
+              : <bdi>{e.request_id}</bdi>
+            </p>
+            <ul>
+              {e.items.map((line, j) => (
+                <li key={j}>
+                  {data.items.find((i) => i.id === line.line_item_id)?.title ||
+                    t("Order item", "منتج الطلب")}{" "}
+                  × {line.quantity}
+                  {e.action === "inspect" && (
+                    <>
+                      {" "}
+                      · {t("Restockable", "صالح لإعادة التخزين")}:{" "}
+                      {line.restockable ?? 0} · {t("Damaged", "تالف")}:{" "}
+                      {line.damaged ?? 0}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
         {data.refunds.map((r, i) => (
-          <p key={i}>
+          <p key={i} data-refund-state={r.status}>
             {state(r.status)} —{" "}
             <bdi>
               {r.amount} {data.order.currency_code.toUpperCase()}
@@ -206,11 +250,7 @@ export default async function Page({
         </p>
         {data.return_requests_enabled &&
           data.items
-            .filter(
-              (i) =>
-                Number(i.shipped_quantity) > 0 &&
-                !data.requests.some((r) => r.line_item_id === i.id),
-            )
+            .filter((i) => i.available_return_quantity > 0)
             .map((i) => (
               <form action={requestReturn} className="f-address" key={i.id}>
                 <input type="hidden" name="locale" value={locale} />
@@ -222,7 +262,7 @@ export default async function Page({
                     type="number"
                     name="quantity"
                     min="1"
-                    max={i.shipped_quantity}
+                    max={i.available_return_quantity}
                     step="1"
                     required
                     defaultValue="1"

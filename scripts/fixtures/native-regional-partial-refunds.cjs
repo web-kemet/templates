@@ -28,6 +28,20 @@ module.exports = async function ({
     const line = await db("order_item").where({ order_id: orderId }).first(),
       fallbackRequest = (serial++).toString(16).padStart(32, "0");
     let request = fallbackRequest;
+    const customerOrders = require(base + "/lib/customer-orders.js");
+    const detailFor = () =>
+      customerOrders.readCustomerOrder(container, value.customer_id, orderId);
+    async function checkRefund(status) {
+      if (!value.customer_id) return;
+      const detail = await detailFor();
+      assert.equal(detail.refunds.length, 1);
+      assert.equal(detail.refunds[0].status, status);
+      assert.equal(Number(detail.refunds[0].amount), 11);
+      assert.equal(detail.return_requests_enabled, false);
+      assert.equal(detail.shipping_status, "shipped");
+      assert.ok(!JSON.stringify(detail).includes("credential_version_id"));
+    }
+
     if (value.customer_id) {
       process.env.CUSTOMER_RETURNS_ENABLED = "true";
       const customerOrders = require(base + "/lib/customer-orders.js");
@@ -37,6 +51,12 @@ module.exports = async function ({
         orderId,
       );
       assert.equal(detail.return_requests_enabled, true);
+      assert.equal(detail.shipping_status, "shipped");
+      assert.equal(
+        detail.items.find((i) => i.id === line.item_id)
+          .available_return_quantity,
+        Number(line.shipped_quantity),
+      );
       const submitted = await customerOrders.requestCustomerReturn(
         container,
         value.customer_id,
@@ -103,6 +123,17 @@ module.exports = async function ({
           },
         ],
       });
+    if (value.customer_id) {
+      const detail = await detailFor();
+      assert.deepEqual(
+        detail.returns.map((e) => e.action),
+        ["request", "approve", "inspect"],
+      );
+      assert.deepEqual(detail.returns[2].items, [
+        { line_item_id: line.item_id, quantity: 1, restockable: 0, damaged: 1 },
+      ]);
+      assert.equal(detail.return_requests_enabled, false);
+    }
     const command = {
       inspection_id: inspection.id,
       revision: (
@@ -126,6 +157,7 @@ module.exports = async function ({
         .replay,
       true,
     );
+    await checkRefund("processing");
     if (gateway === "moyasar")
       await assert.rejects(
         db("merchant_regional_partial_refund_receipt").insert({
@@ -165,6 +197,7 @@ module.exports = async function ({
         ),
         0,
       );
+      await checkRefund("accounting_pending");
       await db.raw(
         "drop trigger synthetic_regional_partial_crash on merchant_partial_refund_effect;drop function synthetic_regional_partial_crash()",
       );
@@ -172,6 +205,13 @@ module.exports = async function ({
       const state = await executePartialRefund(container, admitted.id);
       assert.equal(state.state, mode === 0 ? "refunded" : "unknown");
     }
+    await checkRefund(
+      mode === 0
+        ? "recorded"
+        : mode === 1
+          ? "review_required"
+          : "accounting_pending",
+    );
     if (gateway === "moyasar" && mode === 0)
       await assert.rejects(
         db("merchant_regional_partial_refund_receipt")
@@ -186,6 +226,7 @@ module.exports = async function ({
     process.env.MERCHANT_PARTIAL_REFUNDS_ENABLED = "false";
     const recovered = await reconcilePartialRefund(container, admitted.id);
     assert.equal(recovered.state, mode === 1 ? "review_required" : "refunded");
+    await checkRefund(mode === 1 ? "review_required" : "recorded");
     await reconcilePartialRefund(container, admitted.id);
     assert.equal(posts(value.remoteId), 1);
     const summary = await db("order_summary")

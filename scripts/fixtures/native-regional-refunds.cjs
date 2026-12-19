@@ -494,6 +494,18 @@ module.exports = async function ({ container }) {
         /proof mismatch/,
       );
 
+      const customerOrders = require(base + "/lib/customer-orders.js");
+      async function checkCustomerRefund(value, status) {
+        const detail = await customerOrders.readCustomerOrder(
+          container,
+          value.customer_id,
+          value.order.id,
+        );
+        assert.equal(detail.refunds.length, 1);
+        assert.equal(detail.refunds[0].status, status);
+        assert.equal(Number(detail.refunds[0].amount), 22);
+        assert.equal(detail.return_requests_enabled, false);
+      }
       const cancelCommand = await command(canceled, "cancel", "1");
       const cancel = await admitOrderRefund(
         container,
@@ -541,6 +553,8 @@ module.exports = async function ({ container }) {
         await command(shipped, "refund", "2"),
       );
       assert.equal(refund.state, "refunded", JSON.stringify(refund));
+      await checkCustomerRefund(shipped, "recorded");
+      await checkCustomerRefund(canceled, "recorded");
       await require("./native-refund-email.cjs")({
         container,
         db,
@@ -567,6 +581,7 @@ module.exports = async function ({ container }) {
         unknownCommand,
       );
       assert.equal(unknown.state, "refund_pending");
+      await checkCustomerRefund(uncertain, "review_required");
       await require("./native-refund-email.cjs")({
         container,
         db,
@@ -660,6 +675,10 @@ module.exports = async function ({ container }) {
       process.env.PAYMENT_REFUND_REQUEST_IP = "192.0.2.99";
       const postsBefore = mutations;
       const reconciliation = await reconcileOrderRefund(container, unknown.id);
+      await checkCustomerRefund(
+        uncertain,
+        gateway === "moyasar" ? "recorded" : "review_required",
+      );
       if (gateway === "moyasar") assert.equal(reconciliation.state, "canceled");
       else {
         assert.equal(reconciliation.state, "review_required");
