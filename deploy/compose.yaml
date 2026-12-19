@@ -182,6 +182,18 @@ services:
         ./src/scripts/provision-installation.js,
       ]
 
+  # Offline operator command. Bind a private 0600 credential file with `run -v`;
+  # only its path, never its contents, is an environment variable.
+  create-first-merchant:
+    extends: migrate
+    command:
+      [
+        node,
+        /app/apps/backend/node_modules/@medusajs/cli/cli.js,
+        exec,
+        ./src/scripts/create-first-merchant.js,
+      ]
+
   storefront:
     image: ${COMPOSE_PROJECT_NAME}-storefront:${APP_IMAGE_TAG:-staging}
     build:

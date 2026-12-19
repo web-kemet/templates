@@ -212,6 +212,7 @@ try {
     ["verify-email", "E-posta adresinizi doğrulayın"],
     ["dev/components", "Aynı özen."],
   ];
+  routes.push(["setup", "Kurulum ayarları"]);
   for (const [path, heading] of routes) {
     response = await page.goto(`${origin}/tr/${path}`);
     assert.equal(response.status(), 200, `${path} status`);
@@ -231,6 +232,12 @@ try {
       await expect(page.locator("[data-offer] [name=ends_at]")).toHaveValue(
         "2026-12-10T10:00",
       );
+    }
+    if (path === "setup") {
+      await expect(page.locator("main")).toContainText("Yapılandırma bulundu");
+      await expect(page.locator("main")).toContainText("Kurulum gerekli");
+      await expect(page.locator("main")).toContainText("Durum kullanılamıyor");
+      await expect(page.locator('a[href="/tr/commerce"]').last()).toBeVisible();
     }
     if (path === "reports") {
       const analytics = page.locator("[data-merchant-analytics]");

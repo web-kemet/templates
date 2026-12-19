@@ -18,12 +18,14 @@ export async function merchantAnalytics(
   });
   // Resolve relative calendar presets once. Separate snapshots may straddle local
   // midnight, but must never silently select different days.
+  const { from: _from, to: _to, ...movementQuery } = query;
   const movements = await readMovementSnapshot(scope, {
-    ...query,
+    ...movementQuery,
     timezone: accounting.range.timezone,
     preset: accounting.range.from ? "custom" : "all",
-    from: accounting.range.from || undefined,
-    to: accounting.range.to || undefined,
+    ...(accounting.range.from && accounting.range.to
+      ? { from: accounting.range.from, to: accounting.range.to }
+      : {}),
     dataset: "movements",
   });
   return {

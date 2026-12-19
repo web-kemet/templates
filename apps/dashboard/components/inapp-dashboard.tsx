@@ -26,6 +26,22 @@ export async function InAppDashboard({
           <p>{message(locale, "m0002")}</p>
         </div>
       </div>
+      <section className="m-panel">
+        <a className="m-button" href={`/${locale}/setup`}>
+          {locale === "ar"
+            ? "إعداد التثبيت"
+            : locale === "tr"
+              ? "Kurulum ayarları"
+              : "Installation setup"}
+        </a>
+        <p>
+          {locale === "ar"
+            ? "راجع إعدادات المتجر قبل التشغيل."
+            : locale === "tr"
+              ? "Açılıştan önce mağaza ayarlarını inceleyin."
+              : "Review store configuration before opening for business."}
+        </p>
+      </section>
       <div className="m-overview-grid">
         <section className="m-panel">
           <h2>{message(locale, "m0003")}</h2>

@@ -600,6 +600,16 @@ async function read(path: string, body?: any): Promise<any> {
         },
       ],
     };
+  if (p === "/installation-setup")
+    return {
+      steps: [
+        { id: "branding", state: "configured" },
+        { id: "commerce", state: "needs_setup" },
+        { id: "shipping", state: "unavailable" },
+        { id: "catalog", state: "needs_setup" },
+      ],
+      deployment_accepted: false,
+    };
   if (p === "/merchant-analytics")
     return {
       accounting: {

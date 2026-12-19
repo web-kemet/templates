@@ -13,7 +13,7 @@ The previous **~73%** was an informal estimate concentrated on implemented local
 - **Implemented:** substantial storefront/dashboard, native catalog/cart/account operations, content/Blog/media management, scheduled simple promotions, finalized bounded reports/analytics, shipping/returns/restocking/refunds and notification infrastructure.
 - **Partially implemented:** complete customer lifecycle, connected discount/reporting acceptance, payment activation/recovery, customer identity lifecycle, end-to-end onboarding and operational tooling.
 - **Not accepted:** full-stack target-host installation, actual provider sandbox and inbox acceptance, live operation, restore/upgrade/load/security acceptance and legal invoice compliance.
-- **Immediate target:** a real connected staging installation. No frontend-only demo project is planned.
+- **Immediate target:** a real connected staging installation; protected offline first-account creation and authenticated setup guidance now exist. No frontend-only demo project is planned.
 
 ### Latest coordinated implementation (local acceptance only)
 
@@ -151,7 +151,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | Candidate configuration; Docker unavailable in current workspace                                                                                                  | M                                        | Docker-capable target/build host                                                |
 | A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together                             | Configuration/code existing; target integration unverified                                                                                                        | M–L                                      | A01, storage/Redis                                                              |
-| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Operator bare-store provisioning exists; merchant onboarding incomplete                                                                                           | L                                        | A01; no public admin shortcut                                                   |
+| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Protected offline first-account creation and authenticated setup checklist implemented; target HTTPS onboarding acceptance pending                                | L                                        | A01; no public admin shortcut                                                   |
 | A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                               | M–L                                      | A03, actual install                                                             |
 | A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                                                  | M                                        | A01–A04                                                                         |
 | B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail/native refund totals implemented and native/HTTP checked; connected signed-in browser acceptance pending                                             | L                                        | Real order paths; strict ownership                                              |
@@ -215,7 +215,7 @@ There is **no accepted full-stack target deployment recorded**. That is an unpas
 
 ### Latest reports/analytics checkpoint — `5bde9f4`
 
-- `pnpm test:reports`: **22/22 passed**, including exact decimal/currency aggregation,
+- `pnpm test:reports`: **22/22 passed at reporting closeout**, including exact decimal/currency aggregation,
   local calendar/DST boundaries, midnight date pinning, CSV/XLSX and private job bounds.
 - Full disposable native Medusa schema/workflow suite passed after the reporting changes;
   covers real native accounting, analytics and owned background export lifecycle.
@@ -226,6 +226,20 @@ There is **no accepted full-stack target deployment recorded**. That is an unpas
   `.local/reports-final-{build,tests,typecheck,native,browser}.log`.
 - These focused checks do not constitute a rerun of the entire release gate, actual
   provider acceptance or target-host capacity/restart/backup acceptance.
+
+### First-run onboarding implementation (local evidence)
+
+- Private-file offline first merchant command added; refuses existing user/auth/invite
+  records and repeat runs. No public claim endpoint, demo password or payment activation.
+- Authenticated EN/AR/TR setup page links to existing brand, market/tax, shipping and
+  catalog controls; states are derived from native settings and do not certify launch readiness.
+- Actual fresh native migrations/provisioning, first merchant creation, repeat refusal,
+  real HTTP login/setup and customer rejection passed. Whole-repo typecheck/backend build
+  and private credential-file checks passed. Production dashboard browser checks also passed, including setup configuration/missing/unavailable states and responsive/accessibility coverage using the synthetic admin adapter. Local evidence: `.local/onboarding-*.log`.
+- All-history analytics regression found by the actual HTTP rerun was fixed: absent
+  optional dates are omitted rather than forwarded as undefined. Focused regression added.
+- Docker, S3, Redis, target HTTPS and actual email/payment acceptance remain open. No
+  overall percentage increase is claimed for this local implementation checkpoint.
 
 ### Earlier provisioning/release checkpoints
 
@@ -245,6 +259,6 @@ There is **no accepted full-stack target deployment recorded**. That is an unpas
 4. **Release hardening:** F01–F04, G01/G02 as applicable, operational monitoring and second independent install.
 5. **Handover:** F05 with matching release/images/archive, setup and upgrade instructions, known limitations and acceptance results. No stale M4 ZIP or silent unresolved deliverables.
 
-The immediate next implementation priority remains **protected first-run merchant onboarding and completing the real staging installation path**. The report does not reset the project into a new planning-only phase.
+The immediate next priority is **connected staging acceptance of first-run provisioning, offline account creation and the authenticated setup journey**, then remaining customer/provider gates. A remote token-claim UI is not implemented; setup currently uses a protected operator-assisted native account creation command. The report does not reset the project into a new planning-only phase.
 
 **Completion rule:** the agreed first-release feature set is implemented; actual UI/API journeys pass on the target deployment; integrations are connected and verified at the approved mode; backups/upgrades/restarts/security are accepted; exclusions are explicit; the client can operate it from the handover instructions without undocumented developer intervention.

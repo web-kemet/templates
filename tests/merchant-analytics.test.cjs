@@ -120,3 +120,28 @@ test("relative analytics presets pin the same calendar dates for both independen
   assert.deepEqual(result.range, range);
   assert.equal(result.limit, 5000);
 });
+
+test("all-history analytics forwards only string-valued filters", async (t) => {
+  const accounting = req("./.medusa/server/src/lib/merchant-reports.js");
+  const movement = req("./.medusa/server/src/lib/merchant-movement-report.js");
+  const { merchantAnalytics } = req(
+    "./.medusa/server/src/lib/merchant-analytics.js",
+  );
+  t.mock.method(accounting, "readAccountingSnapshot", async () => ({
+    cutoff: new Date(),
+    range: { preset: "all", timezone: "UTC" },
+    detail: [],
+    summary: [],
+    count: 0,
+  }));
+  t.mock.method(movement, "readMovementSnapshot", async (_scope, query) => {
+    assert.doesNotThrow(() => accounting.reportQuery(query));
+    assert.equal(Object.hasOwn(query, "from"), false);
+    assert.equal(Object.hasOwn(query, "to"), false);
+    return { cutoff: new Date(), summary: [], count: 0 };
+  });
+  await merchantAnalytics(
+    {},
+    { preset: "all", timezone: "UTC", format: "csv" },
+  );
+});
