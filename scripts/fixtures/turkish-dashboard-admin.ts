@@ -212,6 +212,21 @@ export async function admin<T = any>(
       ],
     } as T;
   }
+  if (path.startsWith("/merchant-returns/order_returnFixture/refund-preview?"))
+    return {
+      amount: "22.00",
+      currency: "try",
+      amount_minor: "2200",
+      remaining_minor: "2200",
+      execution_enabled: false,
+      items: [
+        {
+          line_item_id: "ordli_returnFixture",
+          quantity: 2,
+          amount_minor: "2200",
+        },
+      ],
+    } as T;
   if (
     path === "/merchant-returns" ||
     path.startsWith("/merchant-returns/order_returnFixture")

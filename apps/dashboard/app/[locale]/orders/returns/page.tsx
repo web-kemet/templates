@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { referrer: "same-origin" as const };
 const labels = {
   en: {
+    preview: "Partial refund preview (no execution)",
     restock: "Restock inspected units at original point",
     restocked: "Restocked",
     title: "Physical returns",
@@ -31,6 +32,7 @@ const labels = {
     inspectState: "Inspected",
   },
   tr: {
+    preview: "Kısmi para iadesi önizlemesi (işlem yapılmaz)",
     restock: "Kontrol edilen birimleri ilk gönderim noktasında stokla",
     restocked: "Stoklandı",
     title: "Fiziksel iadeler",
@@ -53,6 +55,7 @@ const labels = {
     inspectState: "Kontrol edildi",
   },
   ar: {
+    preview: "معاينة الاسترداد الجزئي (دون تنفيذ)",
     restock: "إعادة تخزين الوحدات المفحوصة في نقطة الشحن الأصلية",
     restocked: "تمت إعادة التخزين",
     title: "المرتجعات الفعلية",
@@ -245,6 +248,12 @@ export default async function Page({
               .filter((e) => e.action === "inspect")
               .map((e) => (
                 <section key={`restock_${e.id}`}>
+                  <a
+                    data-partial-refund-preview
+                    href={`/${locale}/orders/returns/refund-preview?order_id=${o.id}&inspection_id=${e.id}`}
+                  >
+                    {t.preview}
+                  </a>
                   {o.restocks.some((r) => r.inspection_id === e.id) ? (
                     <p role="status">{t.restocked}</p>
                   ) : data.restock_execution_enabled &&

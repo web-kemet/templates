@@ -64,3 +64,5 @@ Selected shipping now also supports explicitly enrolled conventional captured te
 Physical return request/approval/rejection/inspection records are now available behind a separate staging flag: [contract and limitations](PHYSICAL-RETURNS.md). These records do not yet restock or refund; active returns block the incompatible existing full-refund path. Full lifecycle delivery remains incomplete.
 
 Inspected restockable units now have a separate [exactly-once original-point restock action](RETURN-RESTOCKING.md), behind explicit installation and execution flags. Damaged units never increase stock. Return inspection by itself remains non-executing. Partial refunds and customer lifecycle notifications remain unfinished.
+
+Inspected returns now have a [read-only partial-refund preview](PARTIAL-REFUND-PREVIEW.md) with exact integer amounts and original payment binding. It reserves no balance and issues no money. Partial-refund execution/accounting/reconciliation remains unfinished; the old full-refund block is not bypassed.

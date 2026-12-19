@@ -1,3 +1,7 @@
+import {
+  stripePartialRefundEvidence,
+  type PartialRefundIdentity,
+} from "../../integrations/stripe/partial-refund-evidence";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { asValue } from "@medusajs/framework/awilix";
 import {
@@ -347,6 +351,74 @@ abstract class MerchantPaymentProvider extends AbstractPaymentProvider<Options> 
             : ("review_required" as const),
       reference: refund.id,
     };
+  }
+  /** Read-only command-scoped partial-refund recovery; intentionally no write/retry method. */
+  async inspectPartialOrderRefund(input: {
+    data: Record<string, unknown>;
+    target: PartialRefundIdentity;
+    prior: PartialRefundIdentity[];
+  }) {
+    if (this.gateway !== "stripe")
+      throw Error("Command-scoped partial refund inspection unsupported");
+    const b = await this.bound({ data: input.data });
+    const id = b.data.id,
+      captured = Number(b.binding.pin.amount_minor),
+      currency = String(b.binding.pin.currency).toLowerCase();
+    if (
+      typeof id !== "string" ||
+      !/^pi_[A-Za-z0-9]+$/.test(id) ||
+      b.binding.pin.environment !== "test"
+    )
+      throw Error("Original captured test payment required");
+    // Validate requested identities before any network request.
+    stripePartialRefundEvidence({
+      payment_id: id,
+      captured_minor: captured,
+      currency,
+      target: input.target,
+      prior: input.prior,
+      payment: null,
+      refunds: null,
+    });
+    const read = async (path: string) => {
+      const response = await fetch("https://api.stripe.com/v1/" + path, {
+        method: "GET",
+        headers: {
+          authorization: "Bearer " + b.binding.credentials.secret_key,
+        },
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok || !response.body)
+        throw Error("Partial refund inspection unavailable");
+      const reader = response.body.getReader();
+      let size = 0;
+      const chunks: Uint8Array[] = [];
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > 262144)
+            throw Error("Partial refund evidence exceeds limits");
+          chunks.push(value);
+        }
+        return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      } finally {
+        await reader.cancel();
+      }
+    };
+    const payment = await read("payment_intents/" + id),
+      refunds = await read("refunds?payment_intent=" + id + "&limit=100");
+    return stripePartialRefundEvidence({
+      payment_id: id,
+      captured_minor: captured,
+      currency,
+      target: input.target,
+      prior: input.prior,
+      payment,
+      refunds,
+    });
   }
   async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
     const b = await this.bound(input);

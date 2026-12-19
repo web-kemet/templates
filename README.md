@@ -181,3 +181,5 @@ Conventional captured merchant-payment selected shipping (isolated staging): [co
 Physical return request/decision/inspection records: [staging-only contract](docs/PHYSICAL-RETURNS.md). Inspection does not yet execute stock or money changes.
 
 Inspected returns can now be [restocked exactly once at the original shipping point](docs/RETURN-RESTOCKING.md) through a separate staging-only confirmed action. Partial refunds, customer lifecycle notification integration and deployment verification remain open.
+
+[Partial-refund preview and command-scoped read-only evidence](docs/PARTIAL-REFUND-PREVIEW.md) are implemented locally. They do not issue refunds or reserve balances; durable partial-refund execution/accounting remains unfinished.

@@ -595,3 +595,220 @@ test("return restock commands accept only original inspection identity, never st
   ])
     assert.throws(() => parse({ ...b, ...patch }));
 });
+
+test("partial refund integer allocation conserves pennies across split commands and reserves unknown outcomes", () => {
+  const {
+    allocatePartialRefund: allocate,
+    refundMinor,
+    refundMajor,
+  } = require("./.medusa/server/src/lib/order-operations/partial-refund-amounts.js");
+  const base = {
+    currency: "try",
+    captured_minor: "1000",
+    other_reserved_minor: "0",
+    lines: [{ line_item_id: "ordli_a", quantity: 3, net_minor: "1000" }],
+    selection: [{ line_item_id: "ordli_a", quantity: 1 }],
+    prior: [],
+  };
+  const a = allocate(base);
+  assert.equal(a.amount_minor, "333");
+  const b = allocate({ ...base, prior: a.items });
+  assert.equal(b.amount_minor, "333");
+  const c = allocate({ ...base, prior: [...a.items, ...b.items] });
+  assert.equal(c.amount_minor, "334");
+  assert.equal(c.remaining_minor, "0");
+  assert.equal(
+    allocate({ ...base, selection: [{ line_item_id: "ordli_a", quantity: 3 }] })
+      .amount_minor,
+    "1000",
+  );
+  assert.equal(refundMajor(refundMinor("10.01")), "10.01");
+  for (const v of [1, "1e2", "0.001", "-1", "NaN", "01.00", "9007199254740992"])
+    assert.throws(() => refundMinor(v));
+  for (const patch of [
+    { currency: "btc" },
+    { other_reserved_minor: "900" },
+    { captured_minor: "999" },
+    { selection: [{ line_item_id: "ordli_a", quantity: 4 }] },
+    { selection: [...base.selection, ...base.selection] },
+    { prior: [{ line_item_id: "ordli_a", quantity: 1, amount_minor: "332" }] },
+    { prior: [...a.items, ...b.items, ...c.items] },
+  ])
+    assert.throws(() => allocate({ ...base, ...patch }));
+});
+
+test("partial refund allocation split and full totals agree across bounded deterministic cases", () => {
+  const {
+    allocatePartialRefund: allocate,
+  } = require("./.medusa/server/src/lib/order-operations/partial-refund-amounts.js");
+  for (let quantity = 1; quantity <= 25; quantity++)
+    for (let total = quantity; total <= quantity + 30; total++) {
+      const base = {
+        currency: "usd",
+        captured_minor: String(total),
+        other_reserved_minor: "0",
+        lines: [
+          { line_item_id: "ordli_test", quantity, net_minor: String(total) },
+        ],
+        selection: [{ line_item_id: "ordli_test", quantity: 1 }],
+        prior: [],
+      };
+      let sum = 0n;
+      for (let i = 0; i < quantity; i++) {
+        const r = allocate(base);
+        sum += BigInt(r.amount_minor);
+        base.prior.push(...r.items);
+      }
+      assert.equal(sum, BigInt(total));
+    }
+});
+
+test("Stripe partial refund evidence requires exact command receipts and never trusts aggregate or external refunds", () => {
+  const {
+    stripePartialRefundEvidence: inspect,
+  } = require("./.medusa/server/src/integrations/stripe/partial-refund-evidence.js");
+  const target = { command_id: "mpfr_" + "a".repeat(64), amount_minor: 333 };
+  const base = {
+    payment_id: "pi_test",
+    captured_minor: 1000,
+    currency: "try",
+    target,
+    prior: [],
+    payment: {
+      id: "pi_test",
+      livemode: false,
+      currency: "try",
+      amount_received: 1000,
+      status: "succeeded",
+    },
+    refunds: { data: [], has_more: false },
+  };
+  assert.equal(inspect(base).state, "none");
+  const refund = {
+    id: "re_test",
+    livemode: false,
+    payment_intent: "pi_test",
+    currency: "try",
+    amount: 333,
+    status: "succeeded",
+    metadata: { merchant_partial_refund_id: target.command_id },
+  };
+  const found = { ...base, refunds: { data: [refund], has_more: false } };
+  assert.equal(inspect(found).state, "succeeded");
+  assert.equal(
+    inspect({
+      ...found,
+      refunds: { data: [{ ...refund, status: "pending" }], has_more: false },
+    }).state,
+    "pending",
+  );
+  for (const patch of [
+    { amount: 334 },
+    { livemode: true },
+    { currency: "usd" },
+    { payment_intent: "pi_other" },
+    { metadata: {} },
+    { status: "failed" },
+  ])
+    assert.equal(
+      inspect({
+        ...base,
+        refunds: { data: [{ ...refund, ...patch }], has_more: false },
+      }).state,
+      "review_required",
+    );
+  assert.equal(
+    inspect({ ...found, refunds: { data: [refund, refund], has_more: false } })
+      .state,
+    "review_required",
+  );
+  assert.equal(
+    inspect({ ...found, refunds: { data: [refund], has_more: true } }).state,
+    "review_required",
+  );
+  assert.equal(
+    inspect({
+      ...base,
+      prior: [{ command_id: "mpfr_" + "b".repeat(64), amount_minor: 100 }],
+    }).state,
+    "review_required",
+  );
+  assert.throws(() =>
+    inspect({ ...base, target: { ...target, amount_minor: 1001 } }),
+  );
+  assert.throws(() => inspect({ ...base, prior: [target] }));
+});
+
+test("partial refund provider inspection uses pinned read-only Stripe requests and refuses unsupported gateways before network", async () => {
+  const {
+    MerchantStripeProvider,
+  } = require("./.medusa/server/src/modules/merchant-payments/service.js");
+  const provider = Object.create(MerchantStripeProvider.prototype);
+  provider.gateway = "stripe";
+  provider.bound = async () => ({
+    data: { id: "pi_original" },
+    binding: {
+      pin: { amount_minor: "1000", currency: "try", environment: "test" },
+      credentials: { secret_key: "synthetic-pinned-not-live" },
+    },
+  });
+  const input = {
+    data: {},
+    target: { command_id: "mpfr_" + "a".repeat(64), amount_minor: 333 },
+    prior: [],
+  };
+  const originalFetch = globalThis.fetch,
+    requests = [];
+  try {
+    globalThis.fetch = async (url, options) => {
+      requests.push({ url, options });
+      assert.equal(options.method, "GET");
+      assert.equal(options.redirect, "error");
+      assert.equal(
+        options.headers.authorization,
+        "Bearer synthetic-pinned-not-live",
+      );
+      return Response.json(
+        url.includes("/payment_intents/")
+          ? {
+              id: "pi_original",
+              livemode: false,
+              currency: "try",
+              amount_received: 1000,
+              status: "succeeded",
+            }
+          : { data: [], has_more: false },
+      );
+    };
+    assert.equal(
+      (await provider.inspectPartialOrderRefund(input)).state,
+      "none",
+    );
+    assert.equal(requests.length, 2);
+    assert.equal(
+      requests[1].url,
+      "https://api.stripe.com/v1/refunds?payment_intent=pi_original&limit=100",
+    );
+    await assert.rejects(
+      provider.inspectPartialOrderRefund({
+        ...input,
+        target: { ...input.target, amount_minor: 1001 },
+      }),
+    );
+    assert.equal(requests.length, 2);
+    provider.gateway = "moyasar";
+    await assert.rejects(
+      provider.inspectPartialOrderRefund(input),
+      /unsupported/,
+    );
+    assert.equal(requests.length, 2);
+    provider.gateway = "stripe";
+    globalThis.fetch = async () => new Response(" ".repeat(262145));
+    await assert.rejects(
+      provider.inspectPartialOrderRefund(input),
+      /exceeds limits/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

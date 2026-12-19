@@ -467,6 +467,12 @@ try {
     await form.locator("[name=password]").fill("synthetic-owner");
     await form.locator("[name=confirmation]").check();
     await form.locator("button").click();
+    await page.locator("[data-partial-refund-preview]").click();
+    await expect(page.locator("[data-refund-preview-amount]")).toHaveText(
+      "22.00 TRY",
+    );
+    await expect(page.locator("main form")).toHaveCount(0);
+    await page.goBack();
     form = page.locator("[data-return-restock]");
     await expect(form).toHaveCount(1);
     await form.locator("[name=password]").fill("synthetic-owner");

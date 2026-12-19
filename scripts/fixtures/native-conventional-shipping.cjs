@@ -367,6 +367,28 @@ module.exports = async function ({ container, orderId }) {
           .resolve(ContainerRegistrationKeys.PG_CONNECTION)
           .raw("truncate merchant_return_event"),
       );
+      const { projectPartialRefundPreview } = lib("partial-refund-preview");
+      const inspected = await trx("merchant_return_event")
+        .where({ order_id: orderId, action: "inspect" })
+        .first();
+      const preview = await projectPartialRefundPreview(
+        trx,
+        orderId,
+        inspected.id,
+      );
+      assert.equal(preview.execution_enabled, false);
+      assert.equal(preview.amount_minor, String(BigInt(payment.amount) * 50n));
+      assert.equal(preview.shipping_refund_minor, "0");
+      assert.equal(preview.items[0].quantity, 1);
+      assert.equal(
+        preview.preview_hash,
+        (await projectPartialRefundPreview(trx, orderId, inspected.id))
+          .preview_hash,
+      );
+      assert.deepEqual(
+        await trx("payment").where({ id: payment.id }).first(),
+        payment,
+      );
       process.env.MERCHANT_RETURN_RESTOCK_ENABLED = "true";
       const { restockReturn } = lib("returns");
       const inspection = await trx("merchant_return_event")
