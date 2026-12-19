@@ -1,5 +1,7 @@
 # Customer accounts continuation — 2026-12-09
 
+> Interrupted signup follow-up: [registration recovery](CUSTOMER-REGISTRATION-RECOVERY.md).
+>
 > Historical milestone below. Current recovery/session fencing and owner-bound detail/return
 > behavior: [customer lifecycle setup](CUSTOMER-LIFECYCLE-SETUP.md). Current source gap
 > classification: [pre-staging review](PRE-STAGING-GAP-REVIEW.md). Saved-address countries

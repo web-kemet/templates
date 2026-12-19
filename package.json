@@ -21,6 +21,7 @@
     "test:furni": "node scripts/test-furni.mjs",
     "test:catalog": "node --experimental-strip-types --test tests/catalog-view.test.mjs",
     "test:browse": "node scripts/test-browse.mjs",
+    "test:customer-registration": "pnpm --filter @bubbles/backend build && node --test tests/customer-registration.test.cjs",
     "test:customer-address": "node --experimental-strip-types --test tests/customer-address-validation.test.mjs",
     "test:customer": "node scripts/test-customer.mjs",
     "test:merchant": "node scripts/test-merchant.mjs",

@@ -23,6 +23,14 @@ export default defineMiddlewares({
     },
     { matcher: "/store/*", middlewares: [customerSessionFence] },
     {
+      matcher: "/store/customer-registration",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+      middlewares: [
+        authenticate("customer", ["bearer"], { allowUnregistered: true }),
+      ],
+    },
+    {
       matcher: "/auth/token/refresh",
       method: "POST",
       middlewares: [customerSessionFence],

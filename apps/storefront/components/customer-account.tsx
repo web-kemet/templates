@@ -182,8 +182,8 @@ export async function CustomerAccount({
           <p role="alert" className="f-message">
             {query.error === "auth"
               ? ar
-                ? "تعذّر تسجيل الدخول أو إنشاء الحساب. تحقّق من التفاصيل أو حاول لاحقًا."
-                : "Could not sign in or create the account. Check your details or try again later."
+                ? "تعذّر تسجيل الدخول أو إكمال الحساب. تحقّق من التفاصيل. إذا انقطع التسجيل، أعد إنشاء الحساب بالبريد وكلمة المرور نفسيهما. إذا استمر الخطأ فتواصل مع المتجر."
+                : "Could not sign in or finish account setup. Check your details. If a previous sign-up was interrupted, retry Create an account with the same email and password. If it still fails, contact the store."
               : ar
                 ? "لم يتم حفظ التغيير. تحقّق من التفاصيل وأعد المحاولة."
                 : "Your change could not be saved. Check the details and try again."}

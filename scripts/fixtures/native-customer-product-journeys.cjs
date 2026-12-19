@@ -19,6 +19,115 @@ exports.default = async function ({ container }) {
     customers = container.resolve(Modules.CUSTOMER);
   const beforeStock = await db("inventory_level").orderBy("id"),
     beforeRefunds = await db("refund").orderBy("id");
+  // Registration interruptions: native identity first, completion independently retryable.
+  const registration = lib("customer-registration"),
+    regAuth = container.resolve(Modules.AUTH);
+  const regEmail = "registration-interrupted@example.test",
+    regPassword = "native-reg-test-private-123456";
+  const reg = await regAuth.register("emailpass", {
+    body: { email: regEmail, password: regPassword },
+  });
+  assert.ok(reg.authIdentity?.id);
+  const regId = reg.authIdentity.id;
+  const regProfile = { first_name: "First", last_name: "Attempt" };
+  const completed = await Promise.all([
+    registration.completeCustomerRegistration(container, regId, regProfile),
+    registration.completeCustomerRegistration(container, regId, regProfile),
+  ]);
+  assert.equal(completed[0].customer_id, completed[1].customer_id);
+  assert.equal(
+    (await customers.listCustomers({ email: regEmail }, { take: 10 })).length,
+    1,
+  );
+  const replay = await registration.completeCustomerRegistration(
+    container,
+    regId,
+    { first_name: "Must not", last_name: "Overwrite" },
+  );
+  assert.equal(replay.customer_id, completed[0].customer_id);
+  assert.equal(
+    (await customers.retrieveCustomer(replay.customer_id)).first_name,
+    "First",
+  );
+  const regLogin = await regAuth.authenticate("emailpass", {
+    body: { email: regEmail, password: regPassword },
+  });
+  assert.equal(
+    regLogin.authIdentity.app_metadata.customer_id,
+    replay.customer_id,
+  );
+  assert.equal(
+    (
+      await regAuth.authenticate("emailpass", {
+        body: { email: regEmail, password: "wrong-password" },
+      })
+    ).success,
+    false,
+  );
+  const uncertainEmail = "registration-uncertain@example.test";
+  const uncertain = await regAuth.register("emailpass", {
+    body: { email: uncertainEmail, password: regPassword },
+  });
+  await regAuth.updateAuthIdentities({
+    id: uncertain.authIdentity.id,
+    app_metadata: { platform_registration_started: true },
+  });
+  await assert.rejects(
+    registration.completeCustomerRegistration(
+      container,
+      uncertain.authIdentity.id,
+      regProfile,
+    ),
+  );
+  assert.equal(
+    (await customers.listCustomers({ email: uncertainEmail }, { take: 2 }))
+      .length,
+    0,
+  );
+  const merchantReg = await regAuth.register("emailpass", {
+    body: {
+      email: "registration-merchant-bound@example.test",
+      password: regPassword,
+    },
+  });
+  await regAuth.updateAuthIdentities({
+    id: merchantReg.authIdentity.id,
+    app_metadata: { user_id: "user_not_customer" },
+  });
+  await assert.rejects(
+    registration.completeCustomerRegistration(
+      container,
+      merchantReg.authIdentity.id,
+      regProfile,
+    ),
+  );
+  const conflictEmail = "registration-conflict@example.test";
+  const conflict = await regAuth.register("emailpass", {
+    body: { email: conflictEmail, password: regPassword },
+  });
+  const existing = await customers.createCustomers({
+    email: conflictEmail,
+    has_account: true,
+    first_name: "Unrelated",
+  });
+  await assert.rejects(
+    registration.completeCustomerRegistration(
+      container,
+      conflict.authIdentity.id,
+      regProfile,
+    ),
+  );
+  const conflictIdentity = await regAuth.retrieveAuthIdentity(
+    conflict.authIdentity.id,
+  );
+  assert.equal(conflictIdentity.app_metadata.customer_id, undefined);
+  assert.equal(
+    (await customers.retrieveCustomer(existing.id)).first_name,
+    "Unrelated",
+  );
+  console.log(
+    "PASS: registration identity interruption, concurrent completion, lost-response replay, no profile overwrite, password failure, uncertain stop and no email-based account binding.",
+  );
   const code = "WINDOW_NATIVE_" + Date.now();
   const {
     result: [promo],

@@ -13,7 +13,6 @@ import {
   customerAddresses,
   customerAddressCountries,
   setCustomerSession,
-  type Customer,
 } from "./customer";
 import { customerAddressInput } from "./customer-address-validation";
 import { allowAuthAttempt } from "./auth-limit";
@@ -46,11 +45,19 @@ export async function customerAuth(form: FormData) {
       operation === "register" ? text(form, "last_name", 100) : "";
     if (operation === "register" && (!first_name || !last_name))
       throw new Error("Missing name");
-    let token = await authenticate(operation, email, password);
+    let token: string;
+    try {
+      token = await authenticate(operation, email, password);
+    } catch (error) {
+      if (operation !== "register") throw error;
+      // Covers an identity already created, including a lost register response.
+      // Password authentication must succeed before registration can resume.
+      token = await authenticate("login", email, password);
+    }
     if (operation === "register") {
-      await store<{ customer: Customer }>(
-        "/customers",
-        { email, first_name, last_name },
+      await store(
+        "/customer-registration",
+        { first_name, last_name },
         "POST",
         token,
       );
