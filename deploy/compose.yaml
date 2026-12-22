@@ -16,12 +16,14 @@ x-backend-env: &backend-env
   AUTH_CORS: https://${STOREFRONT_HOST},https://${DASHBOARD_HOST}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
   COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
-  MEDIA_STORAGE: s3
-  S3_FILE_URL: ${S3_FILE_URL:?Set public HTTPS S3_FILE_URL}
-  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
-  S3_REGION: ${S3_REGION:?Set S3_REGION}
-  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
-  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+  MEDIA_STORAGE: ${MEDIA_STORAGE:-s3}
+  LOCAL_MEDIA_PERSISTENT: ${LOCAL_MEDIA_PERSISTENT:-false}
+  LOCAL_MEDIA_URL: https://${BACKEND_HOST}/static
+  S3_FILE_URL: ${S3_FILE_URL:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
   S3_ENDPOINT: ${S3_ENDPOINT:-}
   S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
   AUTH_RATE_LIMIT_ENABLED: ${AUTH_RATE_LIMIT_ENABLED:-false}
@@ -112,6 +114,8 @@ services:
       dockerfile: Dockerfile
       target: backend
     environment: *backend-env
+    volumes:
+      - media_data:/app/apps/backend/.medusa/server/static
     depends_on:
       postgres:
         condition: service_healthy
@@ -292,6 +296,7 @@ services:
     logging: *logging
 
 volumes:
+  media_data:
   postgres_data:
   redis_data:
   caddy_data:

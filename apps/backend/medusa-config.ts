@@ -104,10 +104,26 @@ if (process.env.MEDIA_STORAGE === "s3") {
   if (url.protocol !== "https:" || url.username || url.password)
     throw new Error("S3_FILE_URL must be a public HTTPS URL");
 }
-if (process.env.NODE_ENV === "production" && process.env.MEDIA_STORAGE !== "s3")
-  throw new Error(
-    "Production requires MEDIA_STORAGE=s3 with durable object storage; local uploads are development-only",
-  );
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.MEDIA_STORAGE !== "s3"
+) {
+  if (
+    process.env.MEDIA_STORAGE !== "local" ||
+    process.env.LOCAL_MEDIA_PERSISTENT !== "true"
+  )
+    throw new Error(
+      "Local deployment requires MEDIA_STORAGE=local and LOCAL_MEDIA_PERSISTENT=true with a persistent static volume",
+    );
+  const url = new URL(required("LOCAL_MEDIA_URL"));
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    !url.pathname.endsWith("/static")
+  )
+    throw new Error("LOCAL_MEDIA_URL must be an HTTPS URL ending in /static");
+}
 module.exports = defineConfig({
   // A separate custom dashboard is planned; do not bundle Medusa's React admin.
   admin: { disable: true },
@@ -164,7 +180,28 @@ module.exports = defineConfig({
             },
           },
         ]
-      : []),
+      : process.env.MEDIA_STORAGE === "local"
+        ? [
+            {
+              resolve: "@medusajs/medusa/file",
+              options: {
+                providers: [
+                  {
+                    resolve: "@medusajs/medusa/file-local",
+                    id: "local",
+                    options: {
+                      backend_url:
+                        process.env.LOCAL_MEDIA_URL ||
+                        "http://localhost:9000/static",
+                      upload_dir: "static",
+                      private_upload_dir: "private-uploads",
+                    },
+                  },
+                ],
+              },
+            },
+          ]
+        : []),
     ...paymentModuleConfiguration(),
     { resolve: "./src/modules/zatca" },
     { resolve: "./src/modules/blog" },

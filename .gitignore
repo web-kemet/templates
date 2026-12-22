@@ -29,3 +29,6 @@ apps/backend/static/
 
 # Downloadable source bundles; generated on request
 /deliverables/*.zip
+
+# Local private uploads are never public assets or source files
+apps/backend/private-uploads/

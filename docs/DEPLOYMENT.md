@@ -32,7 +32,7 @@ For a new empty full-stack database, use [non-demo fresh provisioning](FRESH-INS
 | Production | Future accepted, independently hosted merchant release | Separate project/DB/media/secrets/backups | Same full-stack candidate only after release gates pass |
 
 The full-stack Compose candidate is not a localhost-HTTP profile: it requires three
-HTTPS hostnames and real S3-compatible media. Root `compose.yaml` is database-only.
+HTTPS hostnames and configured media (S3 by default, or explicit persistent local staging). Root `compose.yaml` is database-only.
 The wrapper always selects `deploy/compose.yaml` and `deploy/.env`; root docker compose
 commands do not. Docker was unavailable in the development sandbox, so image builds,
 actual Compose execution, ingress and service runtime remain unverified.
@@ -179,7 +179,8 @@ upgrade path. Using NODE_ENV=production is not production certification.
   currency, taxes and shipping. Compose creates no merchant accounts/catalog/links.
   A fresh-install provisioning wizard is not implemented; do not replace it with demo seed.
 - Real S3/CDN upload/read/delete/access checks and an isolated database + object restore
-  drill. Production startup requires MEDIA_STORAGE=s3; there is no local-media bypass.
+  drill. S3 remains the default. Persistent local-media staging requires explicit opt-in
+  and independent media backup; see [LOCAL-MEDIA-STAGING.md](LOCAL-MEDIA-STAGING.md).
 - Production auth/cookie/HTTPS/CSRF/rate-limit/security acceptance and real transactional
   messaging configuration. The development notification sink is forbidden in production;
   actual notification/receipt delivery is not delivered by this Compose manifest.
@@ -336,3 +337,7 @@ no current user provisioning/deployment action is requested for this unfinished 
 ## Private background report migration and operations
 
 The bounded [private report job slice](PRIVATE-REPORT-JOBS.md) adds `Migration20261209000100`. Apply it through normal backed-up additive migrations before starting the matching backend/scheduler, without reseeding. No merchant migration has been applied by the disposable tests. Reports store private `bytea` output in PostgreSQL (8 MiB maximum, 10 accepted jobs/24h installation budget); account for WAL/backup/disk usage. The minute scheduler generates one job and clears expired content; download expiry still rejects access if cleanup is delayed. Preserve append-only audit and populated rollback protection. Backup retention may outlive active-file expiry and needs its own privacy policy. Validate target memory/load, worker startup/restarts, cleanup and restored-copy no-replay behavior before deployment acceptance.
+
+**Staging exception:** persistent local media is now explicitly supported; see
+[LOCAL-MEDIA-STAGING.md](LOCAL-MEDIA-STAGING.md) instead of the external-S3
+prerequisites below when using this mode.

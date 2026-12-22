@@ -1342,9 +1342,9 @@ export const merchantMessages = {
     tr: "Ürün görselleri",
   },
   m0268: {
-    en: "Up to 12 images. JPEG, PNG or WebP, maximum 5 MB each. Changes affect the live store. Removal detaches the image; it does not delete the stored file.",
-    ar: "حتى 12 صورة. JPEG أو PNG أو WebP، بحد أقصى 5 ميجابايت للصورة. التغييرات تظهر مباشرة في المتجر. الإزالة تفصل الصورة عن المنتج ولا تحذف الملف من التخزين.",
-    tr: "En fazla 12 görsel. JPEG, PNG veya WebP, dosya başına en fazla 5 MB. Değişiklikler canlı mağazayı etkiler. Kaldırmak görsel bağlantısını ayırır; kayıtlı dosyayı silmez.",
+    en: "Up to 12 images. Static JPEG, PNG or WebP, maximum 5 MB and 20 megapixels each. Converted to WebP and resized to fit 2000 × 2000. Changes affect the live store. Removal detaches the image; it does not delete the stored file.",
+    ar: "حتى 12 صورة. JPEG أو PNG أو WebP ثابتة، بحد أقصى 5 ميجابايت و20 مليون بكسل للصورة. تُحوّل إلى WebP وتُصغّر لتناسب 2000 × 2000. التغييرات تظهر مباشرة في المتجر. الإزالة تفصل الصورة عن المنتج ولا تحذف الملف من التخزين.",
+    tr: "En fazla 12 görsel. Statik JPEG, PNG veya WebP, dosya başına en fazla 5 MB ve 20 megapiksel. WebP biçimine dönüştürülür ve 2000 × 2000 içine sığacak şekilde küçültülür. Değişiklikler canlı mağazayı etkiler. Kaldırmak görsel bağlantısını ayırır; kayıtlı dosyayı silmez.",
   },
   m0269: {
     en: "· Thumbnail",
@@ -2997,9 +2997,9 @@ export const merchantMessages = {
     tr: "Görsel ekle",
   },
   m0599: {
-    en: "Static JPEG, PNG or WebP, up to 5 MB and 20 megapixels. Images are re-encoded to WebP with metadata removed. Up to 100 library images; files are public.",
-    ar: "صور JPEG أو PNG أو WebP ثابتة، حتى 5 ميجابايت و20 مليون بكسل. يُعاد ترميزها إلى WebP وإزالة بياناتها الوصفية. حتى 100 صورة؛ الملفات عامة.",
-    tr: "Statik JPEG, PNG veya WebP, en fazla 5 MB ve 20 megapiksel. Görseller meta veriler temizlenerek WebP'ye dönüştürülür. En fazla 100 kütüphane görseli; dosyalar herkese açıktır.",
+    en: "Static JPEG, PNG or WebP, up to 5 MB and 20 megapixels. Images are resized to fit 2000 × 2000 and re-encoded to WebP with metadata removed. Up to 100 library images; files are public.",
+    ar: "صور JPEG أو PNG أو WebP ثابتة، حتى 5 ميجابايت و20 مليون بكسل. تُصغّر لتناسب 2000 × 2000 ويُعاد ترميزها إلى WebP وإزالة بياناتها الوصفية. حتى 100 صورة؛ الملفات عامة.",
+    tr: "Statik JPEG, PNG veya WebP, en fazla 5 MB ve 20 megapiksel. Görseller 2000 × 2000 içine sığacak şekilde küçültülür ve meta veriler temizlenerek WebP'ye dönüştürülür. En fazla 100 kütüphane görseli; dosyalar herkese açıktır.",
   },
   m0600: {
     en: "Copy an image URL into branding or content fields. File deletion is intentionally unavailable to avoid breaking references.",

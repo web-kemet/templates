@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { Modules, MedusaError } from "@medusajs/framework/utils";
-import sharp from "sharp";
+import { optimizeImage } from "../../../lib/optimize-image";
 import { randomUUID } from "node:crypto";
 import { brandRecord } from "../../../lib/brand-settings";
 import {
@@ -36,41 +36,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   let width = 0,
     height = 0;
   if (body.operation === "upload") {
-    if (
-      typeof body.content !== "string" ||
-      body.content.length > 7 * 1024 * 1024 ||
-      !body.content.length
-    )
-      throw invalid("Invalid image size");
-    const buffer = Buffer.from(body.content, "base64");
-    if (
-      buffer.toString("base64") !== body.content ||
-      buffer.length > 5 * 1024 * 1024
-    )
-      throw invalid("Invalid image data");
-    try {
-      const decoder = sharp(buffer, {
-        limitInputPixels: 20000000,
-        failOn: "warning",
-      });
-      const info = await decoder.metadata();
-      if (
-        !["jpeg", "png", "webp"].includes(info.format || "") ||
-        !info.width ||
-        !info.height ||
-        (info.pages || 1) > 1
-      )
-        throw invalid("Only static JPEG, PNG and WebP images are supported");
-      const result = await decoder
-        .rotate()
-        .webp({ quality: 88 })
-        .toBuffer({ resolveWithObject: true });
-      prepared = result.data;
-      width = result.info.width;
-      height = result.info.height;
-    } catch {
-      throw invalid("Unsupported, oversized or corrupt image");
-    }
+    const result = await optimizeImage(body.content);
+    prepared = result.data;
+    width = result.info.width;
+    height = result.info.height;
   }
   await req.scope
     .resolve(Modules.LOCKING)

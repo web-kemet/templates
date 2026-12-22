@@ -1,9 +1,13 @@
-# CloudPanel staging candidate — no host changes authorized
+# CloudPanel staging candidate
 
-**Status:** additive local configuration, not deployed acceptance. VPS changes remain
-paused. This does not authorize Docker installation, Nginx reload, DNS changes,
-restarting existing sites, or use of the host's existing Redis/PostgreSQL.
+**Status:** source configuration, not deployed acceptance. The operator has authorized
+isolated staging on the shared VPS after a restorable snapshot; Docker is installed.
+Do not replace global Nginx, restart existing sites or reuse their data services.
 Overall delivery estimate remains about **60%**, not a readiness score.
+
+For no-card persistent local media, follow [LOCAL-MEDIA-STAGING.md](LOCAL-MEDIA-STAGING.md).
+S3 remains optional. On the current shared VPS override occupied defaults with
+storefront **23100**, dashboard **23101**, backend **23900**, all loopback-only.
 
 ## Topology
 
@@ -51,7 +55,7 @@ Confirm the following outside secret-bearing chat/logs:
 ## Operator procedure after approval
 
 1. Prepare a private `deploy/.env` following [operator environment](OPERATOR-ENVIRONMENT.md).
-   Keep a stable, unique project name. Use installation-specific secrets and S3 bucket.
+   Keep a stable, unique project name. Use installation-specific secrets and either a dedicated S3 bucket or persistent local media.
    Optional `CLOUDPANEL_*_PORT` values change the loopback ports; update the Nginx
    references to match. `TLS_EMAIL` is unused by this topology; CloudPanel manages TLS.
    Existing payment and order-email gates remain unchanged/off. Do not add arbitrary

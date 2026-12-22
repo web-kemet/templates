@@ -26,7 +26,7 @@ RUN NODE_ENV=production DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
 FROM backend-build AS backend
 ENV NODE_ENV=production
 WORKDIR /app/apps/backend/.medusa/server
-RUN chown -R node:node /app
+RUN mkdir -p /app/apps/backend/.medusa/server/static /app/apps/backend/.medusa/server/private-uploads && chown -R node:node /app
 USER node
 EXPOSE 9000
 CMD ["node", "/app/apps/backend/node_modules/@medusajs/cli/cli.js", "start", "--host", "0.0.0.0", "--port", "9000"]

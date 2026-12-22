@@ -27,5 +27,6 @@ services:
   create-first-merchant:
     extends: {file: compose.yaml, service: create-first-merchant}
 volumes:
+  media_data:
   postgres_data:
   redis_data:

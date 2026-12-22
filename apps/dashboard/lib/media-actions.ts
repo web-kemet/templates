@@ -47,20 +47,15 @@ export async function changeMedia(form: FormData) {
             ? "image/webp"
             : null;
       if (!mime || mime !== file.type) throw new Error("Invalid image");
-      const payload = new FormData();
-      payload.append(
-        "files",
-        new Blob([buffer], { type: mime }),
-        `product-${Date.now()}.${jpeg ? "jpg" : png ? "png" : "webp"}`,
-      );
       const response = await fetch(
-        `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/uploads`,
+        `${process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000"}/admin/product-media`,
         {
           method: "POST",
           headers: {
+            "content-type": "application/json",
             authorization: `Bearer ${(await cookies()).get("bubbles-merchant")?.value}`,
           },
-          body: payload,
+          body: JSON.stringify({ content: buffer.toString("base64") }),
           signal: AbortSignal.timeout(30000),
         },
       );

@@ -21,6 +21,12 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/product-media",
+      method: "POST",
+      bodyParser: { sizeLimit: "8mb" },
+      middlewares: [authenticate("user", ["bearer", "session"])],
+    },
+    {
       matcher: "/auth/*",
       bodyParser: { sizeLimit: "4kb" },
       middlewares: [authAbuseMiddleware],
@@ -368,7 +374,8 @@ export default defineMiddlewares({
           try {
             const coverage = await deliveryCoverage(req.scope, req.params.id);
             const body = req.body as
-              { option_id?: string } | { option_id?: string }[];
+              | { option_id?: string }
+              | { option_id?: string }[];
             const options = Array.isArray(body) ? body : [body];
             if (
               !coverage.supported ||
