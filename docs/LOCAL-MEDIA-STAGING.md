@@ -85,3 +85,11 @@ provider filesystem persistence/read/delete passed; this is not Docker volume or
 HTTPS acceptance. Production-mode configuration accepted local opt-in, rejected
 missing opt-in, and retained required S3 configuration validation. Compose YAML
 parsed successfully; Docker is unavailable in the development workspace.
+
+## Internal database TLS
+
+The Compose database URL explicitly uses `sslmode=disable` for the private
+Docker PostgreSQL service, which does not configure TLS or publish a host port.
+Medusa migration configuration otherwise treats hostname `postgres` as remote
+and can request SSL despite other connections succeeding. This setting is not
+for external databases and is unrelated to CloudPanel HTTPS certificates.

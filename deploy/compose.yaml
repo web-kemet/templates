@@ -9,7 +9,7 @@ x-logging: &logging
 x-backend-env: &backend-env
   NODE_ENV: production
   NODE_OPTIONS: --max-old-space-size=1536
-  DATABASE_URL: postgres://${POSTGRES_USER:-merchant}:${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-merchant}
+  DATABASE_URL: postgres://${POSTGRES_USER:-merchant}:${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-merchant}?sslmode=disable
   REDIS_URL: redis://:${REDIS_PASSWORD:?Set a random hex REDIS_PASSWORD}@redis:6379
   STORE_CORS: https://${STOREFRONT_HOST:?Set STOREFRONT_HOST}
   ADMIN_CORS: https://${DASHBOARD_HOST:?Set DASHBOARD_HOST}
