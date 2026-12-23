@@ -1034,11 +1034,7 @@ export async function FurniStorefront({
       <a className="skip-link" href="#f-main">
         {ar ? "انتقل إلى المحتوى" : "Skip to content"}
       </a>
-      <div className="f-preview">
-        {ar
-          ? "متجر تطويري — كتالوج وسلّة Medusa متصلان. الدفع غير متاح."
-          : "Development store — Medusa catalog & cart connected. Payment unavailable."}
-      </div>
+
       <header className="f-header">
         <div className="f-container f-navbar">
           <a className="f-logo" dir="ltr" href={`/${locale}`}>
@@ -1348,18 +1344,6 @@ export async function FurniStorefront({
                         selected.description}
                     </p>
                     <ProductOptions product={selected} locale={locale} />
-                    <details className="f-product-disclosure">
-                      <summary>
-                        {ar
-                          ? "عن هذا المنتج التجريبي"
-                          : "About this development product"}
-                      </summary>
-                      <p>
-                        {ar
-                          ? "معلومات الكتالوج تجريبية. المكوّنات والمواصفات وصور المنتجات النهائية مطلوبة قبل الإطلاق."
-                          : "This is a seeded development product. Approved ingredients, specifications and final product photography are required before launch."}
-                      </p>
-                    </details>
                   </div>
                 </div>
               ) : (
@@ -1504,9 +1488,6 @@ export async function FurniStorefront({
               </a>{" "}
               · {ar ? "معدّل" : "Adapted"}
             </p>
-            <a href={`/${locale}/dev/components`}>
-              {ar ? "مكوّنات المطوّرين" : "Developer components"}
-            </a>
           </div>
         </div>
       </footer>

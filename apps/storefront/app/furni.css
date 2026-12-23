@@ -1708,3 +1708,7 @@
     width: 44px;
   }
 }
+
+/* Keep customer-facing copy selectable with a visible selection colour. */
+.furni p, .furni h1, .furni h2, .furni h3, .furni li { -webkit-user-select: text; user-select: text; }
+.furni ::selection { background: #ffe49b; color: #123c42; }

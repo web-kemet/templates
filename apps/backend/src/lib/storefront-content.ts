@@ -33,14 +33,12 @@ Object.assign(contentDefaults, {
   footer_links_1: "shop,about",
   footer_links_2: "blog,contact",
   footer_links_3: "shop,cart,checkout",
-  footer_note_en: "Development template",
-  footer_note_ar: "قالب تطويري",
+  footer_note_en: "",
+  footer_note_ar: "",
   products_title_en: "Simple details.\nEveryday moments.",
   products_title_ar: "تفاصيل بسيطة.\nلحظات كل يوم.",
-  products_body_en:
-    "Explore bubbles products from the development catalog. Product details and prices come from Medusa.",
-  products_body_ar:
-    "استكشف منتجات bubbles من كتالوج التطوير. التفاصيل والأسعار من Medusa.",
+  products_body_en: "Explore our products and find your favourites.",
+  products_body_ar: "استكشف منتجاتنا واختر ما يناسبك.",
   why_title_en: "The everyday, made simpler",
   why_title_ar: "كل ما تحتاجه، ببساطة",
   why_body_en:

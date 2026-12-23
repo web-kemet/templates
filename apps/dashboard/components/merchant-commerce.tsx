@@ -1,3 +1,4 @@
+import { MerchantChoiceList } from "./merchant-choice-list";
 import { countryName, currencyName } from "@bubbles/locale/merchant";
 import { message } from "@bubbles/locale/merchant-messages";
 import { saveCommerce } from "../lib/commerce-actions";
@@ -169,22 +170,20 @@ export function MerchantCommerce({
                 ))}
               </select>
             </label>
-            <label>
-              {message(locale, "m0082")}
-              <input name="countries" required dir="ltr" maxLength={500} />
-            </label>
-            <details>
-              <summary>{message(locale, "m0083")}</summary>
-              <p>
-                {data.countries
-                  .filter((c) => !c.region_id)
-                  .map(
-                    (c) =>
-                      `${c.code.toUpperCase()} — ${countryName(locale, c.code)}`,
-                  )
-                  .join(" · ")}
-              </p>
-            </details>
+            <MerchantChoiceList
+              name="countries"
+              label={message(locale, "m0082")}
+              searchLabel={message(locale, "searchCountries")}
+              choices={data.countries.map((c) => ({
+                value: c.code,
+                label:
+                  countryName(locale, c.code) +
+                  (c.region_id
+                    ? ` — ${message(locale, "countryAlreadyAssigned")}`
+                    : ""),
+                disabled: Boolean(c.region_id),
+              }))}
+            />
             {modes()}
             {confirm}
             <MerchantSubmit>{message(locale, "m0084")}</MerchantSubmit>

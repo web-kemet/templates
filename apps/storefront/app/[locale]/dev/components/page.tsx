@@ -7,6 +7,6 @@ export default async function Page({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+  if (process.env.NODE_ENV === "production" || !isLocale(locale)) notFound();
   return <Workspace locale={locale} surface="storefront" />;
 }

@@ -356,3 +356,45 @@ test("Turkish numeric ambiguity, duplicate aliases, missing currency, unknown da
   );
   assert.equal(zeros.rows[0].errors.length, 0);
 });
+
+test("authenticated template route returns downloadable CSV and XLSX for both source languages", async () => {
+  const { GET } = req(root + "api/admin/product-imports/template/route.js");
+  for (const format of ["csv", "xlsx"]) {
+    for (const language of [undefined, "tr"]) {
+      const headers = {};
+      let body,
+        status = 200;
+      const res = {
+        setHeader(k, v) {
+          headers[k] = v;
+        },
+        status(code) {
+          status = code;
+          return this;
+        },
+        json(value) {
+          body = value;
+          return this;
+        },
+        send(value) {
+          body = value;
+          return this;
+        },
+      };
+      await GET(
+        {
+          query: { format, ...(language ? { language } : {}) },
+          auth_context: { actor_type: "user", actor_id: "user_templateTest" },
+        },
+        res,
+      );
+      assert.equal(status, 200);
+      assert.ok(Buffer.isBuffer(body));
+      assert.ok(body.length > 0);
+      assert.match(headers["Content-Disposition"], /attachment;/);
+      assert.match(headers["Cache-Control"], /no-store/);
+      const rows = await parseSpreadsheet(body, format);
+      assert.ok(rows.length > 0);
+    }
+  }
+});

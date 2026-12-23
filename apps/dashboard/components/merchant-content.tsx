@@ -1,6 +1,7 @@
 "use client";
 import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
+import { MerchantChoiceList } from "./merchant-choice-list";
 import { saveContent } from "../lib/content-actions";
 const names: Record<string, [string, string, string]> = {
   home_title: [
@@ -113,14 +114,14 @@ Object.assign(names, {
 });
 for (let i = 1; i <= 4; i++) {
   names[`feature_${i}_title`] = [
-    `Feature ${i} heading`,
-    `عنوان الميزة ${i}`,
-    `Özellik ${i} başlığı`,
+    `Why shop with us: benefit ${i} heading`,
+    `لماذا تختارنا: عنوان الفائدة ${i}`,
+    `Neden bizi seçmelisiniz: avantaj ${i} başlığı`,
   ];
   names[`feature_${i}_body`] = [
-    `Feature ${i} description`,
-    `وصف الميزة ${i}`,
-    `Özellik ${i} açıklaması`,
+    `Why shop with us: benefit ${i} description`,
+    `لماذا تختارنا: وصف الفائدة ${i}`,
+    `Neden bizi seçmelisiniz: avantaj ${i} açıklaması`,
   ];
 }
 export function MerchantContent({
@@ -136,6 +137,48 @@ export function MerchantContent({
     values: initial,
   });
   const [preview, setPreview] = useState(false);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [importError, setImportError] = useState("");
+  const draft = { ...state.values, ...edits };
+  const words = (en: string, ar: string, tr: string) =>
+    locale === "ar" ? ar : locale === "tr" ? tr : en;
+  const navigation = [
+    ["home", words("Home", "الرئيسية", "Ana sayfa")],
+    ["shop", words("Shop (required)", "المتجر (مطلوب)", "Mağaza (zorunlu)")],
+    ["about", words("About us", "من نحن", "Hakkımızda")],
+    ["blog", words("Blog", "المدونة", "Blog")],
+    ["contact", words("Contact", "اتصل بنا", "İletişim")],
+  ];
+  const sections = [
+    [
+      "products",
+      words("Product collection", "مجموعة المنتجات", "Ürün koleksiyonu"),
+    ],
+    [
+      "why",
+      words("Why shop with us", "لماذا تختارنا", "Neden bizi seçmelisiniz"),
+    ],
+    [
+      "help",
+      words("About our products", "عن منتجاتنا", "Ürünlerimiz hakkında"),
+    ],
+    [
+      "popular",
+      words("Popular products", "المنتجات الشائعة", "Popüler ürünler"),
+    ],
+    [
+      "showcase",
+      words(
+        "Featured product showcase",
+        "عرض المنتج المميز",
+        "Öne çıkan ürün vitrini",
+      ),
+    ],
+    [
+      "journal",
+      words("Latest blog articles", "أحدث المقالات", "Son blog yazıları"),
+    ],
+  ];
   const ar = locale === "ar";
   const contentLocale = ar ? "ar" : "en";
   return (
@@ -143,6 +186,7 @@ export function MerchantContent({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="_revision" value={state.values._revision} />
       <p>{message(locale, "m0101")}</p>
+      {importError && <p role="alert">{importError}</p>}
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "error"
@@ -152,21 +196,27 @@ export function MerchantContent({
               : message(locale, "m0104")}
         </p>
       )}
-      <label style={{ display: "grid", gap: 8 }}>
-        {message(locale, "m0105")}
-        <input
-          name="navigation"
-          defaultValue={state.values.navigation}
-          required
-          maxLength={100}
-        />
-      </label>
-      <p>{message(locale, "m0106")}</p>
+      <MerchantChoiceList
+        key={`nav-${state.values._revision}`}
+        name="navigation"
+        label={message(locale, "m0105")}
+        initial={state.values.navigation}
+        choices={navigation.map(([value, label]) => ({
+          value,
+          label,
+          disabled: value === "shop",
+        }))}
+      />
       <fieldset>
         <legend>{message(locale, "m0107")}</legend>
-        <p>{message(locale, "m0108")}</p>
+        <MerchantChoiceList
+          key={`sections-${state.values._revision}`}
+          name="home_sections"
+          label={message(locale, "m0109")}
+          initial={state.values.home_sections}
+          choices={sections.map(([value, label]) => ({ value, label }))}
+        />
         {[
-          ["home_sections", message(locale, "m0109")],
           ["featured_handles", message(locale, "m0110")],
           ...[1, 2, 3].map((i) => [
             `footer_links_${i}`,
@@ -206,10 +256,57 @@ export function MerchantContent({
             >
               {labels[locale === "tr" ? 2 : ar ? 1 : 0]} —{" "}
               {language === "ar" ? "العربية" : "English"}
+              {["privacy", "terms", "shipping", "returns"].includes(key) && (
+                <>
+                  <span className="m-help">
+                    {message(locale, "uploadPolicyText")}
+                  </span>
+                  <input
+                    type="file"
+                    aria-label={`${labels[locale === "tr" ? 2 : ar ? 1 : 0]} — ${language} — .txt`}
+                    accept=".txt,text/plain"
+                    onChange={async (e) => {
+                      const file = e.currentTarget.files?.[0];
+                      if (!file) return;
+                      try {
+                        if (
+                          !file.name.toLowerCase().endsWith(".txt") ||
+                          file.size > 80 * 1024
+                        )
+                          throw Error();
+                        const text = new TextDecoder("utf-8", {
+                          fatal: true,
+                        }).decode(await file.arrayBuffer());
+                        if (
+                          text.length > 20000 ||
+                          /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(
+                            text,
+                          )
+                        )
+                          throw Error();
+                        setEdits((current) => ({
+                          ...current,
+                          [`${key}_${language}`]: text,
+                        }));
+                        setImportError("");
+                      } catch {
+                        setImportError(message(locale, "policyImportError"));
+                      }
+                    }}
+                  />
+                </>
+              )}
               <textarea
+                aria-label={`${labels[locale === "tr" ? 2 : ar ? 1 : 0]} — ${language}`}
                 name={`${key}_${language}`}
                 dir={language === "ar" ? "rtl" : "ltr"}
-                defaultValue={state.values[`${key}_${language}`]}
+                value={draft[`${key}_${language}`] || ""}
+                onChange={(e) =>
+                  setEdits((current) => ({
+                    ...current,
+                    [`${key}_${language}`]: e.target.value,
+                  }))
+                }
                 rows={
                   ["privacy", "terms", "shipping", "returns"].includes(key)
                     ? 8
@@ -318,15 +415,15 @@ export function MerchantContent({
       </button>
       {preview && (
         <section aria-label={message(locale, "m0132")}>
-          <h2>{state.values[`home_title_${contentLocale}`]}</h2>
+          <h2>{draft[`home_title_${contentLocale}`]}</h2>
           <p style={{ whiteSpace: "pre-wrap" }}>
-            {state.values[`hero_description_${contentLocale}`]}
+            {draft[`hero_description_${contentLocale}`]}
           </p>
           {["privacy", "terms", "shipping", "returns"].map((key) => (
             <div key={key}>
               <h3>{names[key][locale === "tr" ? 2 : ar ? 1 : 0]}</h3>
               <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {state.values[`${key}_${contentLocale}`] || "—"}
+                {draft[`${key}_${contentLocale}`] || "—"}
               </p>
             </div>
           ))}

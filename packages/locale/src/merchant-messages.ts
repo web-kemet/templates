@@ -1,5 +1,31 @@
 // Merchant UI only. Required language parity is checked by TypeScript and locale tests.
 export const merchantMessages = {
+  searchCountries: {
+    en: "Search countries",
+    ar: "ابحث عن بلد",
+    tr: "Ülke ara",
+  },
+  countryAlreadyAssigned: {
+    en: "Already in another market",
+    ar: "مضاف إلى سوق آخر",
+    tr: "Başka bir pazara atanmış",
+  },
+  createProductImage: {
+    en: "Product photo (optional)",
+    ar: "صورة المنتج (اختيارية)",
+    tr: "Ürün fotoğrafı (isteğe bağlı)",
+  },
+  uploadPolicyText: {
+    en: "Import your policy (.txt, UTF-8, up to 80 KB). Review the text before saving.",
+    ar: "استورد سياستك (ملف نصي UTF-8 حتى 80 كيلوبايت). راجع النص قبل الحفظ.",
+    tr: "Politikanızı içe aktarın (.txt, UTF-8, en fazla 80 KB). Kaydetmeden önce metni inceleyin.",
+  },
+  policyImportError: {
+    en: "Could not import. Use a UTF-8 .txt file, up to 80 KB and 20,000 characters.",
+    ar: "تعذر الاستيراد. استخدم ملف .txt بترميز UTF-8 حتى 80 كيلوبايت و20000 حرف.",
+    tr: "İçe aktarılamadı. En fazla 80 KB ve 20.000 karakterlik UTF-8 .txt dosyası kullanın.",
+  },
+
   returnTitle: {
     en: "Physical returns",
     tr: "Fiziksel iadeler",
@@ -412,9 +438,9 @@ export const merchantMessages = {
     tr: "Para birimi seçin",
   },
   m0082: {
-    en: "Unassigned ISO country codes, comma-separated",
-    ar: "رموز ISO لبلدان غير معيّنة، مفصولة بفاصلة",
-    tr: "Atanmamış ISO ülke kodları, virgülle ayrılmış",
+    en: "Countries you sell to",
+    ar: "البلدان التي تبيع إليها",
+    tr: "Satış yaptığınız ülkeler",
   },
   m0083: {
     en: "Available countries",

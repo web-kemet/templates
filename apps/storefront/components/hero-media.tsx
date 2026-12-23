@@ -304,7 +304,7 @@ export function ProductSwiper({
           onPointerDown={(e) => {
             if (
               e.pointerType === "mouse" &&
-              !(e.target as HTMLElement).closest("a,button")
+              !(e.target as HTMLElement).closest("a,button,p,h1,h2,h3,li,span")
             ) {
               start.current = { x: e.clientX, y: e.clientY };
               e.currentTarget.setPointerCapture(e.pointerId);

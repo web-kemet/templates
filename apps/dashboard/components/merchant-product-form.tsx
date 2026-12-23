@@ -46,6 +46,17 @@ export async function ProductForm({
       {!product && <input type="hidden" name="currency" value={currency} />}
       {product && <input type="hidden" name="product" value={product.id} />}
       <h2>{message(locale, "m0325")}</h2>
+      {!product && (
+        <label>
+          {message(locale, "createProductImage")}
+          <input
+            type="file"
+            name="image"
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <span className="m-help">{message(locale, "m0268")}</span>
+        </label>
+      )}
       {meta("title_tr") && (
         <section className="m-content">
           <h3>{message(locale, "m0326")}</h3>

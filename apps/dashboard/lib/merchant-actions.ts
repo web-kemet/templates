@@ -48,7 +48,22 @@ export async function createProduct(form: FormData) {
     const channel = stores[0]?.default_sales_channel_id,
       profile = shipping_profiles.find((p) => p.type === "default");
     if (!channel || !profile) throw new Error("Store setup incomplete");
+    let imageUrl: string | undefined;
+    const image = form.get("image");
+    if (image instanceof File && image.size) {
+      if (image.size > 5 * 1024 * 1024) throw new Error("Image exceeds 5 MB");
+      const { files } = await admin<{ files: { url: string }[] }>(
+        "/product-media",
+        {
+          content: Buffer.from(await image.arrayBuffer()).toString("base64"),
+        },
+      );
+      imageUrl = files[0]?.url;
+      if (!imageUrl || !/^https?:\/\//.test(imageUrl))
+        throw new Error("Upload failed");
+    }
     const { product } = await admin<{ product: AdminProduct }>("/products", {
+      ...(imageUrl ? { thumbnail: imageUrl, images: [{ url: imageUrl }] } : {}),
       ...data,
       status: "draft",
       shipping_profile_id: profile.id,

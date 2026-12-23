@@ -193,10 +193,6 @@ export async function MerchantShell({
             <bdi>{user.email}</bdi> · {message(locale, "m0403")}
           </div>
           {children}
-          <footer className="m-footer">
-            <p>{message(locale, "m0404")}</p>
-            <a href={`/${locale}/dev/components`}>{message(locale, "m0405")}</a>
-          </footer>
         </main>
       </div>
     </div>
