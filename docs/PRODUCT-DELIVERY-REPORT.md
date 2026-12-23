@@ -1,3 +1,36 @@
+## Current checkpoint: shared-VPS staging and merchant usability corrections
+
+**Overall completion: approximately 61% (planning range 55–65%), not production-ready.**
+The updated weighted planning index is **60.7/100**. This is a reassessment of actual
+staging progress offset by merchant usability gaps, not a reward for test counts.
+
+Operator-reported target evidence: all three application images built; isolated
+PostgreSQL/Redis healthy with no published database ports; migrations/link/search
+synchronization passed after explicitly configuring the internal non-TLS database
+URL; `bubbles`/TRY provisioned; one native merchant account created; backend/dashboard
+healthy on loopback ports; three CloudPanel staging sites and certificates installed.
+Merchant UI feedback confirms access but exposes material onboarding/content gaps.
+Brevo configuration validation passed, **actual verification delivery is not accepted**.
+
+Recent source work removes developer-only panels/links, adds product-creation image
+upload, country selection, content-section guidance, media-library selection, policy
+text import and clearer interaction affordances. These changes are **not deployed**
+to the running e370e9a release. See [UX feedback and remaining work](MERCHANT-UX-STAGING-FEEDBACK.md).
+Bounded Chromium/Next regression passed in EN/AR/TR for the updated choices,
+content placement map, policy-text import, image selection, product-reference
+submission and mobile overflow. Actual Next download BFF passed CSV/XLSX/TR,
+401/400/error cases against synthetic authenticated upstream; deployed download
+failure remains open. Dashboard/storefront final type checks passed.
+Do not reset its database, rerun provisioning or overwrite its private environment.
+
+Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
+actual inbox acceptance, full content-preview/document workflow, reporting/load,
+backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments
+is disabled pending usable sandbox access. Staging remains $0 additional spend.
+
+Earlier checkpoints below are historical evidence; their VPS-pause statements have
+been superseded by the operator's explicit staging authorization and execution.
+
 ## Latest milestone: shared-native-backend post-purchase browser acceptance
 
 Closed the local customer-to-merchant browser gap: actual storefront customer login/request, dashboard merchant login/request recording/approval/inspection/refund and customer recorded status use one native backend/database. Production frontends retain their actual adapters; Medusa API loaders and password/bearer authentication are real. Payment and Brevo HTTP remain synthetic. Original checkout/capture/shipping are prepared through native services, not browser-entered.
@@ -26,7 +59,7 @@ Review date: **2026-12-09**. Scope: current repository and agreed self-hosted me
 
 **A substantial commerce application exists. A turnkey, connected, production-approved product does not yet exist.** Most remaining work is completing/integrating existing foundations, not rewriting the storefront, dashboard or commerce engine.
 
-**Working estimate: approximately 60% of the full delivery goal, with a planning range of 55–65%.** The updated weighting below produces 59.7%, rounded to about 60% to avoid false precision. This is a judgment-based planning index, not measured hours completed. No exact completion percentage is supportable without estimating every remaining task and validating the integrated deployment.
+**Working estimate: approximately 61% of the full delivery goal, with a planning range of 55–65%.** The current weighting in section 7 produces 60.7%, rounded to about 61% to avoid false precision. This is a judgment-based planning index, not measured hours completed. No exact completion percentage is supportable without estimating every remaining task and validating the integrated deployment.
 
 The previous **~73%** was an informal estimate concentrated on implemented local slices. It did not adequately weight turnkey installation, customer lifecycle, real-provider integration, production operations and fiscal requirements. **It is superseded, not evidence that code was lost or regressed.** Passing more local tests does not automatically increase this index.
 
@@ -357,10 +390,10 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 
 | ID  | Remaining deliverable / acceptance                                                                                                          | Current state                                                                                                                                                                                                    | Effort                                   | Dependencies                                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | Dedicated-host and CloudPanel configuration candidates; Docker/Nginx runtime unavailable in current workspace                                                                                                                                                 | M                                        | Docker-capable target/build host                                                |
+| A01 | [ ] Build and run all matching Docker images; validate Compose and Caddy on a clean host                                                    | All three images built on target; backend/dashboard health and isolated data services confirmed; full release/HTTPS functional smoke acceptance remains                                                                                                                                                 | M                                        | Docker-capable target/build host                                                |
 | A02 | [ ] Verify durable S3 media, Redis cache/events/locks and scheduled import/report/notification workers together                             | Configuration/code existing; target integration unverified                                                                                                                                                       | M–L                                      | A01, storage/Redis                                                              |
-| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Protected offline first-account creation and authenticated setup checklist implemented; target HTTPS onboarding acceptance pending                                                                               | L                                        | A01; no public admin shortcut                                                   |
-| A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Native dashboard controls exist; turnkey initial journey incomplete                                                                                                                                              | M–L                                      | A03, actual install                                                             |
+| A03 | [ ] Complete protected one-time merchant account creation/claim and setup flow                                                              | Native provisioning and first merchant creation succeeded on target; merchant email configuration valid; real verification inbox/UI acceptance pending                                                                               | L                                        | A01; no public admin shortcut                                                   |
+| A04 | [ ] Complete clean-install market/currency/tax/shipping setup and useful empty-store/error states                                           | Merchant testing exposed confusing market/tax/content controls; source correction passes underway, target acceptance open                                                                                                                                              | M–L                                      | A03, actual install                                                             |
 | A05 | [ ] Verify a second independently branded installation with no source fork/shared merchant data                                             | Requirement open                                                                                                                                                                                                 | M                                        | A01–A04                                                                         |
 | B01 | [ ] Finish owned customer order details/status timeline, partial shipment/return/refund visibility                                          | Owned detail, shipment/inspection/refund projections and native lifecycle checked; EN/AR unshipped browser checks pass; paid cross-UI/deployed acceptance pending                                                                 | L                                        | Real order paths; strict ownership                                              |
 | B02 | [ ] Complete customer recovery/verification and password changes (no customer email changes); fix registration partial-failure/session/abuse handling | Customer reset/verification/fencing and registration interruption/replay implemented; shared backend quotas and signed-in password changes implemented; trusted edge/client-IP rollout and real inbox/HTTPS acceptance pending | L                                        | Email integration; security review                                              |
@@ -375,7 +408,7 @@ These are preliminary sizing bands, not estimates from a complete code audit. Do
 | D04 | [ ] Assess/implement required repeated regional partial refunds without weakening command attribution                                       | Optional Moyasar sequencing locally verified; iyzico remains one-command/payment; actual-provider acceptance open                                                                                                                                                       | L + External                             | Provider capabilities; not assumed universally prohibited                       |
 | D05 | [ ] Finish NOWPayments release integration and verify asset/network/market eligibility, quote/settlement exceptions and activation          | Gated implementation; closed release gates and actual-provider acceptance pending                                                                                                                                | XL + External                            | Provider/account/legal eligibility; no local nodes                              |
 | D06 | [ ] Verify eligible Apple Pay/wallet configuration and any remaining legacy named gateways                                                  | Account/domain-specific, not universally implemented or approved                                                                                                                                                 | M–L per supported integration + External | Provider eligibility; explicit disposition of older gateway requirements        |
-| E01 | [ ] Connect Brevo and demonstrate real verification/recovery inbox delivery                                                                 | Adapter/auth wiring exists; real sender/DNS/transport acceptance missing                                                                                                                                         | S–M + External                           | Sender/account, HTTPS, DNS                                                      |
+| E01 | [ ] Connect Brevo and demonstrate real verification/recovery inbox delivery                                                                 | Brevo key/sender/bridge configured privately and merchant configuration check passed; actual inbox verification/recovery acceptance pending                                                                                                                                         | S–M + External                           | Sender/account, HTTPS, DNS                                                      |
 | E02 | [ ] Finish lifecycle notice coverage and deployment wiring, including customer-facing partial shipment/returns/refunds                      | Lifecycle notices and independent Compose wiring implemented; actual provider and connected deployment acceptance pending                                                                                        | M–L                                      | B01/B03, E01                                                                    |
 | E03 | [ ] Establish usable notification failure/bounce/suppression monitoring and safe uncertain-send procedures                                  | Durable unknown/review/accepted history and manual recovery guide exist; inbound bounce/suppression monitoring absent                                                                                            | M + External                             | E01, operator monitoring                                                        |
 | F01 | [ ] Whole-application security/dependency/privacy hardening and actual owner/customer HTTP isolation checks                                 | Local safeguards exist; no complete security acceptance                                                                                                                                                          | L–XL                                     | Integrated stack; fixes may add scope                                           |
@@ -396,20 +429,35 @@ Weights represent the importance/work of a **finished deliverable**, not file co
 | ------------------------------------------------------- | ------: | ----------------------------: | --------------: |
 | Architecture/shared UI/localization foundations         |       8 |                           90% |             7.2 |
 | Storefront/cart/checkout/customer shopping presentation |      10 |                           80% |             8.0 |
-| Catalog/content/Blog/media/import/merchant controls     |      10 |                           85% |             8.5 |
+| Catalog/content/Blog/media/import/merchant controls     |      10 |                           75% |             7.5 |
 | Customer account/lifecycle journeys                     |       8 |                           65% |             5.2 |
 | Merchant order/shipping/returns/refunds                 |      10 |                           65% |             6.5 |
 | Payments/wallet activation and provider correctness     |      12 |                           45% |             5.4 |
 | Reports and analytics                                   |       6 |                           75% |             4.5 |
 | Discounts                                               |       4 |                           75% |             3.0 |
 | Notifications                                           |       5 |                           65% |            3.25 |
-| Deployment and first-run onboarding                     |      10 |                           35% |             3.5 |
+| Deployment and first-run onboarding                     |      10 |                           55% |             5.5 |
 | Security/privacy                                        |       7 |                           45% |            3.15 |
 | Upgrade/recovery/operations/release handover            |       5 |                           20% |             1.0 |
 | Legal invoices/fiscal compliance obligations            |       5 |                           10% |             0.5 |
-| **Total**                                               | **100** |      **59.7% planning index** |        **59.7** |
+| **Total**                                               | **100** |      **60.7% planning index** |        **60.7** |
 
-### Reassessment after customer/onboarding delivery
+### Current reassessment after target-host staging and merchant feedback
+
+Unchanged weights. Deployment/onboarding rises **35% → 55%** (+2.0 weighted
+points) for actual image builds, isolated data services, migrations, provisioning,
+merchant bootstrap, CloudPanel TLS and application health. It is not 100%: full
+first-run UI, actual email/provider paths and handover acceptance are open.
+Catalog/content/merchant controls is revised **85% → 75%** (−1.0 point) because
+merchant testing exposed missing creation media, inaccessible controls, download
+failure and incomplete visual/sample-content editing. Source corrections do not
+automatically restore that score before deployed acceptance.
+
+Arithmetic: **59.7 + 2.0 − 1.0 = 60.7**, rounded to **about 61%**, planning range
+**55–65%**. Other factors are unchanged. No external-provider or operational gate
+is closed by this reassessment.
+
+### Historical reassessment after customer/onboarding delivery
 
 The previous **about 50% / 53.4-point** checkpoint was held unchanged for too long.
 Several area factors still described the code before the coordinated customer,
@@ -430,14 +478,15 @@ Reports remain at 75%; payment correctness/live admission, operations and fiscal
 are unchanged. No deployment/provider/compliance gate is checked merely to increase the
 number. Arithmetic: previous 53.4 + 1.0 + 1.6 + 1.6 + 0.75 + 1.0 + 0.35 = **59.7**.
 
-Headline: **about 60% toward complete product handover**, not 59.7% precisely.
+Historical headline at that checkpoint: **about 60% toward complete product handover**, not 59.7% precisely.
 Planning range: **55–65%**. These are engineering planning judgments, not measured
 hours or a release score. Rebaseline openly if scope changes; do not count deferred
 obligations as complete.
 
-There is **no accepted full-stack target deployment recorded**. VPS modifications
-remain paused. The remaining roughly 40% includes significant implementation as well
-as integration/provider/security/operations acceptance; it is not just adding keys.
+There is still **no full-stack functional/production acceptance**. Authorized staging
+is now running in part, as recorded at the current checkpoint above. The remaining
+roughly 39% includes implementation and integration/provider/security/operations
+acceptance; it is not just adding keys.
 
 ## 8. Verification provenance at this checkpoint
 

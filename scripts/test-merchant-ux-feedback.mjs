@@ -1,0 +1,254 @@
+// Bounded regression for reported UI/download failures. Real Next route/components;
+// synthetic upstream token only. Not native-auth, real-provider or VPS acceptance.
+import assert from "node:assert/strict";
+import {
+  mkdtemp,
+  mkdir,
+  copyFile,
+  writeFile,
+  symlink,
+  readFile,
+  rm,
+} from "node:fs/promises";
+import { resolve, dirname } from "node:path";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { expect } from "@playwright/test";
+import { launchBrowser } from "./browser.mjs";
+const root = resolve(import.meta.dirname, "..");
+const req = createRequire(resolve(root, "apps/backend/package.json"));
+const { contentDefaults } = req(
+  "./.medusa/server/src/lib/storefront-content.js",
+);
+const { template } = req("./.medusa/server/src/lib/bulk-import/spreadsheet.js");
+await mkdir(resolve(root, ".local"), { recursive: true });
+const temp = await mkdtemp(resolve(root, ".local/merchant-ux-"));
+let child, browser, upstream;
+const logs = [];
+let forceError = false,
+  calls = 0;
+try {
+  await symlink(
+    resolve(root, "apps/dashboard/node_modules"),
+    resolve(temp, "node_modules"),
+    "dir",
+  );
+  for (const p of [
+    "components/merchant-content.tsx",
+    "components/merchant-choice-list.tsx",
+    "app/merchant.css",
+    "app/api/merchant/product-imports/download/route.ts",
+  ]) {
+    await mkdir(dirname(resolve(temp, p)), { recursive: true });
+    await copyFile(resolve(root, "apps/dashboard", p), resolve(temp, p));
+  }
+  await mkdir(resolve(temp, "lib"), { recursive: true });
+  await mkdir(resolve(temp, "app/[locale]"), { recursive: true });
+  await mkdir(resolve(temp, "public"), { recursive: true });
+  await writeFile(
+    resolve(temp, "public/example.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="green"/></svg>',
+  );
+  await writeFile(
+    resolve(temp, "package.json"),
+    JSON.stringify({ name: "merchant-ux-regression", private: true }),
+  );
+  await writeFile(
+    resolve(temp, "next.config.mjs"),
+    `export default {transpilePackages:['@bubbles/locale'],allowedDevOrigins:['127.0.0.1'],outputFileTracingRoot:${JSON.stringify(root)}}`,
+  );
+  await writeFile(
+    resolve(temp, "app/layout.tsx"),
+    `import './merchant.css';export default function Layout({children}){return <html lang="en"><head><title>Merchant UX regression</title></head><body><main className="m-main">{children}</main></body></html>}`,
+  );
+  await writeFile(
+    resolve(temp, "lib/content-actions.ts"),
+    `"use server";import {writeFile} from 'node:fs/promises';export async function saveContent(previous, form){const values=Object.fromEntries([...form.entries()].filter(([k,v])=>typeof v==='string'&&!k.startsWith('$')));await writeFile(process.cwd()+'/saved.json',JSON.stringify(values));return {values,notice:'saved'};}`,
+  );
+  await writeFile(
+    resolve(temp, "app/[locale]/page.tsx"),
+    `import {MerchantContent} from '../../components/merchant-content';import {MerchantChoiceList} from '../../components/merchant-choice-list';export default async function Page({params}){const {locale}=await params;return <div dir={locale==='ar'?'rtl':'ltr'}><h1>Merchant UX</h1><MerchantChoiceList name="countries" label="Countries" searchLabel="Search countries" choices={[{value:'tr',label:'Türkiye'},{value:'sa',label:'Saudi Arabia',disabled:true}]} /><MerchantContent locale={locale} initial={${JSON.stringify({ ...contentDefaults, _revision: "fixture-revision" })}} products={[{handle:'soap-1',title:'Soap One'},{handle:'soap-2',title:'Soap Two'},{handle:'soap-3',title:'Soap Three'},{handle:'soap-4',title:'Soap Four'}]} assets={[{id:'file_1',url:'/example.svg',alt_en:'My soap photo',alt_ar:'صورة صابوني'}]} /></div>}`,
+  );
+  upstream = createServer(async (r, s) => {
+    calls++;
+    if (r.headers.authorization !== "Bearer synthetic-ux-token") {
+      s.writeHead(401);
+      s.end();
+      return;
+    }
+    if (forceError) {
+      s.writeHead(500);
+      s.end();
+      return;
+    }
+    const u = new URL(r.url, "http://fixture");
+    const format = u.searchParams.get("format"),
+      language = u.searchParams.get("language") || "en-ar";
+    assert.equal(u.pathname, "/admin/product-imports/template");
+    assert.ok(["csv", "xlsx"].includes(format));
+    s.end(await template(format, language));
+  });
+  await new Promise((ok) => upstream.listen(0, "127.0.0.1", ok));
+  const portProbe = createServer();
+  await new Promise((ok) => portProbe.listen(0, "127.0.0.1", ok));
+  const port = portProbe.address().port;
+  await new Promise((ok) => portProbe.close(ok));
+  const base = `http://127.0.0.1:${port}`;
+  child = spawn(
+    resolve(root, "apps/dashboard/node_modules/.bin/next"),
+    ["dev", "--webpack", "--hostname", "0.0.0.0", "--port", String(port)],
+    {
+      cwd: temp,
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        NEXT_TELEMETRY_DISABLED: "1",
+        MEDUSA_BACKEND_URL: `http://127.0.0.1:${upstream.address().port}`,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  await new Promise((ok, fail) => {
+    const timer = setTimeout(() => fail(Error("Next startup timeout")), 90000);
+    for (const stream of [child.stdout, child.stderr])
+      stream.on("data", (b) => {
+        logs.push(String(b));
+        if (String(b).includes("Ready in")) {
+          clearTimeout(timer);
+          ok();
+        }
+      });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      fail(Error("Next exited " + code));
+    });
+  });
+  browser = await launchBrowser();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Exercise the actual Next download handler over HTTP, not just its generator.
+  const download = "/api/merchant/product-imports/download?template=";
+  assert.equal(
+    (await context.request.get(base + download + "csv")).status(),
+    401,
+  );
+  assert.equal(calls, 0);
+  await context.addCookies([
+    { name: "bubbles-merchant", value: "synthetic-ux-token", url: base },
+  ]);
+  for (const format of ["csv", "xlsx", "tr-csv", "tr-xlsx"]) {
+    const response = await context.request.get(base + download + format);
+    assert.equal(response.status(), 200, await response.text());
+    assert.match(response.headers()["content-disposition"], /attachment;/);
+    assert.ok((await response.body()).length > 0);
+  }
+  assert.equal(
+    (await context.request.get(base + download + "csv&template=xlsx")).status(),
+    400,
+  );
+  forceError = true;
+  assert.equal(
+    (await context.request.get(base + download + "csv")).status(),
+    502,
+  );
+  forceError = false;
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(base + "/" + locale);
+    await page.getByRole("searchbox", { name: "Search countries" }).fill("Tür");
+    await expect(
+      page.getByRole("checkbox", { name: "Saudi Arabia" }),
+    ).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Türkiye" }).check();
+    await expect(page.locator("input[name=countries]")).toHaveValue("tr");
+    await page.getByRole("searchbox", { name: "Search countries" }).fill("");
+    await expect(
+      page.getByRole("checkbox", { name: "Saudi Arabia" }),
+    ).toBeDisabled();
+    await expect(page.locator(".m-editor-map a")).toHaveCount(5);
+    const featured = page
+      .locator("fieldset")
+      .filter({ has: page.locator("input[name=featured_handles]") });
+    for (const title of ["Soap One", "Soap Two", "Soap Three"])
+      await featured.getByRole("checkbox", { name: title }).check();
+    await expect(
+      featured.getByRole("checkbox", { name: "Soap Four" }),
+    ).toBeDisabled();
+    await expect(page.locator("input[name=featured_handles]")).toHaveValue(
+      "soap-1,soap-2,soap-3",
+    );
+    await page
+      .locator("details")
+      .filter({ has: page.locator("select[name=slide_1_product]") })
+      .locator("summary")
+      .first()
+      .click();
+    await page.locator("select[name=slide_1_product]").selectOption("soap-1");
+
+    await page.locator(".m-editor-map a").first().click();
+    assert.match(page.url(), /#content-home_title$/);
+    const privacy = page.locator("textarea[name=privacy_en]");
+    await page
+      .locator("input[type=file]")
+      .first()
+      .setInputFiles({
+        name: "privacy.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from(
+          "My uploaded privacy policy. <script>not executable</script>",
+        ),
+      });
+    await expect(privacy).toHaveValue(
+      "My uploaded privacy policy. <script>not executable</script>",
+    );
+    await page.locator("select").last().selectOption("/example.svg");
+    await expect(page.locator("input[name=help_image_3]")).toHaveValue(
+      "/example.svg",
+    );
+    await expect(
+      page.locator(".m-editor-image-preview").last(),
+    ).toHaveAttribute("src", "/example.svg");
+    await page.locator("button[value=save]").click();
+    await expect(page.locator("button[value=save]")).toBeEnabled();
+    await expect
+      .poll(async () => {
+        try {
+          const saved = JSON.parse(
+            await readFile(resolve(temp, "saved.json"), "utf8"),
+          );
+          assert.equal(saved.slide_1_product, "soap-1");
+          assert.equal(saved.featured_handles, "soap-1,soap-2,soap-3");
+          return saved.help_image_3;
+        } catch {
+          return "";
+        }
+      })
+      .toBe("/example.svg");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "mobile overflow",
+    );
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, TXT policy import, library selection, draft submit and mobile overflow. Synthetic upstream/auth, not VPS acceptance.",
+  );
+} catch (error) {
+  console.error(logs.join("").slice(-7000));
+  throw error;
+} finally {
+  await browser?.close();
+  child?.kill("SIGTERM");
+  if (child && child.exitCode === null)
+    await new Promise((ok) => {
+      child.once("exit", ok);
+      setTimeout(ok, 5000);
+    });
+  await new Promise((ok) => (upstream ? upstream.close(ok) : ok()));
+  await rm(temp, { recursive: true, force: true });
+}

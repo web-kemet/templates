@@ -688,3 +688,14 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-choice-options label:has(input:disabled) { opacity: .65; }
 .m-choice-list { margin-block: 1rem; }
 .m-page-heading a, .m-content a[href*="/download?"] { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .8rem; margin: .25rem; border: 1px solid currentColor; border-radius: .4rem; }
+
+.m-editor-map { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; border: 1px solid currentColor; border-radius: .6rem; margin-block: 1rem; }
+.m-editor-map h2, .m-editor-map p { flex-basis: 100%; }
+.m-editor-map > a { flex: 1 1 140px; padding: .75rem; border: 1px solid currentColor; border-radius: .4rem; }
+.m-editor-diagram { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; height: 70px; padding: .4rem; margin-bottom: .5rem; background: #edf5f2; border: 1px solid #557479; }
+.m-editor-diagram span { background: #90b4ab; border: 1px solid #245f54; }
+.m-editor-diagram span:first-child { grid-column: 1 / -1; }
+.m-editor-diagram-1 { grid-template-columns: repeat(3,1fr); }
+.m-editor-diagram-1 span:first-child { grid-column: auto; }
+.m-editor-image-preview { width: 100%; max-width: 260px; height: 150px; object-fit: contain; background: #edf5f2; border: 1px solid #557479; }
+.m-content [id^="content-"] { scroll-margin-top: 6rem; }

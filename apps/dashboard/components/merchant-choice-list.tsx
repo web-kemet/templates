@@ -6,12 +6,14 @@ export function MerchantChoiceList({
   initial = "",
   choices,
   searchLabel,
+  maxSelections,
 }: {
   name: string;
   label: string;
   initial?: string;
   choices: { value: string; label: string; disabled?: boolean }[];
   searchLabel?: string;
+  maxSelections?: number;
 }) {
   const [selected, setSelected] = useState(initial.split(",").filter(Boolean));
   const [query, setQuery] = useState("");
@@ -39,7 +41,14 @@ export function MerchantChoiceList({
               <input
                 type="checkbox"
                 checked={selected.includes(c.value)}
-                disabled={c.disabled}
+                disabled={
+                  c.disabled ||
+                  Boolean(
+                    maxSelections &&
+                    selected.length >= maxSelections &&
+                    !selected.includes(c.value),
+                  )
+                }
                 onChange={(e) =>
                   setSelected(
                     e.target.checked

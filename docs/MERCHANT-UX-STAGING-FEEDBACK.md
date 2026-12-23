@@ -74,3 +74,43 @@ No full UI/browser acceptance has been run for the new controls.
 
 Overall project delivery estimate stays about 60% (55–65% uncertainty), not a
 production readiness score.
+
+## Correction pass 2: content guidance and actual Next download regression
+
+- Added localized visual placement diagrams linking to editor fields. They are
+  explicitly guidance, not screenshots or a live rendered storefront preview.
+- Added library choices and current-image previews for slide/section images; linked
+  the existing upload library without replacing the native file provider.
+- Featured products (bounded to three), footer pages and slideshow product links
+  are now merchant-readable choices, not typed internal keys/handles.
+- Download proxy now distinguishes expired/forbidden/missing/backend-failure states
+  instead of converting every upstream server error into permission denied.
+- Added a bounded real Next/browser regression for this reported failure: actual
+  download handler over HTTP with synthetic authenticated upstream, plus actual
+  country/content controls and draft submission in EN/AR/TR. This does not prove
+  VPS authentication/downloads or real-provider behavior. See execution outcome
+  in the latest session/commit; do not infer acceptance merely from script existence.
+- First browser pass succeeded; final expanded pass adds product-picker bounds and
+  saved product references. Final result recorded below after execution.
+
+Master overall estimate revised to **about 61% (55–65%; weighted 60.7)**: target-host
+staging credit is offset by newly observed merchant-UX gaps. This supersedes the
+older ~60% note above. The full visual editor/PDF/DOCX/tax guidance/hardcoded-sample
+coverage and actual deployed CSV failure remain open; no VPS rebuild is requested
+for this partial source pass.
+
+Final expanded regression: **PASS** via `node scripts/test-merchant-ux-feedback.mjs`.
+Actual Next HTTP download BFF handled CSV/XLSX and Turkish variants, anonymous
+requests, duplicate parameters and upstream failures. Chromium exercised EN/AR/TR
+searchable countries, disabled assigned-country choices, three-product limit,
+slideshow product-name selection, content-map anchors, TXT policy import,
+media-library choice/current image, submitted draft references and 390px overflow.
+Upstream database/auth are synthetic: this is not staging CSV/download acceptance.
+The earlier expanded run stopped because its test tried selecting a collapsed slide;
+the test now opens the actual details control first (no forced interaction).
+
+Starter-image notices identify bundled images that can now be replaced through
+library choices. Existing stored merchant content and defaults are not rewritten.
+Browser pass preceded this final notice-only label addition; final dashboard and
+storefront type checks passed afterward. Full storefront preview, document upload,
+market tax setup and actual VPS acceptance remain open.

@@ -1,5 +1,30 @@
 // Merchant UI only. Required language parity is checked by TypeScript and locale tests.
 export const merchantMessages = {
+  sampleImageNotice: {
+    en: "Starter image — choose your own from the library to replace it.",
+    ar: "صورة أولية — اختر صورتك من المكتبة لاستبدالها.",
+    tr: "Başlangıç görseli — değiştirmek için kitaplıktan kendi görselinizi seçin.",
+  },
+  contentMapTitle: {
+    en: "What are you editing?",
+    ar: "ما الذي تعدّله؟",
+    tr: "Neyi düzenliyorsunuz?",
+  },
+  contentMapHelp: {
+    en: "Choose an area below to jump to its text. These diagrams show placement, not a live storefront preview. Save a draft before publishing.",
+    ar: "اختر منطقة للانتقال إلى نصها. الرسوم توضح الموضع وليست معاينة حية للمتجر. احفظ مسودة قبل النشر.",
+    tr: "Metnine gitmek için aşağıdan bir alan seçin. Şemalar yerleşimi gösterir; canlı mağaza önizlemesi değildir. Yayımlamadan önce taslak kaydedin.",
+  },
+  chooseLibraryImage: {
+    en: "Choose from your image library",
+    ar: "اختر من مكتبة صورك",
+    tr: "Görsel kitaplığınızdan seçin",
+  },
+  uploadLibraryImage: {
+    en: "Upload images to your library (opens a new tab); save your draft before leaving this page.",
+    ar: "ارفع صورًا إلى المكتبة (يفتح تبويبًا جديدًا)؛ احفظ مسودتك قبل مغادرة الصفحة.",
+    tr: "Kitaplığınıza görsel yükleyin (yeni sekmede açılır); bu sayfadan ayrılmadan önce taslağınızı kaydedin.",
+  },
   searchCountries: {
     en: "Search countries",
     ar: "ابحث عن بلد",
@@ -578,9 +603,9 @@ export const merchantMessages = {
     tr: "Görünür ana sayfa bölümleri",
   },
   m0110: {
-    en: "Featured product handles — up to three, comma-separated",
-    ar: "معرّفات المنتجات المختارة — حتى ثلاثة بفواصل",
-    tr: "Öne çıkan ürün kısa adları — en fazla üç, virgülle ayrılmış",
+    en: "Featured products — choose up to three",
+    ar: "المنتجات المميزة — اختر حتى ثلاثة",
+    tr: "Öne çıkan ürünler — en fazla üç seçin",
   },
   m0111: {
     en: "Footer column links",
@@ -588,9 +613,9 @@ export const merchantMessages = {
     tr: "Alt bilgi sütun bağlantıları",
   },
   m0112: {
-    en: "Footer keys: home,shop,about,blog,contact,account,cart,checkout. Leave a column empty to hide it.",
-    ar: "روابط التذييل: home,shop,about,blog,contact,account,cart,checkout. اترك العمود فارغاً لإخفائه.",
-    tr: "Alt bilgi anahtarları: home,shop,about,blog,contact,account,cart,checkout. Sütunu gizlemek için boş bırakın.",
+    en: "Choose the pages shown in each footer column. Leave a column empty to hide it.",
+    ar: "اختر الصفحات التي تظهر في كل عمود بالتذييل. اترك العمود فارغًا لإخفائه.",
+    tr: "Her alt bilgi sütununda gösterilecek sayfaları seçin. Sütunu gizlemek için boş bırakın.",
   },
   m0113: {
     en: "Hero and product showcase images",

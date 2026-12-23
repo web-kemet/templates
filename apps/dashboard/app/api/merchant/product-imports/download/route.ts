@@ -38,11 +38,20 @@ export async function GET(req: NextRequest) {
         redirect: "error",
       },
     );
-    if (!response.ok)
-      return new Response("Unavailable", {
-        status: response.status === 404 ? 404 : 403,
-        headers,
-      });
+    if (!response.ok) {
+      const status = [401, 403, 404].includes(response.status)
+        ? response.status
+        : 502;
+      const explanation =
+        status === 401
+          ? "Your session expired. Sign in to the merchant dashboard again, then retry the download."
+          : status === 403
+            ? "This account cannot download this file. Contact your store operator."
+            : status === 404
+              ? "This download is unavailable in the running release. Contact your store operator."
+              : "The store could not generate the download. Retry later or contact your store operator.";
+      return new Response(explanation, { status, headers });
+    }
     // Small bounded authenticated downloads only, not an arbitrary backend proxy.
     const reader = response.body?.getReader();
     if (!reader) throw Error("Empty");
@@ -71,6 +80,9 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch {
-    return new Response("Unavailable", { status: 503, headers });
+    return new Response(
+      "The download service is temporarily unavailable. Retry later or contact your store operator.",
+      { status: 503, headers },
+    );
   }
 }

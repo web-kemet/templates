@@ -16,6 +16,9 @@ export default async function Page({
     draft: Record<string, string>;
     revision: string;
   }>("/storefront-content");
+  const { assets } = await admin<{
+    assets: { id: string; url: string; alt_en: string; alt_ar: string }[];
+  }>("/media-library");
   const products: { handle: string; title: string }[] = [];
   let total = 0;
   do {
@@ -36,6 +39,7 @@ export default async function Page({
         initial={{ ...draft, _revision: revision }}
         locale={locale}
         products={products}
+        assets={assets}
       />
     </MerchantShell>
   );
