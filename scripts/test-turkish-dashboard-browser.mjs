@@ -402,6 +402,70 @@ try {
   console.log(
     "PASS setup refresh/failure recovery, strict status evidence, shared brand-read outage fallback and scrollable navigation in EN/AR/TR; synthetic admin only",
   );
+  // Discounts reuse the same recovery contract without changing native promotion writes.
+  for (const locale of ["en", "ar", "tr"]) {
+    const base = `${origin}/${locale}/discounts`;
+    await context.addCookies([
+      { name: "fixture-list-case", value: "empty", url: origin },
+    ]);
+    await page.goto(base);
+    await expect(page.locator('[data-list-state="empty"]')).toBeVisible();
+    await expect(page.locator("#offer-create")).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-list-case", value: "paging", url: origin },
+    ]);
+    await page.goto(base);
+    await expect(page.locator("[data-list-range]")).toBeVisible();
+    await page.locator("main nav.m-pagination a").last().click();
+    await expect(page).toHaveURL(base + "?p=2");
+    await expect(page.locator("[data-offer]")).toHaveCount(1);
+    await context.addCookies([
+      { name: "fixture-fail", value: "1", url: origin },
+    ]);
+    await page.reload();
+    await expect(page.locator('[data-list-state="error"]')).toBeVisible();
+    await expect(page.locator("#offer-create")).toHaveCount(0);
+    assert.equal(
+      new URL(
+        await page.locator('[data-list-state="error"] a').getAttribute("href"),
+        origin,
+      ).searchParams.get("p"),
+      "2",
+    );
+    await context.clearCookies({ name: "fixture-fail" });
+    await page.locator('[data-list-state="error"] a').click();
+    await expect(page.locator("[data-offer]")).toHaveCount(1);
+    await page.goto(base + "?p=999");
+    await expect(page.locator('[data-list-state="page"]')).toBeVisible();
+    await page.locator('[data-list-state="page"] a').click();
+    await expect(page).toHaveURL(base);
+    await page.goto(base + "?p=not-a-page");
+    await expect(page.locator("[data-offer]")).toHaveCount(1);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `discounts ${locale} ${width}`,
+      );
+    }
+    await expect(page).toHaveTitle(/\S/);
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id),
+      [],
+      `discounts ${locale} axe`,
+    );
+    await context.clearCookies({ name: "fixture-list-case" });
+  }
+  console.log(
+    "PASS discounts EN/AR/TR empty/page/failure recovery, safe create gating on unavailable reads, pagination, mobile and axe; synthetic reads only",
+  );
   // Actual list routes: distinct empty/search/page/load states and encoded filter recovery.
   for (const locale of ["en", "ar", "tr"]) {
     for (const resource of ["products", "customers"]) {
@@ -1225,6 +1289,27 @@ try {
   );
   console.log(
     "PASS actual product create/edit validation and rejected/uncertain save preservation, confirmed reopen/edit, publish/withdraw, localized pending/error UI, stale-success removal and no-JavaScript edit; synthetic native transport only",
+  );
+  await nojs.clearCookies({ name: "fixture-product-editor" });
+  await p.goto(origin + "/tr/discounts");
+  await expect(p.locator('meta[name="referrer"]')).toHaveAttribute(
+    "content",
+    "same-origin",
+  );
+  const offerForm = p.locator("#offer-create");
+  await offerForm.locator("[name=code]").fill("RECOVERY");
+  await offerForm.locator("[name=percentage]").fill("10");
+  await offerForm.locator("[name=confirm]").check();
+  await nojs.addCookies([{ name: "fixture-fail", value: "1", url: origin }]);
+  await offerForm.locator("button[type=submit]").click();
+  await expect(p).toHaveURL(origin + "/tr/discounts?error=offer");
+  await expect(p.locator('[data-list-state="error"]')).toBeVisible();
+  await expect(p.locator('.m-notice[role="status"]')).toHaveCount(0);
+  await nojs.clearCookies({ name: "fixture-fail" });
+  await p.locator('[data-list-state="error"] a').click();
+  await expect(p.locator("#offer-create")).toBeVisible();
+  console.log(
+    "PASS discounts native no-JavaScript rejected submission and recovery; synthetic unavailable admin only",
   );
   await nojs.close();
   assert.deepEqual(errors, []);

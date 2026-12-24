@@ -1,3 +1,5 @@
+// Keep native form Origin available without disclosing the page URL externally.
+export const metadata = { referrer: "same-origin" as const };
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { MerchantOffers } from "../../../components/merchant-offers";

@@ -58,6 +58,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Product editor follow-up:** [save recovery and feedback](PRODUCT-EDITOR-RECOVERY.md) now passes locally: bounded in-place input preservation, linked field errors, image reselection/size refusal, pending controls, rejected versus unconfirmed outcomes, stale-success cleanup and corrected same-origin no-JavaScript product posts. Production build, 17 focused/regression tests and the existing 40-route browser suite with added EN/AR/TR create/edit/reopen/publish/withdraw cases pass; native transport is synthetic. This is not durable idempotency, native connected media/auth acceptance or a whole-product sign-off. No staging/score change.
 
+**Discounts recovery follow-up:** [read recovery and native form access](DISCOUNT-RECOVERY.md) passes local typecheck/build, 20 regression tests and the full production fixture browser suite with added EN/AR/TR discounts empty/page/failure/retry/mobile/axe and no-JavaScript rejected-submission checks. Existing native promotion writes are unchanged; discount failed-save field retention and C01 connected staging cart/schedule acceptance remain open. No deployment, backlog or score change.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

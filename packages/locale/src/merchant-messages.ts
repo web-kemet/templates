@@ -1639,9 +1639,9 @@ export const merchantMessages = {
     tr: "Etkin değil",
   },
   m0280: {
-    en: "Offer could not be saved. Reload and check the unique code, percentage and confirmation. Deactivate an offer before editing.",
-    ar: "تعذّر حفظ العرض. أعد التحميل وتحقّق من الرمز الفريد والنسبة والتأكيد. عطّل العرض قبل تعديله.",
-    tr: "Teklif kaydedilemedi. Yenileyin; benzersiz kodu, yüzdeyi ve onayı kontrol edin. Düzenlemeden önce teklifi kapatın.",
+    en: "Saving was not confirmed. Reload and check saved discounts before retrying; a change may already have been applied. Check the unique code, percentage and confirmation. Deactivate an offer before editing.",
+    ar: "لم يتم تأكيد الحفظ. أعد التحميل وتحقق من الخصومات المحفوظة قبل إعادة المحاولة؛ ربما طُبق التغيير بالفعل. تحقق من الرمز الفريد والنسبة والتأكيد. عطّل العرض قبل تعديله.",
+    tr: "Kaydetme onaylanamadı. Yeniden denemeden önce yenileyip kayıtlı indirimleri kontrol edin; değişiklik zaten uygulanmış olabilir. Benzersiz kodu, yüzdeyi ve onayı kontrol edin. Düzenlemeden önce teklifi kapatın.",
   },
   m0281: {
     en: "Offer saved.",

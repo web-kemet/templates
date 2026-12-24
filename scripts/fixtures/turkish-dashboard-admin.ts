@@ -706,7 +706,14 @@ async function read(path: string, body?: any): Promise<any> {
         to: "2026-12-05",
       },
     };
-  if (p === "/promotions")
+  if (p === "/promotions") {
+    const scenario = (await cookies()).get("fixture-list-case")?.value;
+    const offset = Number(u.searchParams.get("offset") || 0);
+    if (scenario === "empty" || offset >= (scenario === "paging" ? 45 : 1))
+      return {
+        promotions: [],
+        count: scenario === "empty" ? 0 : scenario === "paging" ? 45 : 1,
+      };
     return {
       promotions: [
         {
@@ -736,8 +743,9 @@ async function read(path: string, body?: any): Promise<any> {
           },
         },
       ],
-      count: 1,
+      count: scenario === "paging" ? 45 : 1,
     };
+  }
   if (p === "/storefront-content")
     return {
       draft: {

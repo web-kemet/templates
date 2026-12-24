@@ -24,3 +24,5 @@ Local implementation details and planned, not-yet-authorized rollout: [preservat
 [Product/customer list polish](MERCHANT-LIST-POLISH.md) now passes local build/browser checks: actionable empty/filter/page/load states, preserved filters and corrected Turkish product-title display. No backend/account-rule or deployment change; whole-product acceptance remains open.
 
 [Product editor save recovery](PRODUCT-EDITOR-RECOVERY.md) now passes local build/browser/action checks, including preserved input, uncertain-save guidance, pending controls and no-JavaScript rejected edits. Native connected/deployment acceptance and whole-product sign-off remain open; no score or staging change.
+
+[Discounts read recovery and native form access](DISCOUNT-RECOVERY.md) now passes local typecheck/build/browser and 20 regression tests. It adds localized retry/empty/page states, read-failure creation gating and honest unconfirmed-save wording without replacing promotion writes. Discount field retention and C01 connected cart/schedule acceptance remain open; no staging/score change.
