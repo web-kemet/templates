@@ -691,3 +691,5 @@ approved mode; backups/upgrades/restarts/security are accepted; exclusions are
 explicit; a client can operate from the matching handover without undocumented
 developer intervention. Until then this remains an incomplete product delivery,
 not a production launch recommendation.
+
+**Content/media recovery follow-up:** [bounded recovery and evidence](CONTENT-MEDIA-RECOVERY.md) now passes dashboard typecheck, all three sequential production builds, 32 action/native-route/dependency regression checks and the expanded 41-route production browser fixture. Content/media conflict/unconfirmed state, localized read retry, optional-picker outage, image reselection and native no-JavaScript media recovery are covered. Native services/transport are synthetic except the real image optimizer; this is not deployed storage or whole-journey acceptance. Customer/order/shipping/return/refund and broader security/release reviews remain. No staging/score change; agent connector held unchanged.

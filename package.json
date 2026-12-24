@@ -93,7 +93,8 @@
     "test:merchant-taxonomy": "pnpm --filter @bubbles/backend build && node --test tests/merchant-taxonomy.test.cjs && node scripts/test-turkish-dashboard-browser.mjs",
     "test:catalog-export": "pnpm --filter @bubbles/backend build && node --test tests/product-catalog-export.test.cjs && node scripts/test-bulk-import-browser.mjs",
     "test:market-tax": "pnpm --filter @bubbles/backend build && node --test tests/market-tax-guidance.test.cjs && node scripts/test-checkout-native-schema.mjs && node scripts/test-bulk-import-browser.mjs",
-    "test:policy-documents": "pnpm --filter @bubbles/backend build && node --test tests/policy-document.test.cjs tests/bulk-import.test.cjs && node scripts/test-merchant-ux-feedback.mjs"
+    "test:policy-documents": "pnpm --filter @bubbles/backend build && node --test tests/policy-document.test.cjs tests/bulk-import.test.cjs && node scripts/test-merchant-ux-feedback.mjs",
+    "test:content-media-save": "pnpm --filter @bubbles/backend build && node --test tests/content-media-save.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

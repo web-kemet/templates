@@ -116,6 +116,27 @@ export async function admin<T = any>(
 ): Promise<T> {
   const h = await headers();
   const editorCase = (await cookies()).get("fixture-product-editor")?.value;
+  const resourceMode = (await cookies()).get("fixture-resource-save")?.value;
+  if (
+    resourceMode &&
+    body &&
+    ["/storefront-content", "/media-library"].includes(path)
+  ) {
+    if (resourceMode === "conflict") throw new AdminError(409);
+    if (resourceMode === "uncertain") throw new AdminError(503);
+    if (path === "/media-library")
+      return { revision: "media-saved-revision" } as T;
+    const saved = { ...body };
+    delete saved._operation;
+    delete saved._revision;
+    return { draft: saved, revision: "content-saved-revision" } as T;
+  }
+  if (
+    (await cookies()).get("fixture-content-choices-fail")?.value === "1" &&
+    (path === "/media-library" || path.startsWith("/products?"))
+  )
+    throw new AdminError(503);
+
   if (path === "/blog-posts" && body) {
     const mode = (await cookies()).get("fixture-blog-save")?.value;
     if (mode === "conflict") throw new AdminError(409);

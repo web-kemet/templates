@@ -7,6 +7,10 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [
+      ...["content", "media"].map((name) => ({
+        source: `/:locale/${name}`,
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      })),
       {
         source: "/:locale/blog/:path*",
         headers: [{ key: "Referrer-Policy", value: "same-origin" }],

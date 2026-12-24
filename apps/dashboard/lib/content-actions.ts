@@ -1,11 +1,18 @@
 "use server";
+import { contentFormValues } from "./content-form-state";
 import { merchantLocale } from "@bubbles/locale/merchant";
 
-import { admin, requireMerchant } from "./medusa-admin";
+import { admin, requireMerchant, AdminError } from "./medusa-admin";
 import { revalidatePath } from "next/cache";
 export type ContentState = {
   values: Record<string, string>;
-  notice?: "saved" | "published" | "error";
+  notice?:
+    | "saved"
+    | "published"
+    | "error"
+    | "invalid"
+    | "conflict"
+    | "unconfirmed";
 };
 export async function saveContent(
   _previous: ContentState,
@@ -13,11 +20,8 @@ export async function saveContent(
 ): Promise<ContentState> {
   const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
-  const values = Object.fromEntries(
-    [...form.entries()].filter(
-      ([k, v]) => k !== "locale" && !k.startsWith("$") && typeof v === "string",
-    ),
-  ) as Record<string, string>;
+  const { values, invalid } = contentFormValues(form);
+  if (invalid) return { values, notice: "invalid" };
   try {
     const result = await admin<{
       draft: Record<string, string>;
@@ -28,7 +32,18 @@ export async function saveContent(
       values: { ...result.draft, _revision: result.revision },
       notice: values._operation === "publish" ? "published" : "saved",
     };
-  } catch {
-    return { values, notice: "error" };
+  } catch (error) {
+    return {
+      values,
+      notice:
+        error instanceof AdminError && error.status === 409
+          ? "conflict"
+          : error instanceof AdminError && [400, 422].includes(error.status)
+            ? "invalid"
+            : error instanceof AdminError &&
+                [401, 403, 404].includes(error.status)
+              ? "error"
+              : "unconfirmed",
+    };
   }
 }

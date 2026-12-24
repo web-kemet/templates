@@ -1,3 +1,6 @@
+import { MerchantResourceRecovery } from "../../../components/merchant-resource-recovery";
+// Keep native same-origin form posts without leaking page URLs externally.
+export const metadata = { referrer: "same-origin" as const };
 import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -22,10 +25,20 @@ export default async function Page({
   if (!isLocale(locale)) notFound();
   await requireMerchant(locale);
   const ar = locale === "ar";
-  const { assets, revision } = await admin<{
-    assets: Asset[];
-    revision: string;
-  }>("/media-library");
+  let library: { assets: Asset[]; revision: string } | undefined;
+  try {
+    library = await admin("/media-library");
+    if (!Array.isArray(library?.assets) || typeof library.revision !== "string")
+      library = undefined;
+  } catch {}
+  if (!library)
+    return (
+      <MerchantShell locale={locale} active="media">
+        <h1>{message(locale, "m0392")}</h1>
+        <MerchantResourceRecovery locale={locale} href={`/${locale}/media`} />
+      </MerchantShell>
+    );
+  const { assets, revision } = library;
   return (
     <MerchantShell locale={locale} active="media">
       <h1>{message(locale, "m0392")}</h1>

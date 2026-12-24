@@ -682,6 +682,158 @@ try {
   console.log(
     "PASS Blog EN/AR/TR bounded recovery/conflict/uncertain/linked validation/focus, save/publish/unpublish, unsaved text preservation, list recovery/mobile/axe; synthetic admin only",
   );
+  const libraryImage = await readFile(
+    resolve(root, "apps/dashboard/public/bubbles/icon.png"),
+  );
+  for (const locale of ["en", "ar", "tr"]) {
+    for (const resource of ["content", "media"]) {
+      await context.addCookies([
+        { name: "fixture-fail", value: "1", url: origin },
+      ]);
+      await page.goto(`${origin}/${locale}/${resource}`);
+      await expect(page.locator("[data-resource-unavailable]")).toBeVisible();
+      await context.clearCookies({ name: "fixture-fail" });
+      await page.locator("[data-resource-unavailable] a").click();
+      await expect(page.locator("[data-resource-unavailable]")).toHaveCount(0);
+    }
+    await context.addCookies([
+      { name: "fixture-content-choices-fail", value: "1", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/content`);
+    await expect(
+      page.locator("[data-content-choices-unavailable]"),
+    ).toBeVisible();
+    await expect(page.locator("[name=home_title_en]")).toHaveValue(
+      "Merchant heading",
+    );
+    await context.clearCookies({ name: "fixture-content-choices-fail" });
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "conflict", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/content`);
+    const editor = page.locator("form.m-guided-content");
+    // The route fixture has partial initial content; native schema validation is covered separately.
+    await editor.evaluate((form) => (form.noValidate = true));
+    await editor.locator("[name=home_title_en]").fill("Kept content heading");
+    await editor.locator("button[value=save]").click();
+    await expect(
+      editor.locator("[data-content-notice=conflict]"),
+    ).toBeVisible();
+    await expect(editor.locator("[name=home_title_en]")).toHaveValue(
+      "Kept content heading",
+    );
+    await expect(
+      editor.locator("[data-content-notice=conflict]"),
+    ).toBeFocused();
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "uncertain", url: origin },
+    ]);
+    await editor.locator("button[value=save]").click();
+    await expect(
+      editor.locator("[data-content-notice=unconfirmed]"),
+    ).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "success", url: origin },
+    ]);
+    await editor.locator("button[value=save]").click();
+    await expect(editor.locator("[data-content-notice=saved]")).toBeVisible();
+    await editor.locator("button[value=publish]").click();
+    await expect(
+      editor.locator("[data-content-notice=published]"),
+    ).toBeVisible();
+    await expect(editor.locator("[name=home_title_en]")).toHaveValue(
+      "Kept content heading",
+    );
+    await page.goto(`${origin}/${locale}/media`);
+    const upload = page.locator("[data-library-form=upload]");
+    await upload
+      .locator("[name=alt_en]")
+      .fill("Unsaved English image description");
+    await upload.locator("[name=alt_ar]").fill("وصف الصورة");
+    await upload
+      .locator("[name=image]")
+      .setInputFiles({
+        name: "library.png",
+        mimeType: "image/png",
+        buffer: libraryImage,
+      });
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "conflict", url: origin },
+    ]);
+    await upload.locator("button[type=submit]").click();
+    await expect(
+      upload.locator("[data-library-notice=conflict]"),
+    ).toBeVisible();
+    await expect(upload.locator("[name=alt_en]")).toHaveValue(
+      "Unsaved English image description",
+    );
+    await expect(
+      upload.locator("[data-library-notice=conflict]"),
+    ).toBeFocused();
+    assert.equal(
+      await upload
+        .locator("[name=image]")
+        .evaluate((input) => input.files.length),
+      0,
+    );
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "uncertain", url: origin },
+    ]);
+    await upload
+      .locator("[name=image]")
+      .setInputFiles({
+        name: "library.png",
+        mimeType: "image/png",
+        buffer: libraryImage,
+      });
+    await upload.locator("button[type=submit]").click();
+    await expect(
+      upload.locator("[data-library-notice=unconfirmed]"),
+    ).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-resource-save", value: "success", url: origin },
+    ]);
+    await upload
+      .locator("[name=image]")
+      .setInputFiles({
+        name: "library.png",
+        mimeType: "image/png",
+        buffer: libraryImage,
+      });
+    await upload.locator("button[type=submit]").click();
+    await expect(upload.locator("[data-library-notice=saved]")).toBeVisible();
+    await expect(upload.locator("[name=_revision]")).toHaveValue(
+      "media-saved-revision",
+    );
+    const update = page.locator("[data-library-form=update]").first();
+    await update.locator("[name=alt_en]").fill("Updated image description");
+    await update.locator("button[type=submit]").click();
+    await expect(update.locator("[data-library-notice=saved]")).toBeVisible();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `media ${locale} ${width}`,
+      );
+    }
+    await expect(page).toHaveTitle(/\S/);
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id),
+      [],
+      `media ${locale} axe`,
+    );
+    await context.clearCookies({ name: "fixture-resource-save" });
+  }
+  console.log(
+    "PASS content/media EN/AR/TR load recovery, optional picker outage, bounded conflict/uncertain preservation, confirmed save/publish, file reselection, media update/revision, mobile/axe; synthetic native transport only",
+  );
   // Actual list routes: distinct empty/search/page/load states and encoded filter recovery.
   for (const locale of ["en", "ar", "tr"]) {
     for (const resource of ["products", "customers"]) {
@@ -1557,6 +1709,25 @@ try {
   await nojs.clearCookies({ name: "fixture-blog-save" });
   console.log(
     "PASS Blog no-JavaScript conflict retains edits with native origin checks intact; synthetic admin only",
+  );
+  await nojs.addCookies([
+    { name: "fixture-resource-save", value: "conflict", url: origin },
+  ]);
+  await p.goto(origin + "/tr/media");
+  const nojsMedia = p.locator("[data-library-form=update]").first();
+  await nojsMedia
+    .locator("[name=alt_en]")
+    .fill("No JavaScript media edit retained");
+  await nojsMedia.locator("button[type=submit]").click();
+  await expect(
+    nojsMedia.locator("[data-library-notice=conflict]"),
+  ).toBeVisible();
+  await expect(nojsMedia.locator("[name=alt_en]")).toHaveValue(
+    "No JavaScript media edit retained",
+  );
+  await nojs.clearCookies({ name: "fixture-resource-save" });
+  console.log(
+    "PASS media no-JavaScript conflict preservation; native origin checks intact with synthetic transport",
   );
   await nojs.close();
   assert.deepEqual(errors, []);

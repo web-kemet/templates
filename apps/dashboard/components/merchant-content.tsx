@@ -5,7 +5,7 @@ import type { renderContentPreview } from "../lib/content-preview-actions";
 import { ContentStorefrontPreview } from "./content-storefront-preview";
 import { PolicyDocumentImport } from "./policy-document-import";
 import { message } from "@bubbles/locale/merchant-messages";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect, useRef } from "react";
 import { ContentEditorSection } from "./content-editor-section";
 import { MerchantChoiceList } from "./merchant-choice-list";
 import { saveContent } from "../lib/content-actions";
@@ -147,6 +147,14 @@ export function MerchantContent({
     values: initial,
   });
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.notice) {
+      notice.current?.focus();
+      if (["saved", "published"].includes(state.notice)) setEdits({});
+    }
+  }, [state]);
+
   const draft = { ...state.values, ...edits };
   const words = (en: string, ar: string, tr: string) =>
     locale === "ar" ? ar : locale === "tr" ? tr : en;
@@ -529,198 +537,234 @@ export function MerchantContent({
     >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="_revision" value={state.values._revision} />
-      <p>{message(locale, "m0101")}</p>
-      <nav
-        className="m-editor-map"
-        aria-label={message(locale, "contentMapTitle")}
+      <fieldset
+        disabled={pending}
+        className="m-product-fields"
+        aria-label={message(locale, "m0393")}
       >
-        <h2>{message(locale, "contentMapTitle")}</h2>
-        <p>{message(locale, "contentGuideIntro")}</p>
+        <p>{message(locale, "m0101")}</p>
+        <nav
+          className="m-editor-map"
+          aria-label={message(locale, "contentMapTitle")}
+        >
+          <h2>{message(locale, "contentMapTitle")}</h2>
+          <p>{message(locale, "contentGuideIntro")}</p>
+          {groups.map((group) => (
+            <a key={group.id} href={`#content-${group.id}`}>
+              {group.title}
+            </a>
+          ))}
+        </nav>
+        <ContentStarterReview
+          values={draft}
+          locale={locale}
+          disabled={pending}
+          onApply={(field, expected) => {
+            setEdits((current) => {
+              const latest = current[field] ?? state.values[field];
+              if (latest !== expected) return current;
+              const replacement = starterCopyReplacement(field, latest);
+              return replacement === undefined
+                ? current
+                : { ...current, [field]: replacement };
+            });
+          }}
+        />
+        {state.notice && (
+          <div
+            ref={notice}
+            tabIndex={-1}
+            data-content-notice={state.notice}
+            role={
+              ["saved", "published"].includes(state.notice) ? "status" : "alert"
+            }
+          >
+            <p>
+              {state.notice === "unconfirmed"
+                ? words(
+                    "The save result could not be confirmed. Your text is kept here. Check saved content in a new tab before retrying; it may already have been saved or published.",
+                    "تعذر تأكيد نتيجة الحفظ. النص محفوظ هنا. راجع المحتوى المحفوظ في علامة تبويب جديدة قبل المحاولة مجددًا؛ ربما حُفظ أو نُشر بالفعل.",
+                    "Kaydetme sonucu doğrulanamadı. Metniniz burada korunmuştur. Yeniden denemeden önce kayıtlı içeriği yeni sekmede kontrol edin; zaten kaydedilmiş veya yayımlanmış olabilir.",
+                  )
+                : state.notice === "conflict"
+                  ? words(
+                      "Content changed elsewhere. Your text is kept here. Copy your work before reloading.",
+                      "تغير المحتوى في مكان آخر. النص محفوظ هنا. انسخ عملك قبل إعادة التحميل.",
+                      "İçerik başka bir yerde değişti. Metniniz burada korunmuştur. Yenilemeden önce çalışmanızı kopyalayın.",
+                    )
+                  : ["error", "invalid"].includes(state.notice)
+                    ? message(locale, "m0102")
+                    : state.notice === "published"
+                      ? message(locale, "m0103")
+                      : message(locale, "m0104")}
+            </p>
+            {!["saved", "published"].includes(state.notice) && (
+              <a href={`/${locale}/content`} target="_blank" rel="noreferrer">
+                {words(
+                  "Check saved content (new tab)",
+                  "مراجعة المحتوى المحفوظ (علامة تبويب جديدة)",
+                  "Kayıtlı içeriği kontrol et (yeni sekme)",
+                )}
+              </a>
+            )}
+          </div>
+        )}
         {groups.map((group) => (
-          <a key={group.id} href={`#content-${group.id}`}>
-            {group.title}
-          </a>
-        ))}
-      </nav>
-      <ContentStarterReview
-        values={draft}
-        locale={locale}
-        disabled={pending}
-        onApply={(field, expected) => {
-          setEdits((current) => {
-            const latest = current[field] ?? state.values[field];
-            if (latest !== expected) return current;
-            const replacement = starterCopyReplacement(field, latest);
-            return replacement === undefined
-              ? current
-              : { ...current, [field]: replacement };
-          });
-        }}
-      />
-      {state.notice && (
-        <p role={state.notice === "error" ? "alert" : "status"}>
-          {state.notice === "error"
-            ? message(locale, "m0102")
-            : state.notice === "published"
-              ? message(locale, "m0103")
-              : message(locale, "m0104")}
-        </p>
-      )}
-      {groups.map((group) => (
-        <ContentEditorSection key={group.id} {...group} locale={locale}>
-          {group.id === "navigation" && (
-            <>
-              {" "}
-              <MerchantChoiceList
-                key={`nav-${state.values._revision}`}
-                name="navigation"
-                label={message(locale, "m0105")}
-                initial={state.values.navigation}
-                choices={navigation.map(([value, label]) => ({
-                  value,
-                  label,
-                  disabled: value === "shop",
-                }))}
-              />
-              <MerchantChoiceList
-                key={`sections-${state.values._revision}`}
-                name="home_sections"
-                label={message(locale, "m0109")}
-                initial={state.values.home_sections}
-                choices={sections.map(([value, label]) => ({ value, label }))}
-              />
-            </>
-          )}
-          {group.id === "home_title" && (
-            <>
-              {renderTextFields([
-                "home_title",
-                "hero_description",
-                "primary_cta",
-                "secondary_cta",
-              ])}
-              <p>
-                <a href="#content-slides">
-                  {message(locale, "contentGuideBannerImages")}
-                </a>
-              </p>
-            </>
-          )}
-          {group.id === "products_title" && (
-            <>
-              {renderTextFields(["products_title", "products_body"])}{" "}
-              <MerchantChoiceList
-                key={`featured-${state.values._revision}`}
-                name="featured_handles"
-                label={message(locale, "m0110")}
-                initial={state.values.featured_handles}
-                maxSelections={3}
-                choices={products.map((p) => ({
-                  value: p.handle,
-                  label: p.title,
-                }))}
-              />
-            </>
-          )}
-          {group.id === "why_title" && (
-            <>
-              {renderTextFields([
-                "why_title",
-                "why_body",
-                ...[1, 2, 3, 4].flatMap((i) => [
-                  `feature_${i}_title`,
-                  `feature_${i}_body`,
-                ]),
-                "why_alt",
-              ])}
-              {renderImages(["why_image"])}
-            </>
-          )}
-          {group.id === "help_title" && (
-            <>
-              {renderTextFields([
-                "help_title",
-                "help_body",
-                "help_points",
-                "help_alt",
-              ])}
-              {renderImages(["help_image", "help_image_2", "help_image_3"])}
-            </>
-          )}
-          {group.id === "slides" && slideFields}
-          {group.id === "about_title" &&
-            renderTextFields(["about_title", "about_body"])}
-          {group.id === "footer" && (
-            <>
-              {" "}
-              {[1, 2, 3].map((i) => (
+          <ContentEditorSection key={group.id} {...group} locale={locale}>
+            {group.id === "navigation" && (
+              <>
+                {" "}
                 <MerchantChoiceList
-                  key={`footer-${i}-${state.values._revision}`}
-                  name={`footer_links_${i}`}
-                  label={`${message(locale, "m0111")} ${i}`}
-                  initial={state.values[`footer_links_${i}`]}
-                  choices={[
-                    ...navigation.map(([value, label]) => ({
-                      value,
-                      label:
-                        value === "shop"
-                          ? words("Shop", "المتجر", "Mağaza")
-                          : label,
-                    })),
-                    {
-                      value: "account",
-                      label: words(
-                        "Customer account",
-                        "حساب العميل",
-                        "Müşteri hesabı",
-                      ),
-                    },
-                    {
-                      value: "cart",
-                      label: words(
-                        "Shopping cart",
-                        "سلة التسوق",
-                        "Alışveriş sepeti",
-                      ),
-                    },
-                    {
-                      value: "checkout",
-                      label: words("Checkout", "إتمام الشراء", "Ödeme"),
-                    },
-                  ]}
+                  key={`nav-${state.values._revision}`}
+                  name="navigation"
+                  label={message(locale, "m0105")}
+                  initial={state.values.navigation}
+                  choices={navigation.map(([value, label]) => ({
+                    value,
+                    label,
+                    disabled: value === "shop",
+                  }))}
                 />
-              ))}
-              {renderTextFields(["footer_note"])}
-            </>
-          )}
-          {group.id === "privacy" &&
-            renderTextFields([
-              "privacy",
-              "terms",
-              "shipping",
-              "returns",
-              "seo_description",
-            ])}
-        </ContentEditorSection>
-      ))}
-      <p>{message(locale, "m0128")}</p>
-      <p>{message(locale, "m0129")}</p>
-      <button type="submit" name="_operation" value="save" disabled={pending}>
-        {message(locale, "m0052")}
-      </button>{" "}
-      <button
-        type="submit"
-        name="_operation"
-        value="publish"
-        disabled={pending}
-      >
-        {message(locale, "m0130")}
-      </button>{" "}
-      <ContentStorefrontPreview
-        locale={locale}
-        disabled={pending}
-        previewAction={previewAction}
-      />
+                <MerchantChoiceList
+                  key={`sections-${state.values._revision}`}
+                  name="home_sections"
+                  label={message(locale, "m0109")}
+                  initial={state.values.home_sections}
+                  choices={sections.map(([value, label]) => ({ value, label }))}
+                />
+              </>
+            )}
+            {group.id === "home_title" && (
+              <>
+                {renderTextFields([
+                  "home_title",
+                  "hero_description",
+                  "primary_cta",
+                  "secondary_cta",
+                ])}
+                <p>
+                  <a href="#content-slides">
+                    {message(locale, "contentGuideBannerImages")}
+                  </a>
+                </p>
+              </>
+            )}
+            {group.id === "products_title" && (
+              <>
+                {renderTextFields(["products_title", "products_body"])}{" "}
+                <MerchantChoiceList
+                  key={`featured-${state.values._revision}`}
+                  name="featured_handles"
+                  label={message(locale, "m0110")}
+                  initial={state.values.featured_handles}
+                  maxSelections={3}
+                  choices={products.map((p) => ({
+                    value: p.handle,
+                    label: p.title,
+                  }))}
+                />
+              </>
+            )}
+            {group.id === "why_title" && (
+              <>
+                {renderTextFields([
+                  "why_title",
+                  "why_body",
+                  ...[1, 2, 3, 4].flatMap((i) => [
+                    `feature_${i}_title`,
+                    `feature_${i}_body`,
+                  ]),
+                  "why_alt",
+                ])}
+                {renderImages(["why_image"])}
+              </>
+            )}
+            {group.id === "help_title" && (
+              <>
+                {renderTextFields([
+                  "help_title",
+                  "help_body",
+                  "help_points",
+                  "help_alt",
+                ])}
+                {renderImages(["help_image", "help_image_2", "help_image_3"])}
+              </>
+            )}
+            {group.id === "slides" && slideFields}
+            {group.id === "about_title" &&
+              renderTextFields(["about_title", "about_body"])}
+            {group.id === "footer" && (
+              <>
+                {" "}
+                {[1, 2, 3].map((i) => (
+                  <MerchantChoiceList
+                    key={`footer-${i}-${state.values._revision}`}
+                    name={`footer_links_${i}`}
+                    label={`${message(locale, "m0111")} ${i}`}
+                    initial={state.values[`footer_links_${i}`]}
+                    choices={[
+                      ...navigation.map(([value, label]) => ({
+                        value,
+                        label:
+                          value === "shop"
+                            ? words("Shop", "المتجر", "Mağaza")
+                            : label,
+                      })),
+                      {
+                        value: "account",
+                        label: words(
+                          "Customer account",
+                          "حساب العميل",
+                          "Müşteri hesabı",
+                        ),
+                      },
+                      {
+                        value: "cart",
+                        label: words(
+                          "Shopping cart",
+                          "سلة التسوق",
+                          "Alışveriş sepeti",
+                        ),
+                      },
+                      {
+                        value: "checkout",
+                        label: words("Checkout", "إتمام الشراء", "Ödeme"),
+                      },
+                    ]}
+                  />
+                ))}
+                {renderTextFields(["footer_note"])}
+              </>
+            )}
+            {group.id === "privacy" &&
+              renderTextFields([
+                "privacy",
+                "terms",
+                "shipping",
+                "returns",
+                "seo_description",
+              ])}
+          </ContentEditorSection>
+        ))}
+        <p>{message(locale, "m0128")}</p>
+        <p>{message(locale, "m0129")}</p>
+        <button type="submit" name="_operation" value="save" disabled={pending}>
+          {message(locale, "m0052")}
+        </button>{" "}
+        <button
+          type="submit"
+          name="_operation"
+          value="publish"
+          disabled={pending}
+        >
+          {message(locale, "m0130")}
+        </button>{" "}
+        <ContentStorefrontPreview
+          locale={locale}
+          disabled={pending}
+          previewAction={previewAction}
+        />
+      </fieldset>
     </form>
   );
 }
