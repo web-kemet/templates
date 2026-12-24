@@ -57,6 +57,10 @@ This is not an arbitrary historical-schema upgrade, paid-order migration, downgr
 
 Before external payment/email effects, failed guard installation rolls back atomically. Schema/code rollback still needs the matching reviewed migration plan. After any remote money/email action, do **not** blindly restore a pre-action database snapshot or replay commands. Restrict new actions, retain original account/session evidence and follow [CHECKOUT-RECOVERY-RUNBOOK.md](CHECKOUT-RECOVERY-RUNBOOK.md). Upgrade commands are not downgrades.
 
+## Restored-copy local rehearsal
+
+The separate [local cold restore rehearsal](LOCAL-RESTORE-REHEARSAL.md) now passes: actual disposable PostgreSQL/media/private-keyring backup, corruption refusal, source-loss simulation, independent restored cluster, migration rerun, exact business/stock/draft preservation, upgrade and cold restart. Run `pnpm test:restore-local`. This is same-binary local physical restoration with payment-off fixtures, not off-host/Docker/target recovery or in-flight worker replay acceptance. The target rollout/snapshot gate above remains unchanged.
+
 ## Local evidence
 
 `pnpm test:checkout-upgrade` builds the backend and runs actual migration/upgrade checks in a disposable native Medusa 2.23.2/PostgreSQL database. Tests preserve exact native customer/cart/address/product/store/stock snapshots, reject the default fresh installer on existing carts, block payment collection history, require explicit confirmation, roll back a deliberately late guard failure, install once, verify, and refuse reinstall without mutations or provider calls. The package suite additionally checks upgrade CLI confirmations/allowlist/exit status.

@@ -40,7 +40,7 @@ const pg = new EmbeddedPostgres({
   user: "schema_test",
   password,
   port,
-  persistent: false,
+  persistent: process.env.CHECKOUT_RESTORE_DRILL === "true",
   initdbFlags: ["--locale=C", "--lc-messages=C", "--encoding=UTF8"],
   postgresFlags: ["-h", "127.0.0.1"],
   onLog() {},
@@ -101,7 +101,7 @@ try {
     resolve(project, "medusa-config.js"),
     `const {defineConfig}=require('@medusajs/framework/utils'); module.exports=defineConfig({admin:{disable:true},projectConfig:{databaseUrl:process.env.DATABASE_URL,http:{storeCors:'https://store.example.test',adminCors:'https://dashboard.example.test',authCors:'https://dashboard.example.test',jwtSecret:process.env.JWT_SECRET,cookieSecret:process.env.COOKIE_SECRET}},modules:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/merchant-security"))}},{resolve:"@medusajs/medusa/fulfillment",options:{providers:[{resolve:"@medusajs/medusa/fulfillment-manual",id:"manual"}]}},{resolve:"@medusajs/medusa/payment",dependencies:["paymentLedger"],options:{providers:[{resolve:${JSON.stringify(backend.resolve("@medusajs/payment-stripe"))},id:"stripe",options:{apiKey:"sk_test_syntheticNative",webhookSecret:"whsec_syntheticNative",capture:false,automaticPaymentMethods:true}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/moyasar"))},id:"moyasar",options:{secretKey:"sk_test_syntheticNative",publishableKey:"pk_test_syntheticNative",bindingSecret:"synthetic-independent-moyasar-binding-secret",webhookSecret:"synthetic-moyasar-webhook-secret",callbackUrl:"https://store.example.test/en/moyasar-return",capture:false,methods:["creditcard","stcpay"]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/iyzico"))},id:"iyzico",options:{apiKey:"synthetic_test_iyzico_api",secretKey:"synthetic_test_iyzico_secret",bindingSecret:"synthetic-independent-iyzico-binding-secret",environment:"test",refundIp:"192.0.2.1",callbackUrl:"https://store.example.test/api/iyzico-return"}}]}},{resolve:"@medusajs/medusa/notification",options:{providers:[{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/brevo-notifications"))},id:"brevo",options:{channels:["email"],apiKey:"synthetic-native-email-only",from:"sender@example.test"}}]}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/payment-ledger"))}},{resolve:${JSON.stringify(resolve(root, "apps/backend/.medusa/server/src/modules/gateway-settings"))}}]});`,
   );
-  async function runMedusa(args, name) {
+  async function runMedusa(args, name, fixtureEnv = {}) {
     const logs = [];
     const exit = await new Promise((ok, fail) => {
       const child = spawn(
@@ -120,6 +120,7 @@ try {
             DATABASE_URL: databaseUrl,
             JWT_SECRET: randomBytes(32).toString("hex"),
             COOKIE_SECRET: randomBytes(32).toString("hex"),
+            ...fixtureEnv,
             CHECKOUT_NATIVE_PROBE_DIR: project,
             CHECKOUT_MERCHANT_MODULE_ROOT: resolve(
               root,
@@ -178,20 +179,38 @@ try {
       );
   }
   await runMedusa(["db:migrate"], "migration");
+  await copyFile(
+    resolve(root, "scripts/fixtures/native-preserved-merchant.cjs"),
+    resolve(project, "native-preserved-merchant.cjs"),
+  );
   const dedicatedFixture =
-    process.env.CHECKOUT_PACKAGE_UPGRADE_ONLY === "true"
-      ? "native-checkout-upgrade"
-      : process.env.CHECKOUT_MOYASAR_ONBOARDING_ONLY === "true"
-        ? "native-moyasar-onboarding"
-        : process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true"
-          ? "native-checkout-package"
-          : null;
+    process.env.CHECKOUT_RESTORE_DRILL === "true"
+      ? "native-restored-upgrade"
+      : process.env.CHECKOUT_PACKAGE_UPGRADE_ONLY === "true"
+        ? "native-checkout-upgrade"
+        : process.env.CHECKOUT_MOYASAR_ONBOARDING_ONLY === "true"
+          ? "native-moyasar-onboarding"
+          : process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true"
+            ? "native-checkout-package"
+            : null;
   if (dedicatedFixture) {
     await copyFile(
       resolve(root, `scripts/fixtures/${dedicatedFixture}.cjs`),
       resolve(project, `${dedicatedFixture}.cjs`),
     );
-    await runMedusa(["exec", `./${dedicatedFixture}.cjs`], dedicatedFixture);
+    if (process.env.CHECKOUT_RESTORE_DRILL === "true") {
+      const { runLocalRestoreDrill } =
+        await import("./lib/local-restore-drill.mjs");
+      await runLocalRestoreDrill({
+        temporary,
+        project,
+        pg,
+        port,
+        password,
+        runMedusa,
+      });
+    } else
+      await runMedusa(["exec", `./${dedicatedFixture}.cjs`], dedicatedFixture);
     console.log(`PASS: isolated ${dedicatedFixture}`);
   } else {
     await copyFile(

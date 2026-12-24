@@ -66,6 +66,7 @@
     "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs",
     "test:blog-editor-browser": "node scripts/test-blog-editor-browser.mjs",
     "test:merchant-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs",
+    "test:restore-local": "pnpm --filter @bubbles/backend build && node --test tests/local-restore-drill.test.mjs && CHECKOUT_RESTORE_DRILL=true node scripts/test-checkout-native-schema.mjs",
     "test:checkout-upgrade": "pnpm --filter @bubbles/backend build && CHECKOUT_PACKAGE_UPGRADE_ONLY=true node scripts/test-checkout-native-schema.mjs",
     "test:moyasar-onboarding": "pnpm --filter @bubbles/backend build && CHECKOUT_MOYASAR_ONBOARDING_ONLY=true node scripts/test-checkout-native-schema.mjs && node scripts/test-moyasar-onboarding-ui.mjs",
     "test:checkout-package": "pnpm --filter @bubbles/backend build && node --test tests/checkout-staging-package.test.mjs && CHECKOUT_PACKAGE_INSTALL_ONLY=true node scripts/test-checkout-native-schema.mjs",

@@ -298,6 +298,8 @@ Old-image rollback requires schema compatibility; if incompatible use the approv
 restore/forward-fix plan, not an improvised financial down-migration. Do not scale replicas
 or split background workers until concurrency/locking and operational acceptance pass.
 
+A later [disposable local restore rehearsal](LOCAL-RESTORE-REHEARSAL.md) now demonstrates same-binary cold PostgreSQL/media/private-keyring restoration, preservation upgrade and database restart. It does not supply an unattended backup service, authorize target changes or accept target/off-host/Redis/worker/in-flight replay recovery. Never copy an active PostgreSQL data directory or use a physical backup across incompatible binaries.
+
 ## 5. What has and has not been validated
 
 Development source checks/typechecks/builds and static YAML checks have been performed

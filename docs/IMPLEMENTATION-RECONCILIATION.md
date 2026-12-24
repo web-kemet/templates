@@ -146,3 +146,7 @@ that historical figure is now superseded by the current reassessment in
 [PRODUCT-DELIVERY-REPORT.md](PRODUCT-DELIVERY-REPORT.md), section 7. This appendix
 does not maintain an independent score or claim deployed/provider acceptance.
 No deployment or staging writes occurred.
+
+## Local restored-copy follow-up
+
+The existing native harness now includes a bounded [cold restore rehearsal](LOCAL-RESTORE-REHEARSAL.md): PostgreSQL/media/private configuration, integrity failure refusal, independent restore after synthetic source loss, original credential namespace/keyring, migration rerun, preservation upgrade and restart. This closes a local evidence gap, not Docker/target/off-host backup or in-flight worker recovery. No duplicate backup subsystem, target changes or additional spend.

@@ -16,3 +16,5 @@ approved by this status update.
 Use [requirements](../REQUIREMENTS-AND-ROADMAP.md) for obligations, [staging launch](STAGING-LAUNCH.md) for deployed connection/verification states, and feature documents for exact supported behavior and evidence. Historical milestone descriptions are not current status. No independent duplicated status table is maintained here.
 
 Local implementation details and planned, not-yet-authorized rollout: [preservation upgrade](CONVENTIONAL-CHECKOUT-UPGRADE.md) and [Moyasar onboarding](MOYASAR-WEBHOOK-ONBOARDING.md). No score increase from isolated checks.
+
+[Local cold restore rehearsal](LOCAL-RESTORE-REHEARSAL.md) now passes for disposable DB/media/keyring data, migration rerun, preservation upgrade and database restart. This is not target/off-host/worker replay acceptance; no deployment or progress-score change.
