@@ -8,6 +8,10 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:locale/blog/:path*",
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      },
+      {
         source: "/:locale/agents",
         headers: [
           { key: "Referrer-Policy", value: "same-origin" },

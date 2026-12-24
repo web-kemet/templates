@@ -1,4 +1,5 @@
 "use server";
+import { blogFormValues } from "./blog-form-state";
 import { merchantLocale } from "@bubbles/locale/merchant";
 
 import { admin, requireMerchant, AdminError } from "./medusa-admin";
@@ -7,6 +8,7 @@ import { revalidatePath } from "next/cache";
 export type BlogState = {
   values: Record<string, string>;
   savedValues: Record<string, string>;
+  fields?: string[];
   revision: string;
   publishedSlug: string | null;
   notice?:
@@ -15,7 +17,8 @@ export type BlogState = {
     | "unpublished"
     | "error"
     | "conflict"
-    | "invalid";
+    | "invalid"
+    | "unconfirmed";
 };
 export async function createBlog(form: FormData) {
   const locale = merchantLocale(form.get("locale"));
@@ -38,16 +41,14 @@ export async function saveBlog(
 ): Promise<BlogState> {
   const locale = merchantLocale(form.get("locale"));
   await requireMerchant(locale);
-  const values = Object.fromEntries(
-    [...form.entries()].filter(
-      ([key, value]) =>
-        typeof value === "string" &&
-        /^(?:slug|cover|(?:title|excerpt|author|seo|body|alt)_(?:en|ar))$/.test(
-          key,
-        ),
-    ),
-  ) as Record<string, string>;
+  const { values, fields } = blogFormValues(form);
   const operation = String(form.get("operation"));
+  if (
+    form.getAll("operation").length !== 1 ||
+    !["save", "publish", "unpublish"].includes(operation) ||
+    fields.length
+  )
+    return { ...previous, values, fields, notice: "invalid" };
   try {
     const { post } = await admin<{
       post: {
@@ -65,6 +66,7 @@ export async function saveBlog(
     revalidatePath(`/${locale}/blog`);
     return {
       values: operation === "unpublish" ? values : post.draft,
+      fields: [],
       savedValues: post.draft,
       revision: post.revision,
       publishedSlug: post.published?.slug || null,
@@ -79,12 +81,16 @@ export async function saveBlog(
     return {
       ...previous,
       values,
+      fields: [],
       notice:
         error instanceof AdminError && error.status === 409
           ? "conflict"
           : error instanceof AdminError && error.status === 400
             ? "invalid"
-            : "error",
+            : error instanceof AdminError &&
+                [401, 403, 404, 422].includes(error.status)
+              ? "error"
+              : "unconfirmed",
     };
   }
 }

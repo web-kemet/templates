@@ -3089,9 +3089,9 @@ export const merchantMessages = {
     tr: "Yeni taslak",
   },
   m0570: {
-    en: "Could not create draft.",
-    ar: "تعذّر إنشاء المسودة.",
-    tr: "Taslak oluşturulamadı.",
+    en: "Draft creation was not confirmed. Check the article list before trying again; a draft may already exist.",
+    ar: "لم يتم تأكيد إنشاء المسودة. تحقق من قائمة المقالات قبل المحاولة مجددًا؛ ربما أُنشئت المسودة بالفعل.",
+    tr: "Taslak oluşturma onaylanamadı. Yeniden denemeden önce makale listesini kontrol edin; taslak zaten oluşturulmuş olabilir.",
   },
   m0571: {
     en: "Articles unavailable. Ensure the blog database migration is applied.",

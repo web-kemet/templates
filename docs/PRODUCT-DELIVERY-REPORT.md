@@ -64,6 +64,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Dependency compatibility follow-up:** [remediation details](LOCAL-SECURITY-DEPENDENCIES.md) now records zero known production-dependency audit findings, scoped upgrades and maintained tar/scheduler API patches, with frozen installation, backend/dashboard/storefront builds and 25 functional regression checks passing. This supersedes the earlier 21-high/6-moderate audit snapshot, not F01 security acceptance. Actual Docker/target worker/replay gates remain open. The agent connector remains on hold without feature changes; no deployment/score change.
 
+**Blog recovery follow-up:** [bounded save and list recovery](BLOG-SAVE-RECOVERY.md) preserves the native Blog implementation and revision/publication guards while adding bounded retained fields, conflict/unconfirmed guidance, linked validation/focus, native no-JavaScript posts and list/detail retry. Dashboard typecheck/build, 26 focused regressions and the expanded 41-route production fixture browser checks pass. Storefront-content/media and customer/order reviews, F01/F04 and connected acceptance remain open. Agent work is on hold; no deployment or score change.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

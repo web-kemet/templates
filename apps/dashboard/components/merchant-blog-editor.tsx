@@ -1,6 +1,12 @@
 "use client";
 import { message } from "@bubbles/locale/merchant-messages";
-import { useActionState, useState, useEffect, type ChangeEvent } from "react";
+import {
+  useActionState,
+  useState,
+  useEffect,
+  useRef,
+  type ChangeEvent,
+} from "react";
 import { saveBlog, type BlogState } from "../lib/blog-actions";
 export function MerchantBlogEditor({
   id,
@@ -12,6 +18,13 @@ export function MerchantBlogEditor({
   initial: BlogState;
 }) {
   const [state, action, pending] = useActionState(saveBlog, initial);
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.notice) notice.current?.focus();
+  }, [state]);
+  const t = (en: string, ar: string, tr: string) =>
+    locale === "ar" ? ar : locale === "tr" ? tr : en;
+
   const [values, setValues] = useState(state.values);
   const [dirty, setDirty] = useState(() =>
     Object.keys(state.values).some(
@@ -64,32 +77,85 @@ export function MerchantBlogEditor({
       </p>
       <p>{message(locale, "m0032")}</p>
       {state.notice && (
-        <p
+        <div
+          ref={notice}
+          tabIndex={-1}
+          data-blog-notice={state.notice}
           role={
-            ["error", "invalid", "conflict"].includes(state.notice)
+            ["error", "invalid", "conflict", "unconfirmed"].includes(
+              state.notice,
+            )
               ? "alert"
               : "status"
           }
           className="m-notice"
         >
-          {state.notice === "conflict"
-            ? message(locale, "m0033")
-            : ["error", "invalid"].includes(state.notice)
-              ? message(locale, "m0034")
-              : state.notice === "published"
-                ? message(locale, "m0035")
-                : state.notice === "unpublished"
-                  ? message(locale, "m0036")
-                  : message(locale, "m0037")}
-        </p>
+          <p>
+            {state.notice === "unconfirmed"
+              ? t(
+                  "The save result could not be confirmed. Your text is kept here. Check the saved article in a separate tab before retrying; the change may already have been applied.",
+                  "تعذر تأكيد نتيجة الحفظ. النص محفوظ هنا. تحقق من المقال المحفوظ في علامة تبويب منفصلة قبل المحاولة مجددًا؛ ربما طُبق التغيير بالفعل.",
+                  "Kaydetme sonucu doğrulanamadı. Metniniz burada korunmuştur. Yeniden denemeden önce kaydedilmiş makaleyi ayrı bir sekmede kontrol edin; değişiklik uygulanmış olabilir.",
+                )
+              : state.notice === "conflict"
+                ? message(locale, "m0033")
+                : ["error", "invalid"].includes(state.notice)
+                  ? message(locale, "m0034")
+                  : state.notice === "published"
+                    ? message(locale, "m0035")
+                    : state.notice === "unpublished"
+                      ? message(locale, "m0036")
+                      : message(locale, "m0037")}
+          </p>
+          {!!state.fields?.length && (
+            <ul>
+              {state.fields.map((key) => (
+                <li key={key}>
+                  <a href={`#blog-${key}`}>
+                    {key === "slug"
+                      ? message(locale, "m0038")
+                      : key === "cover"
+                        ? message(locale, "m0045")
+                        : (key.startsWith("title_")
+                            ? message(locale, "m0040")
+                            : key.startsWith("body_")
+                              ? message(locale, "m0044")
+                              : key.startsWith("excerpt_")
+                                ? message(locale, "m0041")
+                                : key.startsWith("author_")
+                                  ? message(locale, "m0042")
+                                  : key.startsWith("seo_")
+                                    ? message(locale, "m0043")
+                                    : message(locale, "m0048")) +
+                          " · " +
+                          (key.endsWith("_ar") ? "العربية" : "English")}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {["error", "invalid", "conflict", "unconfirmed"].includes(
+            state.notice,
+          ) && (
+            <a href={`/${locale}/blog/${id}`} target="_blank" rel="noreferrer">
+              {t(
+                "Check saved article (new tab)",
+                "مراجعة المقال المحفوظ (علامة تبويب جديدة)",
+                "Kaydedilmiş makaleyi kontrol et (yeni sekme)",
+              )}
+            </a>
+          )}
+        </div>
       )}
       <label>
         {message(locale, "m0038")}
         <input
           name="slug"
-          value={values.slug}
-          onChange={updateField}
+          id="blog-slug"
+          aria-invalid={state.fields?.includes("slug") || undefined}
           disabled={pending}
+          value={values.slug || ""}
+          onChange={updateField}
           maxLength={160}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           dir="ltr"
@@ -112,19 +178,27 @@ export function MerchantBlogEditor({
                 {key === "body" || key === "excerpt" ? (
                   <textarea
                     name={`${key}_${lang}`}
+                    id={`blog-${key}_${lang}`}
+                    aria-invalid={
+                      state.fields?.includes(`${key}_${lang}`) || undefined
+                    }
                     rows={key === "body" ? 16 : 3}
                     maxLength={Number(max)}
                     onChange={updateField}
                     disabled={pending}
-                    value={values[`${key}_${lang}`]}
+                    value={values[`${key}_${lang}`] || ""}
                   />
                 ) : (
                   <input
                     name={`${key}_${lang}`}
+                    id={`blog-${key}_${lang}`}
+                    aria-invalid={
+                      state.fields?.includes(`${key}_${lang}`) || undefined
+                    }
                     maxLength={Number(max)}
                     onChange={updateField}
                     disabled={pending}
-                    value={values[`${key}_${lang}`]}
+                    value={values[`${key}_${lang}`] || ""}
                   />
                 )}
               </label>
@@ -136,8 +210,10 @@ export function MerchantBlogEditor({
         {message(locale, "m0045")}
         <input
           name="cover"
+          id="blog-cover"
+          aria-invalid={state.fields?.includes("cover") || undefined}
           maxLength={2000}
-          value={values.cover}
+          value={values.cover || ""}
           onChange={updateField}
           disabled={pending}
           dir="ltr"
@@ -153,9 +229,11 @@ export function MerchantBlogEditor({
             {message(locale, "m0048")} · {lang === "ar" ? "العربية" : "English"}
             <input
               name={`alt_${lang}`}
+              id={`blog-alt_${lang}`}
+              aria-invalid={state.fields?.includes(`alt_${lang}`) || undefined}
               maxLength={300}
               dir={lang === "ar" ? "rtl" : "ltr"}
-              value={values[`alt_${lang}`]}
+              value={values[`alt_${lang}`] || ""}
               onChange={updateField}
               disabled={pending}
             />

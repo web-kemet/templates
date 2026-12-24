@@ -116,6 +116,24 @@ export async function admin<T = any>(
 ): Promise<T> {
   const h = await headers();
   const editorCase = (await cookies()).get("fixture-product-editor")?.value;
+  if (path === "/blog-posts" && body) {
+    const mode = (await cookies()).get("fixture-blog-save")?.value;
+    if (mode === "conflict") throw new AdminError(409);
+    if (mode === "uncertain") throw new AdminError(503);
+    if (mode === "invalid") throw new AdminError(400);
+    if (mode) {
+      const values = body.draft || draft;
+      return {
+        post: {
+          id: "post_fixture",
+          draft: body.operation === "unpublish" ? draft : values,
+          revision: "saved-blog-revision",
+          published: body.operation === "publish" ? values : null,
+        },
+      } as T;
+    }
+  }
+
   if (
     body &&
     (path === "/promotions" ||
@@ -933,15 +951,27 @@ async function read(path: string, body?: any): Promise<any> {
         },
       ],
     };
-  if (p === "/blog-posts")
-    return u.searchParams.has("id")
-      ? { post: { draft, revision, published: null } }
-      : {
-          posts: [
-            { id: "post_fixture", draft, published: null, published_at: null },
-          ],
-          count: 1,
-        };
+  if (p === "/blog-posts") {
+    if (u.searchParams.has("id"))
+      return { post: { draft, revision, published: null } };
+    const scenario = (await cookies()).get("fixture-list-case")?.value;
+    const count = scenario === "empty" ? 0 : scenario === "paging" ? 45 : 1,
+      offset = Number(u.searchParams.get("offset") || 0);
+    return {
+      posts:
+        offset >= count
+          ? []
+          : [
+              {
+                id: "post_fixture",
+                draft,
+                published: null,
+                published_at: null,
+              },
+            ],
+      count,
+    };
+  }
   if (p === "/merchant-customers") {
     const scenario = (await cookies()).get("fixture-list-case")?.value;
     const count = scenario === "empty" ? 0 : scenario === "paging" ? 60 : 1,

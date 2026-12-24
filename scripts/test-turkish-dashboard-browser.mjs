@@ -578,6 +578,110 @@ try {
   console.log(
     "PASS discounts EN/AR/TR empty/page/failure recovery, safe create gating on unavailable reads, pagination, mobile and axe; synthetic reads only",
   );
+  // Existing Blog save/publish/unpublish actions with bounded recovery.
+  for (const locale of ["en", "ar", "tr"]) {
+    await context.addCookies([
+      { name: "fixture-blog-save", value: "conflict", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/blog/post_fixture`);
+    const article = page.locator("main form[aria-busy]");
+    await article.locator("[name=title_en]").fill("Kept article title");
+    await article.locator("[name=body_en]").fill("Kept article body");
+    await article.locator("button[value=save]").click();
+    await expect(article.locator("[data-blog-notice=conflict]")).toBeVisible();
+    await expect(article.locator("[data-blog-notice=conflict]")).toBeFocused();
+    await expect(article.locator("[name=body_en]")).toHaveValue(
+      "Kept article body",
+    );
+    await context.addCookies([
+      { name: "fixture-blog-save", value: "uncertain", url: origin },
+    ]);
+    await article.locator("button[value=save]").click();
+    await expect(
+      article.locator("[data-blog-notice=unconfirmed]"),
+    ).toBeVisible();
+    await expect(article.locator("[name=title_en]")).toHaveValue(
+      "Kept article title",
+    );
+    await article.locator("[name=title_ar]").fill("");
+    await article.locator("[name=confirm]").check();
+    await article.locator("button[value=publish]").click();
+    await expect(article.locator("[name=title_ar]")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await article
+      .locator('[data-blog-notice] a[href="#blog-title_ar"]')
+      .click();
+    await expect(article.locator("[name=title_ar]")).toBeFocused();
+    await article.locator("[name=title_ar]").fill("مقال جديد");
+    await context.addCookies([
+      { name: "fixture-blog-save", value: "success", url: origin },
+    ]);
+    await article.locator("button[value=save]").click();
+    await expect(article.locator("[data-blog-notice=saved]")).toBeVisible();
+    await article.locator("[name=confirm]").check();
+    await article.locator("button[value=publish]").click();
+    await expect(article.locator("[data-blog-notice=published]")).toBeVisible();
+    await article
+      .locator("[name=body_en]")
+      .fill("Unsaved text survives unpublishing");
+    await article.locator("[name=confirm]").check();
+    await article.locator("button[value=unpublish]").click();
+    await expect(
+      article.locator("[data-blog-notice=unpublished]"),
+    ).toBeVisible();
+    await expect(article.locator("[name=body_en]")).toHaveValue(
+      "Unsaved text survives unpublishing",
+    );
+    await expect(page).toHaveTitle(/\S/);
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id),
+      [],
+      `blog editor ${locale} axe`,
+    );
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `blog ${locale} ${width}`,
+      );
+    }
+    await context.clearCookies({ name: "fixture-blog-save" });
+    await context.addCookies([
+      { name: "fixture-list-case", value: "empty", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/blog`);
+    await expect(page.locator("[data-list-state=empty]")).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-list-case", value: "paging", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/blog?page=999`);
+    await expect(page.locator("[data-list-state=page]")).toBeVisible();
+    await page.locator("[data-list-state=page] a").click();
+    await expect(page).toHaveURL(`${origin}/${locale}/blog`);
+    await page.goto(`${origin}/${locale}/blog?page=2`);
+    await context.addCookies([
+      { name: "fixture-fail", value: "1", url: origin },
+    ]);
+    await page.reload();
+    await expect(page.locator("[data-list-state=error]")).toBeVisible();
+    await context.clearCookies({ name: "fixture-fail" });
+    await page.locator("[data-list-state=error] a").click();
+    await expect(page).toHaveURL(`${origin}/${locale}/blog?page=2`);
+    await expect(page.locator("[data-list-range]")).toBeVisible();
+    await context.clearCookies({ name: "fixture-list-case" });
+  }
+  console.log(
+    "PASS Blog EN/AR/TR bounded recovery/conflict/uncertain/linked validation/focus, save/publish/unpublish, unsaved text preservation, list recovery/mobile/axe; synthetic admin only",
+  );
   // Actual list routes: distinct empty/search/page/load states and encoded filter recovery.
   for (const locale of ["en", "ar", "tr"]) {
     for (const resource of ["products", "customers"]) {
@@ -1437,6 +1541,22 @@ try {
   await nojs.clearCookies({ name: "fixture-agent" });
   console.log(
     "PASS discounts no-JavaScript rejected-save text retention and AI one-time key creation; synthetic admin transport only",
+  );
+  await nojs.addCookies([
+    { name: "fixture-blog-save", value: "conflict", url: origin },
+  ]);
+  await p.goto(origin + "/tr/blog/post_fixture");
+  await p
+    .locator("main [name=body_en]")
+    .fill("No JavaScript Blog edit retained");
+  await p.locator("main button[value=save]").click();
+  await expect(p.locator("[data-blog-notice=conflict]")).toBeVisible();
+  await expect(p.locator("main [name=body_en]")).toHaveValue(
+    "No JavaScript Blog edit retained",
+  );
+  await nojs.clearCookies({ name: "fixture-blog-save" });
+  console.log(
+    "PASS Blog no-JavaScript conflict retains edits with native origin checks intact; synthetic admin only",
   );
   await nojs.close();
   assert.deepEqual(errors, []);

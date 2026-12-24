@@ -1,3 +1,9 @@
+import {
+  MerchantListFeedback,
+  MerchantListRange,
+} from "../../../components/merchant-list-feedback";
+// Keep native form Origin without disclosing article URLs to external origins.
+export const metadata = { referrer: "same-origin" as const };
 import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -17,7 +23,10 @@ export default async function Page({
   await requireMerchant(locale);
   const ar = locale === "ar",
     query = await searchParams;
-  const page = Math.max(1, Math.min(5000, Math.trunc(Number(query.page) || 1)));
+  const rawPage = Number(query.page || 1);
+  const page =
+    Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(5000, rawPage) : 1;
+  const base = `/${locale}/blog`;
   let result:
     | {
         posts: {
@@ -31,24 +40,49 @@ export default async function Page({
     | undefined;
   try {
     result = await admin(`/blog-posts?offset=${(page - 1) * 20}`);
+    if (
+      !result ||
+      !Array.isArray(result.posts) ||
+      !Number.isSafeInteger(result.count) ||
+      result.count < 0
+    )
+      result = undefined;
   } catch {}
   return (
     <MerchantShell locale={locale} active="blog">
       <div className="m-page-heading">
         <h1>{message(locale, "m0389")}</h1>
-        <form action={createBlog}>
-          <input type="hidden" name="locale" value={locale} />
-          <MerchantSubmit>{message(locale, "m0569")}</MerchantSubmit>
-        </form>
+        {result && (
+          <form action={createBlog}>
+            <input type="hidden" name="locale" value={locale} />
+            <MerchantSubmit>{message(locale, "m0569")}</MerchantSubmit>
+          </form>
+        )}
       </div>
       {query.error && <p role="alert">{message(locale, "m0570")}</p>}
       {!result ? (
-        <p role="alert">{message(locale, "m0571")}</p>
+        <MerchantListFeedback
+          locale={locale}
+          resource="articles"
+          kind="error"
+          href={page > 1 ? `${base}?page=${page}` : base}
+        />
       ) : (
         <section className="m-panel">
           <p>{message(locale, "m0572")}</p>
+          <MerchantListRange
+            locale={locale}
+            count={result.count}
+            offset={(page - 1) * 20}
+            size={result.posts.length}
+          />
           {!result.posts.length ? (
-            <p>{message(locale, "m0573")}</p>
+            <MerchantListFeedback
+              locale={locale}
+              resource="articles"
+              kind={page > 1 ? "page" : "empty"}
+              href={base}
+            />
           ) : (
             <ul>
               {result.posts.map((p) => (
@@ -68,7 +102,7 @@ export default async function Page({
             </ul>
           )}
           <nav className="m-pagination" aria-label={message(locale, "m0574")}>
-            {page > 1 && (
+            {page > 1 && result.posts.length > 0 && (
               <a href={`?page=${page - 1}`}>{message(locale, "m0154")}</a>
             )}
             {page * 20 < result.count && (

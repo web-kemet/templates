@@ -1,3 +1,5 @@
+// Keep native form Origin without disclosing article URLs to external origins.
+export const metadata = { referrer: "same-origin" as const };
 import { message } from "@bubbles/locale/merchant-messages";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -52,7 +54,16 @@ export default async function Page({
           }}
         />
       ) : (
-        <p role="alert">{message(locale, "m0568")}</p>
+        <div role="alert" className="m-notice">
+          <p>{message(locale, "m0568")}</p>
+          <a className="m-button" href={`/${locale}/blog/${id}`}>
+            {locale === "ar"
+              ? "إعادة المحاولة"
+              : locale === "tr"
+                ? "Yeniden dene"
+                : "Try again"}
+          </a>
+        </div>
       )}
     </MerchantShell>
   );

@@ -7,7 +7,7 @@ export function MerchantListFeedback({
 }: {
   locale: Locale;
   kind: "error" | "empty" | "filtered" | "page";
-  resource: "products" | "customers" | "discounts";
+  resource: "products" | "customers" | "discounts" | "articles";
   href: string;
 }) {
   const t = (en: string, ar: string, tr: string) =>
@@ -31,24 +31,36 @@ export function MerchantListFeedback({
               "لا توجد نتائج مطابقة",
               "Eşleşen sonuç bulunamadı",
             )
-          : resource === "discounts"
-            ? t("No discounts yet", "لا توجد خصومات بعد", "Henüz indirim yok")
-            : resource === "products"
-              ? t("No products yet", "لا توجد منتجات بعد", "Henüz ürün yok")
-              : t("No customers yet", "لا يوجد عملاء بعد", "Henüz müşteri yok");
+          : resource === "articles"
+            ? t("No articles yet", "لا توجد مقالات بعد", "Henüz makale yok")
+            : resource === "discounts"
+              ? t("No discounts yet", "لا توجد خصومات بعد", "Henüz indirim yok")
+              : resource === "products"
+                ? t("No products yet", "لا توجد منتجات بعد", "Henüz ürün yok")
+                : t(
+                    "No customers yet",
+                    "لا يوجد عملاء بعد",
+                    "Henüz müşteri yok",
+                  );
   const detail =
     kind === "error"
-      ? resource === "discounts"
+      ? resource === "articles"
         ? t(
-            "Try loading the list again. If you just submitted a change, check the saved discounts before submitting it again.",
-            "حاول تحميل القائمة مجددًا. إذا أرسلت تغييرًا للتو، تحقق من الخصومات المحفوظة قبل إرساله مجددًا.",
-            "Listeyi yeniden yüklemeyi deneyin. Az önce bir değişiklik gönderdiyseniz yeniden göndermeden önce kayıtlı indirimleri kontrol edin.",
+            "Try loading the list again. If you just created or changed an article, check saved articles before retrying.",
+            "حاول تحميل القائمة مجددًا. إذا أنشأت مقالاً أو عدلته للتو، تحقق من المقالات المحفوظة قبل المحاولة مجددًا.",
+            "Listeyi yeniden yüklemeyi deneyin. Az önce makale oluşturduysanız veya değiştirdiyseniz yeniden denemeden önce kayıtlı makaleleri kontrol edin.",
           )
-        : t(
-            "Try loading the list again. Your saved records have not been changed.",
-            "حاول تحميل القائمة مجددًا. لم تتغير سجلاتك المحفوظة.",
-            "Listeyi yeniden yüklemeyi deneyin. Kaydedilmiş kayıtlarınız değiştirilmedi.",
-          )
+        : resource === "discounts"
+          ? t(
+              "Try loading the list again. If you just submitted a change, check the saved discounts before submitting it again.",
+              "حاول تحميل القائمة مجددًا. إذا أرسلت تغييرًا للتو، تحقق من الخصومات المحفوظة قبل إرساله مجددًا.",
+              "Listeyi yeniden yüklemeyi deneyin. Az önce bir değişiklik gönderdiyseniz yeniden göndermeden önce kayıtlı indirimleri kontrol edin.",
+            )
+          : t(
+              "Try loading the list again. Your saved records have not been changed.",
+              "حاول تحميل القائمة مجددًا. لم تتغير سجلاتك المحفوظة.",
+              "Listeyi yeniden yüklemeyi deneyin. Kaydedilmiş kayıtlarınız değiştirilmedi.",
+            )
       : kind === "page"
         ? t(
             "Records may have changed. Return to the first page with your current filters.",
@@ -61,23 +73,29 @@ export function MerchantListFeedback({
               "جرّب بحثًا آخر أو امسح عوامل التصفية لعرض جميع السجلات.",
               "Başka bir arama deneyin veya tüm kayıtları görmek için filtreleri temizleyin.",
             )
-          : resource === "discounts"
+          : resource === "articles"
             ? t(
-                "Create a draft discount using the form above. It will not apply until activated.",
-                "أنشئ مسودة خصم باستخدام النموذج أعلاه. لن يُطبق حتى يتم تفعيله.",
-                "Yukarıdaki formla taslak indirim oluşturun. Etkinleştirilene kadar uygulanmaz.",
+                "Create your first draft using the button above. It stays private until you publish it.",
+                "أنشئ مسودتك الأولى بالزر أعلاه. تبقى خاصة حتى تنشرها.",
+                "Yukarıdaki düğmeyle ilk taslağınızı oluşturun. Siz yayımlayana kadar gizli kalır.",
               )
-            : resource === "products"
+            : resource === "discounts"
               ? t(
-                  "Add your first product or import a product file using the controls above.",
-                  "أضف أول منتج أو استورد ملف منتجات باستخدام الأزرار أعلاه.",
-                  "Yukarıdaki kontrollerle ilk ürününüzü ekleyin veya bir ürün dosyasını içe aktarın.",
+                  "Create a draft discount using the form above. It will not apply until activated.",
+                  "أنشئ مسودة خصم باستخدام النموذج أعلاه. لن يُطبق حتى يتم تفعيله.",
+                  "Yukarıdaki formla taslak indirim oluşturun. Etkinleştirilene kadar uygulanmaz.",
                 )
-              : t(
-                  "Customers will appear here after they create an account or place an order.",
-                  "سيظهر العملاء هنا بعد إنشاء حساب أو تقديم طلب.",
-                  "Müşteriler hesap oluşturduktan veya sipariş verdikten sonra burada görünür.",
-                );
+              : resource === "products"
+                ? t(
+                    "Add your first product or import a product file using the controls above.",
+                    "أضف أول منتج أو استورد ملف منتجات باستخدام الأزرار أعلاه.",
+                    "Yukarıdaki kontrollerle ilk ürününüzü ekleyin veya bir ürün dosyasını içe aktarın.",
+                  )
+                : t(
+                    "Customers will appear here after they create an account or place an order.",
+                    "سيظهر العملاء هنا بعد إنشاء حساب أو تقديم طلب.",
+                    "Müşteriler hesap oluşturduktan veya sipariş verdikten sonra burada görünür.",
+                  );
   return (
     <div
       className="m-list-feedback"

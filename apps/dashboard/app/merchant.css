@@ -785,3 +785,5 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-product-fields:disabled { opacity: .7; }
 .m-product-form [aria-invalid="true"] { border-width: 2px; border-color: var(--color-foreground); }
 .m-product-form [data-product-save-error] a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+
+[data-blog-notice] a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
