@@ -194,3 +194,18 @@ Reference suggestions are not live/independently verified current rates; merchan
 legal applicability review remains mandatory. Multi-country/product/province rules
 and real staging acceptance remain open. See [tax audit](MARKET-TAX-SETUP-AUDIT.md).
 No redeployment; original staging CSV failure and PDF/DOCX import remain pending.
+
+
+## Policy-document import increment (source only; supersedes TXT-only limitation)
+
+TXT/PDF/DOCX plain-text extraction now supports editable review and explicit
+field-replacement confirmation, while draft save/publish remain separate. Policy
+files are not stored publicly or written to disk by extraction. Bounded workers,
+archive/payload limits, timeouts and private authenticated BFF/backend are locally
+verified. Legacy DOC, protected PDFs and image-only PDFs remain unsupported; OCR
+and fidelity-preserving conversion are not provided. EN/AR/TR instructions and
+responsive editor/browser regression passed, as did both production builds and
+38 focused tests. See [policy import contract](POLICY-DOCUMENT-IMPORT.md).
+No deployment or actual merchant document/save/publish acceptance yet. Original
+staging CSV failure and the other agreed acceptance blockers remain open. Do not
+propose redeployment merely because these source increments passed local checks.

@@ -71,14 +71,84 @@ export const merchantMessages = {
     tr: "Ürün fotoğrafı (isteğe bağlı)",
   },
   uploadPolicyText: {
-    en: "Import your policy (.txt, UTF-8, up to 80 KB). Review the text before saving.",
-    ar: "استورد سياستك (ملف نصي UTF-8 حتى 80 كيلوبايت). راجع النص قبل الحفظ.",
-    tr: "Politikanızı içe aktarın (.txt, UTF-8, en fazla 80 KB). Kaydetmeden önce metni inceleyin.",
+    en: "Import TXT (UTF-8, up to 80 KiB), PDF or Word DOCX (up to 2 MiB). Maximum 20 PDF pages and 20,000 characters. Legacy .doc files and scanned/image-only PDFs are not supported. Files are sent privately for text extraction, not added to the public media library.",
+    ar: "استورد TXT بترميز UTF-8 حتى 80 كيبيبايت، أو PDF أو Word DOCX حتى 2 ميبيبايت. الحد 20 صفحة PDF و20000 حرف. لا تُدعم ملفات .doc القديمة أو ملفات PDF المصورة فقط. تُرسل الملفات بشكل خاص لاستخراج النص ولا تُضاف لمكتبة الوسائط العامة.",
+    tr: "TXT (UTF-8, en fazla 80 KiB), PDF veya Word DOCX (en fazla 2 MiB) aktarın. En fazla 20 PDF sayfası ve 20.000 karakter. Eski .doc dosyaları ve yalnızca taranmış/görsel PDF'ler desteklenmez. Dosyalar metin çıkarımı için özel olarak gönderilir; herkese açık medya kitaplığına eklenmez.",
   },
   policyImportError: {
-    en: "Could not import. Use a UTF-8 .txt file, up to 80 KB and 20,000 characters.",
-    ar: "تعذر الاستيراد. استخدم ملف .txt بترميز UTF-8 حتى 80 كيلوبايت و20000 حرف.",
-    tr: "İçe aktarılamadı. En fazla 80 KB ve 20.000 karakterlik UTF-8 .txt dosyası kullanın.",
+    en: "Could not extract this document. Use a valid TXT, text-based PDF or DOCX file. Your current field has not changed.",
+    ar: "تعذر استخراج المستند. استخدم TXT أو PDF نصياً أو DOCX صالحاً. لم يتغير الحقل الحالي.",
+    tr: "Belgeden metin çıkarılamadı. Geçerli TXT, metin içeren PDF veya DOCX kullanın. Mevcut alan değişmedi.",
+  },
+  policyDocSession: {
+    en: "Your session expired. Sign in again before importing.",
+    ar: "انتهت الجلسة. سجّل الدخول مجدداً قبل الاستيراد.",
+    tr: "Oturumunuz sona erdi. Aktarmadan önce tekrar giriş yapın.",
+  },
+  policyDocProtected: {
+    en: "Password-protected PDFs are not supported. No text was imported.",
+    ar: "ملفات PDF المحمية بكلمة مرور غير مدعومة. لم يُستورد أي نص.",
+    tr: "Parola korumalı PDF desteklenmez. Metin aktarılmadı.",
+  },
+  policyDocNoText: {
+    en: "No readable text found. Scanned PDFs need OCR outside this tool; you can paste reviewed text instead.",
+    ar: "لم يُعثر على نص مقروء. تحتاج الملفات المصورة إلى OCR خارج الأداة؛ يمكنك لصق النص بعد مراجعته.",
+    tr: "Okunabilir metin bulunamadı. Taranmış PDF için bu araç dışında OCR gerekir; incelenmiş metni yapıştırabilirsiniz.",
+  },
+  policyDocBusy: {
+    en: "Document reader is busy or its limit was reached (10 attempts per minute). Wait a minute before retrying.",
+    ar: "قارئ المستندات مشغول أو بلغ حد 10 محاولات في الدقيقة. انتظر دقيقة قبل إعادة المحاولة.",
+    tr: "Belge okuyucu meşgul veya dakikada 10 deneme sınırına ulaşıldı. Bir dakika sonra tekrar deneyin.",
+  },
+  policyDocPages: {
+    en: "This PDF exceeds 20 pages. Import a shorter document or paste reviewed text.",
+    ar: "يتجاوز PDF حد 20 صفحة. استورد مستنداً أقصر أو الصق النص المراجع.",
+    tr: "PDF 20 sayfayı aşıyor. Daha kısa belge aktarın veya incelenmiş metni yapıştırın.",
+  },
+  policyDocTextLimit: {
+    en: "Extracted text exceeds 20,000 characters or contains unsupported control characters. Nothing was truncated or applied.",
+    ar: "يتجاوز النص 20000 حرف أو يتضمن محارف تحكم غير مدعومة. لم يُقتطع أو يُطبق شيء.",
+    tr: "Çıkarılan metin 20.000 karakteri aşıyor veya desteklenmeyen denetim karakterleri içeriyor. Metin kesilmedi veya uygulanmadı.",
+  },
+  policyDocFileLimit: {
+    en: "Choose a non-empty file: TXT up to 80 KiB; PDF/DOCX up to 2 MiB.",
+    ar: "اختر ملفاً غير فارغ: TXT حتى 80 كيبيبايت أو PDF/DOCX حتى 2 ميبيبايت.",
+    tr: "Boş olmayan dosya seçin: TXT en fazla 80 KiB, PDF/DOCX en fazla 2 MiB.",
+  },
+  policyDocTimeout: {
+    en: "Reading took too long. Try a simpler or shorter document; your current text is unchanged.",
+    ar: "استغرقت القراءة وقتاً طويلاً. جرّب مستنداً أبسط أو أقصر؛ لم يتغير النص الحالي.",
+    tr: "Okuma çok uzun sürdü. Daha basit veya kısa belge deneyin; mevcut metin değişmedi.",
+  },
+  policyDocReading: {
+    en: "Reading document…",
+    ar: "جارٍ قراءة المستند…",
+    tr: "Belge okunuyor…",
+  },
+  policyDocReview: {
+    en: "Review all extracted text. Formatting, tables, lists, headers, footers, images and reading order may be lost or changed. Check completeness and language; no translation is performed. Applying replaces only this field. Nothing is saved or published yet.",
+    ar: "راجع النص كاملاً؛ قد يتغير أو يُفقد التنسيق والجداول والقوائم والرؤوس والتذييلات والصور وترتيب القراءة. تحقق من الاكتمال واللغة؛ لا تُجرى ترجمة. يستبدل التطبيق هذا الحقل فقط. لم يُحفظ أو يُنشر شيء بعد.",
+    tr: "Çıkarılan metnin tamamını inceleyin. Biçim, tablo, liste, üst/alt bilgi, görsel ve okuma sırası kaybolabilir veya değişebilir. Tamlığı ve dili kontrol edin; çeviri yapılmaz. Uygulama yalnızca bu alanı değiştirir. Henüz kaydedilmez veya yayımlanmaz.",
+  },
+  policyDocPreview: {
+    en: "Extracted text to review",
+    ar: "النص المستخرج للمراجعة",
+    tr: "İncelenecek çıkarılmış metin",
+  },
+  policyDocConfirm: {
+    en: "I reviewed this text and want to replace this field.",
+    ar: "راجعت النص وأريد استبدال هذا الحقل.",
+    tr: "Metni inceledim ve bu alanı değiştirmek istiyorum.",
+  },
+  policyDocApply: {
+    en: "Use reviewed text in this field",
+    ar: "استخدام النص المراجع في هذا الحقل",
+    tr: "İncelenen metni bu alanda kullan",
+  },
+  policyDocCancel: {
+    en: "Cancel document import",
+    ar: "إلغاء استيراد المستند",
+    tr: "Belge aktarımını iptal et",
   },
 
   returnTitle: {

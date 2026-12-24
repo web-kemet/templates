@@ -21,6 +21,8 @@
     "@medusajs/payment-stripe": "2.23.2",
     "exceljs": "4.4.0",
     "lossless-json": "4.3.4",
+    "mammoth": "1.13.1",
+    "pdfjs-dist": "6.5.438",
     "sharp": "0.34.5"
   },
   "devDependencies": {

@@ -47,8 +47,17 @@ native calculation/refund suite and EN/AR/TR responsive browser checks passed;
 33 focused tests passed. Details are recorded in the [tax audit](MARKET-TAX-SETUP-AUDIT.md). This is not global tax/legal automation or
 staging acceptance. No deployment; the pre-redeployment completion gate remains.
 
+Policy-document source increment: TXT, text-based PDF and Word DOCX now extract
+privately into an editable review step, with explicit replacement confirmation
+before the selected unsaved field changes. Save/publish remain separate. Size,
+page, output, archive, worker deadline/concurrency and per-process request bounds
+are enforced. Backend/dashboard production builds, 38 focused tests and extended
+EN/AR/TR editor/BFF/real-parser browser checks passed. No real merchant corpus or
+VPS/container-runtime acceptance yet; no deployment. Legacy DOC and scanned PDFs
+remain unsupported. See [policy document contract](POLICY-DOCUMENT-IMPORT.md).
+
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
-actual inbox acceptance, full content-preview/document workflow, reporting/load,
+actual inbox acceptance, full live content-preview and document acceptance, reporting/load,
 backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments
 is disabled pending usable sandbox access. Staging remains $0 additional spend.
 

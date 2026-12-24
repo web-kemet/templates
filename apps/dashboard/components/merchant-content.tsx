@@ -1,4 +1,5 @@
 "use client";
+import { PolicyDocumentImport } from "./policy-document-import";
 import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
 import { ContentEditorSection } from "./content-editor-section";
@@ -141,7 +142,6 @@ export function MerchantContent({
   });
   const [preview, setPreview] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [importError, setImportError] = useState("");
   const draft = { ...state.values, ...edits };
   const words = (en: string, ar: string, tr: string) =>
     locale === "ar" ? ar : locale === "tr" ? tr : en;
@@ -271,55 +271,36 @@ export function MerchantContent({
         .map((key) => [key, names[key]] as const)
         .flatMap(([key, labels]) =>
           ["en", "ar"].map((language) => (
-            <label
+            <div
               key={`${key}_${language}`}
               id={`field-${key}-${language}`}
               tabIndex={-1}
               style={{ display: "grid", gap: 8 }}
             >
-              {labels[locale === "tr" ? 2 : ar ? 1 : 0]} —{" "}
-              {language === "ar" ? "العربية" : "English"}
+              <label htmlFor={`text-${key}-${language}`}>
+                {labels[locale === "tr" ? 2 : ar ? 1 : 0]} —{" "}
+                {language === "ar" ? "العربية" : "English"}
+              </label>
               {["privacy", "terms", "shipping", "returns"].includes(key) && (
-                <>
-                  <span className="m-help">
-                    {message(locale, "uploadPolicyText")}
-                  </span>
-                  <input
-                    type="file"
-                    aria-label={`${labels[locale === "tr" ? 2 : ar ? 1 : 0]} — ${language} — .txt`}
-                    accept=".txt,text/plain"
-                    onChange={async (e) => {
-                      const file = e.currentTarget.files?.[0];
-                      if (!file) return;
-                      try {
-                        if (
-                          !file.name.toLowerCase().endsWith(".txt") ||
-                          file.size > 80 * 1024
-                        )
-                          throw Error();
-                        const text = new TextDecoder("utf-8", {
-                          fatal: true,
-                        }).decode(await file.arrayBuffer());
-                        if (
-                          text.length > 20000 ||
-                          /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(
-                            text,
-                          )
-                        )
-                          throw Error();
-                        setEdits((current) => ({
-                          ...current,
-                          [`${key}_${language}`]: text,
-                        }));
-                        setImportError("");
-                      } catch {
-                        setImportError(message(locale, "policyImportError"));
-                      }
-                    }}
-                  />
-                </>
+                <PolicyDocumentImport
+                  locale={locale}
+                  label={labels[locale === "tr" ? 2 : ar ? 1 : 0]}
+                  language={language}
+                  onApply={(text) => {
+                    setEdits((current) => ({
+                      ...current,
+                      [`${key}_${language}`]: text,
+                    }));
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById(`text-${key}-${language}`)
+                        ?.focus(),
+                    );
+                  }}
+                />
               )}
               <textarea
+                id={`text-${key}-${language}`}
                 aria-label={`${labels[locale === "tr" ? 2 : ar ? 1 : 0]} — ${language}`}
                 name={`${key}_${language}`}
                 dir={language === "ar" ? "rtl" : "ltr"}
@@ -345,7 +326,7 @@ export function MerchantContent({
                       : 300
                 }
               />
-            </label>
+            </div>
           )),
         )}
     </div>
@@ -557,7 +538,6 @@ export function MerchantContent({
           </a>
         ))}
       </nav>
-      {importError && <p role="alert">{importError}</p>}
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "error"

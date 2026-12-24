@@ -18,11 +18,17 @@ import { createRequire } from "node:module";
 import { expect } from "@playwright/test";
 import { launchBrowser } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
+const { docx: policyDocx, pdf: policyPdf } = createRequire(import.meta.url)(
+  "./fixtures/policy-documents.cjs",
+);
 const req = createRequire(resolve(root, "apps/backend/package.json"));
 const { contentDefaults } = req(
   "./.medusa/server/src/lib/storefront-content.js",
 );
 const { template } = req("./.medusa/server/src/lib/bulk-import/spreadsheet.js");
+const { POST: extractDocument } = req(
+  "./.medusa/server/src/api/admin/policy-documents/extract/route.js",
+);
 await mkdir(resolve(root, ".local"), { recursive: true });
 const temp = await mkdtemp(resolve(root, ".local/merchant-ux-"));
 let child, browser, upstream;
@@ -37,6 +43,8 @@ try {
   );
   for (const p of [
     "components/merchant-content.tsx",
+    "components/policy-document-import.tsx",
+    "app/api/merchant/policy-documents/route.ts",
     "components/content-editor-section.tsx",
     "components/merchant-choice-list.tsx",
     "app/merchant.css",
@@ -95,6 +103,31 @@ try {
       return;
     }
     const u = new URL(r.url, "http://fixture");
+    if (u.pathname === "/admin/policy-documents/extract") {
+      const chunks = [];
+      for await (const chunk of r) chunks.push(chunk);
+      let status = 200;
+      return extractDocument(
+        {
+          body: JSON.parse(Buffer.concat(chunks).toString()),
+          auth_context: { actor_type: "user", actor_id: "user_policyFixture" },
+        },
+        {
+          setHeader(k, v) {
+            s.setHeader(k, v);
+          },
+          status(code) {
+            status = code;
+            return this;
+          },
+          json(value) {
+            s.writeHead(status, { "content-type": "application/json" });
+            s.end(JSON.stringify(value));
+          },
+        },
+      );
+    }
+
     const format = u.searchParams.get("format"),
       language = u.searchParams.get("language") || "en-ar";
     assert.equal(u.pathname, "/admin/product-imports/template");
@@ -167,6 +200,58 @@ try {
     502,
   );
   forceError = false;
+  const anonymous = await browser.newContext();
+  assert.equal(
+    (
+      await anonymous.request.post(
+        base + "/api/merchant/policy-documents?format=txt",
+        {
+          headers: { "content-type": "application/octet-stream" },
+          data: Buffer.from("private"),
+        },
+      )
+    ).status(),
+    401,
+  );
+  await anonymous.close();
+  for (const [query, headers, data, status] of [
+    [
+      "format=doc",
+      { "content-type": "application/octet-stream" },
+      Buffer.from("legacy"),
+      400,
+    ],
+    [
+      "format=txt&format=pdf",
+      { "content-type": "application/octet-stream" },
+      Buffer.from("duplicate"),
+      400,
+    ],
+    [
+      "format=txt",
+      {
+        "content-type": "application/octet-stream",
+        "sec-fetch-site": "cross-site",
+      },
+      Buffer.from("cross-site"),
+      400,
+    ],
+    [
+      "format=pdf",
+      { "content-type": "application/octet-stream" },
+      Buffer.alloc(2 * 1024 * 1024 + 1),
+      413,
+    ],
+  ])
+    assert.equal(
+      (
+        await context.request.post(
+          base + "/api/merchant/policy-documents?" + query,
+          { headers, data },
+        )
+      ).status(),
+      status,
+    );
   for (const locale of ["en", "ar", "tr"]) {
     await rm(resolve(temp, "saved.json"), { force: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -294,19 +379,78 @@ try {
     await page.locator('.m-editor-map a[href="#content-home_title"]').click();
     assert.match(page.url(), /#content-home_title$/);
     const privacy = page.locator("textarea[name=privacy_en]");
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "privacy.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from(
-          "My uploaded privacy policy. <script>not executable</script>",
-        ),
-      });
-    await expect(privacy).toHaveValue(
+    const importer = page.locator(".m-policy-import").first();
+    const original = await privacy.inputValue();
+    await importer.locator("input[type=file]").setInputFiles({
+      name: "privacy.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "My uploaded privacy policy. <script>not executable</script>",
+      ),
+    });
+    const review = importer.locator(".m-policy-import-review");
+    await expect(review.locator("textarea")).toHaveValue(
       "My uploaded privacy policy. <script>not executable</script>",
     );
+    await expect(privacy).toHaveValue(original);
+    await expect(review.locator("button")).toBeDisabled();
+    await review.locator("input[type=checkbox]").check();
+    await review.locator("button").click();
+    const importedText =
+      "My uploaded privacy policy. <script>not executable</script>";
+    await expect(privacy).toHaveValue(importedText);
+    await expect(privacy).toBeFocused();
+    await expect(review).toHaveCount(0);
+    assert.equal(
+      await page.evaluate(() => Boolean(window.notExecutable)),
+      false,
+    );
+    if (locale === "en") {
+      await importer.locator("input[type=file]").setInputFiles({
+        name: "policy.docx",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        buffer: policyDocx("Reviewed Word policy صابون Çilek"),
+      });
+      await expect(review.locator("textarea")).toHaveValue(
+        "Reviewed Word policy صابون Çilek",
+      );
+      await expect(privacy).toHaveValue(importedText);
+      await importer.locator("button").last().click(); // cancel must not change the field
+      await expect(review).toHaveCount(0);
+      await expect(privacy).toHaveValue(importedText);
+      await importer.locator("input[type=file]").setInputFiles({
+        name: "policy.pdf",
+        mimeType: "application/pdf",
+        buffer: policyPdf("PDF policy to review"),
+      });
+      await expect(review.locator("textarea")).toHaveValue(
+        /PDF policy to review/,
+      );
+      await review.locator("textarea").fill("My reviewed PDF policy");
+      await review.locator("input[type=checkbox]").check();
+      await review.locator("button").click();
+      await expect(privacy).toHaveValue("My reviewed PDF policy");
+      await importer.locator("input[type=file]").setInputFiles({
+        name: "broken.docx",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from("invalid"),
+      });
+      await expect(importer.getByRole("alert")).toBeVisible();
+      await expect(privacy).toHaveValue("My reviewed PDF policy");
+      await importer.locator("button").last().click();
+      // Image-only/empty PDF is rejected, not silently imported as an empty policy.
+      await importer.locator("input[type=file]").setInputFiles({
+        name: "scanned.pdf",
+        mimeType: "application/pdf",
+        buffer: policyPdf(""),
+      });
+      await expect(importer.getByRole("alert")).toContainText(
+        "No readable text",
+      );
+      await expect(privacy).toHaveValue("My reviewed PDF policy");
+      await importer.locator("button").last().click();
+    }
     await page
       .locator("#content-help_title select")
       .last()
@@ -355,7 +499,7 @@ try {
     path: resolve(root, ".local/ui-anatomy/integrated-mobile.png"),
   });
   console.log(
-    "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, TXT policy import, library selection, complete draft submit, nine real artwork files and matching sections, keyboard/Escape focus restoration, mobile enlargement and 320/390/768/1440px responsive layout. Synthetic upstream/auth, not VPS acceptance.",
+    "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, actual TXT/DOCX/PDF extraction through private BFF and bounded workers, review/apply/cancel/no-text/malformed guards, library selection, complete draft submit, nine real artwork files and matching sections, keyboard/Escape focus restoration, mobile enlargement and 320/390/768/1440px responsive layout. Synthetic upstream/auth, not VPS acceptance.",
   );
 } catch (error) {
   console.error(logs.join("").slice(-7000));

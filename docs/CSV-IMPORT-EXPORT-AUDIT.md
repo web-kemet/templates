@@ -87,9 +87,11 @@ a product updater or a full backup. No staging deployment/acceptance is claimed.
    acceptance remains pending. It does not add bulk updates or catalog restoration.
 2. Root cause of reported staging CSV download failure. Local tests cannot prove
    the deployed route/auth/release behavior; no staging changes made in this pass.
-3. Automatic market-based tax setup and verified checkout/refund calculations.
-4. PDF/DOCX policy extraction with bounded parsing and preview/confirmation.
+3. Guided single-country market tax setup is now locally verified; broader tax
+   applicability and staging checkout/refund acceptance remain open.
+4. PDF/DOCX policy extraction/review is now locally verified; merchant-document
+   and staging save/publish acceptance remain pending. See POLICY-DOCUMENT-IMPORT.md.
 5. Remaining merchant-feedback acceptance checklist.
 
-TXT means plain `.txt`, not Word `.docx`/`.doc` or PDF. No claim that document import
-or automatic tax setup was implemented by this CSV increment.
+TXT means plain `.txt`, not Word `.docx`/`.doc` or PDF. Those features were not implemented by the original CSV increment; later source
+work is documented in MARKET-TAX-SETUP-AUDIT.md and POLICY-DOCUMENT-IMPORT.md.

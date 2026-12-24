@@ -722,3 +722,10 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
   .m-content-guide { padding: .75rem; }
   .m-content-guide-dialog { padding: .75rem; }
 }
+
+.m-policy-import { min-width: 0; }
+.m-policy-import input[type="file"] { width: 100%; max-width: 100%; }
+.m-policy-import-review { margin-block: 12px; padding: 12px; border: 1px solid var(--color-mint, #0f7d73); border-radius: 8px; }
+.m-policy-import-review label { display: grid; gap: 8px; }
+.m-policy-import-review textarea { width: 100%; min-width: 0; max-width: 100%; }
+.m-policy-import .m-button { white-space: normal; max-width: 100%; margin-block: 6px; }

@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22.13 <23"
   },
   "scripts": {
     "build": "turbo run build --concurrency=1",
@@ -80,7 +80,8 @@
     "test:merchant-localization": "node --experimental-strip-types --test tests/merchant-localization.test.mjs && node scripts/test-turkish-dashboard-browser.mjs",
     "test:merchant-taxonomy": "pnpm --filter @bubbles/backend build && node --test tests/merchant-taxonomy.test.cjs && node scripts/test-turkish-dashboard-browser.mjs",
     "test:catalog-export": "pnpm --filter @bubbles/backend build && node --test tests/product-catalog-export.test.cjs && node scripts/test-bulk-import-browser.mjs",
-    "test:market-tax": "pnpm --filter @bubbles/backend build && node --test tests/market-tax-guidance.test.cjs && node scripts/test-checkout-native-schema.mjs && node scripts/test-bulk-import-browser.mjs"
+    "test:market-tax": "pnpm --filter @bubbles/backend build && node --test tests/market-tax-guidance.test.cjs && node scripts/test-checkout-native-schema.mjs && node scripts/test-bulk-import-browser.mjs",
+    "test:policy-documents": "pnpm --filter @bubbles/backend build && node --test tests/policy-document.test.cjs tests/bulk-import.test.cjs && node scripts/test-merchant-ux-feedback.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

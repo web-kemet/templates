@@ -21,6 +21,12 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/policy-documents/extract",
+      method: "POST",
+      bodyParser: { sizeLimit: "3mb" },
+      middlewares: [authenticate("user", ["bearer", "session"])],
+    },
+    {
       matcher: "/admin/product-media",
       method: "POST",
       bodyParser: { sizeLimit: "8mb" },
