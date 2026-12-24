@@ -11,7 +11,7 @@
     "./content-starter-copy": "./src/content-starter-copy.ts"
   },
   "peerDependencies": {
-    "next": "16.2.11"
+    "next": "16.5.3"
   },
   "type": "module"
 }

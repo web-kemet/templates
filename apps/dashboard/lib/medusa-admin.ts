@@ -10,6 +10,7 @@ export type Merchant = {
   last_name?: string;
 };
 export type AdminProduct = {
+  updated_at?: string;
   id: string;
   title: string;
   handle: string;

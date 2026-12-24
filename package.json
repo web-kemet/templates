@@ -66,6 +66,8 @@
     "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs",
     "test:blog-editor-browser": "node scripts/test-blog-editor-browser.mjs",
     "test:merchant-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs",
+    "test:offer-save": "node --test tests/offer-save.test.mjs",
+    "test:merchant-agent": "pnpm --filter @bubbles/backend build && node --test tests/merchant-agent.test.mjs tools/merchant-agent/connector.test.mjs",
     "test:product-save": "node --test tests/product-save.test.mjs",
     "test:product-display-title": "node --experimental-strip-types --test tests/product-display-title.test.mjs",
     "test:setup-status": "node --experimental-strip-types --test tests/setup-status.test.mjs",

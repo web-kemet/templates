@@ -234,6 +234,7 @@ try {
     ["reports", "Sipariş ve ödeme raporları"],
     ["reports/jobs", "Özel rapor dosyaları"],
     ["security", "Hesap güvenliği"],
+    ["agents", "Yapay zekâ bağlantıları"],
     ["login", "Satıcı girişi"],
     ["forgot-password", "Parolanızı sıfırlayın"],
     ["reset-password", "Yeni parola seçin"],
@@ -401,6 +402,117 @@ try {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   console.log(
     "PASS setup refresh/failure recovery, strict status evidence, shared brand-read outage fallback and scrollable navigation in EN/AR/TR; synthetic admin only",
+  );
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(`${origin}/${locale}/agents`);
+    await expect(page.locator('main [role="alert"]')).toBeVisible();
+    await expect(page.locator('main input[name="password"]')).toHaveCount(0);
+    await context.addCookies([
+      { name: "fixture-agent", value: "enabled", url: origin },
+    ]);
+    await page.reload();
+    const create = page
+      .locator("main form")
+      .filter({ has: page.locator('input[name="operation"][value="create"]') });
+    await create.locator("[name=name]").fill("My chosen agent");
+    await create.locator("[name=password]").fill("synthetic-only-password");
+    await create.locator("[name=confirm]").check();
+    await create.locator("button[type=submit]").click();
+    await expect(create.locator("input[readonly]")).toHaveValue(
+      "bsa_" + "a".repeat(43),
+    );
+    assert.ok(!page.url().includes("bsa_"));
+    await page.reload();
+    await expect(page.locator("input[readonly]")).toHaveCount(0);
+    await expect(page.locator("input[name=password]")).toHaveValue("");
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `agents ${locale} ${width}`,
+      );
+    }
+    await expect(page).toHaveTitle(/\S/);
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id),
+      [],
+      `agents ${locale} axe`,
+    );
+    await page.locator("main details summary").click();
+    await page.locator("main details a").click();
+    await expect(page.locator(".m-product-form [name=title_en]")).toHaveValue(
+      "Agent proposed soap",
+    );
+    await expect(page.locator(".m-product-form [name=title_ar]")).toHaveValue(
+      "عنوان التاجر",
+    );
+    await context.addCookies([
+      { name: "fixture-agent", value: "stale", url: origin },
+    ]);
+    await page.reload();
+    await expect(page.locator(".m-product-form [name=title_en]")).toHaveValue(
+      "Merchant English title",
+    );
+    await context.clearCookies({ name: "fixture-agent" });
+  }
+  console.log(
+    "PASS AI connection UI disabled/one-time key/nonpersistent secret, EN/AR/TR responsive/axe and proposal review/stale refusal; synthetic admin transport only",
+  );
+  for (const locale of ["en", "ar", "tr"]) {
+    await context.addCookies([
+      { name: "fixture-offer-save", value: "rejected", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/discounts?saved=offer`);
+    const form = page.locator("#offer-create");
+    await expect(page.locator("[data-offer-saved]")).toBeVisible();
+    await form.locator("[name=code]").fill("KEPT_10");
+    await form.locator("[name=percentage]").fill("12.50");
+    await form.locator("[name=mode]").selectOption("automatic");
+    await form.locator("[name=starts_at]").fill("2027-01-01T10:00");
+    await form.locator("[name=ends_at]").fill("2027-01-02T10:00");
+    await form.locator("[name=confirm]").check();
+    await form.locator("button[type=submit]").click();
+    await expect(form.locator("[data-offer-save-error]")).toBeVisible();
+    await expect(form.locator("[name=code]")).toHaveValue("KEPT_10");
+    await expect(form.locator("[name=percentage]")).toHaveValue("12.50");
+    await expect(form.locator("[name=mode]")).toHaveValue("automatic");
+    await expect(form.locator("[name=starts_at]")).toHaveValue(
+      "2027-01-01T10:00",
+    );
+    await expect(page.locator("[data-offer-saved]")).toHaveCount(0);
+    await expect(form.locator("[data-offer-save-error]")).toBeFocused();
+    await page.evaluate(
+      () => (document.querySelector("#offer-create").noValidate = true),
+    );
+    await form.locator("[name=percentage]").fill("101");
+    await form.locator("[name=confirm]").check();
+    await form.locator("button[type=submit]").click();
+    await expect(form.locator("[name=percentage]")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await form.locator("[data-offer-save-error] a").first().click();
+    await expect(form.locator("[name=percentage]")).toBeFocused();
+    await context.addCookies([
+      { name: "fixture-offer-save", value: "success", url: origin },
+    ]);
+    await form.locator("[name=percentage]").fill("12.50");
+    await form.locator("[name=confirm]").check();
+    await form.locator("button[type=submit]").click();
+    await expect(page).toHaveURL(`${origin}/${locale}/discounts?saved=offer`);
+    await expect(page.locator("[data-offer-saved]")).toBeVisible();
+    await expect(page.locator("[data-offer-save-error]")).toHaveCount(0);
+    await context.clearCookies({ name: "fixture-offer-save" });
+  }
+  console.log(
+    "PASS discounts preserved code/percentage/mode/UTC dates, linked validation, focused summary, stale-success removal and confirmed retry EN/AR/TR; synthetic writes only",
   );
   // Discounts reuse the same recovery contract without changing native promotion writes.
   for (const locale of ["en", "ar", "tr"]) {
@@ -1300,16 +1412,31 @@ try {
   await offerForm.locator("[name=code]").fill("RECOVERY");
   await offerForm.locator("[name=percentage]").fill("10");
   await offerForm.locator("[name=confirm]").check();
-  await nojs.addCookies([{ name: "fixture-fail", value: "1", url: origin }]);
+  await nojs.addCookies([
+    { name: "fixture-offer-save", value: "rejected", url: origin },
+  ]);
   await offerForm.locator("button[type=submit]").click();
-  await expect(p).toHaveURL(origin + "/tr/discounts?error=offer");
-  await expect(p.locator('[data-list-state="error"]')).toBeVisible();
-  await expect(p.locator('.m-notice[role="status"]')).toHaveCount(0);
-  await nojs.clearCookies({ name: "fixture-fail" });
-  await p.locator('[data-list-state="error"] a').click();
-  await expect(p.locator("#offer-create")).toBeVisible();
+  await expect(offerForm.locator("[data-offer-save-error]")).toBeVisible();
+  await expect(offerForm.locator("[name=code]")).toHaveValue("RECOVERY");
+  await expect(offerForm.locator("[name=percentage]")).toHaveValue("10");
+  await nojs.clearCookies({ name: "fixture-offer-save" });
+  await nojs.addCookies([
+    { name: "fixture-agent", value: "enabled", url: origin },
+  ]);
+  await p.goto(origin + "/tr/agents");
+  const agentForm = p
+    .locator("main form")
+    .filter({ has: p.locator("input[name=operation][value=create]") });
+  await agentForm.locator("[name=name]").fill("No JavaScript agent");
+  await agentForm.locator("[name=password]").fill("synthetic-only-password");
+  await agentForm.locator("[name=confirm]").check();
+  await agentForm.locator("button[type=submit]").click();
+  await expect(agentForm.locator("input[readonly]")).toHaveValue(
+    "bsa_" + "a".repeat(43),
+  );
+  await nojs.clearCookies({ name: "fixture-agent" });
   console.log(
-    "PASS discounts native no-JavaScript rejected submission and recovery; synthetic unavailable admin only",
+    "PASS discounts no-JavaScript rejected-save text retention and AI one-time key creation; synthetic admin transport only",
   );
   await nojs.close();
   assert.deepEqual(errors, []);

@@ -27,6 +27,7 @@ export default async function Page({
   return (
     <MerchantShell locale={locale} active="settings">
       <h1>{message(locale, "m0825")}</h1>
+      <p><a className="m-button m-outline" href={`/${locale}/agents`}>{locale === "ar" ? "اتصالات الذكاء الاصطناعي" : locale === "tr" ? "Yapay zekâ bağlantıları" : "AI connections"}</a></p>
       <MerchantPassword locale={locale} />
       <section className="m-panel">
         <h2>{message(locale, "m0826")}</h2>

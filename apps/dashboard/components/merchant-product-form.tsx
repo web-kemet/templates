@@ -1,18 +1,18 @@
 import { MerchantProductEditor } from "./merchant-product-editor";
 import { message } from "@bubbles/locale/merchant-messages";
-import {
-  needsStorefrontTranslations,
-} from "../lib/merchant-validation";
-import { defaultCurrency } from "../lib/medusa-admin";
+import { needsStorefrontTranslations } from "../lib/merchant-validation";
+import { admin, defaultCurrency } from "../lib/medusa-admin";
 import type { AdminProduct } from "../lib/medusa-admin";
 import { productStatus, deleteProduct } from "../lib/merchant-actions";
 import { MerchantSubmit } from "./merchant-submit";
 export async function ProductForm({
   locale,
   product,
+  proposalId,
 }: {
   locale: "ar" | "en" | "tr";
   product?: AdminProduct;
+  proposalId?: string;
 }) {
   const ar = locale === "ar";
   let currency = "";
@@ -44,15 +44,63 @@ export async function ProductForm({
     ]),
   );
   initial.handle = product?.handle || "";
+  let proposalApplied = false;
+  if (product && proposalId && /^aprop_[a-f0-9]{32}$/.test(proposalId)) {
+    try {
+      const data = await admin<{
+        proposals: Array<{
+          id: string;
+          product_id: string;
+          expected_updated_at: string;
+          changes: Record<string, string>;
+        }>;
+      }>("/agent-connections");
+      const p = data.proposals.find(
+        (p) => p.id === proposalId && p.product_id === product.id,
+      );
+      if (
+        p &&
+        new Date(p.expected_updated_at).getTime() ===
+          new Date(product.updated_at || "").getTime()
+      ) {
+        for (const key of [
+          "title_en",
+          "title_ar",
+          "description_en",
+          "description_ar",
+        ])
+          if (typeof p.changes[key] === "string") initial[key] = p.changes[key];
+        proposalApplied = true;
+      }
+    } catch {}
+  }
+
   return (
-    <MerchantProductEditor
-      locale={locale}
-      product={product?.id}
-      currency={currency}
-      initial={initial}
-      nativeTitle={product?.title}
-      nativeDescription={product?.description || undefined}
-    />
+    <>
+      {proposalId && (
+        <p role="status" className="m-notice">
+          {proposalApplied
+            ? locale === "ar"
+              ? "تم تحميل اقتراح الوكيل للمراجعة فقط. لم يُحفظ شيء. راجع النص ثم احفظه إن وافقت."
+              : locale === "tr"
+                ? "Aracı önerisi yalnızca inceleme için yüklendi. Henüz kaydedilmedi. Metni inceleyip onaylıyorsanız kaydedin."
+                : "Agent proposal loaded for review only. Nothing has been saved. Review the text and save only if you approve."
+            : locale === "ar"
+              ? "الاقتراح غير متاح أو تغير المنتج. تظهر النصوص الحالية المحفوظة؛ اطلب اقتراحًا جديدًا."
+              : locale === "tr"
+                ? "Öneri kullanılamıyor veya ürün değişti. Geçerli kayıtlı metin gösteriliyor; yeni bir öneri isteyin."
+                : "The proposal is unavailable or the product changed. Current saved copy is shown; request a fresh proposal."}
+        </p>
+      )}
+      <MerchantProductEditor
+        locale={locale}
+        product={product?.id}
+        currency={currency}
+        initial={initial}
+        nativeTitle={product?.title}
+        nativeDescription={product?.description || undefined}
+      />
+    </>
   );
 }
 export function ProductLifecycle({

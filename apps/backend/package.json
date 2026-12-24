@@ -23,7 +23,7 @@
     "lossless-json": "4.3.4",
     "mammoth": "1.13.1",
     "pdfjs-dist": "6.5.438",
-    "sharp": "0.34.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@swc/core": "1.15.11",

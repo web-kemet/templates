@@ -60,6 +60,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Discounts recovery follow-up:** [read recovery and native form access](DISCOUNT-RECOVERY.md) passes local typecheck/build, 20 regression tests and the full production fixture browser suite with added EN/AR/TR discounts empty/page/failure/retry/mobile/axe and no-JavaScript rejected-submission checks. Existing native promotion writes are unchanged; discount failed-save field retention and C01 connected staging cart/schedule acceptance remain open. No deployment, backlog or score change.
 
+**Current local batch:** discount failed-save retention is now implemented with focused action/browser coverage; [AI connections](AI-CONNECTIONS-PROPOSAL.md) adds a disabled-by-default scoped catalog/proposal API and local official-SDK MCP connector. This is an explicit scope addition, not full autonomous management. [Dependency remediation](LOCAL-SECURITY-DEPENDENCIES.md) upgrades framework/image/validation/connector packages; the audit still has 21 high transitive tar findings and 6 moderate findings. [Local execution ledger](LOCAL-COMPLETION-WORKPLAN.md) states the uncompleted local reviews and target gates. The full local backlog, F01/F04 and connected acceptance remain open; no deployment or score increase.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

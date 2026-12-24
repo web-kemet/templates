@@ -1,5 +1,8 @@
 # Connected staging launch checklist
 
+> **Historical planning snapshot:** the early percentages and implementation/connection cells below are superseded by [current project status](PROJECT-STATUS.md) and the [master delivery report](PRODUCT-DELIVERY-REPORT.md). Do not use this old table to infer the current hosted release or missing implementation. No new deployment acceptance is recorded here.
+
+
 **Current objective:** a real integrated staging product, not a frontend-only demo. Overall full-delivery progress is about 50% (planning range 45–60%), not production readiness; see the [master product report](PRODUCT-DELIVERY-REPORT.md). A native/local check does not change a deployed verification cell to passed.
 
 Definitions: **Implemented** describes shipped code/configuration; **Connected** means actual required runtime services are configured/reachable; **Verified on deployment** requires evidence from the intended deployment, not fixtures or this editor workspace. “Not verified” is not a claim that something failed.

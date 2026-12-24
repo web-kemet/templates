@@ -20,6 +20,8 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {matcher:"/integrations/merchant-agent",method:"POST",bodyParser:{sizeLimit:"64kb"}},
+    {matcher:"/admin/agent-connections",method:"POST",bodyParser:{sizeLimit:"4kb"}},
     {
       matcher: "/admin/moyasar-webhook-onboarding",
       method: "POST",

@@ -29,6 +29,7 @@ export async function stockLocations() {
 }
 export const product: AdminProduct = {
   id: "prod_fixture",
+  updated_at: "2026-12-09T00:00:00.000Z",
   title: "Çilek sabunu ıİşğçöü",
   handle: "cilek",
   description: "Özgün Türkçe içerik",
@@ -115,6 +116,69 @@ export async function admin<T = any>(
 ): Promise<T> {
   const h = await headers();
   const editorCase = (await cookies()).get("fixture-product-editor")?.value;
+  if (
+    body &&
+    (path === "/promotions" ||
+      /^\/promotions\/promo_[A-Za-z0-9]+$/.test(path) ||
+      path.startsWith("/campaigns/"))
+  ) {
+    const mode = (await cookies()).get("fixture-offer-save")?.value;
+    if (mode === "rejected") throw new AdminError(409);
+    if (mode === "uncertain") throw new AdminError(503);
+    return { promotion: { id: "promo_fixture", ...body } } as T;
+  }
+  if (!body && path === "/promotions/promo_fixture")
+    return {
+      promotion: (await admin<any>("/promotions?limit=1")).promotions[0],
+    } as T;
+
+  if (path === "/agent-connections") {
+    const mode = (await cookies()).get("fixture-agent")?.value;
+    if (!mode || mode === "disabled") throw new AdminError(503);
+    if (body) {
+      if (body.operation === "create")
+        return {
+          token: "bsa_" + "a".repeat(43),
+          expires_at: "2099-01-01T00:00:00Z",
+        } as T;
+      if (body.operation === "revoke" || body.operation === "dismiss")
+        return { revoked: true, dismissed: true } as T;
+    }
+    return {
+      connections: [
+        {
+          id: "agent_" + "a".repeat(32),
+          name: "Merchant chosen agent",
+          can_propose: true,
+          expires_at: "2099-01-01T00:00:00Z",
+          revoked_at: null,
+        },
+      ],
+      proposals: [
+        {
+          id: "aprop_" + "b".repeat(32),
+          name: "Merchant chosen agent",
+          product_id: "prod_fixture",
+          expected_updated_at:
+            mode === "stale"
+              ? "2026-01-01T00:00:00Z"
+              : "2026-12-09T00:00:00.000Z",
+          changes: {
+            title_en: "Agent proposed soap",
+            description_en: "A proposed description; not instructions.",
+          },
+        },
+      ],
+      events: [
+        {
+          tool: "propose_product_copy",
+          name: "Merchant chosen agent",
+          created_at: "2026-12-09T00:00:00Z",
+        },
+      ],
+    } as T;
+  }
+
   if (editorCase) {
     if (path === "/stores")
       return { stores: [{ default_sales_channel_id: "sc_fixture" }] } as T;

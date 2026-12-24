@@ -10,7 +10,7 @@ implemented locally, including atomic guard setup and startup verification.
 A separate bounded payment-off upgrade preserves unpaid carts/customer/catalog data; manual encrypted Moyasar test-webhook onboarding now also passes local checks. Paid/order-history upgrades remain unsupported. Actual Docker/edge/provider acceptance, target upgrade rehearsal and live-admission engineering still need completion. Actual provider,
 inbox, deployed journeys, security/operations and applicable compliance remain open.
 Partial target-host staging was recorded; the last recorded running application is
-e370e9a, not current source aef21f0. No new deployment or staging changes are
+e370e9a; the current source is newer. No new deployment or staging changes are
 approved by this status update.
 
 Use [requirements](../REQUIREMENTS-AND-ROADMAP.md) for obligations, [staging launch](STAGING-LAUNCH.md) for deployed connection/verification states, and feature documents for exact supported behavior and evidence. Historical milestone descriptions are not current status. No independent duplicated status table is maintained here.
@@ -26,3 +26,5 @@ Local implementation details and planned, not-yet-authorized rollout: [preservat
 [Product editor save recovery](PRODUCT-EDITOR-RECOVERY.md) now passes local build/browser/action checks, including preserved input, uncertain-save guidance, pending controls and no-JavaScript rejected edits. Native connected/deployment acceptance and whole-product sign-off remain open; no score or staging change.
 
 [Discounts read recovery and native form access](DISCOUNT-RECOVERY.md) now passes local typecheck/build/browser and 20 regression tests. It adds localized retry/empty/page states, read-failure creation gating and honest unconfirmed-save wording without replacing promotion writes. Discount field retention and C01 connected cart/schedule acceptance remain open; no staging/score change.
+
+Current local batch: [discount form retention](DISCOUNT-RECOVERY.md), [limited AI catalog/proposal connections](AI-CONNECTIONS-PROPOSAL.md) and [dependency remediation with unresolved findings](LOCAL-SECURITY-DEPENDENCIES.md). See the [local completion execution ledger](LOCAL-COMPLETION-WORKPLAN.md) for unfinished locally feasible work. This batch does not complete the local backlog or authorize redeployment; overall score remains unchanged.

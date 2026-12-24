@@ -258,7 +258,11 @@ export async function MerchantProductDetail({
               {statusText(product.status, locale)}
             </strong>
           </p>
-          <ProductForm locale={locale} product={product} />
+          <ProductForm
+            locale={locale}
+            product={product}
+            proposalId={query.agent_proposal}
+          />
           <MerchantMedia product={product} locale={locale} />
           <MerchantVariants product={product} locale={locale} />
           <ProductCommerceSetup
