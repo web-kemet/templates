@@ -2,8 +2,14 @@
 
 Current assessment, scope, evidence and effort-labelled tasks live in the **[product delivery report and master checklist](PRODUCT-DELIVERY-REPORT.md)**.
 
-**About 60% toward complete product handover, planning range 55–65%; not production-ready.** This supersedes the informal 67–73% local implementation estimates. The report explains the revised denominator and weighted model; it is not a precise measurement of remaining hours.
+**About 64% toward complete product handover, planning range 58–68%; not production-ready.** The current master report supersedes the prior ~60–61% checkpoints and the earlier informal 67–73% estimates. Its 63.5-point model is a planning judgment, not remaining-hour measurement.
 
-The current objective is a runnable connected staging product, followed by remaining customer lifecycle, connected discount/reporting acceptance, actual-provider integration and release hardening. There is no accepted target-host full-stack deployment recorded. Most existing foundations are reusable; this does not imply redevelopment of half the code.
+Existing checkout, customer/order/refund, content and notification behavior should
+not be rebuilt. Next local engineering candidate: disabled-by-default deployment
+packaging for the existing conventional test-payment/order paths. Actual provider,
+inbox, deployed journeys, security/operations and applicable compliance remain open.
+Partial target-host staging was recorded; the last recorded running application is
+e370e9a, not current source aef21f0. No new deployment or staging changes are
+approved by this status update.
 
 Use [requirements](../REQUIREMENTS-AND-ROADMAP.md) for obligations, [staging launch](STAGING-LAUNCH.md) for deployed connection/verification states, and feature documents for exact supported behavior and evidence. Historical milestone descriptions are not current status. No independent duplicated status table is maintained here.
