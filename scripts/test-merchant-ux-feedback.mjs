@@ -43,6 +43,9 @@ try {
   );
   for (const p of [
     "components/merchant-content.tsx",
+    "components/merchant-shipping.tsx",
+    "components/merchant-submit.tsx",
+    "lib/merchant-validation.ts",
     "components/policy-document-import.tsx",
     "app/api/merchant/policy-documents/route.ts",
     "components/content-editor-section.tsx",
@@ -89,6 +92,51 @@ try {
   await writeFile(
     resolve(temp, "app/[locale]/page.tsx"),
     `import {MerchantContent} from '../../components/merchant-content';import {MerchantChoiceList} from '../../components/merchant-choice-list';export default async function Page({params}){const {locale}=await params;return <div dir={locale==='ar'?'rtl':'ltr'}><h1>Merchant UX</h1><MerchantChoiceList name="countries" label="Countries" searchLabel="Search countries" choices={[{value:'tr',label:'Türkiye'},{value:'sa',label:'Saudi Arabia',disabled:true}]} /><MerchantContent locale={locale} initial={${JSON.stringify({ ...contentDefaults, _revision: "fixture-revision" })}} products={[{handle:'soap-1',title:'Soap One'},{handle:'soap-2',title:'Soap Two'},{handle:'soap-3',title:'Soap Three'},{handle:'soap-4',title:'Soap Four'}]} assets={[{id:'file_1',url:'/example.svg',alt_en:'My soap photo',alt_ar:'صورة صابوني'}]} /></div>}`,
+  );
+  await writeFile(
+    resolve(temp, "lib/shipping-actions.ts"),
+    `"use server";import {writeFile} from 'node:fs/promises';export async function saveShipping(form){await writeFile(process.cwd()+'/shipping-saved.json',JSON.stringify(Object.fromEntries([...form.entries()].filter(([k,v])=>typeof v==='string'&&!k.startsWith('$')))));}`,
+  );
+  await mkdir(resolve(temp, "app/[locale]/shipping"), { recursive: true });
+  const shippingFixture = {
+    revision: "shipping-fixture",
+    channel_id: "channel_1",
+    currencies: ["try"],
+    countries: [
+      { code: "tr", name: "Türkiye" },
+      { code: "sa", name: "Saudi Arabia" },
+    ],
+    profiles: [],
+    options: [],
+    locations: [
+      {
+        id: "location_1",
+        name: "Dispatch point",
+        sales_channels: [{ id: "channel_1" }],
+        fulfillment_providers: [{ id: "manual_manual" }],
+        fulfillment_sets: [
+          {
+            id: "set_1",
+            name: "Delivery",
+            type: "shipping",
+            service_zones: [
+              {
+                id: "zone_1",
+                name: "Existing coverage",
+                geo_zones: [
+                  { type: "country", country_code: "tr" },
+                  { type: "country", country_code: "de" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  await writeFile(
+    resolve(temp, "app/[locale]/shipping/page.tsx"),
+    `import {MerchantShipping} from '../../../components/merchant-shipping';export default async function Page({params}){const {locale}=await params;return <div dir={locale==='ar'?'rtl':'ltr'}><MerchantShipping locale={locale} data={${JSON.stringify(shippingFixture)}} /></div>}`,
   );
   upstream = createServer(async (r, s) => {
     calls++;
@@ -487,6 +535,70 @@ try {
       "mobile overflow",
     );
   }
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(base + "/" + locale + "/shipping");
+    const create = page.getByTestId("zone-form");
+    await create.locator("..").locator("summary").click();
+    await expect(create.locator('input[name="countries"]')).toHaveAttribute(
+      "type",
+      "hidden",
+    );
+    await create.locator('input[name="name"]').fill("Named countries");
+    await create.locator('select[name="set_id"]').selectOption("set_1");
+    const options = create.locator('.m-choice-options input[type="checkbox"]');
+    await options.nth(0).check();
+    const search = create.getByRole("searchbox");
+    await search.fill("no matching country");
+    await expect(options).toHaveCount(0);
+    await expect(create.locator('input[name="countries"]')).toHaveValue("tr");
+    await search.fill("");
+    await options.nth(1).check();
+    await create.locator('input[name="confirm"]').check();
+    await rm(resolve(temp, "shipping-saved.json"), { force: true });
+    await create.locator('button[type="submit"]').click();
+    await expect
+      .poll(async () => {
+        try {
+          return JSON.parse(
+            await readFile(resolve(temp, "shipping-saved.json"), "utf8"),
+          ).countries;
+        } catch {
+          return null;
+        }
+      })
+      .toBe("tr,sa");
+    const edit = page.getByTestId("zone-edit-form");
+    await edit.locator("..").locator("summary").click();
+    // Keep a previously saved country visible even if absent from the current list.
+    await expect(edit.locator('input[name="countries"]')).toHaveValue("tr,de");
+    await expect(edit.locator(".m-choice-options input:checked")).toHaveCount(
+      2,
+    );
+    await edit
+      .locator('.m-choice-options input[type="checkbox"]')
+      .nth(0)
+      .uncheck();
+    await edit.locator('input[name="confirm"]').check();
+    await edit.locator('button[type="submit"]').click();
+    await expect
+      .poll(
+        async () =>
+          JSON.parse(
+            await readFile(resolve(temp, "shipping-saved.json"), "utf8"),
+          ).countries,
+      )
+      .toBe("de");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "shipping mobile overflow",
+    );
+  }
+  console.log(
+    "PASS shipping named-country creation/editing in EN/AR/TR: search preserves selection, saved coverage retained, actual form submissions, mobile/RTL; synthetic action, not backend acceptance.",
+  );
   assert.deepEqual(errors, []);
   await page.goto(base + "/en");
   await page.setViewportSize({ width: 1440, height: 1000 });

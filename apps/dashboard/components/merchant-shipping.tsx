@@ -3,6 +3,7 @@ import { message } from "@bubbles/locale/merchant-messages";
 import { currencyStep } from "../lib/merchant-validation";
 import { saveShipping } from "../lib/shipping-actions";
 import { MerchantSubmit } from "./merchant-submit";
+import { MerchantChoiceList } from "./merchant-choice-list";
 export type ShippingSetup = {
   revision: string;
   channel_id: string | null;
@@ -169,7 +170,7 @@ export function MerchantShipping({
                 <span key={i}>
                   {i ? ", " : ""}
                   {g.type === "country"
-                    ? g.country_code.toUpperCase()
+                    ? countryName(locale, g.country_code)
                     : message(locale, "m0424")}
                 </span>
               ))}
@@ -188,18 +189,24 @@ export function MerchantShipping({
                 <input type="hidden" name="set_id" value={z.set.id} />
                 <input type="hidden" name="zone_id" value={z.id} />
                 {name(z.name)}
-                <label>
-                  {message(locale, "m0426")}
-                  <input
-                    name="countries"
-                    dir="ltr"
-                    required
-                    maxLength={500}
-                    defaultValue={z.geo_zones
-                      .map((g) => g.country_code)
-                      .join(",")}
-                  />
-                </label>
+                <MerchantChoiceList
+                  key={`${z.id}-${data.revision}`}
+                  name="countries"
+                  label={message(locale, "m0426")}
+                  searchLabel={message(locale, "searchCountries")}
+                  initial={z.geo_zones
+                    .map((g) => g.country_code.toLowerCase())
+                    .join(",")}
+                  choices={[
+                    ...new Set([
+                      ...data.countries.map((c) => c.code.toLowerCase()),
+                      ...z.geo_zones.map((g) => g.country_code.toLowerCase()),
+                    ]),
+                  ].map((code) => ({
+                    value: code,
+                    label: countryName(locale, code),
+                  }))}
+                />
                 <p>{message(locale, "m0427")}</p>
                 {confirm}
                 <MerchantSubmit>{message(locale, "m0428")}</MerchantSubmit>
@@ -246,27 +253,16 @@ export function MerchantShipping({
                 ))}
               </select>
             </label>
-            <label>
-              {message(locale, "m0436")}
-              <input
-                name="countries"
-                required
-                maxLength={500}
-                dir="ltr"
-                placeholder="sa,tr"
-              />
-            </label>
-            <details>
-              <summary>{message(locale, "m0437")}</summary>
-              <p>
-                {data.countries
-                  .map(
-                    (c) =>
-                      `${c.code.toUpperCase()} — ${countryName(locale, c.code)}`,
-                  )
-                  .join(" · ")}
-              </p>
-            </details>
+            <MerchantChoiceList
+              key={`new-zone-${data.revision}`}
+              name="countries"
+              label={message(locale, "m0436")}
+              searchLabel={message(locale, "searchCountries")}
+              choices={data.countries.map((c) => ({
+                value: c.code.toLowerCase(),
+                label: countryName(locale, c.code),
+              }))}
+            />
             {confirm}
             <MerchantSubmit>{message(locale, "m0438")}</MerchantSubmit>
           </form>

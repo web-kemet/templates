@@ -239,3 +239,29 @@ warnings and other consequential safety disclosures are intentionally retained.
 This is not a claim that all technical wording throughout every screen has been
 removed. Storefront and dashboard typechecks passed. No deployment or staging
 writes; overall remains approximately 61%.
+
+## Merchant-interface slice: named shipping coverage and accurate guidance
+
+Completed both shipping-country entry paths (new zone and edit coverage) using the
+existing localized searchable checkbox picker. Merchants no longer type ISO lists
+or consult a code reference; coverage summaries show localized country names.
+Editing retains every saved selection, including a country absent from the current
+choice list, rather than silently dropping coverage. The existing server action,
+revision/confirmation checks and backend country/nonempty validation are unchanged.
+No shipping settings or production/staging records were mutated by this increment.
+
+Also replaced customer-directory implementation language with EN/AR/TR operational
+instructions and corrected offer guidance that incorrectly claimed scheduling was
+unavailable; optional start/end dates already exist. Unsupported usage limits,
+minimum spend and product targeting remain disclosed.
+
+Dashboard typecheck PASS. Extended existing actual-Next browser regression PASS:
+EN/AR/TR creation/edit forms submit expected country values through a synthetic
+server action; search preserves selections, saved out-of-list coverage is retained,
+and mobile/RTL has no overflow. Existing content/document/download regressions also
+passed. Evidence: `.local/merchant-interface-slice.log`. This is not native backend
+shipping mutation or deployed acceptance. No redeployment; overall remains ~61%.
+
+The whole merchant-feedback backlog is not yet closed. Real rendered draft preview
+and explicit handling of existing stored development wording remain separate open
+implementation work; existing merchant content must never be silently overwritten.

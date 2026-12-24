@@ -843,9 +843,9 @@ export const merchantMessages = {
     tr: "Müşteriler",
   },
   m0138: {
-    en: "Read-only directory of native Medusa records. No account, password or marketing-consent changes. Guest orders without a customer record do not create fictional customer rows here.",
-    ar: "دليل للقراءة فقط من سجلات Medusa الأصلية. لا يغير الحسابات أو كلمات المرور أو الموافقات التسويقية. طلبات الضيوف بلا سجل عميل لا تنشئ صفوفًا وهمية هنا.",
-    tr: "Yerel Medusa kayıtlarının salt okunur dizini. Hesap, parola veya pazarlama izni değişmez. Müşteri kaydı olmayan misafir siparişleri için hayali müşteri satırları oluşturulmaz.",
+    en: "View and search registered customers. Account details, passwords and marketing consent cannot be changed here. Guest orders without a customer account are not listed.",
+    ar: "اعرض العملاء المسجلين وابحث عنهم. لا يمكن تغيير بيانات الحساب أو كلمات المرور أو الموافقة التسويقية هنا. طلبات الضيوف بلا حساب عميل غير مدرجة.",
+    tr: "Kayıtlı müşterileri görüntüleyin ve arayın. Hesap bilgileri, parolalar ve pazarlama izni burada değiştirilemez. Müşteri hesabı olmayan misafir siparişleri listelenmez.",
   },
   m0139: {
     en: "Search name, company or email",
@@ -1654,9 +1654,9 @@ export const merchantMessages = {
     tr: "Desteklenen teklifler",
   },
   m0283: {
-    en: "Order-wide percentage offers, code-based or automatic. Scheduling, usage limits, minimum spend and product targeting are not available here yet. Automatic offers can combine with other offers according to Medusa. Review cart behavior before activating for customers.",
-    ar: "عروض نسبة مئوية على الطلب بالكامل، برمز أو تلقائية. لا مواعيد أو حدود استخدام أو حد أدنى للشراء أو استهداف منتجات هنا بعد. العروض التلقائية قد تتراكم مع عروض أخرى وفق محرك Medusa. راجع السلة قبل التفعيل للعملاء.",
-    tr: "Sipariş genelinde, kodlu veya otomatik yüzdelik teklifler. Zamanlama, kullanım sınırı, asgari harcama ve ürün hedefleme henüz yoktur. Otomatik teklifler Medusa kurallarına göre birleşebilir. Müşterilere açmadan sepet davranışını inceleyin.",
+    en: "Order-wide percentage offers, code-based or automatic, with optional start and end dates. Usage limits, minimum spend and product targeting are not supported here. Automatic offers may combine with other offers. Review cart behavior before activating for customers.",
+    ar: "عروض نسبة مئوية على الطلب بالكامل، برمز أو تلقائية، مع تاريخ بداية ونهاية اختياريين. حدود الاستخدام والحد الأدنى للشراء واستهداف المنتجات غير مدعومة هنا. قد تتراكم العروض التلقائية مع عروض أخرى. راجع السلة قبل التفعيل للعملاء.",
+    tr: "İsteğe bağlı başlangıç ve bitiş tarihleriyle sipariş genelinde kodlu veya otomatik yüzdelik teklifler. Kullanım sınırı, asgari harcama ve ürün hedefleme burada desteklenmez. Otomatik teklifler diğer tekliflerle birleşebilir. Müşterilere açmadan sepet davranışını inceleyin.",
   },
   m0284: {
     en: "Create a draft offer",
@@ -2369,9 +2369,9 @@ export const merchantMessages = {
     tr: "Ülke kapsamını düzenle",
   },
   m0426: {
-    en: "ISO country codes, comma-separated",
-    ar: "رموز البلدان ISO مفصولة بفاصلة",
-    tr: "ISO ülke kodları, virgülle ayrılmış",
+    en: "Countries served by this zone",
+    ar: "البلدان التي تخدمها هذه المنطقة",
+    tr: "Bu bölgenin hizmet verdiği ülkeler",
   },
   m0427: {
     en: "This changes coverage for every shipping rate in this zone.",
@@ -2419,9 +2419,9 @@ export const merchantMessages = {
     tr: "Küme seçin",
   },
   m0436: {
-    en: "ISO country codes, comma-separated (for example: sa,tr)",
-    ar: "رموز البلدان ISO مفصولة بفاصلة (مثلاً: sa,tr)",
-    tr: "ISO ülke kodları, virgülle ayrılmış (örnek: sa,tr)",
+    en: "Countries served by this zone",
+    ar: "البلدان التي تخدمها هذه المنطقة",
+    tr: "Bu bölgenin hizmet verdiği ülkeler",
   },
   m0437: {
     en: "Country code reference",
