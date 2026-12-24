@@ -21,6 +21,9 @@ content placement map, policy-text import, image selection, product-reference
 submission and mobile overflow. Actual Next download BFF passed CSV/XLSX/TR,
 401/400/error cases against synthetic authenticated upstream; deployed download
 failure remains open. Dashboard/storefront final type checks passed.
+The approved nine anatomy guides are now integrated in the content-editor source,
+with section-specific field grouping, localized explanations, mobile stacking and
+keyboard-accessible enlargement. They are not yet deployed or a live draft preview.
 Do not reset its database, rerun provisioning or overwrite its private environment.
 
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,

@@ -29,6 +29,11 @@ are illustrative, not an authoritative catalog or legal policy.
 
 ## Status
 
-Not integrated into the dashboard, not deployed, not a new source archive.
+Integrated into the dashboard content-editor source as section-specific guides;
+not deployed and not a new source archive. Optimized transparent WebP copies live
+in `apps/dashboard/public/content-guides/` and are rendered by
+`apps/dashboard/components/content-editor-section.tsx`. Original PNGs remain here.
+The editor places each guide beside its own fields on desktop and above them on
+mobile; native modal enlargement has keyboard/Escape close and focus restoration.
 Existing staging data/settings remain unchanged. Overall project completion remains
 about 61% (55–65% planning range); making artwork does not close functional gates.

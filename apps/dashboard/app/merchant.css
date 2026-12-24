@@ -692,10 +692,33 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-editor-map { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; border: 1px solid currentColor; border-radius: .6rem; margin-block: 1rem; }
 .m-editor-map h2, .m-editor-map p { flex-basis: 100%; }
 .m-editor-map > a { flex: 1 1 140px; padding: .75rem; border: 1px solid currentColor; border-radius: .4rem; }
-.m-editor-diagram { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; height: 70px; padding: .4rem; margin-bottom: .5rem; background: #edf5f2; border: 1px solid #557479; }
-.m-editor-diagram span { background: #90b4ab; border: 1px solid #245f54; }
-.m-editor-diagram span:first-child { grid-column: 1 / -1; }
-.m-editor-diagram-1 { grid-template-columns: repeat(3,1fr); }
-.m-editor-diagram-1 span:first-child { grid-column: auto; }
 .m-editor-image-preview { width: 100%; max-width: 260px; height: 150px; object-fit: contain; background: #edf5f2; border: 1px solid #557479; }
 .m-content [id^="content-"] { scroll-margin-top: 6rem; }
+
+/* Each anatomy guide belongs to its fields; never a disconnected gallery. */
+.m-content-section { min-width: 0; margin-block: 2rem; padding-block-start: 1.5rem; border-block-start: 1px solid #c6dedb; }
+.m-content-section-heading h2 { margin-block: 0 .75rem; }
+.m-content-section-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.m-content-section-fields, .m-content-section-fields fieldset, .m-content-section-fields label { min-width: 0; }
+.m-content-section-fields input, .m-content-section-fields select, .m-content-section-fields textarea { box-sizing: border-box; max-width: 100%; min-width: 0; }
+.m-content-guide { margin: 0; padding: 1rem; border: 1px solid #c6dedb; border-radius: .75rem; background: #e6f7f5; min-width: 0; }
+.m-content-guide > img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; }
+.m-content-guide figcaption { display: grid; gap: .75rem; margin-block-start: .75rem; font-size: .875rem; color: #315458; line-height: 1.6; }
+.m-content-guide button, .m-content-guide-dialog button { min-height: 44px; padding: .6rem 1rem; border: 1px solid #123c42; border-radius: .4rem; background: #fcfdfd; color: #123c42; font: inherit; cursor: pointer; }
+.m-content-guide button:focus-visible, .m-content-guide-dialog button:focus-visible { outline: 3px solid #0f7d73; outline-offset: 3px; }
+.m-content-guide-dialog { box-sizing: border-box; width: min(96vw, 1320px); max-width: 96vw; max-height: 92dvh; margin: auto; padding: 1rem; border: 2px solid #123c42; border-radius: .75rem; background: #fcfdfd; color: #123c42; overflow: auto; }
+.m-content-guide-dialog::backdrop { background: #123c42bb; }
+.m-content-guide-dialog-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.m-content-guide-dialog-header h2 { margin: 0; font-size: 1.25rem; }
+.m-content-guide-zoom { max-height: 66dvh; overflow: auto; background: #e6f7f5; border-radius: .5rem; direction: ltr; }
+.m-content-guide-zoom img { display: block; width: max(100%, 1000px); max-width: none; height: auto; }
+@media (min-width: 1100px) {
+  .m-content-section-layout { grid-template-columns: minmax(0, 1.2fr) minmax(280px, .9fr); gap: 2rem; }
+  .m-content-guide { grid-column: 2; grid-row: 1; position: sticky; top: 5rem; }
+  .m-content-section-fields { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 480px) {
+  .m-guided-content { padding-inline: .75rem; }
+  .m-content-guide { padding: .75rem; }
+  .m-content-guide-dialog { padding: .75rem; }
+}

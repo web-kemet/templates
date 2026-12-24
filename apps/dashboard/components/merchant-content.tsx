@@ -1,6 +1,7 @@
 "use client";
 import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
+import { ContentEditorSection } from "./content-editor-section";
 import { MerchantChoiceList } from "./merchant-choice-list";
 import { saveContent } from "../lib/content-actions";
 const names: Record<string, [string, string, string]> = {
@@ -183,143 +184,96 @@ export function MerchantContent({
   ];
   const ar = locale === "ar";
   const contentLocale = ar ? "ar" : "en";
-  return (
-    <form action={action} className="m-panel m-content" aria-busy={pending}>
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="_revision" value={state.values._revision} />
-      <p>{message(locale, "m0101")}</p>
-      <nav
-        className="m-editor-map"
-        aria-label={message(locale, "contentMapTitle")}
-      >
-        <h2>{message(locale, "contentMapTitle")}</h2>
-        <p>{message(locale, "contentMapHelp")}</p>
-        {[
-          ["home_title", words("Top banner", "الواجهة الرئيسية", "Üst afiş")],
-          [
-            "products_title",
-            words("Product collection", "مجموعة المنتجات", "Ürün koleksiyonu"),
-          ],
-          [
-            "why_title",
-            words(
-              "Why shop with us",
-              "لماذا تختارنا",
-              "Neden bizi seçmelisiniz",
-            ),
-          ],
-          [
-            "help_title",
-            words("About our products", "عن منتجاتنا", "Ürünlerimiz hakkında"),
-          ],
-          [
-            "privacy",
-            words("Store policies", "سياسات المتجر", "Mağaza politikaları"),
-          ],
-        ].map(([key, title], index) => (
-          <a key={key} href={`#content-${key}`}>
-            <span
-              className={`m-editor-diagram m-editor-diagram-${index}`}
-              aria-hidden="true"
-            >
-              <span />
-              <span />
-              <span />
-            </span>
-            {title}
-          </a>
-        ))}
-      </nav>
-      {importError && <p role="alert">{importError}</p>}
-      {state.notice && (
-        <p role={state.notice === "error" ? "alert" : "status"}>
-          {state.notice === "error"
-            ? message(locale, "m0102")
-            : state.notice === "published"
-              ? message(locale, "m0103")
-              : message(locale, "m0104")}
-        </p>
-      )}
-      <MerchantChoiceList
-        key={`nav-${state.values._revision}`}
-        name="navigation"
-        label={message(locale, "m0105")}
-        initial={state.values.navigation}
-        choices={navigation.map(([value, label]) => ({
-          value,
-          label,
-          disabled: value === "shop",
-        }))}
-      />
-      <fieldset>
-        <legend>{message(locale, "m0107")}</legend>
-        <MerchantChoiceList
-          key={`sections-${state.values._revision}`}
-          name="home_sections"
-          label={message(locale, "m0109")}
-          initial={state.values.home_sections}
-          choices={sections.map(([value, label]) => ({ value, label }))}
-        />
-        <MerchantChoiceList
-          key={`featured-${state.values._revision}`}
-          name="featured_handles"
-          label={message(locale, "m0110")}
-          initial={state.values.featured_handles}
-          maxSelections={3}
-          choices={products.map((p) => ({ value: p.handle, label: p.title }))}
-        />
-        {[1, 2, 3].map((i) => (
-          <MerchantChoiceList
-            key={`footer-${i}-${state.values._revision}`}
-            name={`footer_links_${i}`}
-            label={`${message(locale, "m0111")} ${i}`}
-            initial={state.values[`footer_links_${i}`]}
-            choices={[
-              ...navigation.map(([value, label]) => ({
-                value,
-                label:
-                  value === "shop" ? words("Shop", "المتجر", "Mağaza") : label,
-              })),
-              {
-                value: "account",
-                label: words(
-                  "Customer account",
-                  "حساب العميل",
-                  "Müşteri hesabı",
-                ),
-              },
-              {
-                value: "cart",
-                label: words("Shopping cart", "سلة التسوق", "Alışveriş sepeti"),
-              },
-              {
-                value: "checkout",
-                label: words("Checkout", "إتمام الشراء", "Ödeme"),
-              },
-            ]}
-          />
-        ))}
-        <p>{message(locale, "m0112")}</p>
-      </fieldset>
-      <datalist id="published-product-handles">
-        {products.map((p) => (
-          <option key={p.handle} value={p.handle}>
-            {p.title}
-          </option>
-        ))}
-      </datalist>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))",
-          gap: 20,
-        }}
-      >
-        {Object.entries(names).flatMap(([key, labels]) =>
+
+  const groups = [
+    {
+      id: "navigation",
+      title: words(
+        "Navigation & visible sections",
+        "التنقل والأقسام الظاهرة",
+        "Gezinme ve görünür bölümler",
+      ),
+      image: "navigation-and-sections",
+    },
+    {
+      id: "home_title",
+      title: words("Homepage hero", "الواجهة الرئيسية", "Ana sayfa üst afişi"),
+      image: "hero",
+    },
+    {
+      id: "products_title",
+      title: words("Product collection", "مجموعة المنتجات", "Ürün koleksiyonu"),
+      image: "products",
+    },
+    {
+      id: "why_title",
+      title: words(
+        "Why shop with us",
+        "لماذا تختارنا",
+        "Neden bizi seçmelisiniz",
+      ),
+      image: "why-shop-with-us",
+    },
+    {
+      id: "help_title",
+      title: words("About our products", "عن منتجاتنا", "Ürünlerimiz hakkında"),
+      image: "about-our-products",
+    },
+    {
+      id: "slides",
+      title: words(
+        "Slideshow & banner images",
+        "صور الشرائح والواجهة",
+        "Slayt gösterisi ve afiş görselleri",
+      ),
+      image: "product-slideshow",
+    },
+    {
+      id: "about_title",
+      title: words("About us page", "صفحة من نحن", "Hakkımızda sayfası"),
+      image: "about-page",
+    },
+    {
+      id: "footer",
+      title: words(
+        "Footer links & note",
+        "روابط التذييل وملاحظته",
+        "Alt bilgi bağlantıları ve notu",
+      ),
+      image: "footer",
+    },
+    {
+      id: "privacy",
+      title: words(
+        "Policies & search description",
+        "السياسات ووصف البحث",
+        "Politikalar ve arama açıklaması",
+      ),
+      image: "policies-and-search-description",
+    },
+  ];
+  const imageLabels: Record<string, string> = {
+    why_image: message(locale, "m0124"),
+    help_image: message(locale, "m0125"),
+    help_image_2: message(locale, "m0126"),
+    help_image_3: message(locale, "m0127"),
+  };
+
+  const renderTextFields = (keys: string[]) => (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))",
+        gap: 20,
+      }}
+    >
+      {keys
+        .map((key) => [key, names[key]] as const)
+        .flatMap(([key, labels]) =>
           ["en", "ar"].map((language) => (
             <label
               key={`${key}_${language}`}
-              id={language === "en" ? `content-${key}` : undefined}
+              id={`field-${key}-${language}`}
               tabIndex={-1}
               style={{ display: "grid", gap: 8 }}
             >
@@ -394,154 +348,19 @@ export function MerchantContent({
             </label>
           )),
         )}
-      </div>
-      <fieldset>
-        <legend>{message(locale, "m0113")}</legend>
-        <p>{message(locale, "m0114")}</p>
-        <label>
-          {message(locale, "m0115")}
-          <select name="slide_count" defaultValue={state.values.slide_count}>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <option key={i} value={i}>
-                {i}
-              </option>
-            ))}
-          </select>
-        </label>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <details key={i}>
-            <summary>
-              {message(locale, "m0116")} {i}
-            </summary>
-            <div style={{ display: "grid", gap: 12, paddingBlock: 16 }}>
-              {Object.entries({
-                product: message(locale, "m0117"),
-                name_en: message(locale, "m0118"),
-                name_ar: message(locale, "m0119"),
-                image: message(locale, "m0120"),
-                hero_image: message(locale, "m0121"),
-                background: message(locale, "m0122"),
-                alt_en: message(locale, "m0025"),
-                alt_ar: message(locale, "m0026"),
-              }).map(([field, label]) => (
-                <label key={field} style={{ display: "grid", gap: 6 }}>
-                  {label}
-                  {field === "product" ? (
-                    <select
-                      name={`slide_${i}_${field}`}
-                      value={draft[`slide_${i}_${field}`] || ""}
-                      onChange={(e) =>
-                        setEdits((current) => ({
-                          ...current,
-                          [`slide_${i}_${field}`]: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">
-                        {words(
-                          "No linked product",
-                          "دون منتج مرتبط",
-                          "Bağlı ürün yok",
-                        )}
-                      </option>
-                      {draft[`slide_${i}_${field}`] &&
-                        !products.some(
-                          (p) => p.handle === draft[`slide_${i}_${field}`],
-                        ) && (
-                          <option value={draft[`slide_${i}_${field}`]}>
-                            {words(
-                              "Previously linked product is unavailable",
-                              "المنتج المرتبط سابقًا غير متاح",
-                              "Önceden bağlı ürün kullanılamıyor",
-                            )}
-                          </option>
-                        )}
-                      {products.map((p) => (
-                        <option key={p.handle} value={p.handle}>
-                          {p.title}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      name={`slide_${i}_${field}`}
-                      value={draft[`slide_${i}_${field}`] || ""}
-                      onChange={(e) =>
-                        setEdits((current) => ({
-                          ...current,
-                          [`slide_${i}_${field}`]: e.target.value,
-                        }))
-                      }
-                      list={
-                        field === "product"
-                          ? "published-product-handles"
-                          : undefined
-                      }
-                      required
-                      maxLength={300}
-                    />
-                  )}
-                  {["image", "hero_image", "background"].includes(field) && (
-                    <>
-                      <select
-                        aria-label={`${label} — ${message(locale, "chooseLibraryImage")}`}
-                        value=""
-                        onChange={(e) => {
-                          if (e.target.value)
-                            setEdits((current) => ({
-                              ...current,
-                              [`slide_${i}_${field}`]: e.target.value,
-                            }));
-                        }}
-                      >
-                        <option value="">
-                          {message(locale, "chooseLibraryImage")}
-                        </option>
-                        {assets.map((asset) => (
-                          <option key={asset.id} value={asset.url}>
-                            {ar ? asset.alt_ar : asset.alt_en}
-                          </option>
-                        ))}
-                      </select>
-                      {draft[`slide_${i}_${field}`]?.startsWith(
-                        "/bubbles/",
-                      ) && (
-                        <span className="m-help">
-                          {message(locale, "sampleImageNotice")}
-                        </span>
-                      )}
-                      {draft[`slide_${i}_${field}`] && (
-                        <img
-                          className="m-editor-image-preview"
-                          src={draft[`slide_${i}_${field}`]}
-                          alt={label}
-                        />
-                      )}
-                    </>
-                  )}
-                </label>
-              ))}
-            </div>
-          </details>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>{message(locale, "m0123")}</legend>
-        <p>
-          <a
-            href={`/${locale}/media`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {message(locale, "uploadLibraryImage")}
-          </a>
-        </p>
-        {Object.entries({
-          why_image: message(locale, "m0124"),
-          help_image: message(locale, "m0125"),
-          help_image_2: message(locale, "m0126"),
-          help_image_3: message(locale, "m0127"),
-        }).map(([key, label]) => (
+    </div>
+  );
+  const renderImages = (keys: string[]) => (
+    <fieldset>
+      <legend>{message(locale, "m0123")}</legend>
+      <p>
+        <a href={`/${locale}/media`} target="_blank" rel="noopener noreferrer">
+          {message(locale, "uploadLibraryImage")}
+        </a>
+      </p>
+      {keys
+        .map((key) => [key, imageLabels[key]] as const)
+        .map(([key, label]) => (
           <label key={key} style={{ display: "grid", gap: 8, marginBlock: 12 }}>
             {label}
             <input
@@ -585,7 +404,306 @@ export function MerchantContent({
             )}
           </label>
         ))}
-      </fieldset>
+    </fieldset>
+  );
+  const slideFields = (
+    <fieldset>
+      <legend>{message(locale, "m0113")}</legend>
+      <p>{message(locale, "m0114")}</p>
+      <label>
+        {message(locale, "m0115")}
+        <select name="slide_count" defaultValue={state.values.slide_count}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+      </label>
+      {[1, 2, 3, 4, 5, 6].map((i) => (
+        <details key={i}>
+          <summary>
+            {message(locale, "m0116")} {i}
+          </summary>
+          <div style={{ display: "grid", gap: 12, paddingBlock: 16 }}>
+            {Object.entries({
+              product: message(locale, "m0117"),
+              name_en: message(locale, "m0118"),
+              name_ar: message(locale, "m0119"),
+              image: message(locale, "m0120"),
+              hero_image: message(locale, "m0121"),
+              background: message(locale, "m0122"),
+              alt_en: message(locale, "m0025"),
+              alt_ar: message(locale, "m0026"),
+            }).map(([field, label]) => (
+              <label key={field} style={{ display: "grid", gap: 6 }}>
+                {label}
+                {field === "product" ? (
+                  <select
+                    name={`slide_${i}_${field}`}
+                    value={draft[`slide_${i}_${field}`] || ""}
+                    onChange={(e) =>
+                      setEdits((current) => ({
+                        ...current,
+                        [`slide_${i}_${field}`]: e.target.value,
+                      }))
+                    }
+                  >
+                    <option value="">
+                      {words(
+                        "No linked product",
+                        "دون منتج مرتبط",
+                        "Bağlı ürün yok",
+                      )}
+                    </option>
+                    {draft[`slide_${i}_${field}`] &&
+                      !products.some(
+                        (p) => p.handle === draft[`slide_${i}_${field}`],
+                      ) && (
+                        <option value={draft[`slide_${i}_${field}`]}>
+                          {words(
+                            "Previously linked product is unavailable",
+                            "المنتج المرتبط سابقًا غير متاح",
+                            "Önceden bağlı ürün kullanılamıyor",
+                          )}
+                        </option>
+                      )}
+                    {products.map((p) => (
+                      <option key={p.handle} value={p.handle}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name={`slide_${i}_${field}`}
+                    value={draft[`slide_${i}_${field}`] || ""}
+                    onChange={(e) =>
+                      setEdits((current) => ({
+                        ...current,
+                        [`slide_${i}_${field}`]: e.target.value,
+                      }))
+                    }
+                    list={
+                      field === "product"
+                        ? "published-product-handles"
+                        : undefined
+                    }
+                    required
+                    maxLength={300}
+                  />
+                )}
+                {["image", "hero_image", "background"].includes(field) && (
+                  <>
+                    <select
+                      aria-label={`${label} — ${message(locale, "chooseLibraryImage")}`}
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value)
+                          setEdits((current) => ({
+                            ...current,
+                            [`slide_${i}_${field}`]: e.target.value,
+                          }));
+                      }}
+                    >
+                      <option value="">
+                        {message(locale, "chooseLibraryImage")}
+                      </option>
+                      {assets.map((asset) => (
+                        <option key={asset.id} value={asset.url}>
+                          {ar ? asset.alt_ar : asset.alt_en}
+                        </option>
+                      ))}
+                    </select>
+                    {draft[`slide_${i}_${field}`]?.startsWith("/bubbles/") && (
+                      <span className="m-help">
+                        {message(locale, "sampleImageNotice")}
+                      </span>
+                    )}
+                    {draft[`slide_${i}_${field}`] && (
+                      <img
+                        className="m-editor-image-preview"
+                        src={draft[`slide_${i}_${field}`]}
+                        alt={label}
+                      />
+                    )}
+                  </>
+                )}
+              </label>
+            ))}
+          </div>
+        </details>
+      ))}
+    </fieldset>
+  );
+  return (
+    <form
+      action={action}
+      className="m-panel m-content m-guided-content"
+      aria-busy={pending}
+    >
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="_revision" value={state.values._revision} />
+      <p>{message(locale, "m0101")}</p>
+      <nav
+        className="m-editor-map"
+        aria-label={message(locale, "contentMapTitle")}
+      >
+        <h2>{message(locale, "contentMapTitle")}</h2>
+        <p>{message(locale, "contentGuideIntro")}</p>
+        {groups.map((group) => (
+          <a key={group.id} href={`#content-${group.id}`}>
+            {group.title}
+          </a>
+        ))}
+      </nav>
+      {importError && <p role="alert">{importError}</p>}
+      {state.notice && (
+        <p role={state.notice === "error" ? "alert" : "status"}>
+          {state.notice === "error"
+            ? message(locale, "m0102")
+            : state.notice === "published"
+              ? message(locale, "m0103")
+              : message(locale, "m0104")}
+        </p>
+      )}
+      {groups.map((group) => (
+        <ContentEditorSection key={group.id} {...group} locale={locale}>
+          {group.id === "navigation" && (
+            <>
+              {" "}
+              <MerchantChoiceList
+                key={`nav-${state.values._revision}`}
+                name="navigation"
+                label={message(locale, "m0105")}
+                initial={state.values.navigation}
+                choices={navigation.map(([value, label]) => ({
+                  value,
+                  label,
+                  disabled: value === "shop",
+                }))}
+              />
+              <MerchantChoiceList
+                key={`sections-${state.values._revision}`}
+                name="home_sections"
+                label={message(locale, "m0109")}
+                initial={state.values.home_sections}
+                choices={sections.map(([value, label]) => ({ value, label }))}
+              />
+            </>
+          )}
+          {group.id === "home_title" && (
+            <>
+              {renderTextFields([
+                "home_title",
+                "hero_description",
+                "primary_cta",
+                "secondary_cta",
+              ])}
+              <p>
+                <a href="#content-slides">
+                  {message(locale, "contentGuideBannerImages")}
+                </a>
+              </p>
+            </>
+          )}
+          {group.id === "products_title" && (
+            <>
+              {renderTextFields(["products_title", "products_body"])}{" "}
+              <MerchantChoiceList
+                key={`featured-${state.values._revision}`}
+                name="featured_handles"
+                label={message(locale, "m0110")}
+                initial={state.values.featured_handles}
+                maxSelections={3}
+                choices={products.map((p) => ({
+                  value: p.handle,
+                  label: p.title,
+                }))}
+              />
+            </>
+          )}
+          {group.id === "why_title" && (
+            <>
+              {renderTextFields([
+                "why_title",
+                "why_body",
+                ...[1, 2, 3, 4].flatMap((i) => [
+                  `feature_${i}_title`,
+                  `feature_${i}_body`,
+                ]),
+                "why_alt",
+              ])}
+              {renderImages(["why_image"])}
+            </>
+          )}
+          {group.id === "help_title" && (
+            <>
+              {renderTextFields([
+                "help_title",
+                "help_body",
+                "help_points",
+                "help_alt",
+              ])}
+              {renderImages(["help_image", "help_image_2", "help_image_3"])}
+            </>
+          )}
+          {group.id === "slides" && slideFields}
+          {group.id === "about_title" &&
+            renderTextFields(["about_title", "about_body"])}
+          {group.id === "footer" && (
+            <>
+              {" "}
+              {[1, 2, 3].map((i) => (
+                <MerchantChoiceList
+                  key={`footer-${i}-${state.values._revision}`}
+                  name={`footer_links_${i}`}
+                  label={`${message(locale, "m0111")} ${i}`}
+                  initial={state.values[`footer_links_${i}`]}
+                  choices={[
+                    ...navigation.map(([value, label]) => ({
+                      value,
+                      label:
+                        value === "shop"
+                          ? words("Shop", "المتجر", "Mağaza")
+                          : label,
+                    })),
+                    {
+                      value: "account",
+                      label: words(
+                        "Customer account",
+                        "حساب العميل",
+                        "Müşteri hesabı",
+                      ),
+                    },
+                    {
+                      value: "cart",
+                      label: words(
+                        "Shopping cart",
+                        "سلة التسوق",
+                        "Alışveriş sepeti",
+                      ),
+                    },
+                    {
+                      value: "checkout",
+                      label: words("Checkout", "إتمام الشراء", "Ödeme"),
+                    },
+                  ]}
+                />
+              ))}
+              {renderTextFields(["footer_note"])}
+            </>
+          )}
+          {group.id === "privacy" &&
+            renderTextFields([
+              "privacy",
+              "terms",
+              "shipping",
+              "returns",
+              "seo_description",
+            ])}
+        </ContentEditorSection>
+      ))}
       <p>{message(locale, "m0128")}</p>
       <p>{message(locale, "m0129")}</p>
       <button type="submit" name="_operation" value="save" disabled={pending}>

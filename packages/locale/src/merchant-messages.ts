@@ -1,5 +1,35 @@
 // Merchant UI only. Required language parity is checked by TypeScript and locale tests.
 export const merchantMessages = {
+  contentGuideIntro: {
+    en: "Choose a section, then edit the fields beside its illustration. All sections save together; illustrations explain placement, not your live draft.",
+    ar: "اختر قسمًا ثم عدّل الحقول بجوار رسمه التوضيحي. تُحفظ جميع الأقسام معًا؛ الرسوم توضح المواضع وليست معاينة حية لمسودتك.",
+    tr: "Bir bölüm seçin, ardından çizimin yanındaki alanları düzenleyin. Tüm bölümler birlikte kaydedilir; çizimler yerleşimi açıklar, canlı taslağınızı göstermez.",
+  },
+  contentGuideAlt: {
+    en: "Anatomy guide for {title}; matching editable fields follow.",
+    ar: "دليل توضيحي لقسم {title}؛ تليه حقول التعديل المطابقة.",
+    tr: "{title} bölümünün açıklamalı görseli; ilgili düzenleme alanları ardından gelir.",
+  },
+  contentGuideCaption: {
+    en: "Illustrated guide, not a live preview. Labels inside the artwork are in English; use the translated field labels alongside it.",
+    ar: "دليل مرسوم وليس معاينة حية. التسميات داخل الرسم بالإنجليزية؛ استخدم تسميات الحقول المترجمة بجواره.",
+    tr: "Açıklayıcı çizimdir, canlı önizleme değildir. Çizimdeki etiketler İngilizcedir; yanındaki çevrilmiş alan etiketlerini kullanın.",
+  },
+  contentGuideEnlarge: {
+    en: "Enlarge illustration",
+    ar: "تكبير الرسم",
+    tr: "Çizimi büyüt",
+  },
+  contentGuideClose: {
+    en: "Close illustration",
+    ar: "إغلاق الرسم",
+    tr: "Çizimi kapat",
+  },
+  contentGuideBannerImages: {
+    en: "Edit the product image and slide background in Slideshow & banner images below.",
+    ar: "عدّل صورة المنتج وخلفية الشريحة في قسم صور الشرائح والواجهة أدناه.",
+    tr: "Ürün görselini ve slayt arka planını aşağıdaki Slayt gösterisi ve afiş görselleri bölümünde düzenleyin.",
+  },
   sampleImageNotice: {
     en: "Starter image — choose your own from the library to replace it.",
     ar: "صورة أولية — اختر صورتك من المكتبة لاستبدالها.",

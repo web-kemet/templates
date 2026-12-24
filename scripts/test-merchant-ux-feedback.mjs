@@ -5,6 +5,7 @@ import {
   mkdtemp,
   mkdir,
   copyFile,
+  cp,
   writeFile,
   symlink,
   readFile,
@@ -36,6 +37,7 @@ try {
   );
   for (const p of [
     "components/merchant-content.tsx",
+    "components/content-editor-section.tsx",
     "components/merchant-choice-list.tsx",
     "app/merchant.css",
     "app/api/merchant/product-imports/download/route.ts",
@@ -46,6 +48,16 @@ try {
   await mkdir(resolve(temp, "lib"), { recursive: true });
   await mkdir(resolve(temp, "app/[locale]"), { recursive: true });
   await mkdir(resolve(temp, "public"), { recursive: true });
+  await cp(
+    resolve(root, "apps/dashboard/public/content-guides"),
+    resolve(temp, "public/content-guides"),
+    { recursive: true },
+  );
+  await symlink(
+    resolve(root, "apps/storefront/public/bubbles"),
+    resolve(temp, "public/bubbles"),
+    "dir",
+  );
   await writeFile(
     resolve(temp, "public/example.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="green"/></svg>',
@@ -156,6 +168,8 @@ try {
   );
   forceError = false;
   for (const locale of ["en", "ar", "tr"]) {
+    await rm(resolve(temp, "saved.json"), { force: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(base + "/" + locale);
     await page.getByRole("searchbox", { name: "Search countries" }).fill("Tür");
     await expect(
@@ -167,7 +181,97 @@ try {
     await expect(
       page.getByRole("checkbox", { name: "Saudi Arabia" }),
     ).toBeDisabled();
-    await expect(page.locator(".m-editor-map a")).toHaveCount(5);
+    await expect(page.locator(".m-editor-map a")).toHaveCount(9);
+    await expect(page.locator(".m-editor-diagram")).toHaveCount(0);
+    await expect(page.locator(".m-content-section")).toHaveCount(9);
+    // Every native content key stays in the single form exactly once.
+    const formNames = await page
+      .locator(".m-guided-content [name]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("name")));
+    for (const key of Object.keys(contentDefaults))
+      assert.equal(
+        formNames.filter((name) => name === key).length,
+        1,
+        "Missing/duplicate field: " + key,
+      );
+    const guideNames = [
+      "navigation-and-sections",
+      "hero",
+      "products",
+      "why-shop-with-us",
+      "about-our-products",
+      "product-slideshow",
+      "about-page",
+      "footer",
+      "policies-and-search-description",
+    ];
+    for (const [index, name] of guideNames.entries()) {
+      const section = page.locator(".m-content-section").nth(index);
+      const image = section.locator("figure > img");
+      await expect(image).toHaveAttribute(
+        "src",
+        "/content-guides/" + name + ".webp",
+      );
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          image.evaluate((img) => img.complete && img.naturalWidth > 0),
+        )
+        .toBe(true);
+    }
+    const firstGuide = page.locator(".m-content-section").first();
+    const enlarge = firstGuide.locator("figure button");
+    await enlarge.click();
+    await expect(firstGuide.locator("dialog")).toBeVisible();
+    await expect(firstGuide.locator("dialog button")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(firstGuide.locator("dialog")).not.toBeVisible();
+    await expect(enlarge).toBeFocused();
+    assert.equal(
+      await readFile(resolve(temp, "saved.json"), "utf8").catch(() => ""),
+      "",
+      "Enlarge must not submit form",
+    );
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        "page overflow " + locale + " " + width,
+      );
+      const figureBox = await firstGuide.locator("figure").boundingBox();
+      const fieldsBox = await firstGuide
+        .locator(".m-content-section-fields")
+        .boundingBox();
+      if (width < 1100)
+        assert.ok(
+          fieldsBox.y >= figureBox.y + figureBox.height - 1,
+          "Mobile guide must precede fields",
+        );
+      else
+        assert.ok(
+          figureBox.x >= fieldsBox.x + fieldsBox.width - 1 ||
+            fieldsBox.x >= figureBox.x + figureBox.width - 1,
+          "Desktop guide must occupy a separate column beside fields",
+        );
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enlarge.click();
+    const zoom = firstGuide.locator(".m-content-guide-zoom");
+    assert.ok(
+      await zoom.evaluate((el) => el.scrollWidth > el.clientWidth),
+      "Mobile enlargement must allow internal horizontal scrolling",
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      "Dialog must not overflow page",
+    );
+    await firstGuide.locator("dialog button").click();
+    await expect(enlarge).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const featured = page
       .locator("fieldset")
       .filter({ has: page.locator("input[name=featured_handles]") });
@@ -187,7 +291,7 @@ try {
       .click();
     await page.locator("select[name=slide_1_product]").selectOption("soap-1");
 
-    await page.locator(".m-editor-map a").first().click();
+    await page.locator('.m-editor-map a[href="#content-home_title"]').click();
     assert.match(page.url(), /#content-home_title$/);
     const privacy = page.locator("textarea[name=privacy_en]");
     await page
@@ -203,12 +307,15 @@ try {
     await expect(privacy).toHaveValue(
       "My uploaded privacy policy. <script>not executable</script>",
     );
-    await page.locator("select").last().selectOption("/example.svg");
+    await page
+      .locator("#content-help_title select")
+      .last()
+      .selectOption("/example.svg");
     await expect(page.locator("input[name=help_image_3]")).toHaveValue(
       "/example.svg",
     );
     await expect(
-      page.locator(".m-editor-image-preview").last(),
+      page.locator("#content-help_title .m-editor-image-preview").last(),
     ).toHaveAttribute("src", "/example.svg");
     await page.locator("button[value=save]").click();
     await expect(page.locator("button[value=save]")).toBeEnabled();
@@ -218,6 +325,8 @@ try {
           const saved = JSON.parse(
             await readFile(resolve(temp, "saved.json"), "utf8"),
           );
+          for (const key of Object.keys(contentDefaults))
+            assert.ok(Object.hasOwn(saved, key), "Omitted content key: " + key);
           assert.equal(saved.slide_1_product, "soap-1");
           assert.equal(saved.featured_handles, "soap-1,soap-2,soap-3");
           return saved.help_image_3;
@@ -235,8 +344,18 @@ try {
     );
   }
   assert.deepEqual(errors, []);
+  await page.goto(base + "/en");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator("#content-home_title").scrollIntoViewIfNeeded();
+  await page.locator("#content-home_title").screenshot({
+    path: resolve(root, ".local/ui-anatomy/integrated-desktop.png"),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#content-home_title").screenshot({
+    path: resolve(root, ".local/ui-anatomy/integrated-mobile.png"),
+  });
   console.log(
-    "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, TXT policy import, library selection, draft submit and mobile overflow. Synthetic upstream/auth, not VPS acceptance.",
+    "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, TXT policy import, library selection, complete draft submit, nine real artwork files and matching sections, keyboard/Escape focus restoration, mobile enlargement and 320/390/768/1440px responsive layout. Synthetic upstream/auth, not VPS acceptance.",
   );
 } catch (error) {
   console.error(logs.join("").slice(-7000));

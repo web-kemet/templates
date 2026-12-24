@@ -114,3 +114,47 @@ library choices. Existing stored merchant content and defaults are not rewritten
 Browser pass preceded this final notice-only label addition; final dashboard and
 storefront type checks passed afterward. Full storefront preview, document upload,
 market tax setup and actual VPS acceptance remain open.
+
+## Anatomy-guide integration into the content editor
+
+The approved hero plus eight remaining guidance assets are integrated in source.
+Nine sections group every existing content field with its corresponding illustration:
+navigation/visibility, hero, product collection, benefits, product story, slides,
+About page, footer and policies/search description. Typed field names/validation,
+single-form save/publish and optimistic revision handling are retained. No hidden
+conditional tab removes fields from submission. Old placeholder map diagrams are
+removed. Top links navigate directly to these nine groups.
+
+Transparent WebP derivatives preserve alpha and total approximately 0.95 MB for all
+nine. Inline guides are lazy-loaded and dimensioned; section fields remain readable
+without images. Wide layouts put the guide beside fields with section-bounded
+sticky positioning; narrow layouts stack it first. The enlarged illustration uses
+a native modal dialog, explicit close, Escape and returned trigger focus. Mobile
+panning stays inside the dialog rather than stretching the page. Art labels are
+English; the UI explicitly explains this in EN/AR/TR and uses localized headings,
+alt text and accessible action labels.
+
+This satisfies source integration of the chosen illustrated-guidance approach,
+not a real-time storefront preview and not PDF/DOCX support. No VPS deployment,
+provisioning reset, credential change or migration is performed by this change.
+Dashboard production build and TypeScript passed. Expanded browser result is
+recorded after final execution below.
+
+Final integration verification: **PASS** (`scripts/test-merchant-ux-feedback.mjs`).
+In EN/AR/TR Chromium: nine guide URLs load real images; every content-default field
+is present exactly once; a draft submit retains all content keys and the selected
+product/media references. Guides occupy a separate column on wide screens and
+precede fields at 320/390/768px. No page overflow at 320/390/768/1440px. Modal close
+button receives focus; Escape and explicit close restore trigger focus; enlargement
+does not submit the form, and horizontal detail scrolling stays inside mobile modal.
+The same bounded regression retains download-route, country, product-limit and TXT
+policy-import checks. Upstream/auth remain synthetic; not deployed acceptance.
+Two test assumptions were adjusted to the new layout: the hero is no longer the
+first jump link, and sticky guides need not share a vertical position with fields
+after scrolling. Assertions now target the correct link and verify separate grid
+columns rather than a false sticky-position requirement.
+
+Proof captures (private local artifacts): `.local/ui-anatomy/integrated-desktop.png`
+and `.local/ui-anatomy/integrated-mobile.png`. These use an isolated component fixture,
+not the live staging database. Original artwork remains in design-previews;
+optimized page copies total 947,760 bytes. Overall stays about 61% (55–65% range).
