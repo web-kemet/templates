@@ -56,8 +56,21 @@ EN/AR/TR editor/BFF/real-parser browser checks passed. No real merchant corpus o
 VPS/container-runtime acceptance yet; no deployment. Legacy DOC and scanned PDFs
 remain unsupported. See [policy document contract](POLICY-DOCUMENT-IMPORT.md).
 
+Rendered content-preview source increment: the editor now renders current unsaved
+content using the actual storefront renderer/styles in a private read-only modal,
+with desktop/mobile widths, EN/AR content and EN/AR/TR controls. Save/publish stay
+separate. Backend validation performs no persistence; the renderer skips customer
+cart reads. Production native/shared-browser regression passed with real merchant
+login/auth, unsaved heading/policy, actual starter images, mobile width, Arabic and
+empty-policy handling, Escape/focus and unchanged saved revision/public content.
+Both frontend production builds, their typechecks and two read-only validation
+tests passed. The full production editor fixture also passed EN/AR/TR rendering,
+error/retry and existing document/download/guidance/shipping regressions with
+synthetic backend/session data. See [preview contract](CONTENT-DRAFT-PREVIEW.md).
+No deployment.
+
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
-actual inbox acceptance, full live content-preview and document acceptance, reporting/load,
+actual inbox acceptance, deployed content-preview and document acceptance, reporting/load,
 backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments
 is disabled pending usable sandbox access. Staging remains $0 additional spend.
 

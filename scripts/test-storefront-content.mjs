@@ -111,17 +111,16 @@ try {
     await page
       .getByRole("button", {
         name:
-          locale === "ar" ? "معاينة المسودة المحفوظة" : "Preview saved draft",
+          locale === "ar"
+            ? "معاينة التعديلات الحالية"
+            : "Preview current edits",
+        exact: true,
       })
       .click();
     await expect(
-      page.getByRole("region", {
-        name:
-          locale === "ar"
-            ? "معاينة نص المسودة المحفوظة"
-            : "Saved draft text preview",
-      }),
-    ).toContainText(saved.draft[`home_title_${locale}`]);
+      page.frameLocator(".m-storefront-preview iframe").locator(".f-intro h1"),
+    ).toHaveText(saved.draft[`home_title_${locale}`]);
+    await page.keyboard.press("Escape");
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(
@@ -169,7 +168,7 @@ try {
     assert.equal((await write(original.published, "publish")).status, 200);
     assert.equal((await write(original.draft)).status, 200);
     console.log(
-      `PASS content ${locale}: private drafts, saved text preview, explicit publish, primary/mobile navigation config, policy plain-text/XSS safety, retained invalid entries, four widths and axe.`,
+      `PASS content ${locale}: private drafts, rendered read-only preview, explicit publish, primary/mobile navigation config, policy plain-text/XSS safety, retained invalid entries, four widths and axe.`,
     );
   }
   const nojs = await browser.newContext({ javaScriptEnabled: false });

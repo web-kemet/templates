@@ -246,6 +246,7 @@ services:
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=512
       MEDUSA_BACKEND_URL: http://backend:9000
+      MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:?Set the installation publishable API key}
       MERCHANT_SECURE_COOKIES: "true"
       MERCHANT_EMBEDDED_PREVIEW: "false"
       MERCHANT_AUTH_DIAGNOSTICS: "false"

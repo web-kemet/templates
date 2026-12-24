@@ -1,4 +1,6 @@
 "use client";
+import type { renderContentPreview } from "../lib/content-preview-actions";
+import { ContentStorefrontPreview } from "./content-storefront-preview";
 import { PolicyDocumentImport } from "./policy-document-import";
 import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
@@ -129,9 +131,11 @@ for (let i = 1; i <= 4; i++) {
 export function MerchantContent({
   initial,
   locale,
+  previewAction,
   products,
   assets = [],
 }: {
+  previewAction: typeof renderContentPreview;
   initial: Record<string, string>;
   locale: "en" | "ar" | "tr";
   products: { handle: string; title: string }[];
@@ -140,7 +144,6 @@ export function MerchantContent({
   const [state, action, pending] = useActionState(saveContent, {
     values: initial,
   });
-  const [preview, setPreview] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const draft = { ...state.values, ...edits };
   const words = (en: string, ar: string, tr: string) =>
@@ -183,7 +186,6 @@ export function MerchantContent({
     ],
   ];
   const ar = locale === "ar";
-  const contentLocale = ar ? "ar" : "en";
 
   const groups = [
     {
@@ -697,29 +699,11 @@ export function MerchantContent({
       >
         {message(locale, "m0130")}
       </button>{" "}
-      <button
-        type="button"
-        onClick={() => setPreview(!preview)}
-        aria-expanded={preview}
-      >
-        {message(locale, "m0131")}
-      </button>
-      {preview && (
-        <section aria-label={message(locale, "m0132")}>
-          <h2>{draft[`home_title_${contentLocale}`]}</h2>
-          <p style={{ whiteSpace: "pre-wrap" }}>
-            {draft[`hero_description_${contentLocale}`]}
-          </p>
-          {["privacy", "terms", "shipping", "returns"].map((key) => (
-            <div key={key}>
-              <h3>{names[key][locale === "tr" ? 2 : ar ? 1 : 0]}</h3>
-              <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {draft[`${key}_${contentLocale}`] || "—"}
-              </p>
-            </div>
-          ))}
-        </section>
-      )}
+      <ContentStorefrontPreview
+        locale={locale}
+        disabled={pending}
+        previewAction={previewAction}
+      />
     </form>
   );
 }

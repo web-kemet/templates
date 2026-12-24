@@ -41,9 +41,9 @@ export const merchantMessages = {
     tr: "Neyi düzenliyorsunuz?",
   },
   contentMapHelp: {
-    en: "Choose an area below to jump to its text. These diagrams show placement, not a live storefront preview. Save a draft before publishing.",
-    ar: "اختر منطقة للانتقال إلى نصها. الرسوم توضح الموضع وليست معاينة حية للمتجر. احفظ مسودة قبل النشر.",
-    tr: "Metnine gitmek için aşağıdan bir alan seçin. Şemalar yerleşimi gösterir; canlı mağaza önizlemesi değildir. Yayımlamadan önce taslak kaydedin.",
+    en: "Choose an area below to jump to its fields. The illustrations explain placement. Use Preview current edits below to inspect the store layout without saving or publishing.",
+    ar: "اختر منطقة للانتقال إلى حقولها. الرسوم تشرح الموضع. استخدم معاينة التعديلات الحالية أدناه لرؤية تصميم المتجر دون حفظ أو نشر.",
+    tr: "Alanlarına gitmek için aşağıdan bir bölüm seçin. Görseller yerleşimi açıklar. Kaydetmeden veya yayımlamadan mağaza düzenini görmek için aşağıdaki Geçerli düzenlemeleri önizle düğmesini kullanın.",
   },
   chooseLibraryImage: {
     en: "Choose from your image library",
@@ -808,14 +808,14 @@ export const merchantMessages = {
     tr: "İçeriği yayımla",
   },
   m0131: {
-    en: "Preview saved draft",
-    ar: "معاينة المسودة المحفوظة",
-    tr: "Kaydedilmiş taslağı önizle",
+    en: "Preview current edits",
+    ar: "معاينة التعديلات الحالية",
+    tr: "Geçerli düzenlemeleri önizle",
   },
   m0132: {
-    en: "Saved draft text preview",
-    ar: "معاينة نص المسودة المحفوظة",
-    tr: "Kaydedilmiş taslak metni önizlemesi",
+    en: "Read-only storefront preview",
+    ar: "معاينة المتجر للقراءة فقط",
+    tr: "Salt okunur mağaza önizlemesi",
   },
   m0133: {
     en: "Preview diagnostic",

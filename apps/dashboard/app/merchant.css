@@ -729,3 +729,26 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-policy-import-review label { display: grid; gap: 8px; }
 .m-policy-import-review textarea { width: 100%; min-width: 0; max-width: 100%; }
 .m-policy-import .m-button { white-space: normal; max-width: 100%; margin-block: 6px; }
+
+.m-storefront-preview {
+  width: min(96vw, 1440px);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 20px;
+  border: 1px solid #123c42;
+  border-radius: 12px;
+  background: #fcfdfd;
+  color: #123c42;
+}
+.m-storefront-preview::backdrop { background: rgb(18 60 66 / 65%); }
+.m-storefront-preview > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.m-storefront-preview-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-block: 16px; }
+.m-storefront-preview-controls label { display: grid; gap: 6px; min-width: 140px; }
+.m-storefront-preview-controls select { max-width: 100%; }
+.m-storefront-preview-viewport { overflow: auto; max-width: 100%; background: #e6f7f5; }
+.m-storefront-preview-viewport[hidden] { display: none; }
+.m-storefront-preview iframe { display: block; height: 64dvh; border: 0; margin-inline: auto; background: #fcfdfd; }
+@media (max-width: 600px) {
+  .m-storefront-preview { padding: 12px; }
+  .m-storefront-preview-controls > label { min-width: 0; flex: 1 1 130px; }
+}

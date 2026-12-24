@@ -891,14 +891,33 @@ export async function FurniStorefront({
   locale,
   page = "",
   query = {},
+  preview,
 }: {
   locale: Locale;
   page?: string;
   query?: Record<string, string | undefined>;
+  preview?: {
+    content: Record<string, string>;
+    identity: Record<string, string>;
+  };
 }) {
+  if (
+    preview &&
+    ![
+      "",
+      "shop",
+      "about",
+      "contact",
+      "privacy",
+      "terms",
+      "shipping",
+      "returns",
+    ].includes(page)
+  )
+    throw new Error("Unsupported preview page");
   const ar = locale === "ar";
-  const identity = await brandSettings();
-  const content = await storefrontContent();
+  const identity = preview?.identity || (await brandSettings());
+  const content = preview?.content || (await storefrontContent());
   const article = page === "article" ? await blogPost(query.slug || "") : null;
   if (page === "article" && !article) notFound();
   const showcase = Array.from(
@@ -932,7 +951,7 @@ export async function FurniStorefront({
   let cart: Cart | null = null;
   let connectionError = false;
   try {
-    cart = await currentCart();
+    if (!preview) cart = await currentCart();
   } catch {
     connectionError = true;
   }

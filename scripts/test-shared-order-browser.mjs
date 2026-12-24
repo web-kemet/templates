@@ -183,7 +183,9 @@ try {
   const downloadPath = "/api/merchant/product-imports/download?template=";
   const anonymousDownload = await browser.newContext();
   assert.equal(
-    (await anonymousDownload.request.get(dashboard + downloadPath + "csv")).status(),
+    (
+      await anonymousDownload.request.get(dashboard + downloadPath + "csv")
+    ).status(),
     401,
   );
   await anonymousDownload.close();
@@ -226,6 +228,110 @@ try {
   assert.deepEqual(validateRows(downloadedRows).rows[0].errors, []);
   console.log(
     "PASS connected CSV template path: production dashboard/proxy, actual merchant login cookie, native Medusa HTTP loaders/auth/database; EN/AR/TR import pages, four CSV/XLSX templates, anonymous rejection and real browser file download. No injected cookie, mocked route or staging acceptance.",
+  );
+  // Render unsaved edits using the actual storefront component, without save/publish.
+  const publicContentBefore = await (
+    await merchant.request.get(fixture.backend + "/store/storefront-content", {
+      headers: { "x-publishable-api-key": fixture.publishableKey },
+    })
+  ).json();
+  await admin.goto(dashboard + "/en/content");
+  await expect(
+    admin.getByRole("button", { name: "Preview current edits", exact: true }),
+  ).toBeEnabled();
+  const originalTitle = await admin
+    .locator('[name="home_title_en"]')
+    .inputValue();
+  const originalRevision = await admin
+    .locator('[name="_revision"]')
+    .inputValue();
+  await admin
+    .locator('[name="home_title_en"]')
+    .fill("Private unsaved storefront preview");
+  await admin
+    .locator('[name="privacy_en"]')
+    .fill("Private policy preview — not published.");
+  const previewTrigger = admin.getByRole("button", {
+    name: "Preview current edits",
+    exact: true,
+  });
+  await previewTrigger.click();
+  const previewDialog = admin.locator("dialog.m-storefront-preview");
+  await expect(previewDialog).toBeVisible();
+  const previewFrame = admin.frameLocator(".m-storefront-preview iframe");
+  await expect(previewFrame.locator(".f-intro h1")).toHaveText(
+    "Private unsaved storefront preview",
+    { timeout: 90000 },
+  );
+  await expect(
+    previewFrame.locator("[data-storefront-draft-preview]"),
+  ).toHaveAttribute("inert", "");
+  await expect(previewDialog.locator("iframe")).toHaveAttribute(
+    "sandbox",
+    "allow-same-origin",
+  );
+  const firstImage = previewFrame.locator(".f-hero-backgrounds img").first();
+  await expect
+    .poll(() =>
+      firstImage.evaluate((image) => image.complete && image.naturalWidth > 0),
+    )
+    .toBe(true);
+  await previewDialog.getByLabel("Screen size").selectOption("390");
+  await expect(previewDialog.locator("iframe")).toHaveCSS("width", "390px");
+  await previewDialog
+    .getByLabel("Page", { exact: true })
+    .selectOption("privacy");
+  await expect(previewFrame.locator("#f-main article")).toContainText(
+    "Private policy preview — not published.",
+    { timeout: 90000 },
+  );
+  await previewDialog.getByLabel("Content language").selectOption("ar");
+  await expect(
+    previewFrame.locator("[data-storefront-draft-preview]"),
+  ).toHaveAttribute("dir", "rtl");
+  await expect(previewFrame.locator("body")).toContainText(
+    "لم تتم إضافة نص لهذه السياسة بعد.",
+  );
+  await admin.keyboard.press("Escape");
+  await expect(previewDialog).not.toBeVisible();
+  await expect(previewTrigger).toBeFocused();
+  await expect(admin.locator('[name="home_title_en"]')).toHaveValue(
+    "Private unsaved storefront preview",
+  );
+  const publicContentAfter = await (
+    await merchant.request.get(fixture.backend + "/store/storefront-content", {
+      headers: { "x-publishable-api-key": fixture.publishableKey },
+    })
+  ).json();
+  assert.deepEqual(publicContentAfter, publicContentBefore);
+  await admin.reload();
+  await expect(admin.locator('[name="home_title_en"]')).toHaveValue(
+    originalTitle,
+  );
+  await expect(admin.locator('[name="_revision"]')).toHaveValue(
+    originalRevision,
+  );
+  const privateAssets = await browser.newContext();
+  assert.equal(
+    (
+      await privateAssets.request.get(
+        dashboard + "/api/merchant/content-preview/assets/wordmark.webp",
+      )
+    ).status(),
+    401,
+  );
+  assert.equal(
+    (
+      await privateAssets.request.post(
+        fixture.backend + "/admin/storefront-content/preview",
+        { data: {} },
+      )
+    ).status(),
+    401,
+  );
+  await privateAssets.close();
+  console.log(
+    "PASS private rendered draft preview: actual merchant session, native validation, shared storefront renderer/assets, unsaved heading/policy, mobile width, Arabic/empty-policy, inert sandbox, Escape/focus; saved draft/revision and published content unchanged.",
   );
   await admin.goto(dashboard + "/en/orders/returns");
   const article = admin.locator("article").filter({

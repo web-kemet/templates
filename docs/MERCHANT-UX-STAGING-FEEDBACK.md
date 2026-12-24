@@ -265,3 +265,49 @@ shipping mutation or deployed acceptance. No redeployment; overall remains ~61%.
 The whole merchant-feedback backlog is not yet closed. Real rendered draft preview
 and explicit handling of existing stored development wording remain separate open
 implementation work; existing merchant content must never be silently overwritten.
+
+
+## Rendered draft-preview slice (source complete; deployment pending)
+
+Supersedes the earlier text-only preview limitation and the open local rendered
+preview item. The new **Preview current edits** control captures unsaved form values
+and uses the real storefront component and stylesheet, not a separate mockup.
+Home, Shop, About, Contact and the four policy pages can be inspected at desktop or
+mobile widths in English/Arabic, with EN/AR/TR merchant controls. An empty policy
+has a clear empty state. Refresh and errors never save/publish; Close/Escape return
+to the unchanged form. This is a refreshed visual snapshot, not keystroke-live editing.
+
+Preview is merchant-authenticated, bounded, read-only and kept in page memory.
+There are no public draft links, snapshot database or uploaded-document persistence.
+The actual renderer skips customer cart reads; an inert sandboxed frame prevents
+shopping/link interaction. Existing anatomy guides remain separate explanations.
+The dashboard uses the existing server-only installation publishable key for
+current catalog/blog reads; matching compose/environment documentation is updated.
+Stripe's SDK import is now the established pure entry so merely importing the
+shared renderer does not eagerly load Stripe.js on the editor.
+
+Production storefront/dashboard builds and typechecks PASS; two backend validation
+tests PASS. The full disposable native suite exited 0, including real merchant
+password/cookie auth, actual preview validation and starter-image HTTP serving,
+unsaved home/policy rendering, mobile width, Arabic/empty-policy handling,
+Escape/focus, anonymous asset/backend rejection, and unchanged draft revision and
+published content. Existing connected CSV and customer-return/refund journeys also
+passed. Payment/email transport remains synthetic; Blog is not registered in this
+native fixture and its existing homepage fallback is exercised, not Blog acceptance.
+Evidence: `.local/content-preview-native.log`,
+`.local/checkout-native-schema-merchant-selection.log`,
+`.local/shared-order-browser.log`. Contract: CONTENT-DRAFT-PREVIEW.md.
+
+No deployment, VPS configuration or staging data changed. This closes the local
+rendered content-preview implementation, not all merchant-feedback or production
+acceptance. Overall remains approximately 61%.
+
+Final full editor regression also PASS (`node scripts/test-merchant-ux-feedback.mjs`,
+exit 0). It now builds/runs the fixture in production mode to cover the RSC client
+manifest without development-compiler memory growth. EN/AR/TR exercised actual
+shared storefront rendering, unsaved heading/policy text and XSS escaping,
+mobile width, empty-policy handling, failed preview/retry, inert sandbox and
+Escape/focus with no save action. Existing document/import/download/anatomy/image
+selection/responsive and shipping-country coverage also passed. This fixture uses
+synthetic session/backend responses; real native authentication evidence is the
+separate connected suite above. Log: `.local/content-preview-editor-final.log`.

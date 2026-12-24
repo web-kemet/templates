@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { admin, requireMerchant } from "../../../lib/medusa-admin";
 import { MerchantShell } from "../../../components/merchant-shell";
+import { renderContentPreview } from "../../../lib/content-preview-actions";
 import { MerchantContent } from "../../../components/merchant-content";
 export default async function Page({
   params,
@@ -36,6 +37,7 @@ export default async function Page({
     <MerchantShell locale={locale} active="content">
       <h1>{message(locale, "m0393")}</h1>
       <MerchantContent
+        previewAction={renderContentPreview}
         initial={{ ...draft, _revision: revision }}
         locale={locale}
         products={products}
