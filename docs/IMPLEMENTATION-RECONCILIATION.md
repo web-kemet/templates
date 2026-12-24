@@ -1,0 +1,146 @@
+# Implementation reconciliation — what remains to build
+
+This is an evidence appendix to PRODUCT-DELIVERY-REPORT.md, not a new competing
+completion ledger. Reviewed against source at `abfa43fa2`; documentation changes in
+this checkpoint do not add functionality or constitute fresh runtime acceptance.
+No staging access, data changes, provider requests or payment activation occurred.
+
+## Correction
+
+“Finish the connected purchase journey” was too broad and misleading as a new
+implementation task. Checkout, provider-specific start/return/completion paths,
+recorded-order projections and recovery controls already exist. Missing connected
+browser/provider evidence must not be relabelled as missing implementation.
+
+Older milestone documents describe earlier boundaries. In particular,
+CHECKOUT-DELIVERY.md predates the native payment slices: its statement that payments
+are not implemented is not the current source status. Conversely, later native
+payment implementation does not mean live activation or provider acceptance exists.
+
+## Already implemented — reuse, do not rebuild
+
+| Capability | Source/evidence | Actual boundary |
+| --- | --- | --- |
+| Cart, customer/guest address, eligible shipping, discounts and tax totals | `apps/storefront/lib/checkout.ts`, `checkout-validation.ts`, `native-checkout-session.ts`; CHECKOUT-DELIVERY.md, SAVED-ADDRESS-CHECKOUT.md, MARKET-TAX-SETUP-AUDIT.md | Single supported physical shipping profile/point; no split/all-digital checkout claim. Address/shipping writes are not a single atomic operation. |
+| Native Stripe, Moyasar and iyzico payment starts and completion/return handling | `apps/storefront/lib/native-{stripe,moyasar,iyzico}-actions.ts`, provider policy/session helpers and corresponding return pages; NATIVE-*-CHECKOUT.md | Test-mode references/merchant staging paths, not production activation. Do not replace these with another checkout. |
+| Server-derived totals, stale-session refusal and pending/unavailable completion states | `apps/storefront/lib/native-checkout-session.ts`, `../components/native-stripe-checkout.tsx` and provider-specific components | Browser success alone does not create a receipt. Real provider behavior is still unaccepted. No specific missing local checkout behavior was established by this audit. |
+| Merchant test-provider selection and enable/disable | `apps/backend/src/lib/payment-connection/merchant-checkout.ts`, `merchant-selection-command.ts`; dashboard payment connection/setup pages | Selection uses saved **test** credentials. Stored live credential drafts are not live checkout activation. |
+| Owned orders, customer return intake, merchant inspection/restock/refund and customer status | `apps/backend/src/lib/order-operations/`, `apps/storefront/lib/customer.ts`; ORDER-TO-REFUND-INTEGRATION.md | Local shared-backend production browser journey already passed. Its original payment/capture/shipment was prepared by the native fixture, not entered through all browser forms. |
+| Paid tax/discount refund components, explicit original shipping reimbursement, fractional component allocation and uncertain-outcome recovery | REFUND-PAID-ALLOCATIONS.md; `apps/backend/src/lib/order-operations/` | Do not describe these as missing tax/refund development. Edited/mismatched orders and some provider repetitions remain restricted; rejecting inconsistent money is not itself a defect. |
+| Customer verification/reset/password changes, session fencing and saved-address checkout | CUSTOMER-LIFECYCLE-SETUP.md, SAVED-ADDRESS-CHECKOUT.md; existing customer server actions/services | Actual inbox/HTTPS/edge acceptance remains. Customer email changes remain intentionally prohibited. |
+| Lifecycle notifications, deduplication, unknown-send handling and workers | `apps/backend/src/lib/customer-lifecycle-email.ts`, `jobs/customer-lifecycle-email.ts`; ORDER-TO-REFUND-INTEGRATION.md | No duplicate notification subsystem is needed. Real sender/inbox acceptance is separate. Legacy paid-receipt flags are still off in the deployment recipe. |
+| Scheduled simple discounts; bounded reports/jobs and product export; create-only draft import/templates | PRODUCT-DELIVERY-REPORT.md C01/C02, CSV-IMPORT-EXPORT-AUDIT.md, PRODUCT-CATALOG-EXPORT.md | Preserve documented limits. Export is not catalog restoration. The reported deployed CSV failure remains unroot-caused. |
+| Content/Blog/media editors, policy extraction, anatomy guides, rendered draft preview and exact starter-copy review | Existing components/services; CONTENT-DRAFT-PREVIEW.md, CONTENT-STARTER-COPY.md, POLICY-DOCUMENT-IMPORT.md | Latest source is not the deployed release. Preview is a read-only refreshed snapshot, not a new storefront or keystroke-live editor. |
+
+## Concrete remaining development / packaging
+
+### P1 — safe deployment wiring for the existing payment/order slices
+
+**Confirmed gap:** `deploy/compose.yaml` omits native/merchant checkout configuration
+and forces paid-order/shipment/native-receipt/refund email and payment inbox flags
+off. `deploy/compose.cloudpanel.yaml` extends that same recipe. Current files do not
+provide a checked-in supported opt-in installation of the already-built conventional
+merchant test checkout and associated order-operation/receipt path.
+
+**Next local deliverable:** a bounded, disabled-by-default isolated-staging
+configuration/profile for the existing paths, with matching backend/storefront
+settings, trusted-origin/edge requirements, explicit native installation commands,
+worker ownership/cutoffs and configuration validation. Include rollback/disable
+instructions that preserve outstanding payments and original account evidence.
+Reuse the existing CloudPanel topology; do not replace host Nginx/Caddy or disturb
+other sites. Use the existing prepaid VPS/local persistent media option; do not
+introduce a paid service.
+
+This is configuration/installation engineering, **not a new purchase flow**. It
+must not automatically turn on payments, run installers, migrate a target database,
+open a public endpoint, send email, use real credentials or change a source release
+gate. Real provider onboarding/webhooks remain separate. Validate the deployment
+configuration locally before any future authorized rollout.
+
+### Provider-specific webhook onboarding (confirmed code gap)
+
+`apps/backend/src/api/integrations/moyasar/webhook/route.ts` explicitly rejects
+`webhook_verification` with HTTP 409, “Webhook onboarding not implemented”. The
+existing inbox is not completed provider onboarding or a payment finalizer. This
+is a concrete D01 integration gap, not merely missing credentials; preserve its
+disabled default until the supported onboarding/reconciliation contract is built
+and accepted.
+
+### P2 — production/live-mode admission (real missing implementation)
+
+`merchant-checkout.ts` requires `MERCHANT_TEST_CHECKOUT_ENABLED`, exposes test mode
+and selects `environment: "test"`. `merchant-selection-command.ts` requires the
+`enable_test_checkout` confirmation. Native reference configuration is also bounded
+to test usage. A live credential draft is not a working live admission/rotation/
+disable/drain implementation.
+
+A production-safe activation path is therefore genuinely unfinished. It needs the
+accepted sandbox behavior and a bounded provider/market contract first. Do not
+implement it by flipping booleans, renaming “test” to “live”, or removing guards.
+Live-money activation still requires the user's separate approval.
+
+### P3 — notification delivery-event monitoring
+
+Existing durable delivery attempts and unknown-send recovery already work locally.
+The master checklist still records inbound bounce/suppression monitoring as absent;
+this source audit found lifecycle/auth senders/jobs but no corresponding delivery-
+event ingestion route in `apps/backend/src/api`. That is an actual monitoring gap,
+not missing order notification generation. Define the Brevo event/retention scope
+before adding ingestion; do not promise that a provider acceptance equals inbox receipt.
+
+### Conditional / launch-contract gaps — not automatic new scope
+
+- **iyzico repeated partial refunds:** still one command per original payment;
+  optional Moyasar sequencing and Stripe's sequential path already exist. See
+  REGIONAL-PARTIAL-REFUNDS.md and the provider-specific installation code. Whether
+  wider iyzico repetition is required must follow the agreed supported contract and
+  provider evidence, not an assumption that all gateways behave alike.
+- **Wider/edited order support:** existing money guards intentionally reject unsupported
+  mismatches. Do not silently widen financial support or call fail-closed behavior
+  a missing rounding fix; actual paid tax/shipping/fractional allocations are built.
+- **Legal invoices/ZATCA:** `apps/backend/src/modules/zatca/README.md` and its minimal
+  service explicitly provide draft storage only. Compliant issuance/credit notes
+  remain real missing functionality wherever promised/applicable. Tax calculation
+  does not satisfy invoice obligations; jurisdiction/provider onboarding is external.
+- **NOWPayments/wallets/legacy gateways:** implementation and release/eligibility
+  boundaries differ. The closed NOWPayments source gate is specifically crypto-
+  related; it must not be described as proof that all conventional checkout code
+  is absent. Do not add providers, wallets, nodes or spend without the agreed scope.
+- **Contact form/newsletter:** both are explicitly disabled in
+  `apps/storefront/components/furni-storefront.tsx`. These are real UI limitations,
+  not functioning integrations. This audit does not establish a requirement to build
+  a marketing/subscription system. Keep their disposition visible rather than
+  quietly promising them or adding them to the core purchase rewrite.
+- **Backup/upgrade/release tooling:** procedures and Docker packaging exist; no
+  complete operational acceptance is recorded. Build only the concrete missing
+  automation discovered during a bounded restore/upgrade rehearsal, not another
+  deployment framework. Second-install and final handover work remain.
+
+## Acceptance work — not yet evidence of missing code
+
+1. Browser-entered checkout, provider return/order history and merchant shipment entry
+   against one connected deployment. Existing shared browser evidence begins after
+   fixture-prepared payment/shipment. Failure may expose defects, but none should be
+   invented in advance.
+2. Real approved provider sandbox onboarding, purchases/captures/refunds, webhook
+   behavior and original merchant-account eligibility. Current provider transport
+   in local native fixtures is synthetic.
+3. Actual Brevo verification/recovery/lifecycle mailbox receipt and sender/domain
+   configuration. Do not request credentials until immediately before those tests.
+4. Updated target-host merchant issues: original CSV failure, policy import, tax,
+   media persistence, draft preview and branding changes. Current local results do
+   not establish the behavior of the old deployed release.
+5. Target Redis/workers/media, secure origins/trusted edge, backup/off-host restore,
+   upgrade/rollback/restart/load and second independently branded installation.
+
+## Decision from this audit
+
+Do **not** schedule another broad “finish checkout” slice. The next specific local
+engineering slice is **P1: package the existing isolated-staging payment/order paths
+safely**. Then execute the connected acceptance gates when their prerequisites and
+standing no-midway-redeployment restriction permit. P2/P3 and conditional items
+must remain explicit; shipping is not merely “run some tests”.
+
+This reconciliation does not declare every source branch correct, estimate new
+hours, prove an integration works or change overall completion. Overall remains
+approximately **61%**, with no deployment or staging writes.
