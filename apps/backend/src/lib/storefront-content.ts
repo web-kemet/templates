@@ -42,9 +42,8 @@ Object.assign(contentDefaults, {
   why_title_en: "The everyday, made simpler",
   why_title_ar: "كل ما تحتاجه، ببساطة",
   why_body_en:
-    "A quiet place to find your everyday collection. We are building the bubbles experience, from choosing a product to delivery.",
-  why_body_ar:
-    "مساحة هادئة لاكتشاف مجموعتك اليومية. نجهّز تجربة bubbles، من اختيار المنتج إلى التوصيل.",
+    "Explore the collection and find the details that suit your daily routine.",
+  why_body_ar: "استكشف المجموعة واختر التفاصيل التي تناسب روتينك اليومي.",
   why_image: "/bubbles/basket.webp",
   why_alt_en: "bubbles soaps on white towels in a woven basket",
   why_alt_ar: "مجموعة صابون bubbles فوق مناشف بيضاء في سلّة",
@@ -63,12 +62,12 @@ Object.assign(contentDefaults, {
     "Explore the collection\nChoose your size\nReview your cart\nSelect your delivery",
   help_points_ar:
     "استكشف المجموعة\nاختر الحجم المناسب\nراجع سلّتك\nاختر طريقة التوصيل",
-  about_title_en: "Our story is taking shape",
-  about_title_ar: "قصّتنا قيد الكتابة",
+  about_title_en: "About bubbles",
+  about_title_ar: "عن bubbles",
   about_body_en:
-    "We are preparing bubbles. The approved brand story and real team will be added here, rather than presenting fictional staff.",
+    "Discover the bubbles collection and explore the products, details and options available in our shop.",
   about_body_ar:
-    "نعمل على تجهيز bubbles. تُضاف قصة العلامة وأعضاء الفريق بعد اعتماد المحتوى، بدل عرض أشخاص وهميين.",
+    "تعرّف على مجموعة bubbles واستكشف المنتجات والتفاصيل والخيارات المتاحة في متجرنا.",
 });
 const features = [
   [
@@ -80,20 +79,20 @@ const features = [
   [
     "Easy to shop",
     "تسوّق بسهولة",
-    "A connected catalog and a cart that stays with your visit.",
-    "كتالوج متصل وسلة تُحفظ أثناء زيارتك.",
+    "Browse products and review your choices in the cart.",
+    "تصفّح المنتجات وراجع اختياراتك في السلّة.",
   ],
   [
     "Here to help",
     "تواصل معنا",
-    "Contact details will be published when support is ready.",
-    "أرسل استفسارك عبر صفحة التواصل عند تفعيل الخدمة.",
+    "See our contact page for the store’s contact details.",
+    "راجع صفحة التواصل للاطلاع على بيانات الاتصال بالمتجر.",
   ],
   [
     "Returns information",
     "سياسة الإرجاع",
-    "The approved returns policy will be added before launch.",
-    "تُضاف السياسة المعتمدة قبل افتتاح المتجر.",
+    "Read the returns policy before placing your order.",
+    "اقرأ سياسة الإرجاع قبل تقديم طلبك.",
   ],
 ];
 features.forEach(([en, ar, bodyEn, bodyAr], i) =>

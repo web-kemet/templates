@@ -7,7 +7,8 @@
     "./proxy": "./src/proxy.ts",
     "./merchant": "./src/merchant.ts",
     "./merchant-messages": "./src/merchant-messages.ts",
-    "./merchant-proxy": "./src/merchant-proxy.ts"
+    "./merchant-proxy": "./src/merchant-proxy.ts",
+    "./content-starter-copy": "./src/content-starter-copy.ts"
   },
   "peerDependencies": {
     "next": "16.2.11"

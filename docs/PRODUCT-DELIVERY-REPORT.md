@@ -69,6 +69,15 @@ error/retry and existing document/download/guidance/shipping regressions with
 synthetic backend/session data. See [preview contract](CONTENT-DRAFT-PREVIEW.md).
 No deployment.
 
+Starter-copy source increment: remaining EN/AR pre-launch defaults now use neutral
+storefront copy. The editor offers per-field review for exact known historical
+starter text without rewriting stored merchant content, policies or custom edits.
+Applying suggestions remains unsaved until the normal Save/Publish controls are
+used. Backend build, dashboard/storefront typechecks, six focused tests and the
+full EN/AR/TR production editor fixture passed. No staging content was changed;
+unknown/custom merchant prose is not automatically audited or rewritten. See
+[starter-copy contract](CONTENT-STARTER-COPY.md). Overall remains ~61%.
+
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
 actual inbox acceptance, deployed content-preview and document acceptance, reporting/load,
 backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments

@@ -752,3 +752,8 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
   .m-storefront-preview { padding: 12px; }
   .m-storefront-preview-controls > label { min-width: 0; flex: 1 1 130px; }
 }
+
+.m-starter-review { margin-block: 20px; padding: 16px; border: 1px solid #0f7d73; border-radius: 8px; background: #e6f7f5; }
+.m-starter-review summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.m-starter-review article { border-top: 1px solid #0f7d73; padding-block: 16px; }
+.m-starter-review blockquote { margin: 8px 0; padding-inline: 12px; border-inline-start: 3px solid #0f7d73; white-space: pre-wrap; overflow-wrap: anywhere; }

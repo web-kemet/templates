@@ -28,6 +28,18 @@ const { contentDefaults } = req(
   "./.medusa/server/src/lib/storefront-content.js",
 );
 const { template } = req("./.medusa/server/src/lib/bulk-import/spreadsheet.js");
+const starterReviewFixture = {
+  ...contentDefaults,
+  _revision: "fixture-revision",
+  footer_note_en: "Development template",
+  products_body_ar:
+    "استكشف منتجات bubbles من كتالوج التطوير. التفاصيل والأسعار من Medusa.",
+  why_body_en:
+    "A quiet place to find your everyday collection. We are building the bubbles experience, from choosing a product to delivery.",
+  about_body_en: "Our own merchant story",
+  privacy_en: "Development template",
+};
+
 const { brandDefaults } = req("./.medusa/server/src/lib/brand-settings.js");
 const { POST: validatePreview } = req(
   "./.medusa/server/src/api/admin/storefront-content/preview/route.js",
@@ -51,6 +63,7 @@ try {
   );
   for (const p of [
     "components/merchant-content.tsx",
+    "components/content-starter-review.tsx",
     "components/content-storefront-preview.tsx",
     "lib/content-preview-actions.tsx",
     "app/api/merchant/content-preview/assets/[...file]/route.ts",
@@ -147,7 +160,7 @@ try {
   );
   await writeFile(
     resolve(temp, "app/[locale]/page.tsx"),
-    `import {renderContentPreview} from '../../lib/content-preview-actions';import {MerchantContent} from '../../components/merchant-content';import {MerchantChoiceList} from '../../components/merchant-choice-list';export default async function Page({params}){const {locale}=await params;return <div dir={locale==='ar'?'rtl':'ltr'}><h1>Merchant UX</h1><MerchantChoiceList name="countries" label="Countries" searchLabel="Search countries" choices={[{value:'tr',label:'Türkiye'},{value:'sa',label:'Saudi Arabia',disabled:true}]} /><MerchantContent previewAction={renderContentPreview} locale={locale} initial={${JSON.stringify({ ...contentDefaults, _revision: "fixture-revision" })}} products={[{handle:'soap-1',title:'Soap One'},{handle:'soap-2',title:'Soap Two'},{handle:'soap-3',title:'Soap Three'},{handle:'soap-4',title:'Soap Four'}]} assets={[{id:'file_1',url:'/example.svg',alt_en:'My soap photo',alt_ar:'صورة صابوني'}]} /></div>}`,
+    `import {renderContentPreview} from '../../lib/content-preview-actions';import {MerchantContent} from '../../components/merchant-content';import {MerchantChoiceList} from '../../components/merchant-choice-list';export default async function Page({params}){const {locale}=await params;return <div dir={locale==='ar'?'rtl':'ltr'}><h1>Merchant UX</h1><MerchantChoiceList name="countries" label="Countries" searchLabel="Search countries" choices={[{value:'tr',label:'Türkiye'},{value:'sa',label:'Saudi Arabia',disabled:true}]} /><MerchantContent previewAction={renderContentPreview} locale={locale} initial={${JSON.stringify(starterReviewFixture)}} products={[{handle:'soap-1',title:'Soap One'},{handle:'soap-2',title:'Soap Two'},{handle:'soap-3',title:'Soap Three'},{handle:'soap-4',title:'Soap Four'}]} assets={[{id:'file_1',url:'/example.svg',alt_en:'My soap photo',alt_ar:'صورة صابوني'}]} /></div>}`,
   );
   await writeFile(
     resolve(temp, "lib/shipping-actions.ts"),
@@ -457,6 +470,57 @@ try {
     await expect(
       page.getByRole("checkbox", { name: "Saudi Arabia" }),
     ).toBeDisabled();
+    const reviewStarterText = async () => {
+      await expect(
+        page.locator('.m-guided-content > button[aria-haspopup="dialog"]'),
+      ).toBeEnabled();
+      const review = page.locator(".m-starter-review");
+      await expect(review.locator("[data-starter-field]")).toHaveCount(3);
+      await review.locator("summary").click();
+      await expect(
+        review.locator('[data-starter-field="privacy_en"]'),
+      ).toHaveCount(0);
+      await page
+        .locator('[name="why_body_en"]')
+        .fill("My own updated description");
+      await expect(
+        review.locator('[data-starter-field="why_body_en"]'),
+      ).toHaveCount(0);
+      await review
+        .locator('[data-starter-field="footer_note_en"] button')
+        .click();
+      await expect(page.locator('[name="footer_note_en"]')).toHaveValue("");
+      await expect(page.locator('[name="footer_note_en"]')).toBeFocused();
+      await review
+        .locator('[data-starter-field="products_body_ar"] button')
+        .click();
+      await expect(page.locator('[name="products_body_ar"]')).toHaveValue(
+        contentDefaults.products_body_ar,
+      );
+      await expect(review).toHaveCount(0);
+      await expect(page.locator('[name="why_body_en"]')).toHaveValue(
+        "My own updated description",
+      );
+      await expect(page.locator('[name="about_body_en"]')).toHaveValue(
+        "Our own merchant story",
+      );
+      await expect(page.locator('[name="privacy_en"]')).toHaveValue(
+        "Development template",
+      );
+      await assert.rejects(readFile(resolve(temp, "saved.json")), {
+        code: "ENOENT",
+      });
+    };
+    await reviewStarterText();
+    if (locale === "en") {
+      await page.reload();
+      await expect(page.locator('[name="footer_note_en"]')).toHaveValue(
+        "Development template",
+      );
+      // Reload without save restores the old stored fixture; no implicit cleanup.
+      await page.getByRole("searchbox", { name: "Search countries" }).fill("");
+      await reviewStarterText();
+    }
     await expect(page.locator(".m-editor-map a")).toHaveCount(9);
     await expect(page.locator(".m-editor-diagram")).toHaveCount(0);
     await expect(page.locator(".m-content-section")).toHaveCount(9);
@@ -662,6 +726,13 @@ try {
           );
           for (const key of Object.keys(contentDefaults))
             assert.ok(Object.hasOwn(saved, key), "Omitted content key: " + key);
+          assert.equal(saved.footer_note_en, "");
+          assert.equal(
+            saved.products_body_ar,
+            contentDefaults.products_body_ar,
+          );
+          assert.equal(saved.why_body_en, "My own updated description");
+          assert.equal(saved.about_body_en, "Our own merchant story");
           assert.equal(saved.slide_1_product, "soap-1");
           assert.equal(saved.featured_handles, "soap-1,soap-2,soap-3");
           return saved.help_image_3;
@@ -831,7 +902,7 @@ try {
   console.log(
     previewOnly
       ? "PASS focused rendered preview regression; synthetic authentication/backend, not VPS acceptance."
-      : "PASS: actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, actual TXT/DOCX/PDF extraction through private BFF and bounded workers, review/apply/cancel/no-text/malformed guards, library selection, complete draft submit, nine real artwork files and matching sections, keyboard/Escape focus restoration, mobile enlargement and 320/390/768/1440px responsive layout. Synthetic upstream/auth, not VPS acceptance.",
+      : "PASS: exact starter-copy review/apply/keep edits/reload/no-save in EN/AR/TR; actual Next authenticated CSV/XLSX/TR downloads, anonymous/duplicate/error responses; EN/AR/TR country choices, content map, actual TXT/DOCX/PDF extraction through private BFF and bounded workers, review/apply/cancel/no-text/malformed guards, library selection, complete draft submit, nine real artwork files and matching sections, keyboard/Escape focus restoration, mobile enlargement and 320/390/768/1440px responsive layout. Synthetic upstream/auth, not VPS acceptance.",
   );
 } catch (error) {
   if (page) {

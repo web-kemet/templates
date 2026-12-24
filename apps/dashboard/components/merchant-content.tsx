@@ -1,4 +1,6 @@
 "use client";
+import { starterCopyReplacement } from "@bubbles/locale/content-starter-copy";
+import { ContentStarterReview } from "./content-starter-review";
 import type { renderContentPreview } from "../lib/content-preview-actions";
 import { ContentStorefrontPreview } from "./content-storefront-preview";
 import { PolicyDocumentImport } from "./policy-document-import";
@@ -540,6 +542,21 @@ export function MerchantContent({
           </a>
         ))}
       </nav>
+      <ContentStarterReview
+        values={draft}
+        locale={locale}
+        disabled={pending}
+        onApply={(field, expected) => {
+          setEdits((current) => {
+            const latest = current[field] ?? state.values[field];
+            if (latest !== expected) return current;
+            const replacement = starterCopyReplacement(field, latest);
+            return replacement === undefined
+              ? current
+              : { ...current, [field]: replacement };
+          });
+        }}
+      />
       {state.notice && (
         <p role={state.notice === "error" ? "alert" : "status"}>
           {state.notice === "error"

@@ -311,3 +311,25 @@ Escape/focus with no save action. Existing document/import/download/anatomy/imag
 selection/responsive and shipping-country coverage also passed. This fixture uses
 synthetic session/backend responses; real native authentication evidence is the
 separate connected suite above. Log: `.local/content-preview-editor-final.log`.
+
+## Starter-copy cleanup slice (source complete; deployment pending)
+
+Replaced the remaining 12 EN/AR pre-launch/source-default fields with neutral,
+production-facing wording. Added localized **Review starter wording** to the actual
+content editor for 16 exact known historical defaults, including the original
+staging footer/catalog text. Each field shows its old text and suggested replacement;
+applying one changes only that unsaved field, focuses it, and leaves save/publish
+separate. Manual edits and policy documents are excluded; there is no automatic
+stored-content rewrite or apply-all action. Existing stored public/draft values
+remain intact until the merchant deliberately edits and saves/publishes them.
+This supplies the explicit local review workflow previously outstanding for known
+stored development wording; it does not claim to detect arbitrary merchant prose.
+
+Backend build, dashboard/storefront typechecks, four matching/default/native-read
+preservation tests and the two preview validation tests PASS. Full production
+Next/Chromium EN/AR/TR editor regression PASS, including exact-match suggestions,
+manual-edit preservation, focus, no-save/reload and submitted-field preservation;
+existing preview/document/image/download/guidance/shipping checks also passed.
+Browser upstream/session data is synthetic, not deployed content acceptance. No
+VPS or staging writes, migration or redeployment. Overall remains ~61%.
+Contract/evidence: CONTENT-STARTER-COPY.md; `.local/content-starter-copy-editor.log`.
