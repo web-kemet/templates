@@ -585,3 +585,14 @@ acceptance; it is not just adding keys.
 The immediate next priority is **locally actionable customer journey gaps from the pre-staging review**, followed by connected integration acceptance. VPS modifications remain paused; this is not final release staging. A remote token-claim UI is not implemented; setup currently uses a protected operator-assisted native account creation command. The report does not reset the project into a new planning-only phase.
 
 **Completion rule:** the agreed first-release feature set is implemented; actual UI/API journeys pass on the target deployment; integrations are connected and verified at the approved mode; backups/upgrades/restarts/security are accepted; exclusions are explicit; the client can operate it from the handover instructions without undocumented developer intervention.
+
+### Connected CSV-template evidence update
+
+The existing disposable shared-native browser regression now passes actual
+merchant password-login/cookie-authenticated template downloads through production
+Next and native Medusa HTTP routes: EN/AR/TR pages, four CSV/XLSX variants,
+anonymous rejection and a real Chromium download parsed by the importer.
+Full opt-in native suite exited 0, including both frontend production builds and
+the existing connected return/refund journey. External payment/email remains
+synthetic; no staging/deployment acceptance is inferred. The original VPS CSV
+failure remains open. See CSV-IMPORT-EXPORT-AUDIT.md. Overall remains ~61%.

@@ -13,6 +13,7 @@ import {
 import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { createRequire } from "node:module";
 import { expect } from "@playwright/test";
 import { launchBrowser } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
@@ -61,6 +62,7 @@ async function start(app) {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     NODE_ENV: "production",
+    NODE_OPTIONS: "--max-old-space-size=1536",
     NEXT_TELEMETRY_DISABLED: "1",
     MEDUSA_BACKEND_URL: fixture.backend,
     MEDUSA_PUBLISHABLE_KEY: fixture.publishableKey,
@@ -167,6 +169,64 @@ try {
   await form.locator("[name=password]").fill(fixture.merchant.password);
   await form.locator("button").click();
   await expect(admin).not.toHaveURL(/\/login/);
+  // Concrete staging CSV blocker: test actual production routing/cookie/auth/API,
+  // not the separate download fixture's synthetic upstream or injected token.
+  const backendRequire = createRequire(
+    resolve(root, "apps/backend/package.json"),
+  );
+  const { parseSpreadsheet } = backendRequire(
+    "./.medusa/server/src/lib/bulk-import/spreadsheet.js",
+  );
+  const { validateRows } = backendRequire(
+    "./.medusa/server/src/lib/bulk-import/validation.js",
+  );
+  const downloadPath = "/api/merchant/product-imports/download?template=";
+  const anonymousDownload = await browser.newContext();
+  assert.equal(
+    (await anonymousDownload.request.get(dashboard + downloadPath + "csv")).status(),
+    401,
+  );
+  await anonymousDownload.close();
+  for (const locale of ["en", "ar", "tr"]) {
+    const pageResponse = await admin.goto(
+      dashboard + `/${locale}/products/import`,
+    );
+    assert.equal(pageResponse.status(), 200);
+    for (const format of ["csv", "xlsx", "tr-csv", "tr-xlsx"]) {
+      const response = await merchant.request.get(
+        dashboard + downloadPath + format,
+      );
+      assert.equal(
+        response.status(),
+        200,
+        `Connected template ${locale}/${format}: HTTP ${response.status()}`,
+      );
+      assert.match(response.headers()["cache-control"], /private.*no-store/);
+      assert.match(response.headers()["content-disposition"], /attachment;/);
+      const rows = await parseSpreadsheet(
+        await response.body(),
+        format.endsWith("xlsx") ? "xlsx" : "csv",
+      );
+      assert.deepEqual(validateRows(rows).rows[0].errors, []);
+    }
+  }
+  const [download] = await Promise.all([
+    admin.waitForEvent("download"),
+    admin.locator(`a[href="${downloadPath}csv"]`).click(),
+  ]);
+  assert.equal(await download.failure(), null);
+  assert.equal(download.suggestedFilename(), "products-v1.csv");
+  const fileChunks = [];
+  for await (const chunk of await download.createReadStream())
+    fileChunks.push(chunk);
+  const downloadedRows = await parseSpreadsheet(
+    Buffer.concat(fileChunks),
+    "csv",
+  );
+  assert.deepEqual(validateRows(downloadedRows).rows[0].errors, []);
+  console.log(
+    "PASS connected CSV template path: production dashboard/proxy, actual merchant login cookie, native Medusa HTTP loaders/auth/database; EN/AR/TR import pages, four CSV/XLSX templates, anonymous rejection and real browser file download. No injected cookie, mocked route or staging acceptance.",
+  );
   await admin.goto(dashboard + "/en/orders/returns");
   const article = admin.locator("article").filter({
     has: admin.locator(`input[name=order_id][value='${fixture.orderId}']`),

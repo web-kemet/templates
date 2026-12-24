@@ -95,3 +95,29 @@ a product updater or a full backup. No staging deployment/acceptance is claimed.
 
 TXT means plain `.txt`, not Word `.docx`/`.doc` or PDF. Those features were not implemented by the original CSV increment; later source
 work is documented in MARKET-TAX-SETUP-AUDIT.md and POLICY-DOCUMENT-IMPORT.md.
+
+## Connected native merchant download verification
+
+The existing shared-native production browser journey now also checks template
+downloads through a real merchant password login, the server-issued login cookie,
+production Next routing/BFF and native Medusa HTTP authentication/database. This
+is additional evidence, not a staging fix or root-cause claim.
+
+- EN/AR/TR import pages returned HTTP 200.
+- Each page context fetched all four templates: CSV/XLSX and Turkish CSV/XLSX.
+  All returned HTTP 200 with attachment and private/no-store headers; parsing
+  with the actual importer and validating the first example row passed.
+- Anonymous template download returned HTTP 401.
+- An actual Chromium click downloaded `products-v1.csv`; filename, completed
+  stream and first-row importer validation passed.
+- Existing connected customer-return/merchant-refund journey also passed.
+- `CHECKOUT_SHARED_BROWSER=true node scripts/test-checkout-native-schema.mjs`
+  exited 0, including fresh disposable PostgreSQL/native Medusa regressions and
+  both frontend production builds. Evidence: private local
+  `.local/checkout-native-schema-merchant-selection.log` and
+  `.local/shared-order-browser.log`.
+
+No injected authentication cookie or route mocks were used for these download
+checks. External payment/email transport elsewhere in the suite remains
+synthetic. The original deployed download failure remains open: this run cannot
+identify its cause or certify the old VPS release. No staging writes/deployment.

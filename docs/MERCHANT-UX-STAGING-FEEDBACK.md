@@ -209,3 +209,17 @@ responsive editor/browser regression passed, as did both production builds and
 No deployment or actual merchant document/save/publish acceptance yet. Original
 staging CSV failure and the other agreed acceptance blockers remain open. Do not
 propose redeployment merely because these source increments passed local checks.
+
+## Connected CSV-template verification (local only)
+
+Added and passed real password-login/cookie/native-backend template download
+coverage in the existing shared production browser journey: EN/AR/TR import
+pages, four CSV/XLSX template formats, anonymous rejection and a Chromium file
+download parsed by the actual importer. The complete disposable native suite
+exited 0 with both frontend production builds. No auth/route mocks for these
+checks. See CSV-IMPORT-EXPORT-AUDIT.md for precise coverage and evidence.
+
+This narrows the local evidence gap; it does **not** resolve the reported VPS
+failure or authorize a redeploy. Source audit also found the decorative footer
+image still hardcoded rather than merchant-editable; this remains to address.
+Overall completion remains approximately 61%, with no staging data changed.
