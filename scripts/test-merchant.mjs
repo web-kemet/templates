@@ -113,7 +113,7 @@ try {
       price: "19.95",
     }))
       await form.locator(`[name=${name}]`).fill(value);
-    await form.getByRole("button").click();
+    await form.locator('button[type="submit"]').click();
     await page.waitForURL(/\/products\/prod_[a-zA-Z0-9]+\?saved=created/);
     const id = new URL(page.url()).pathname.split("/").pop();
     await expect(page.getByTestId("product-status")).toHaveText(
@@ -128,7 +128,7 @@ try {
     await edit
       .locator("[name=description_en]")
       .fill("Updated product description");
-    await edit.getByRole("button").click();
+    await edit.locator('button[type="submit"]').click();
     await page.waitForURL("**/?saved=updated".replace("/?", "?"));
     await page.reload();
     await expect(page.locator("[name=title_en]")).toHaveValue(
@@ -185,7 +185,7 @@ try {
       (await context.cookies()).some((c) => c.name === "bubbles-merchant"),
       false,
     );
-    await stale.locator(".m-product-form").getByRole("button").click();
+    await stale.locator('.m-product-form button[type="submit"]').click();
     await stale.waitForURL((url)=>url.pathname.endsWith("/login"));
     await stale.close();
     await login(page, locale);

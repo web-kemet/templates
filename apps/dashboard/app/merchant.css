@@ -780,3 +780,8 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-list-feedback h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
 .m-list-feedback p { margin-block: .5rem 1rem; }
 .m-customer-panel form > .m-text-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; text-decoration: underline; }
+
+.m-product-fields { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.m-product-fields:disabled { opacity: .7; }
+.m-product-form [aria-invalid="true"] { border-width: 2px; border-color: var(--color-foreground); }
+.m-product-form [data-product-save-error] a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }

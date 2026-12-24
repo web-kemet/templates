@@ -1,3 +1,5 @@
+import { ProductMessage } from "./product-message";
+export { ProductMessage } from "./product-message";
 import {
   MerchantListFeedback,
   MerchantListRange,
@@ -20,29 +22,6 @@ import {
   type AdminProduct,
 } from "../lib/medusa-admin";
 type Locale = "ar" | "en" | "tr";
-export function ProductMessage({
-  locale,
-  query,
-}: {
-  locale: Locale;
-  query: Record<string, string | undefined>;
-}) {
-  const ar = locale === "ar";
-  return (
-    <>
-      {query.error && (
-        <p role="alert" className="m-notice">
-          {message(locale, "m0347")}
-        </p>
-      )}
-      {query.saved && (
-        <p role="status" className="m-notice">
-          {message(locale, "m0348")}
-        </p>
-      )}
-    </>
-  );
-}
 export async function MerchantProducts({
   locale,
   query,

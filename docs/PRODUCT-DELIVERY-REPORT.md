@@ -56,6 +56,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Product/customer list follow-up:** [list recovery and localization polish](MERCHANT-LIST-POLISH.md) now passes locally: distinct empty/filter/page/read-error states, actionable reset/retry, filter-preserving pagination, localized ranges, keyboard table access and separate Turkish product-title display. Production build and the existing 40-route browser suite with added EN/AR/TR/no-JavaScript list cases pass using a synthetic admin adapter. No backend mutation, email-change permission, target rollout or whole-product F04 sign-off; the planning score remains unchanged.
 
+**Product editor follow-up:** [save recovery and feedback](PRODUCT-EDITOR-RECOVERY.md) now passes locally: bounded in-place input preservation, linked field errors, image reselection/size refusal, pending controls, rejected versus unconfirmed outcomes, stale-success cleanup and corrected same-origin no-JavaScript product posts. Production build, 17 focused/regression tests and the existing 40-route browser suite with added EN/AR/TR create/edit/reopen/publish/withdraw cases pass; native transport is synthetic. This is not durable idempotency, native connected media/auth acceptance or a whole-product sign-off. No staging/score change.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

@@ -22,3 +22,5 @@ Local implementation details and planned, not-yet-authorized rollout: [preservat
 [Merchant setup/shared-navigation polish](MERCHANT-SETUP-POLISH.md) now passes locally, including EN/AR/TR refresh/failure states and production browser coverage. This is a bounded UI correction, not a whole-product screen-by-screen sign-off. F04 remains open; no deployment or score change.
 
 [Product/customer list polish](MERCHANT-LIST-POLISH.md) now passes local build/browser checks: actionable empty/filter/page/load states, preserved filters and corrected Turkish product-title display. No backend/account-rule or deployment change; whole-product acceptance remains open.
+
+[Product editor save recovery](PRODUCT-EDITOR-RECOVERY.md) now passes local build/browser/action checks, including preserved input, uncertain-save guidance, pending controls and no-JavaScript rejected edits. Native connected/deployment acceptance and whole-product sign-off remain open; no score or staging change.

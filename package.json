@@ -66,6 +66,7 @@
     "test:blog-cms": "pnpm --filter @bubbles/backend build && node --test tests/blog-cms.test.mjs",
     "test:blog-editor-browser": "node scripts/test-blog-editor-browser.mjs",
     "test:merchant-email": "pnpm --filter @bubbles/backend build && node --test tests/merchant-email.test.cjs",
+    "test:product-save": "node --test tests/product-save.test.mjs",
     "test:product-display-title": "node --experimental-strip-types --test tests/product-display-title.test.mjs",
     "test:setup-status": "node --experimental-strip-types --test tests/setup-status.test.mjs",
     "test:restore-local": "pnpm --filter @bubbles/backend build && node --test tests/local-restore-drill.test.mjs && CHECKOUT_RESTORE_DRILL=true node scripts/test-checkout-native-schema.mjs",

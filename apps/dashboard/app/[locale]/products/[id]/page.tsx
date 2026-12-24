@@ -1,3 +1,5 @@
+// Preserve same-origin native form posts; never send the page URL to another origin.
+export const metadata = { referrer: "same-origin" as const };
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { MerchantProductDetail } from "../../../../components/merchant-products";

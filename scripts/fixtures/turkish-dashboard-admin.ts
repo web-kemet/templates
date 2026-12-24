@@ -114,6 +114,36 @@ export async function admin<T = any>(
   explicitToken?: string,
 ): Promise<T> {
   const h = await headers();
+  const editorCase = (await cookies()).get("fixture-product-editor")?.value;
+  if (editorCase) {
+    if (path === "/stores")
+      return { stores: [{ default_sales_channel_id: "sc_fixture" }] } as T;
+    if (path.startsWith("/shipping-profiles"))
+      return {
+        shipping_profiles: [{ id: "sp_fixture", type: "default" }],
+      } as T;
+    if (body && /^\/products(?:\/prod_[A-Za-z0-9]+)?$/.test(path)) {
+      const file = process.cwd() + "/product-editor-state.json";
+      let current = product;
+      try {
+        current = JSON.parse(await readFile(file, "utf8"));
+      } catch {}
+      if (editorCase === "rejected") throw new AdminError(409);
+      await new Promise((resolve) =>
+        setTimeout(resolve, editorCase === "slow" ? 1200 : 300),
+      );
+      const saved = {
+        ...current,
+        ...body,
+        id: path === "/products" ? "prod_created" : current.id,
+        metadata: body.metadata || current.metadata,
+      };
+      await writeFile(file, JSON.stringify(saved));
+      if (editorCase === "uncertain") throw new AdminError(503);
+      return { product: saved } as T;
+    }
+  }
+
   if (
     path === "/brand-settings" &&
     (await cookies()).get("fixture-brand-unavailable")?.value === "1"
@@ -1114,7 +1144,13 @@ export async function productForMerchant() {
 export function validProductId(id: string) {
   return /^prod_[A-Za-z0-9]+$/.test(id);
 }
-export async function getProduct(id: string) {
+export async function getProduct(id: string): Promise<AdminProduct> {
   if (!validProductId(id)) throw new AdminError(404);
+  try {
+    const saved = JSON.parse(
+      await readFile(process.cwd() + "/product-editor-state.json", "utf8"),
+    );
+    if (saved.id === id) return saved;
+  } catch {}
   return product;
 }

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   admin,
+  AdminError,
   defaultCurrency,
   getProduct,
   requireMerchant,
@@ -18,6 +19,7 @@ import {
   needsStorefrontTranslations,
   skuInput,
 } from "./merchant-validation";
+import { productFormState, type ProductFormState } from "./product-form-state";
 function localeOf(form: FormData) {
   return merchantLocale(form.get("locale"));
 }
@@ -30,12 +32,25 @@ export async function merchantLogout(form: FormData) {
   revalidatePath(`/${locale}`, "layout");
   redirect(`/${locale}/login?signedout=1`);
 }
-export async function createProduct(form: FormData) {
+export async function createProduct(
+  previous: ProductFormState,
+  form: FormData,
+): Promise<ProductFormState> {
   const locale = localeOf(form);
   await requireMerchant(locale);
-  let id = "";
+  let id = "",
+    dispatched = false;
+  const state = productFormState(
+    form,
+    true,
+    String(form.get("currency") || "usd"),
+    previous?.attempt,
+  );
+  if (state.fields.length) return state;
   try {
     const currency = await defaultCurrency(form);
+    const validated = productFormState(form, true, currency, previous?.attempt);
+    if (validated.fields.length) return validated;
     const data = productInput(form),
       price = initialPrice(form, currency);
     const sku = skuInput(form);
@@ -62,6 +77,7 @@ export async function createProduct(form: FormData) {
       if (!imageUrl || !/^https?:\/\//.test(imageUrl))
         throw new Error("Upload failed");
     }
+    dispatched = true;
     const { product } = await admin<{ product: AdminProduct }>("/products", {
       ...(imageUrl ? { thumbnail: imageUrl, images: [{ url: imageUrl }] } : {}),
       ...data,
@@ -80,34 +96,54 @@ export async function createProduct(form: FormData) {
         },
       ],
     });
+    if (!/^prod_[a-zA-Z0-9]+$/.test(product.id))
+      throw Error("Product result unavailable");
     id = product.id;
-  } catch {}
-  revalidatePath(`/${locale}`, "layout");
-  redirect(
-    id
-      ? `/${locale}/products/${id}?saved=created`
-      : `/${locale}/products/new?error=create`,
-  );
-}
-export async function updateProduct(form: FormData) {
-  const locale = localeOf(form);
-  await requireMerchant(locale);
-  const id = String(form.get("product") || "");
-  let failed = false;
-  try {
-    const previous = await getProduct(id),
-      data = productInput(form);
-    await admin(`/products/${previous.id}`, {
-      ...data,
-      metadata: { ...previous.metadata, ...data.metadata },
-    });
-  } catch {
-    failed = true;
+  } catch (error) {
+    return {
+      ...state,
+      status: !dispatched
+        ? "unavailable"
+        : error instanceof AdminError &&
+            [400, 404, 409, 422].includes(error.status)
+          ? "rejected"
+          : "unconfirmed",
+    };
   }
   revalidatePath(`/${locale}`, "layout");
-  redirect(
-    `/${locale}/products${/^prod_[a-zA-Z0-9]+$/.test(id) ? `/${id}` : ""}?${failed ? "error=update" : "saved=updated"}`,
-  );
+  redirect(`/${locale}/products/${id}?saved=created`);
+}
+export async function updateProduct(
+  previous: ProductFormState,
+  form: FormData,
+): Promise<ProductFormState> {
+  const locale = localeOf(form);
+  await requireMerchant(locale);
+  const state = productFormState(form, false, "usd", previous?.attempt);
+  if (state.fields.length) return state;
+  const id = String(form.get("product") || "");
+  let dispatched = false;
+  try {
+    const current = await getProduct(id),
+      data = productInput(form);
+    dispatched = true;
+    await admin(`/products/${current.id}`, {
+      ...data,
+      metadata: { ...current.metadata, ...data.metadata },
+    });
+  } catch (error) {
+    return {
+      ...state,
+      status: !dispatched
+        ? "unavailable"
+        : error instanceof AdminError &&
+            [400, 404, 409, 422].includes(error.status)
+          ? "rejected"
+          : "unconfirmed",
+    };
+  }
+  revalidatePath(`/${locale}`, "layout");
+  redirect(`/${locale}/products/${id}?saved=updated`);
 }
 export async function productStatus(form: FormData) {
   const locale = localeOf(form);

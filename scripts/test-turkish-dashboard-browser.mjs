@@ -1049,6 +1049,183 @@ try {
     .check();
   await p.locator("[data-partial-refund-reconcile] button").click();
   await expect(p).toHaveURL(/result=refund_finished/);
+  // Actual product save actions and form state; only native admin transport is synthetic.
+  for (const locale of ["en", "ar", "tr"]) {
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "rejected", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/products/new`);
+    let editor = page.locator(".m-product-form");
+    for (const [name, value] of Object.entries({
+      title_ar: "صابون جديد",
+      title_en: `New product ${locale}`,
+      handle: "Bad Handle",
+      description_en: "Keep my unsaved description",
+      sku: "NEW_SOAP",
+      price: "19.95",
+    }))
+      await editor.locator(`[name=${name}]`).fill(value);
+    await editor.locator("[name=image]").setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jBvQAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
+    await editor.evaluate((form) => (form.noValidate = true));
+    await editor.locator('button[type="submit"]').click();
+    await expect(editor.locator("[data-product-save-error]")).toBeVisible();
+    await expect(editor.locator("[name=handle]")).toHaveValue("Bad Handle");
+    await expect(editor.locator("[name=handle]")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(editor.locator("[name=description_en]")).toHaveValue(
+      "Keep my unsaved description",
+    );
+    assert.equal(
+      await page.evaluate(() =>
+        document.activeElement.hasAttribute("data-product-save-error"),
+      ),
+      true,
+    );
+    assert.equal(await editor.locator("[name=image]").inputValue(), "");
+    await editor.locator("[name=handle]").fill(`new-product-${locale}`);
+    await editor.locator('button[type="submit"]').click();
+    await expect(editor.locator("[name=handle]")).toHaveValue(
+      `new-product-${locale}`,
+    );
+    await expect(editor.locator("[data-product-save-error]")).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "uncertain", url: origin },
+    ]);
+    await editor.locator('button[type="submit"]').click();
+    await expect(editor.locator("[data-product-save-error]")).toContainText(
+      locale === "en"
+        ? "could not be confirmed"
+        : locale === "ar"
+          ? "تعذر تأكيد"
+          : "doğrulanamadı",
+    );
+    assert.ok(new URL(page.url()).pathname.endsWith("/products/new"));
+    const saved = JSON.parse(
+      await readFile(resolve(temp, "product-editor-state.json"), "utf8"),
+    );
+    assert.equal(saved.status, "draft");
+    assert.equal(saved.metadata.title_en, `New product ${locale}`);
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "success", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/products/prod_created`);
+    editor = page.locator(".m-product-form");
+    await expect(editor.locator("[name=title_en]")).toHaveValue(
+      `New product ${locale}`,
+    );
+    await editor.locator("[name=title_en]").fill(`Edited product ${locale}`);
+    await editor.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/saved=updated/);
+    await expect(page.locator("[data-product-saved]")).toBeVisible();
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "rejected", url: origin },
+    ]);
+    await page
+      .locator(".m-product-form [name=title_en]")
+      .fill("Rejected edit kept here");
+    await page.locator(".m-product-form button").click();
+    await expect(page.locator("[data-product-save-error]")).toBeVisible();
+    await expect(page.locator("[data-product-saved]")).toHaveCount(0);
+    await expect(page.locator(".m-product-form [name=title_en]")).toHaveValue(
+      "Rejected edit kept here",
+    );
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `product editor ${locale} ${width}`,
+      );
+    }
+    await expect(page).toHaveTitle(/\S/);
+    const editorAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      editorAxe.violations.map((v) => v.id),
+      [],
+      `editor error ${locale}`,
+    );
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "success", url: origin },
+    ]);
+    await page.locator('.m-product-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/saved=updated/);
+    await expect(page.locator("[data-product-save-error]")).toHaveCount(0);
+    await expect(page.locator("[data-product-saved]")).toBeVisible();
+    await page.goto(`${origin}/${locale}/products/prod_created`);
+    for (const status of ["published", "draft"]) {
+      const lifecycle = page.locator(".m-lifecycle form").first();
+      await lifecycle.locator("[name=confirm]").check();
+      await lifecycle.getByRole("button").click();
+      await expect(page).toHaveURL(/saved=status/);
+      await expect(page.locator(".m-lifecycle [name=status]")).toHaveValue(
+        status === "published" ? "draft" : "published",
+      );
+      assert.equal(
+        JSON.parse(
+          await readFile(resolve(temp, "product-editor-state.json"), "utf8"),
+        ).status,
+        status,
+      );
+    }
+    // Confirmed create also checks that pending UI blocks another submission.
+    await context.addCookies([
+      { name: "fixture-product-editor", value: "slow", url: origin },
+    ]);
+    await page.goto(`${origin}/${locale}/products/new`);
+    const fresh = page.locator(".m-product-form");
+    for (const [name, value] of Object.entries({
+      title_ar: "صابون",
+      title_en: `Confirmed product ${locale}`,
+      handle: `confirmed-${locale}`,
+      sku: `CONFIRMED_${locale}`,
+      price: "9.95",
+    }))
+      await fresh.locator(`[name=${name}]`).fill(value);
+    await fresh.locator('button[type="submit"]').click({ noWaitAfter: true });
+    await expect(fresh.locator("fieldset")).toHaveAttribute("disabled", "");
+    await expect(fresh.locator('[name="title_en"]')).toBeDisabled();
+    await expect(fresh.locator('button[type="submit"]')).toBeDisabled();
+    await expect(page).toHaveURL(/products\/prod_created\?saved=created/);
+    await expect(page.locator("[data-product-saved]")).toBeVisible();
+    assert.equal(
+      JSON.parse(
+        await readFile(resolve(temp, "product-editor-state.json"), "utf8"),
+      ).status,
+      "draft",
+    );
+  }
+  await nojs.addCookies([
+    { name: "fixture-product-editor", value: "rejected", url: origin },
+  ]);
+  await p.goto(origin + "/tr/products/prod_created");
+  await expect(p.locator('meta[name="referrer"]')).toHaveAttribute(
+    "content",
+    "same-origin",
+  );
+  await p
+    .locator(".m-product-form [name=title_en]")
+    .fill("No JavaScript edit is kept");
+  await p.locator(".m-product-form button").click();
+  await expect(p.locator("[data-product-save-error]")).toBeVisible();
+  await expect(p.locator(".m-product-form [name=title_en]")).toHaveValue(
+    "No JavaScript edit is kept",
+  );
+  console.log(
+    "PASS actual product create/edit validation and rejected/uncertain save preservation, confirmed reopen/edit, publish/withdraw, localized pending/error UI, stale-success removal and no-JavaScript edit; synthetic native transport only",
+  );
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(
