@@ -384,6 +384,17 @@ test("authenticated template route returns downloadable CSV and XLSX for both so
       await GET(
         {
           query: { format, ...(language ? { language } : {}) },
+          scope: {
+            resolve: () => ({
+              listStores: async () => [
+                {
+                  supported_currencies: [
+                    { currency_code: "try", is_default: true },
+                  ],
+                },
+              ],
+            }),
+          },
           auth_context: { actor_type: "user", actor_id: "user_templateTest" },
         },
         res,
@@ -395,6 +406,82 @@ test("authenticated template route returns downloadable CSV and XLSX for both so
       assert.match(headers["Cache-Control"], /no-store/);
       const rows = await parseSpreadsheet(body, format);
       assert.ok(rows.length > 0);
+      assert.equal(validateRows(rows).rows[0].currency_code, "try");
+      assert.deepEqual(validateRows(rows).rows[0].errors, []);
     }
   }
+});
+
+test("template examples validate across source languages, formats and currency precision", async () => {
+  for (const currency of ["try", "usd", "eur", "bhd"]) {
+    for (const language of ["en-ar", "tr"]) {
+      for (const format of ["csv", "xlsx"]) {
+        const rows = await boundedParse(
+          await template(format, language, currency),
+          format,
+        );
+        const result = validateRows(rows).rows[0];
+        assert.equal(result.currency_code, currency);
+        assert.deepEqual(
+          result.errors,
+          [],
+          `${currency}/${language}/${format}`,
+        );
+      }
+    }
+  }
+  await assert.rejects(template("csv", "en-ar", "invalid"));
+});
+
+test("template route fails closed without merchant or a configured default currency", async () => {
+  const { GET } = req(root + "api/admin/product-imports/template/route.js");
+  for (const stores of [
+    [],
+    [{ supported_currencies: [] }],
+    [
+      {
+        supported_currencies: [
+          { currency_code: "usd" },
+          { currency_code: "try" },
+        ],
+      },
+    ],
+  ]) {
+    let status = 200;
+    await GET(
+      {
+        query: { format: "csv" },
+        auth_context: { actor_type: "user", actor_id: "user_templateTest" },
+        scope: { resolve: () => ({ listStores: async () => stores }) },
+      },
+      {
+        setHeader() {},
+        status(value) {
+          status = value;
+          return this;
+        },
+        json() {},
+        send() {
+          assert.fail("must not serve a guessed currency");
+        },
+      },
+    );
+    assert.equal(status, 400);
+  }
+  let status = 200;
+  await GET(
+    { query: { format: "csv" } },
+    {
+      setHeader() {},
+      status(value) {
+        status = value;
+        return this;
+      },
+      json() {},
+      send() {
+        assert.fail("unauthenticated download");
+      },
+    },
+  );
+  assert.equal(status, 400);
 });

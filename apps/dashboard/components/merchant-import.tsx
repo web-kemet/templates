@@ -177,6 +177,7 @@ export function MerchantImport({
             {message(locale, "m0240")}
           </a>
         </p>
+        <p>{message(locale, "importTemplateHelp")}</p>
         <p>{message(locale, "m0241")}</p>
         <p>{message(locale, "m0242")}</p>
       </section>

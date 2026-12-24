@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { checkoutFiatMinorUnits } from "../checkout-persistence/fiat-amount";
 import { inflateRawSync } from "node:zlib";
 import {
   LEGACY_COLUMNS,
@@ -278,7 +279,16 @@ export function csvDownload(rows: unknown[][]) {
 export async function template(
   format: "csv" | "xlsx",
   language: "en-ar" | "tr" = "en-ar",
+  currency = language === "tr" ? "try" : "usd",
 ) {
+  // An example must validate for the selected currency, including zero-decimal currencies.
+  if (
+    !/^[a-z]{3}$/.test(currency) ||
+    checkoutFiatMinorUnits("7", currency) === null
+  )
+    throw Error("Unsupported template currency");
+  const price =
+    checkoutFiatMinorUnits("7.50", currency) === null ? "7" : "7.50";
   const sample = [
     "example-soap",
     "Example soap",
@@ -288,8 +298,8 @@ export async function template(
     "Size",
     "100 g",
     "EXAMPLE-100",
-    "usd",
-    "7.50",
+    currency,
+    price,
     "0",
     "",
     "",
@@ -301,8 +311,8 @@ export async function template(
           "Örnek Sabun",
           "Tüccarın sağladığı açıklama",
           "SABUN-ÇİLEK-100",
-          "TRY",
-          "7,50",
+          currency.toUpperCase(),
+          price.replace(".", ","),
           "0",
         ]
       : sample;

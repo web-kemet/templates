@@ -158,3 +158,16 @@ Proof captures (private local artifacts): `.local/ui-anatomy/integrated-desktop.
 and `.local/ui-anatomy/integrated-mobile.png`. These use an isolated component fixture,
 not the live staging database. Original artwork remains in design-previews;
 optimized page copies total 947,760 bytes. Overall stays about 61% (55–65% range).
+
+
+## CSV audit increment (source only; no redeployment)
+
+See [CSV template/import/export audit](CSV-IMPORT-EXPORT-AUDIT.md). Fixed hardcoded
+template currencies and added EN/AR/TR sample/column guidance. Local build, unit,
+browser and disposable native PostgreSQL checks passed. Merchant product-catalog
+export remains open; import-results CSV and accounting reports are not equivalent.
+Runtime batch execution is product-by-product and can leave earlier drafts on a
+later failure; invalid preview rows block confirmation before creation. Staging CSV
+failure, automatic tax setup/calculation and PDF/DOCX import remain unresolved.
+The user requires outstanding implementation/local checks to be closed before
+redeployment; do not propose an intermediate deploy. Overall remains about 61%.

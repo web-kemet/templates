@@ -32,6 +32,7 @@ try {
     await mkdir(resolve(temp, d), { recursive: true });
   for (const p of [
     "components/merchant-import.tsx",
+    "components/merchant-analytics.tsx",
     "components/merchant-submit.tsx",
     "lib/import-actions.ts",
     "lib/report-actions.ts",

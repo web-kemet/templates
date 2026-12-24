@@ -26,6 +26,16 @@ with section-specific field grouping, localized explanations, mobile stacking an
 keyboard-accessible enlargement. They are not yet deployed or a live draft preview.
 Do not reset its database, rerun provisioning or overwrite its private environment.
 
+CSV audit increment: authenticated CSV/XLSX templates now use the configured store
+currency instead of hardcoded USD/TRY; localized template instructions explain
+sample replacement, required fields and image limitations. Backend build, 12 import
+tests, dashboard typecheck, existing browser regression and disposable native
+PostgreSQL integration passed. Product-catalog export remains an implementation
+gap; accounting/reference/results downloads do not satisfy it. The reported staging
+CSV failure is not yet root-caused. **No redeployment until the outstanding agreed
+implementation/local checks are resolved.** See [CSV audit](CSV-IMPORT-EXPORT-AUDIT.md).
+Tax setup/calculation and PDF/DOCX import are not completed by this increment.
+
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
 actual inbox acceptance, full content-preview/document workflow, reporting/load,
 backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments
