@@ -96,7 +96,6 @@ export async function MerchantOffers({
   return (
     <MerchantShell locale={locale} active="discounts">
       <header className="m-page-heading">
-        <p className="m-eyebrow">Medusa</p>
         <h1>{message(locale, "m0008")}</h1>
       </header>
       {query.error && (

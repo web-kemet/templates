@@ -223,3 +223,19 @@ This narrows the local evidence gap; it does **not** resolve the reported VPS
 failure or authorize a redeploy. Source audit also found the decorative footer
 image still hardcoded rather than merchant-editable; this remains to address.
 Overall completion remains approximately 61%, with no staging data changed.
+
+## Production-facing copy cleanup
+
+Per merchant direction, removed the decorative footer illustration rather than
+adding an editor control. Removed demo-photography notices and development/cart
+engine wording from storefront components. Replaced the fictional-confirmation
+explanation and contact-service implementation detail with plain, accurate
+unavailable/empty-state text. Removed the engine-name heading from offers and
+simplified EN/AR/TR merchant welcome/login, catalog, save, search and deletion
+copy without changing their behavior or hiding limitations.
+
+Payment staging/approval restrictions, unavailable operations, invoice-compliance
+warnings and other consequential safety disclosures are intentionally retained.
+This is not a claim that all technical wording throughout every screen has been
+removed. Storefront and dashboard typechecks passed. No deployment or staging
+writes; overall remains approximately 61%.

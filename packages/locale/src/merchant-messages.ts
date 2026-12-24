@@ -1644,9 +1644,9 @@ export const merchantMessages = {
     tr: "Teklif kaydedilemedi. Yenileyin; benzersiz kodu, yüzdeyi ve onayı kontrol edin. Düzenlemeden önce teklifi kapatın.",
   },
   m0281: {
-    en: "Offer saved in Medusa.",
-    ar: "حُفظ العرض في Medusa.",
-    tr: "Teklif Medusa'ya kaydedildi.",
+    en: "Offer saved.",
+    ar: "حُفظ العرض.",
+    tr: "Teklif kaydedildi.",
   },
   m0282: {
     en: "Supported offers",
@@ -1959,9 +1959,9 @@ export const merchantMessages = {
     tr: "Ürünü kaldır",
   },
   m0344: {
-    en: "This removes the product from the catalog using Medusa deletion. There is no restore control here. Type its handle to confirm:",
-    ar: "تزيل هذه العملية المنتج من الكتالوج باستخدام حذف Medusa. لا توجد استعادة في هذه الواجهة. اكتب رابط المنتج للتأكيد:",
-    tr: "Bu, Medusa silme işlemiyle ürünü katalogdan kaldırır. Burada geri yükleme yoktur. Onaylamak için kısa adını yazın:",
+    en: "This removes the product from the catalog. There is no restore control here. Type its handle to confirm:",
+    ar: "تزيل هذه العملية المنتج من الكتالوج. لا توجد استعادة في هذه الواجهة. اكتب رابط المنتج للتأكيد:",
+    tr: "Bu işlem ürünü katalogdan kaldırır. Burada geri yükleme yoktur. Onaylamak için kısa adını yazın:",
   },
   m0345: {
     en: "Confirm product handle",
@@ -1979,14 +1979,14 @@ export const merchantMessages = {
     tr: "İşlem kaydedilemedi. Yenileyip alanları, onayı ve izinleri kontrol edin. Yinelenen seçenek birleşimleri, ayrılmış miktarın altındaki stok, eski formlar ve yayımdaki ürünün yapısal değişiklikleri engellenir.",
   },
   m0348: {
-    en: "Change saved in Medusa.",
-    ar: "حُفظ التغيير في Medusa.",
-    tr: "Değişiklik Medusa'ya kaydedildi.",
+    en: "Change saved.",
+    ar: "حُفظ التغيير.",
+    tr: "Değişiklik kaydedildi.",
   },
   m0349: {
-    en: "The live Medusa catalog, not sample table rows.",
-    ar: "الكتالوج المباشر من Medusa، وليس صفوفًا توضيحية.",
-    tr: "Örnek satırlar değil, canlı Medusa kataloğu.",
+    en: "Manage your product catalog.",
+    ar: "أدر كتالوج منتجاتك.",
+    tr: "Ürün kataloğunuzu yönetin.",
   },
   m0350: {
     en: "Bulk upload",
@@ -2019,9 +2019,9 @@ export const merchantMessages = {
     tr: "Sıfırla",
   },
   m0356: {
-    en: "Search uses the primary Medusa catalog title; metadata translations are not indexed here.",
-    ar: "البحث يستخدم عنوان الكتالوج الأساسي في Medusa؛ ترجمة البيانات الوصفية ليست مفهرسة هنا.",
-    tr: "Arama birincil Medusa katalog başlığını kullanır; meta veri çevirileri burada dizine alınmaz.",
+    en: "Search uses the main product title; translated titles are not searchable here.",
+    ar: "البحث يستخدم عنوان المنتج الأساسي؛ العناوين المترجمة غير مشمولة في البحث هنا.",
+    tr: "Arama ana ürün başlığını kullanır; çevrilmiş başlıklar burada aranamaz.",
   },
   m0357: {
     en: "Products could not be loaded, or you do not have read permission.",
@@ -3169,9 +3169,9 @@ export const merchantMessages = {
     tr: "bubbles — Satıcı genel bakışı",
   },
   m0586: {
-    en: "bubbles merchant workspace. Catalog management connected to Medusa; other operations remain in development.",
-    ar: "إدارة كتالوج bubbles عبر Medusa. بقية عمليات الإدارة قيد التطوير.",
-    tr: "bubbles satıcı çalışma alanı. Katalog yönetimi Medusa'ya bağlıdır; diğer işlemler geliştirme aşamasındadır.",
+    en: "Manage your store from your merchant workspace.",
+    ar: "أدر متجرك من لوحة التاجر.",
+    tr: "Mağazanızı satıcı panelinizden yönetin.",
   },
   m0587: {
     en: "Merchant sign in",
@@ -3179,9 +3179,9 @@ export const merchantMessages = {
     tr: "Satıcı girişi",
   },
   m0588: {
-    en: "Use a Medusa staff account. Customer accounts do not grant merchant access.",
-    ar: "استخدم حساب موظف Medusa. حسابات العملاء لا تمنح صلاحية الإدارة.",
-    tr: "Medusa yönetim hesabını kullanın. Müşteri hesapları satıcı erişimi sağlamaz.",
+    en: "Sign in with your merchant account. Customer accounts cannot access store management.",
+    ar: "سجّل الدخول بحساب التاجر. حسابات العملاء لا تمنح صلاحية إدارة المتجر.",
+    tr: "Satıcı hesabınızla giriş yapın. Müşteri hesapları mağaza yönetimine erişemez.",
   },
   m0589: {
     en: "Sign in to continue. If the session-cookie diagnostic below fails, this preview cannot retain sign-in. You do not need to recreate your account.",

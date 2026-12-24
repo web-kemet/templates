@@ -72,15 +72,6 @@ const labels = {
   ar: ["الرئيسية", "المتجر", "من نحن", "المجلّة", "تواصل معنا"],
 };
 const brand = (file: string) => `/bubbles/${file}`;
-function Reference({ ar }: { ar: boolean }) {
-  return (
-    <small className="f-reference">
-      {ar
-        ? "صور بعض منتجات الكتالوج التجريبي لم تُضف بعد."
-        : "Some demo catalog products are still awaiting photography."}
-    </small>
-  );
-}
 function Hidden({ locale, operation }: { locale: Locale; operation?: string }) {
   return (
     <>
@@ -1132,9 +1123,6 @@ export async function FurniStorefront({
           </section>
         )}
         <div className="f-container">
-          {page === "shop" && products.some((p) => !p.thumbnail) && (
-            <Reference ar={ar} />
-          )}
           {(connectionError || (page !== "account" && query.error)) && (
             <p role="alert" className="f-message">
               {(page === "cart" &&
@@ -1272,8 +1260,8 @@ export async function FurniStorefront({
                 </label>
                 <p className="f-full">
                   {ar
-                    ? "نموذج التواصل غير متصل بخدمة الإرسال بعد."
-                    : "The contact form is not connected to a delivery service yet."}
+                    ? "إرسال الرسائل غير متاح حاليًا."
+                    : "Messaging is currently unavailable."}
                 </p>
                 <button className="f-btn" disabled>
                   {ar ? "إرسال — غير متاح" : "Send message — unavailable"}
@@ -1304,7 +1292,6 @@ export async function FurniStorefront({
                             : "Product photograph pending"
                       }
                     />
-                    {!selected.thumbnail && <Reference ar={ar} />}
                     <div className="f-product-gallery">
                       {selected.images
                         ?.filter((image) => image.url !== selected.thumbnail)
@@ -1362,8 +1349,8 @@ export async function FurniStorefront({
               <h2>{ar ? "لا يوجد طلب مؤكّد" : "No confirmed order"}</h2>
               <p>
                 {ar
-                  ? "لا نعرض تأكيدًا وهميًا. تُفعّل هذه الصفحة بعد ربط الدفع وإتمام طلب حقيقي."
-                  : "We do not display a fictional order confirmation. This page will activate after payment and real order completion are connected."}
+                  ? "لا يوجد تأكيد طلب لعرضه هنا. يمكنك مراجعة طلباتك في حسابك."
+                  : "There is no order confirmation to display here. You can check your orders in your account."}
               </p>
               <a className="f-btn" href={`/${locale}/shop`}>
                 {ar ? "متابعة التسوّق" : "Continue shopping"}

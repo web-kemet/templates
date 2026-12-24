@@ -35,11 +35,11 @@ export function StorySlider({ ar }: { ar: boolean }) {
         ],
         [
           "تفاصيل تستحقّ العناية",
-          "يمكنك استكشاف كتالوج التطوير وإضافة المنتجات إلى سلة Medusa. الدفع الإلكتروني غير متاح بعد.",
+          "تصفّح المنتجات وأضف ما تختاره إلى سلتك.",
         ],
         [
-          "مساحة لعلامتك",
-          "هذا المحتوى تحريري توضيحي، وليس شهادات عملاء أو ادعاءات عن منتجات نهائية.",
+          "اكتشف المجموعة",
+          "استكشف تفاصيل المنتجات والخيارات المتاحة في المتجر.",
         ],
       ]
     : [
@@ -49,11 +49,11 @@ export function StorySlider({ ar }: { ar: boolean }) {
         ],
         [
           "The everyday details",
-          "Explore the development catalog and add products to a Medusa cart. Online payment is not available yet.",
+          "Browse the collection and add your choices to your cart.",
         ],
         [
-          "Room for your brand",
-          "This is editorial preview content, not customer testimonials or claims about finished products.",
+          "Discover the collection",
+          "Explore product details and available options in the shop.",
         ],
       ];
   return (
