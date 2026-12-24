@@ -2,17 +2,31 @@ packages:
   - apps/*
   - packages/*
   - tools/*
+
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
   - '@embedded-postgres/linux-x64'
+
+overrides:
+  '@medusajs/admin-bundler>glob': 14.0.9
+  '@medusajs/framework>glob': 14.0.9
+  '@mapbox/node-pre-gyp>tar': 8.2.0
+  '@medusajs/cli>glob': 14.0.9
+  '@rushstack/node-core-library>ajv': 8.20.0
+  '@rushstack/node-core-library>semver': 7.8.6
+  node-schedule>cron-parser: 5.10.1
+  '@medusajs/cloud>dompurify': 3.5.2
+  '@modelcontextprotocol/sdk>@hono/node-server': 2.2.0
+  archiver-utils>glob: 14.0.6
+  exceljs>unzipper: 0.12.5
+  exceljs>uuid: 11.1.1
+
 packageExtensions:
   '@hookform/resolvers@5.2.2':
     peerDependencies:
       zod: 4.6.7
-overrides:
-  'exceljs>unzipper': 0.12.5
-  'exceljs>uuid': 11.1.1
-  'archiver-utils>glob': 14.0.6
-  '@medusajs/cloud>dompurify': 3.5.2
-  '@modelcontextprotocol/sdk>@hono/node-server': 2.2.0
+
+patchedDependencies:
+  '@mapbox/node-pre-gyp@2.0.3': patches/@mapbox__node-pre-gyp@2.0.3.patch
+  node-schedule@2.1.2: patches/node-schedule@2.1.2.patch

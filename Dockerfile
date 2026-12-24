@@ -7,6 +7,7 @@ ENV PATH=$PNPM_HOME:$PATH
 RUN npm install --global pnpm@10.28.2
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY patches ./patches
 COPY packages ./packages
 COPY apps ./apps
 COPY tools ./tools

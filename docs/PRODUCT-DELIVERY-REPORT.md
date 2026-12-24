@@ -62,6 +62,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Current local batch:** discount failed-save retention is now implemented with focused action/browser coverage; [AI connections](AI-CONNECTIONS-PROPOSAL.md) adds a disabled-by-default scoped catalog/proposal API and local official-SDK MCP connector. This is an explicit scope addition, not full autonomous management. [Dependency remediation](LOCAL-SECURITY-DEPENDENCIES.md) upgrades framework/image/validation/connector packages; the audit still has 21 high transitive tar findings and 6 moderate findings. [Local execution ledger](LOCAL-COMPLETION-WORKPLAN.md) states the uncompleted local reviews and target gates. The full local backlog, F01/F04 and connected acceptance remain open; no deployment or score increase.
 
+**Dependency compatibility follow-up:** [remediation details](LOCAL-SECURITY-DEPENDENCIES.md) now records zero known production-dependency audit findings, scoped upgrades and maintained tar/scheduler API patches, with frozen installation, backend/dashboard/storefront builds and 25 functional regression checks passing. This supersedes the earlier 21-high/6-moderate audit snapshot, not F01 security acceptance. Actual Docker/target worker/replay gates remain open. The agent connector remains on hold without feature changes; no deployment/score change.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

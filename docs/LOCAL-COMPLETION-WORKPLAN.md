@@ -1,5 +1,7 @@
 # Local completion work: execution ledger
 
+The agent connector is on hold at its current first-version stage; do not expand it while the original local work remains.
+
 The instruction is to complete locally feasible work without routine approval
 pauses, then prepare a safe staging candidate. It is **not yet all completed**.
 This file records the current execution order, not a second score/backlog system.
@@ -18,8 +20,7 @@ The canonical 28 IDs and 63.5/100 model remain in PRODUCT-DELIVERY-REPORT.md.
 
 ## Still feasible locally — remains open
 
-1. Resolve the remaining tar/build-chain and moderate dependency findings with a
-   compatible upgrade/patch strategy; do not force unsafe major overrides.
+1. **Completed locally:** resolve the tar/build-chain and moderate dependency findings with scoped upgrades and maintained compatibility patches. Current production dependency audit reports zero findings; this does not close whole-app security or target packaging acceptance.
 2. Finish the integrated Blog/content/media review: edit/preview/upload/publish,
    failed-save behavior and clear recovery, reusing existing implementation.
 3. Finish customer/order/shipping/return/refund screen-by-screen review, including
