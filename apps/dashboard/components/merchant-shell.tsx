@@ -1,5 +1,5 @@
 import { message } from "@bubbles/locale/merchant-messages";
-import { admin } from "../lib/medusa-admin";
+import { admin, AdminError } from "../lib/medusa-admin";
 import {
   LayoutDashboard,
   Package,
@@ -19,6 +19,7 @@ export async function MerchantShell({
 }: {
   locale: "ar" | "en" | "tr";
   active:
+    | "setup"
     | "overview"
     | "products"
     | "discounts"
@@ -37,11 +38,29 @@ export async function MerchantShell({
 }) {
   const user = await requireMerchant(locale);
   const ar = locale === "ar";
-  const { settings } = await admin<{ settings: Record<string, string> }>(
-    "/brand-settings",
-  );
-  const storeName = settings[ar ? "name_ar" : "name_en"];
+  let settings: Record<string, string> | undefined;
+  try {
+    settings = (
+      await admin<{ settings: Record<string, string> }>("/brand-settings")
+    ).settings;
+  } catch (error) {
+    if (error instanceof AdminError && [401, 403].includes(error.status))
+      throw error;
+  }
+  const storeName =
+    settings?.[ar ? "name_ar" : "name_en"] ||
+    (ar ? "المتجر" : locale === "tr" ? "Mağaza" : "Store");
   const sections = [
+    {
+      id: "setup",
+      label: ar
+        ? "إعداد المتجر"
+        : locale === "tr"
+          ? "Mağaza kurulumu"
+          : "Store setup",
+      href: `/${locale}/setup`,
+      Icon: LayoutDashboard,
+    },
     {
       id: "taxonomy",
       label: message(locale, "taxonomyTitle"),
@@ -140,7 +159,11 @@ export async function MerchantShell({
       </a>
       <aside className="m-sidebar">
         <a href={`/${locale}`} className="m-brand" dir="ltr">
-          <img src={settings.logo} alt={storeName} width={135} height={29} />
+          {settings?.logo ? (
+            <img src={settings.logo} alt={storeName} width={135} height={29} />
+          ) : (
+            <span className="m-brand-fallback">{storeName}</span>
+          )}
         </a>
         <nav aria-label={message(locale, "m0396")}>
           {sections.map(({ id, href, label, Icon }) => (
@@ -180,7 +203,11 @@ export async function MerchantShell({
                 closeLabel={message(locale, "m0402")}
               >
                 {sections.map((s) => (
-                  <MobileDrawerLink key={s.id} href={s.href}>
+                  <MobileDrawerLink
+                    key={s.id}
+                    href={s.href}
+                    aria-current={active === s.id ? "page" : undefined}
+                  >
                     {s.label}
                   </MobileDrawerLink>
                 ))}
@@ -192,6 +219,15 @@ export async function MerchantShell({
           <div className="m-session-label">
             <bdi>{user.email}</bdi> · {message(locale, "m0403")}
           </div>
+          {!settings && (
+            <p role="status" className="m-service-notice">
+              {ar
+                ? "هوية المتجر غير متاحة مؤقتًا. لم تتغير إعداداتك."
+                : locale === "tr"
+                  ? "Mağaza kimliği geçici olarak kullanılamıyor. Ayarlarınız değiştirilmedi."
+                  : "Store identity is temporarily unavailable. Your settings have not been changed."}
+            </p>
+          )}
           {children}
         </main>
       </div>

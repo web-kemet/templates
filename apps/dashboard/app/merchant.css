@@ -757,3 +757,20 @@ body:has(.m-languagebar) .m-sidebar { inset-block-start: 60px; }
 .m-starter-review summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .m-starter-review article { border-top: 1px solid #0f7d73; padding-block: 16px; }
 .m-starter-review blockquote { margin: 8px 0; padding-inline: 12px; border-inline-start: 3px solid #0f7d73; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Store setup: clear configuration evidence, never a launch-readiness meter. */
+.m-sidebar { overflow: hidden; }
+.m-sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+.m-sidebar > .m-brand, .m-sidebar-note { flex-shrink: 0; }
+.m-brand-fallback { display: block; font-size: 1.1rem; overflow-wrap: anywhere; }
+.m-service-notice { padding: .8rem 1rem; border: 1px solid var(--color-border); border-radius: .5rem; }
+.m-setup-summary { font-weight: 600; }
+.m-setup-list { margin: 1rem 0 0; padding-inline-start: 1.5rem; }
+.m-setup-list > li { padding: 1rem .5rem; border-block-start: 1px solid var(--color-border); }
+.m-setup-list h3 { margin: 0; }
+.m-setup-list h3 a, .m-setup-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+.m-setup-list p { margin: .3rem 0; overflow-wrap: anywhere; }
+.m-setup-state { display: inline-block; padding: .25rem .65rem; border: 1px solid var(--color-border); border-radius: .4rem; font-size: .9rem; }
+.m-setup-state-configured { background: var(--color-aqua-foam); }
+.m-setup-state-unavailable { border-style: dashed; }
+.m-setup-links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }

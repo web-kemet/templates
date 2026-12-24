@@ -115,6 +115,11 @@ export async function admin<T = any>(
 ): Promise<T> {
   const h = await headers();
   if (
+    path === "/brand-settings" &&
+    (await cookies()).get("fixture-brand-unavailable")?.value === "1"
+  )
+    throw new AdminError(503);
+  if (
     (await cookies()).get("fixture-fail")?.value === "1" &&
     path !== "/brand-settings"
   )
@@ -608,7 +613,18 @@ async function read(path: string, body?: any): Promise<any> {
         },
       ],
     };
-  if (p === "/installation-setup")
+  if (p === "/installation-setup") {
+    const scenario = (await cookies()).get("fixture-setup")?.value;
+    if (scenario === "malformed")
+      return { steps: [{ id: "branding", state: "configured" }] };
+    if (scenario === "configured")
+      return {
+        steps: ["branding", "commerce", "shipping", "catalog"].map((id) => ({
+          id,
+          state: "configured",
+        })),
+        deployment_accepted: false,
+      };
     return {
       steps: [
         { id: "branding", state: "configured" },
@@ -618,6 +634,7 @@ async function read(path: string, body?: any): Promise<any> {
       ],
       deployment_accepted: false,
     };
+  }
   if (p === "/merchant-analytics")
     return {
       accounting: {

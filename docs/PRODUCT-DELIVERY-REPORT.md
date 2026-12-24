@@ -52,6 +52,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Local restore follow-up:** a real cold disposable PostgreSQL/media/private-keyring backup and independent restoration now passes, including corruption refusal, original scratch-source deletion, migration rerun, preservation upgrade and database restart. Exact nonzero-stock/business/encrypted-draft snapshots survive. This is not target/off-host recovery, live Redis/scheduler restart or in-flight money/email replay acceptance; F02 remains open and the 63.5-point planning model is unchanged. See [local restore scope](LOCAL-RESTORE-REHEARSAL.md).
 
+**Merchant UI follow-up:** [setup/shared-navigation polish](MERCHANT-SETUP-POLISH.md) is locally complete: discoverable setup, localized refresh and failure recovery, strict configuration-evidence states, brand-read outage fallback without bypassing auth, scrollable short-screen sidebar and semantic mobile destination links. Dashboard production build, shared UI typecheck and the existing 40-route production browser suite pass (synthetic admin adapter). This is not whole-product UI acceptance; F04 and the overall 63.5-point score remain unchanged.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

@@ -1,3 +1,5 @@
+import { RefreshSetupStatus } from "../../../components/refresh-setup-status";
+import { setupStatus } from "../../../lib/setup-status";
 import { notFound } from "next/navigation";
 import { isLocale } from "@bubbles/locale/merchant";
 import { MerchantShell } from "../../../components/merchant-shell";
@@ -12,13 +14,19 @@ export default async function Page({
   await requireMerchant(locale);
   const t = (en: string, ar: string, tr: string) =>
     locale === "ar" ? ar : locale === "tr" ? tr : en;
-  let steps: { id: string; state: string }[] = [];
+  let states = setupStatus(undefined);
   let unavailable = false;
   try {
-    steps = (await admin<{ steps: typeof steps }>("/installation-setup")).steps;
+    states = setupStatus(await admin<unknown>("/installation-setup"));
   } catch {
     unavailable = true;
   }
+  unavailable ||= Object.values(states).some(
+    (state) => state === "unavailable",
+  );
+  const configured = Object.values(states).filter(
+    (state) => state === "configured",
+  ).length;
   const entries = [
     {
       id: "branding",
@@ -72,41 +80,66 @@ export default async function Page({
         "Gerçek görselleri, varyant fiyatlarını ve stoğu ekleyin. Yayımlama tek başına ödeme hazırlığını kanıtlamaz.",
       ),
     },
-  ];
+  ] as const;
   return (
-    <MerchantShell locale={locale} active="overview">
+    <MerchantShell locale={locale} active="setup">
       <div className="m-page-heading">
-        <h1>{t("Installation setup", "إعداد التثبيت", "Kurulum ayarları")}</h1>
+        <div>
+          <h1>{t("Store setup", "إعداد المتجر", "Kurulum ayarları")}</h1>
+          <p>
+            {t(
+              "Review your store settings, then test the customer experience.",
+              "راجع إعدادات متجرك، ثم اختبر تجربة العميل.",
+              "Mağaza ayarlarınızı inceleyin, ardından müşteri deneyimini test edin.",
+            )}
+          </p>
+        </div>
+        <RefreshSetupStatus
+          label={t("Refresh status", "تحديث الحالة", "Durumu yenile")}
+          pendingLabel={t("Refreshing…", "جارٍ التحديث…", "Yenileniyor…")}
+        />
+        <noscript>
+          <a href={`/${locale}/setup`}>
+            {t("Refresh status", "تحديث الحالة", "Durumu yenile")}
+          </a>
+        </noscript>
       </div>
       <section className="m-panel">
         <h2>{t("Start here", "ابدأ هنا", "Buradan başlayın")}</h2>
         <p>
           {t(
-            "Your merchant account uses the normal protected login. This checklist reads current native settings; it never activates payments, sends email, creates demo data or approves a deployment.",
-            "يستخدم حساب التاجر تسجيل الدخول المحمي. تقرأ القائمة الإعدادات الحالية ولا تُفعّل الدفع أو البريد أو بيانات تجريبية أو تعتمد النشر.",
-            "Satıcı hesabınız normal korumalı girişi kullanır. Bu liste mevcut ayarları okur; ödemeleri veya e-postayı etkinleştirmez, örnek veri oluşturmaz ya da dağıtımı onaylamaz.",
+            "Use these four steps to find your saved settings. A setting found here still needs your review and a customer test; it does not mean the store is ready to open.",
+            "استخدم الخطوات الأربع للعثور على إعداداتك المحفوظة. وجود الإعداد لا يغني عن مراجعته واختبار تجربة العميل، ولا يعني أن المتجر جاهز للافتتاح.",
+            "Kaydedilmiş ayarlarınızı bu dört adımda bulun. Bir ayarın bulunması, incelemenin ve müşteri testinin yerini tutmaz; mağazanın açılmaya hazır olduğu anlamına gelmez.",
           )}
         </p>
         {unavailable && (
           <p role="alert">
             {t(
-              "Setup status unavailable. No missing settings are assumed complete. Retry after checking the backend.",
-              "حالة الإعداد غير متاحة؛ لا تُعتبر الإعدادات مكتملة. أعد المحاولة بعد فحص الخادم.",
-              "Kurulum durumu kullanılamıyor. Eksik ayarlar tamamlanmış sayılmaz. Sunucuyu kontrol edip yeniden deneyin.",
+              "Some settings could not be checked. Refresh the status to try again. If this continues, contact your store operator. Your saved settings have not been changed.",
+              "تعذر التحقق من بعض الإعدادات. حدّث الحالة للمحاولة مجددًا، وإذا استمرت المشكلة فتواصل مع مشغّل متجرك. لم تتغير إعداداتك المحفوظة.",
+              "Bazı ayarlar kontrol edilemedi. Yeniden denemek için durumu yenileyin. Sorun sürerse mağaza operatörünüzle iletişime geçin. Kaydedilmiş ayarlarınız değiştirilmedi.",
             )}
           </p>
         )}
-        <ol>
+        <p className="m-setup-summary">
+          {t(
+            `${configured} of 4 settings found`,
+            `${configured} من 4 إعدادات موجودة`,
+            `4 ayardan ${configured} tanesi bulundu`,
+          )}
+        </p>
+        <ol className="m-setup-list">
           {entries.map((e) => {
-            const state = steps.find((s) => s.id === e.id)?.state;
+            const state = states[e.id];
             return (
-              <li key={e.id}>
+              <li key={e.id} data-setup-step={e.id}>
                 <h3>
                   <a href={`/${locale}/${e.path}`}>{e.title}</a>
                 </h3>
                 <p>{e.detail}</p>
                 <p>
-                  <strong>
+                  <strong className={`m-setup-state m-setup-state-${state}`}>
                     {state === "configured"
                       ? t(
                           "Configuration found — review and test",
@@ -137,14 +170,33 @@ export default async function Page({
         </h2>
         <p>
           {t(
-            "Operator checks remain required: HTTPS and secure sessions, Redis/workers, persistent media, backups and restore. Connect Brevo and approved payment sandboxes only through their reviewed setup. Verify a real purchase-to-order journey and customer ownership before handover. No live payment activation is performed here.",
-            "يلزم فحص HTTPS والجلسات وRedis والوسائط والنسخ والاستعادة. اربط Brevo وبيئات الدفع المعتمدة وفق الإعداد المراجع واختبر رحلة شراء وملكية الطلب. لا يُفعّل الدفع الحي هنا.",
-            "HTTPS ve güvenli oturumlar, Redis/işçiler, kalıcı medya, yedekleme ve geri yükleme operatörce doğrulanmalıdır. Brevo ve onaylı ödeme test ortamlarını incelenmiş kurulumla bağlayın. Gerçek satın alma ve sipariş sahipliğini doğrulayın. Canlı ödeme burada etkinleştirilmez.",
+            "Before opening, ask your store operator to confirm secure access, image storage, email delivery and backup recovery. Test a complete sandbox purchase with your payment provider. This checklist never enables live payments.",
+            "قبل الافتتاح، اطلب من مشغّل متجرك التحقق من الوصول الآمن وحفظ الصور وتسليم البريد واستعادة النسخ الاحتياطية. اختبر عملية شراء كاملة في بيئة الدفع التجريبية. هذه القائمة لا تُفعّل الدفع الحي.",
+            "Açılıştan önce mağaza operatörünüzden güvenli erişimi, görsel depolamayı, e-posta teslimini ve yedekten kurtarmayı doğrulamasını isteyin. Ödeme sağlayıcınızla test ortamında eksiksiz bir satın alma deneyin. Bu liste canlı ödemeleri etkinleştirmez.",
           )}
         </p>
-        <a href={`/${locale}/security`}>
-          {t("Account security", "أمان الحساب", "Hesap güvenliği")}
-        </a>
+        <p>
+          {t(
+            "Review your store policies and applicable tax and invoice obligations with a qualified adviser before launch.",
+            "راجع سياسات متجرك والالتزامات الضريبية ومتطلبات الفواتير المعمول بها مع مستشار مؤهل قبل الإطلاق.",
+            "Açılıştan önce mağaza politikalarınızı ve geçerli vergi ve fatura yükümlülüklerinizi yetkin bir danışmanla inceleyin.",
+          )}
+        </p>
+        <div className="m-setup-links">
+          <a href={`/${locale}/content`}>
+            {t(
+              "Store pages and policies",
+              "صفحات المتجر والسياسات",
+              "Mağaza sayfaları ve politikalar",
+            )}
+          </a>
+          <a href={`/${locale}/payments`}>
+            {t("Payment setup", "إعداد الدفع", "Ödeme kurulumu")}
+          </a>
+          <a href={`/${locale}/security`}>
+            {t("Account security", "أمان الحساب", "Hesap güvenliği")}
+          </a>
+        </div>
       </section>
     </MerchantShell>
   );

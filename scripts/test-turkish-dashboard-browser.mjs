@@ -88,10 +88,38 @@ try {
   for (const file of [
     "proxy.ts",
     "next.config.ts",
+    "postcss.config.mjs",
     "tsconfig.json",
     "next-env.d.ts",
   ])
     await copyFile(resolve(root, "apps/dashboard", file), resolve(temp, file));
+  // The real content preview now shares the storefront renderer/styles. Resolve those
+  // cross-app imports to source when this existing fixture is copied out of apps/.
+  for (const file of [
+    "components/content-storefront-preview.tsx",
+    "lib/content-preview-actions.tsx",
+  ]) {
+    const path = resolve(temp, file);
+    await writeFile(
+      path,
+      (await readFile(path, "utf8")).replaceAll(
+        "../../storefront/",
+        resolve(root, "apps/storefront") + "/",
+      ),
+    );
+  }
+  const fixtureTsconfig = JSON.parse(
+    await readFile(resolve(temp, "tsconfig.json"), "utf8"),
+  );
+  fixtureTsconfig.include = fixtureTsconfig.include.map((path) =>
+    path.startsWith("../storefront/types/")
+      ? resolve(root, "apps/storefront/types/moyasar-payment-form.d.ts")
+      : path,
+  );
+  await writeFile(
+    resolve(temp, "tsconfig.json"),
+    JSON.stringify(fixtureTsconfig),
+  );
   await writeFile(
     resolve(temp, "package.json"),
     JSON.stringify({
@@ -210,7 +238,6 @@ try {
     ["forgot-password", "Parolanızı sıfırlayın"],
     ["reset-password", "Yeni parola seçin"],
     ["verify-email", "E-posta adresinizi doğrulayın"],
-    ["dev/components", "Aynı özen."],
   ];
   routes.push(["setup", "Kurulum ayarları"]);
   for (const [path, heading] of routes) {
@@ -296,6 +323,84 @@ try {
     }
     console.log("PASS Turkish populated route /tr/" + path);
   }
+  assert.equal(
+    (await page.goto(origin + "/tr/dev/components")).status(),
+    404,
+    "development showcase stays closed in production",
+  );
+  // Setup and shared navigation regression: actual Next routes/components, synthetic read failures only.
+  for (const [locale, title, refresh] of [
+    ["en", "Store setup", "Refresh status"],
+    ["ar", "إعداد المتجر", "تحديث الحالة"],
+    ["tr", "Kurulum ayarları", "Durumu yenile"],
+  ]) {
+    await page.goto(`${origin}/${locale}/setup`);
+    await expect(page.locator("h1")).toHaveText(title);
+    await expect(page.locator("[data-setup-step]")).toHaveCount(4);
+    await expect(page.locator(".m-setup-summary")).toContainText("1");
+    await context.addCookies([
+      { name: "fixture-setup", value: "configured", url: origin },
+    ]);
+    await page.getByRole("button", { name: refresh, exact: true }).click();
+    await expect(page.locator(".m-setup-state-configured")).toHaveCount(4);
+    await context.addCookies([
+      { name: "fixture-setup", value: "malformed", url: origin },
+      { name: "fixture-brand-unavailable", value: "1", url: origin },
+    ]);
+    await page.getByRole("button", { name: refresh, exact: true }).click();
+    await expect(page.locator(".m-setup-state-unavailable")).toHaveCount(4);
+    await expect(page.locator(".m-service-notice")).toBeVisible();
+    await expect(page.locator("main [role=alert]")).toBeVisible();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 600 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `setup ${locale} ${width}`,
+      );
+    }
+    await expect(
+      page.locator('.m-sidebar a[aria-current="page"]'),
+    ).toHaveAttribute("href", `/${locale}/setup`);
+    await page.locator(".m-sidebar nav a").last().focus();
+    const position = await page
+      .locator(".m-sidebar nav a")
+      .last()
+      .boundingBox();
+    assert.ok(
+      position.y >= 0 && position.y + position.height <= 600,
+      "last sidebar action scrolls into view",
+    );
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      accessibility.violations.map((v) => v.id),
+      [],
+      `setup unavailable ${locale}`,
+    );
+    await context.clearCookies({ name: "fixture-setup" });
+    await context.clearCookies({ name: "fixture-brand-unavailable" });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(origin + "/tr/setup");
+  await page.locator(".m-mobile-menu button").first().click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Mağaza kurulumu", exact: true }),
+  ).toHaveAttribute("href", "/tr/setup");
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Koleksiyonlar ve kategoriler", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/tr\/taxonomy$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  console.log(
+    "PASS setup refresh/failure recovery, strict status evidence, shared brand-read outage fallback and scrollable navigation in EN/AR/TR; synthetic admin only",
+  );
   // Real taxonomy server actions against stateful synthetic native-shaped records.
   await page.goto(origin + "/tr/taxonomy");
   const createCollection = page.locator("main .m-taxonomy-form").first();

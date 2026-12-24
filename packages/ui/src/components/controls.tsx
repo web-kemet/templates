@@ -159,6 +159,7 @@ export function MobileDrawerLink({
   return (
     <DialogPrimitive.Close
       nativeButton={false}
+      role="link"
       render={
         <a
           className={cn("ui-link flex min-h-12 items-center", className)}
