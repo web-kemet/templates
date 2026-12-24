@@ -1277,6 +1277,31 @@ export const merchantMessages = {
     ar: "إنشاء فقط: تُرفض معرّفات المنتجات ووحدات SKU الموجودة. تبقى المنتجات مسودات مع تتبع المخزون ودون طلب مؤجل. لا نشر ولا استبدال. صف لكل متغير، مجمّع حسب handle مع تكرار بيانات المنتج نفسها. سعر وعملة واحدة لكل متغير. الحد ٢٠٠ صف و٥٠ منتجاً و٢٠ متغيراً للمنتج و٢٥٦ كيلوبايت.",
     tr: "Yalnızca oluşturma: mevcut kısa adlar/SKU'lar reddedilir. Her yeni ürün stok takibi açık, ön sipariş kapalı taslak olarak kalır. Hiçbir şey yayımlanmaz veya üzerine yazılmaz. Kısa ada göre gruplanmış, varyant başına bir satır; ürün alanlarını aynı tekrarlayın. Varyant başına bir fiyat/para birimi. En fazla 200 satır, 50 ürün, ürün başına 20 varyant ve 256 KiB.",
   },
+  catalogExportDetails: {
+    en: "What is included and how to open the file",
+    ar: "محتويات الملف وطريقة فتحه",
+    tr: "Dosyanın içeriği ve nasıl açılacağı",
+  },
+  catalogExportWarning: {
+    en: "Read-only report for the whole catalog, not an import template or backup. Maximum 50 products / 200 variants. Store data will not change.",
+    ar: "تقرير للقراءة فقط للكتالوج كله وليس نموذج استيراد أو نسخة احتياطية. الحد ٥٠ منتجاً و٢٠٠ متغير. لن تتغير بيانات المتجر.",
+    tr: "Tüm katalog için salt okunur rapordur; içe aktarma şablonu veya yedek değildir. En fazla 50 ürün / 200 varyant. Mağaza verileri değişmez.",
+  },
+  catalogExportTitle: {
+    en: "Export product catalog",
+    ar: "تصدير كتالوج المنتجات",
+    tr: "Ürün kataloğunu dışa aktar",
+  },
+  catalogExportDownload: {
+    en: "Download catalog CSV report",
+    ar: "تنزيل تقرير الكتالوج CSV",
+    tr: "Katalog CSV raporunu indir",
+  },
+  catalogExportHelp: {
+    en: "Exports the whole catalog, not just this page or search: up to 50 products and 200 variants, maximum 4 MiB. One row per variant; products without variants are included. Includes supplied translations, options, all stored prices (with conditions), image links, categories and stock levels. Prices are full currency amounts; stocked and reserved quantities are separate, not available-to-sell totals. Lists use multiple lines inside a cell. Open as UTF-8 in your spreadsheet app. This read-only report is not an import template or a full backup; it cannot update or restore products. Use the import template to create new drafts. Other catalog metadata, files and store configuration are not included. Generate while catalog changes are paused; this is not a transactionally frozen backup.",
+    ar: "يصدّر الكتالوج كله وليس الصفحة أو نتائج البحث فقط: حتى ٥٠ منتجاً و٢٠٠ متغير وبحد ٤ ميبيبايت. صف لكل متغير، مع تضمين المنتجات دون متغيرات. يشمل الترجمات المدخلة والخيارات والأسعار المخزنة وشروطها وروابط الصور والتصنيفات والمخزون. الأسعار بوحدات العملة الكاملة؛ المخزون المحجوز منفصل ولا يمثل التقرير إجمالي المتاح للبيع. القوائم متعددة الأسطر داخل الخلية. افتحه بترميز UTF-8. هذا تقرير للقراءة فقط وليس نموذج استيراد أو نسخة احتياطية كاملة، ولا يحدّث المنتجات أو يستعيدها. استخدم نموذج الاستيراد لإنشاء مسودات جديدة. لا يشمل بقية البيانات الوصفية أو الملفات أو إعدادات المتجر. أنشئه أثناء توقف تعديلات الكتالوج؛ ليس نسخة مجمدة ضمن معاملة واحدة.",
+    tr: "Yalnızca bu sayfayı veya aramayı değil tüm kataloğu aktarır: en fazla 50 ürün, 200 varyant ve 4 MiB. Varyant başına bir satır; varyantsız ürünler de dahildir. Girilen çeviriler, seçenekler, koşullarıyla tüm kayıtlı fiyatlar, görsel bağlantıları, kategoriler ve stok seviyeleri bulunur. Fiyatlar tam para birimidir; stok ve rezerve miktarlar ayrıdır, satılabilir stok toplamı değildir. Hücre içindeki listeler çok satırlıdır. Elektronik tablo uygulamasında UTF-8 olarak açın. Bu salt okunur rapor içe aktarma şablonu veya tam yedek değildir; ürünleri güncelleyemez veya geri yükleyemez. Yeni taslaklar için içe aktarma şablonunu kullanın. Diğer katalog meta verileri, dosyalar ve mağaza ayarları dahil değildir. Katalog değişiklikleri duraklatılmışken oluşturun; tek işlemde dondurulmuş bir yedek değildir.",
+  },
   importTemplateHelp: {
     en: "Both templates use your store's default currency. The sample is not your catalog: replace it with your own products, or delete it before adding rows. Keep the header row. Required: SKU, currency, price and stock, plus English and Arabic titles (or a Turkish source title). The English/Arabic format also requires a handle and option name/value. Descriptions, categories and collection are optional. Images are not imported: add them in the product editor after import. Prices are full currency amounts, for example 7.50 means seven and a half, not 750. Stock 0 creates an out-of-stock draft.",
     ar: "يستخدم النموذجان عملة متجرك الافتراضية. المثال ليس كتالوجك: استبدله بمنتجاتك أو احذفه قبل إضافة الصفوف، مع إبقاء صف العناوين. المطلوب: SKU والعملة والسعر والمخزون، وعنوانان بالإنجليزية والعربية (أو عنوان مصدر تركي). يتطلب النموذج الإنجليزي/العربي أيضاً معرّف رابط واسم الخيار وقيمته. الأوصاف والتصنيفات والمجموعة اختيارية. لا تُستورد الصور؛ أضفها في محرر المنتج بعد الاستيراد. الأسعار بوحدات العملة الكاملة؛ 7.50 تعني سبعة ونصف وليس 750. المخزون 0 ينشئ مسودة غير متوفرة.",

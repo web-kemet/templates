@@ -21,6 +21,8 @@ await mkdir(resolve(root, ".local"), { recursive: true });
 const temp = await mkdtemp(resolve(root, ".local/import-browser-"));
 let child, browser, reportBackend;
 let reportCalls = 0;
+let catalogMode = "ok",
+  catalogCalls = 0;
 const logs = [];
 try {
   await symlink(
@@ -32,6 +34,7 @@ try {
     await mkdir(resolve(temp, d), { recursive: true });
   for (const p of [
     "components/merchant-import.tsx",
+    "components/merchant-catalog-export.tsx",
     "components/merchant-analytics.tsx",
     "components/merchant-submit.tsx",
     "lib/import-actions.ts",
@@ -96,7 +99,38 @@ try {
     resolve(temp, "components/merchant-shell.tsx"),
     `export function MerchantShell({children,locale}:{children:React.ReactNode;locale:string;active:string}){return <main dir={locale==='ar'?'rtl':'ltr'}>{children}</main>}`,
   );
+  await mkdir(resolve(temp, "app/api/merchant/products/export"), {
+    recursive: true,
+  });
+  await copyFile(
+    resolve(root, "apps/dashboard/app/api/merchant/products/export/route.ts"),
+    resolve(temp, "app/api/merchant/products/export/route.ts"),
+  );
+  await mkdir(resolve(temp, "app/[locale]/catalog-guide"), { recursive: true });
+  await writeFile(
+    resolve(temp, "app/[locale]/catalog-guide/page.tsx"),
+    `import {MerchantCatalogExport} from '../../../components/merchant-catalog-export';export default async function Page({params}){const {locale}=await params;return <main dir={locale==='ar'?'rtl':'ltr'}><MerchantCatalogExport locale={locale}/></main>}`,
+  );
   reportBackend = createHttpServer(async (req, res) => {
+    if (req.url === "/admin/product-catalog-export") {
+      catalogCalls++;
+      assert.equal(req.headers.authorization, "Bearer synthetic-report-token");
+      if (catalogMode === "error") {
+        res.writeHead(422);
+        res.end();
+        return;
+      }
+      res.setHeader(
+        "Content-Type",
+        catalogMode === "wrong-type" ? "text/html" : "text/csv; charset=utf-8",
+      );
+      res.end(
+        catalogMode === "oversized"
+          ? "x".repeat(4 * 1024 * 1024 + 1)
+          : '\uFEFF"product_id","title"\r\n"prod_one","صابون Çilek"\r\n',
+      );
+      return;
+    }
     reportCalls++;
     assert.equal(req.headers.authorization, "Bearer synthetic-report-token");
     assert.ok(
@@ -157,7 +191,9 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) =>
+    errors.push({ message: e.message, stack: e.stack, url: page.url() }),
+  );
   for (const locale of ["en", "ar"]) {
     const url = `http://127.0.0.1:${port}/${locale}/products/import`;
     await page.goto(url);
@@ -267,7 +303,9 @@ try {
   assert.ok((await exported.text()).includes("10.25"));
   assert.equal(reportCalls, 1);
   for (const locale of ["en", "ar"]) {
-    await page.goto(reportUrl + `/${locale}/reports`);
+    await page.goto(reportUrl + `/${locale}/reports`, {
+      waitUntil: "networkidle",
+    });
     await expect(page.locator('form[method="get"]')).toBeVisible();
     await page.locator("[name=dataset]").selectOption("movements");
     await page.locator("[name=timezone]").fill("Europe/Istanbul");
@@ -386,6 +424,56 @@ try {
     p.getByRole("button", { name: "Cancel queued report", exact: true }),
   ).toBeVisible();
   await nojs.close();
+  for (const locale of ["en", "ar", "tr"]) {
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(reportUrl + `/${locale}/catalog-guide`, {
+        timeout: 60000,
+        waitUntil: "networkidle",
+      });
+      await expect(
+        page.locator('a[href="/api/merchant/products/export"]'),
+      ).toBeVisible();
+      await page.locator("summary").click();
+      await expect(page.locator("details[open]")).toBeVisible();
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        `${locale} ${width}px export guide overflow`,
+      );
+    }
+  }
+  const catalogUrl = reportUrl + "/api/merchant/products/export";
+  const anonymous = await browser.newContext();
+  assert.equal((await anonymous.request.get(catalogUrl)).status(), 401);
+  await anonymous.close();
+  const beforeCatalog = catalogCalls;
+  assert.equal(
+    (await page.request.get(catalogUrl + "?limit=1&limit=2")).status(),
+    400,
+  );
+  assert.equal(catalogCalls, beforeCatalog);
+  const catalogResponse = await page.request.get(catalogUrl);
+  assert.equal(catalogResponse.status(), 200);
+  assert.equal(catalogResponse.headers()["cache-control"], "private, no-store");
+  assert.equal(catalogResponse.headers()["x-content-type-options"], "nosniff");
+  assert.match(
+    catalogResponse.headers()["content-disposition"],
+    /product-catalog-report-v1.csv/,
+  );
+  assert.ok((await catalogResponse.text()).includes("صابون Çilek"));
+  for (const [mode, status] of [
+    ["error", 422],
+    ["wrong-type", 503],
+    ["oversized", 503],
+  ]) {
+    catalogMode = mode;
+    assert.equal((await page.request.get(catalogUrl)).status(), status);
+  }
+  console.log(
+    "PASS catalog export actual Next BFF: private authenticated UTF-8 download; anonymous, filters, upstream failure, unexpected content and oversized responses rejected. Synthetic upstream only.",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "PASS bulk import real component/actions with synthetic admin: EN/AR upload -> populated preview -> explicit confirmation, escaped text, 320–1440px/RTL/axe and no-JavaScript path. Not real login/deployment acceptance.",

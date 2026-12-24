@@ -1,3 +1,4 @@
+import { MerchantCatalogExport } from "./merchant-catalog-export";
 import { ProductTaxonomy } from "./merchant-taxonomy";
 import { message } from "@bubbles/locale/merchant-messages";
 import { ProductCommerceSetup } from "./product-commerce-setup";
@@ -88,6 +89,7 @@ export async function MerchantProducts({
         </a>
       </div>
       <ProductMessage locale={locale} query={query} />
+      <MerchantCatalogExport locale={locale} />
       <section className="m-panel">
         <form className="m-filters" method="get" action={`/${locale}/products`}>
           <label>

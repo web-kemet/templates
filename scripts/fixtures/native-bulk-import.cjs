@@ -186,6 +186,48 @@ exports.default = async function ({ container }) {
     assert.equal(Number(level.stocked_quantity), v.sku.endsWith("-S") ? 3 : 5);
     assert.equal(Number(level.reserved_quantity), 0);
   }
+  // Catalog export must resolve actual Medusa relations, not just mocked graph data.
+  const { exportProductCatalog } = require(
+    root + "/lib/product-catalog-export.js",
+  );
+  const beforeExport = await db("inventory_level")
+    .select("id", "stocked_quantity", "reserved_quantity")
+    .orderBy("id");
+  const catalogBytes = await exportProductCatalog(container);
+  const workbook = new (require("exceljs").Workbook)();
+  const catalogSheet = await workbook.csv.read(
+    require("node:stream").Readable.from([catalogBytes]),
+    { map: (value) => value },
+  );
+  const exported = [];
+  const headers = catalogSheet.getRow(1).values.slice(1);
+  catalogSheet.eachRow((row, index) => {
+    if (index > 1)
+      exported.push(
+        Object.fromEntries(
+          headers.map((key, c) => [
+            key,
+            String(row.getCell(c + 1).value ?? ""),
+          ]),
+        ),
+      );
+  });
+  const ours = exported.filter((row) => row.product_id === product.id);
+  assert.equal(ours.length, 2);
+  assert.equal(ours[0].title_en, "Synthetic soap");
+  assert.ok(ours.every((row) => row.prices.includes("USD: 7.5")));
+  assert.ok(ours.every((row) => row.options.includes("Size:")));
+  assert.ok(ours.every((row) => row.stock_levels.includes("reserved=0")));
+  assert.ok(ours.every((row) => row.categories.includes(category.id)));
+  assert.deepEqual(
+    await db("inventory_level")
+      .select("id", "stocked_quantity", "reserved_quantity")
+      .orderBy("id"),
+    beforeExport,
+  );
+  console.log(
+    "Native catalog CSV export PASS: actual variants/options/prices/categories/stock and no inventory writes",
+  );
   await service.confirmImport(
     container,
     actor,

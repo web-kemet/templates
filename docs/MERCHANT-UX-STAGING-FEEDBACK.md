@@ -171,3 +171,13 @@ later failure; invalid preview rows block confirmation before creation. Staging 
 failure, automatic tax setup/calculation and PDF/DOCX import remain unresolved.
 The user requires outstanding implementation/local checks to be closed before
 redeployment; do not propose an intermediate deploy. Overall remains about 61%.
+
+
+## Product-catalog export increment (source only)
+
+Added a distinct read-only catalog CSV download on Products, with localized
+EN/AR/TR explanation, 50-product/200-variant/4-MiB bounds, authenticated private
+BFF/backend, UTF-8/formula-safe serialization and explicit import/backup exclusions.
+See [catalog report contract](PRODUCT-CATALOG-EXPORT.md). Earlier statements above
+that catalog export is missing describe the initial audit and are superseded for
+source implementation, not for staging acceptance. Other agreed blockers remain.

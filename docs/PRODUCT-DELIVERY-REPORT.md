@@ -30,8 +30,10 @@ CSV audit increment: authenticated CSV/XLSX templates now use the configured sto
 currency instead of hardcoded USD/TRY; localized template instructions explain
 sample replacement, required fields and image limitations. Backend build, 12 import
 tests, dashboard typecheck, existing browser regression and disposable native
-PostgreSQL integration passed. Product-catalog export remains an implementation
-gap; accounting/reference/results downloads do not satisfy it. The reported staging
+PostgreSQL integration passed. A separate read-only
+[product-catalog CSV report](PRODUCT-CATALOG-EXPORT.md) is now implemented in source,
+with native relation and authenticated browser-download checks; no re-import/update
+or backup claim. Accounting/reference/results downloads remain distinct. The reported staging
 CSV failure is not yet root-caused. **No redeployment until the outstanding agreed
 implementation/local checks are resolved.** See [CSV audit](CSV-IMPORT-EXPORT-AUDIT.md).
 Tax setup/calculation and PDF/DOCX import are not completed by this increment.

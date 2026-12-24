@@ -57,20 +57,15 @@ for review and not automatically retried. Do not promise that runtime failures c
 never partially create a batch. Invalid preview rows block confirmation before any
 product creation. Existing result/status reporting must remain explicit about this.
 
-### Product-catalog export — open implementation gap
+### Product-catalog export — implemented in the subsequent source increment
 
-The reviewed merchant interface has import templates, category/currency reference
-CSV, per-import result CSV, and accounting/payment report exports. These are **not
-product-catalog export**. No complete merchant catalog export/reimport contract was
-found in the reviewed application routes/UI. Do not label export complete on the
-basis of these other downloads or Medusa's generic admin capabilities.
-
-Before implementing catalog export, explicitly preserve native prices, variants,
-initial-stock semantics, multilingual source metadata and category/collection
-references. Existing handles/SKUs must still be rejected by create-only import;
-export cannot be advertised as an update/restore mechanism. Any omitted or
-unsupported fields (images, multiple options/currencies, reserved stock) must be
-clearly disclosed, never silently flattened into a supposedly lossless file.
+The initial audit found import templates, category/currency reference CSV,
+per-import results and accounting/payment reports—but no merchant catalog export.
+A distinct read-only catalog report is now implemented; see
+[contract and limits](PRODUCT-CATALOG-EXPORT.md). It retains native variant options,
+all stored price records/conditions, image links, supplied translations, references
+and separate stock/reservation quantities. It is deliberately not re-importable,
+a product updater or a full backup. No staging deployment/acceptance is claimed.
 
 ## Verification for this source increment
 
@@ -88,7 +83,8 @@ clearly disclosed, never silently flattened into a supposedly lossless file.
 
 ## Still open before redeployment
 
-1. Product-catalog export implementation and explicit compatibility/limits.
+1. Product-catalog report source implemented and locally checked; deployed
+   acceptance remains pending. It does not add bulk updates or catalog restoration.
 2. Root cause of reported staging CSV download failure. Local tests cannot prove
    the deployed route/auth/release behavior; no staging changes made in this pass.
 3. Automatic market-based tax setup and verified checkout/refund calculations.

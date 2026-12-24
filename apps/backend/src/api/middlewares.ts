@@ -108,6 +108,11 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "4kb" },
     },
     {
+      matcher: "/admin/product-catalog-export",
+      method: "GET",
+      middlewares: [authenticate("user", ["bearer", "session"])],
+    },
+    {
       matcher: "/admin/product-imports",
       method: "POST",
       bodyParser: { sizeLimit: "360kb" },
