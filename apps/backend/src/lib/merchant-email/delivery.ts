@@ -1,3 +1,4 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
 import { sendConfidentialNotification } from "../send-rendered-email";
 import { merchantEmailConfiguration } from "./configuration";
 export type MerchantMailKind = "reset" | "verify";
@@ -55,11 +56,12 @@ export async function sendMerchantMail(
   kind: MerchantMailKind,
   token: string,
   locale: string,
+  scope?: MedusaContainer,
 ) {
   const config = merchantEmailConfiguration();
   const message = merchantMail(kind, token, locale, config.origin);
   try {
-    await sendConfidentialNotification(to, message);
+    await sendConfidentialNotification(to, message, scope);
   } catch {
     throw Error("Merchant email delivery unavailable");
   }

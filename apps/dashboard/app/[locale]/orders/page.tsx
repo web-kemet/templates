@@ -1,3 +1,4 @@
+import { EmailDeliveryMonitor } from "../../../components/email-delivery-monitor";
 import { message } from "@bubbles/locale/merchant-messages";
 import { OrderEmailStatus } from "../../../components/order-email-status";
 import { randomBytes } from "node:crypto";
@@ -92,6 +93,7 @@ export default async function Page({
         </a>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
+        <EmailDeliveryMonitor locale={locale} />
         <h2 className="text-xl font-semibold">{message(locale, "m0607")}</h2>
         <p role="note">{message(locale, "m0608")}</p>
         <p>{message(locale, "m0609")}</p>

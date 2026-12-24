@@ -1,3 +1,4 @@
+import { assertRecipientAllowed } from "./email-monitoring/service";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
@@ -143,6 +144,7 @@ export async function dispatchLifecycleEmail(scope: MedusaContainer) {
   });
   if (!claim) return { state: "idle" };
   try {
+    await assertRecipientAllowed(scope, claim.payload.to);
     const notice = await scope
       .resolve(Modules.NOTIFICATION)
       .createNotifications({

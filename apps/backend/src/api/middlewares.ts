@@ -21,6 +21,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/integrations/brevo/events",
+      method: "POST",
+      bodyParser: { sizeLimit: "64kb" },
+    },
+    {
       matcher: "/admin/policy-documents/extract",
       method: "POST",
       bodyParser: { sizeLimit: "3mb" },

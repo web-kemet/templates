@@ -9,6 +9,7 @@ import { merchantMail } from "../lib/merchant-email/delivery";
 import { sendConfidentialNotification } from "../lib/send-rendered-email";
 export default async function customerAuthEmail({
   event,
+  container,
 }: SubscriberArgs<MailEnvelope>) {
   const config = customerEmailConfiguration(),
     mail = openMerchantMail(event.data, config);
@@ -16,6 +17,7 @@ export default async function customerAuthEmail({
   await sendConfidentialNotification(
     mail.email,
     merchantMail(mail.kind, mail.token, mail.locale, config.origin, "account/"),
+    container,
   );
 }
 export const config: SubscriberConfig = {

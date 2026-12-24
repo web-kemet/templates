@@ -1,3 +1,4 @@
+import { assertRecipientAllowed } from "./email-monitoring/service";
 import type {
   MedusaContainer,
   INotificationModuleService,
@@ -44,6 +45,7 @@ export async function sendOrderNotification(
     | "refund-result-v1" = "paid-receipt-v1",
 ) {
   try {
+    await assertRecipientAllowed(scope, to);
     const result = await scope
       .resolve<INotificationModuleService>(Modules.NOTIFICATION)
       .createNotifications({
@@ -72,7 +74,9 @@ export async function sendOrderNotification(
 export async function sendConfidentialNotification(
   to: string,
   message: RenderedEmail,
+  scope?: MedusaContainer,
 ) {
+  await assertRecipientAllowed(scope, to);
   const config = emailProviderConfiguration();
   const options = { apiKey: config.key, from: config.from };
   const logger = {

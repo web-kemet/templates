@@ -79,14 +79,14 @@ accepted sandbox behavior and a bounded provider/market contract first. Do not
 implement it by flipping booleans, renaming “test” to “live”, or removing guards.
 Live-money activation still requires the user's separate approval.
 
-### P3 — notification delivery-event monitoring
+### P3 — notification delivery-event monitoring — now implemented locally
 
-Existing durable delivery attempts and unknown-send recovery already work locally.
-The master checklist still records inbound bounce/suppression monitoring as absent;
-this source audit found lifecycle/auth senders/jobs but no corresponding delivery-
-event ingestion route in `apps/backend/src/api`. That is an actual monitoring gap,
-not missing order notification generation. Define the Brevo event/retention scope
-before adding ingestion; do not promise that a provider acceptance equals inbox receipt.
+The follow-up source slice implements authenticated bounded Brevo event intake,
+durable recipient suppressions, guarded auth/order/lifecycle sends, a localized
+merchant monitor and retention. See [EMAIL-DELIVERY-MONITORING.md](EMAIL-DELIVERY-MONITORING.md)
+for the exact contract and evidence. The historical absence finding above has been
+resolved in source; do not schedule it again. Actual provider webhook/HTTPS and
+operator activation acceptance remain, with defaults off and no staging writes.
 
 ### Conditional / launch-contract gaps — not automatic new scope
 
@@ -138,8 +138,8 @@ before adding ingestion; do not promise that a provider acceptance equals inbox 
 Do **not** schedule another broad “finish checkout” slice. The next specific local
 engineering slice is **P1: package the existing isolated-staging payment/order paths
 safely**. Then execute the connected acceptance gates when their prerequisites and
-standing no-midway-redeployment restriction permit. P2/P3 and conditional items
-must remain explicit; shipping is not merely “run some tests”.
+standing no-midway-redeployment restriction permit. P2 and conditional items
+must remain explicit; P3 is now source-complete with rollout acceptance separate; shipping is not merely “run some tests”.
 
 This reconciliation does not declare every source branch correct, estimate new
 hours, prove an integration works or change overall completion. Overall remains
