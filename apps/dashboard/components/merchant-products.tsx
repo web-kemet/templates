@@ -1,3 +1,8 @@
+import {
+  MerchantListFeedback,
+  MerchantListRange,
+} from "./merchant-list-feedback";
+import { productDisplayTitle } from "../lib/product-display-title";
 import { MerchantCatalogExport } from "./merchant-catalog-export";
 import { ProductTaxonomy } from "./merchant-taxonomy";
 import { message } from "@bubbles/locale/merchant-messages";
@@ -116,80 +121,98 @@ export async function MerchantProducts({
         </form>
         <p className="m-help">{message(locale, "m0356")}</p>
         {!result ? (
-          <p role="alert">{message(locale, "m0357")}</p>
+          <MerchantListFeedback
+            locale={locale}
+            kind="error"
+            resource="products"
+            href={url(page)}
+          />
         ) : (
           <>
             <p className="m-count">
               {new Intl.NumberFormat(locale).format(result.count)}{" "}
               {message(locale, "m0358")}
             </p>
-            <div
-              className="m-table-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label={message(locale, "m0359")}
-            >
-              <table>
-                <thead>
-                  <tr>
-                    {(
-                      [
-                        "column0",
-                        "column1",
-                        "column2",
-                        "column3",
-                        "column4",
-                      ] as const
-                    )
-                      .map((key) => message(locale, key))
-                      .map((t) => (
-                        <th key={t} scope="col">
-                          {t}
-                        </th>
-                      ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.products.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        {String(
-                          (ar ? p.metadata?.title_ar : p.metadata?.title_en) ||
-                            p.title,
-                        )}
-                      </td>
-                      <td>
-                        <bdi dir="ltr">{p.handle}</bdi>
-                      </td>
-                      <td>
-                        {statusText(p.status, locale)}
-                        {p.metadata?.bubbles_catalog_withdrawn === true && (
-                          <small className="m-help">
-                            {" "}
-                            · {message(locale, "m0360")}
-                          </small>
-                        )}
-                      </td>
-                      <td>
-                        {new Intl.NumberFormat(locale).format(
-                          p.variants?.length || 0,
-                        )}
-                      </td>
-                      <td>
-                        <a
-                          className="m-text-link"
-                          href={`/${locale}/products/${p.id}`}
-                        >
-                          {message(locale, "m0361")}
-                          <span className="sr-only"> {p.title}</span>
-                        </a>
-                      </td>
+            <MerchantListRange
+              locale={locale}
+              offset={(page - 1) * 20}
+              count={result.count}
+              size={result.products.length}
+            />
+            {result.products.length > 0 && (
+              <div
+                className="m-table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label={message(locale, "m0359")}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      {(
+                        [
+                          "column0",
+                          "column1",
+                          "column2",
+                          "column3",
+                          "column4",
+                        ] as const
+                      )
+                        .map((key) => message(locale, key))
+                        .map((t) => (
+                          <th key={t} scope="col">
+                            {t}
+                          </th>
+                        ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!result.products.length && <p>{message(locale, "m0362")}</p>}
+                  </thead>
+                  <tbody>
+                    {result.products.map((p) => (
+                      <tr key={p.id}>
+                        <td>{productDisplayTitle(p, locale)}</td>
+                        <td>
+                          <bdi dir="ltr">{p.handle}</bdi>
+                        </td>
+                        <td>
+                          {statusText(p.status, locale)}
+                          {p.metadata?.bubbles_catalog_withdrawn === true && (
+                            <small className="m-help">
+                              {" "}
+                              · {message(locale, "m0360")}
+                            </small>
+                          )}
+                        </td>
+                        <td>
+                          {new Intl.NumberFormat(locale).format(
+                            p.variants?.length || 0,
+                          )}
+                        </td>
+                        <td>
+                          <a
+                            className="m-text-link"
+                            href={`/${locale}/products/${p.id}`}
+                          >
+                            {message(locale, "m0361")}
+                            <span className="sr-only">
+                              {" "}
+                              {productDisplayTitle(p, locale)}
+                            </span>
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!result.products.length && (
+              <MerchantListFeedback
+                locale={locale}
+                resource="products"
+                kind={page > 1 ? "page" : q || status ? "filtered" : "empty"}
+                href={page > 1 ? url(1) : `/${locale}/products`}
+              />
+            )}
             <nav className="m-pagination" aria-label={message(locale, "m0363")}>
               {page > 1 && (
                 <a href={url(page - 1)}>{message(locale, "m0154")}</a>

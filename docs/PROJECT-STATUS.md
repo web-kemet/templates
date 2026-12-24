@@ -20,3 +20,5 @@ Local implementation details and planned, not-yet-authorized rollout: [preservat
 [Local cold restore rehearsal](LOCAL-RESTORE-REHEARSAL.md) now passes for disposable DB/media/keyring data, migration rerun, preservation upgrade and database restart. This is not target/off-host/worker replay acceptance; no deployment or progress-score change.
 
 [Merchant setup/shared-navigation polish](MERCHANT-SETUP-POLISH.md) now passes locally, including EN/AR/TR refresh/failure states and production browser coverage. This is a bounded UI correction, not a whole-product screen-by-screen sign-off. F04 remains open; no deployment or score change.
+
+[Product/customer list polish](MERCHANT-LIST-POLISH.md) now passes local build/browser checks: actionable empty/filter/page/load states, preserved filters and corrected Turkish product-title display. No backend/account-rule or deployment change; whole-product acceptance remains open.

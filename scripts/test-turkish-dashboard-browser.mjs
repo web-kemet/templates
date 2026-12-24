@@ -373,6 +373,7 @@ try {
       position.y >= 0 && position.y + position.height <= 600,
       "last sidebar action scrolls into view",
     );
+    await expect(page).toHaveTitle(/\S/); // Wait for metadata streamed after router.refresh.
     const accessibility = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
@@ -400,6 +401,95 @@ try {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   console.log(
     "PASS setup refresh/failure recovery, strict status evidence, shared brand-read outage fallback and scrollable navigation in EN/AR/TR; synthetic admin only",
+  );
+  // Actual list routes: distinct empty/search/page/load states and encoded filter recovery.
+  for (const locale of ["en", "ar", "tr"]) {
+    for (const resource of ["products", "customers"]) {
+      const filter = resource === "products" ? "status=draft" : "account=guest";
+      const query = "q=" + encodeURIComponent("Çağrı & soap") + "&" + filter;
+      await context.addCookies([
+        { name: "fixture-list-case", value: "empty", url: origin },
+      ]);
+      await page.goto(`${origin}/${locale}/${resource}?${query}`);
+      await expect(page.locator('[data-list-state="filtered"]')).toBeVisible();
+      await page.locator('[data-list-state="filtered"] a').click();
+      await expect(page).toHaveURL(`${origin}/${locale}/${resource}`);
+      await expect(page.locator('[data-list-state="empty"]')).toBeVisible();
+      assert.equal(await page.locator("main tbody tr").count(), 0);
+      await context.addCookies([
+        { name: "fixture-list-case", value: "paging", url: origin },
+      ]);
+      await page.goto(`${origin}/${locale}/${resource}?${query}`);
+      const nav = page.locator("main nav.m-pagination");
+      const nextHref = await nav.locator("a").last().getAttribute("href");
+      const next = new URL(nextHref, origin);
+      assert.equal(next.searchParams.get("q"), "Çağrı & soap");
+      assert.equal(
+        next.searchParams.get(resource === "products" ? "status" : "account"),
+        resource === "products" ? "draft" : "guest",
+      );
+      await nav.locator("a").last().click();
+      await expect(page.locator("main table tbody tr")).toHaveCount(
+        resource === "products" ? 20 : 25,
+      );
+      await expect(page.locator("[data-list-range]")).toBeVisible();
+      await page.goto(
+        `${origin}/${locale}/${resource}?${query}&${resource === "products" ? "p=999" : "offset=10000"}`,
+      );
+      await expect(page.locator('[data-list-state="page"]')).toBeVisible();
+      const firstHref = await page
+        .locator('[data-list-state="page"] a')
+        .getAttribute("href");
+      assert.equal(
+        new URL(firstHref, origin).searchParams.get("q"),
+        "Çağrı & soap",
+      );
+      await page.locator('[data-list-state="page"] a').click();
+      await expect(page.locator("main table tbody tr")).toHaveCount(
+        resource === "products" ? 20 : 25,
+      );
+      await context.addCookies([
+        { name: "fixture-fail", value: "1", url: origin },
+      ]);
+      await page.reload();
+      await expect(page.locator('[data-list-state="error"]')).toBeVisible();
+      await context.clearCookies({ name: "fixture-fail" });
+      await page.locator('[data-list-state="error"] a').click();
+      await expect(page.locator("main table tbody tr")).toHaveCount(
+        resource === "products" ? 20 : 25,
+      );
+      assert.equal(new URL(page.url()).searchParams.get("q"), "Çağrı & soap");
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          true,
+          `${resource} ${locale} ${width}`,
+        );
+      }
+      await expect(page).toHaveTitle(/\S/);
+      const listAxe = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      assert.deepEqual(
+        listAxe.violations.map((v) => v.id),
+        [],
+        `${resource} ${locale} list axe`,
+      );
+      await context.clearCookies({ name: "fixture-list-case" });
+    }
+  }
+  await page.goto(origin + "/tr/products");
+  await expect(page.locator("main table")).toContainText(
+    "Çilek sabunu ıİşğçöü",
+  );
+  await expect(page.locator("main table")).not.toContainText(
+    "Merchant English title",
+  );
+  console.log(
+    "PASS product/customer empty/filter/page/load recovery, encoded pagination and Turkish product source; EN/AR/TR actual routes with synthetic reads",
   );
   // Real taxonomy server actions against stateful synthetic native-shaped records.
   await page.goto(origin + "/tr/taxonomy");
@@ -870,6 +960,15 @@ try {
     locale: "tr-TR",
   });
   const p = await nojs.newPage();
+  await nojs.addCookies([
+    { name: "fixture-list-case", value: "empty", url: origin },
+  ]);
+  await p.goto(origin + "/tr/customers?q=missing&account=guest");
+  await p.locator('[data-list-state="filtered"] a').click();
+  await expect(p).toHaveURL(origin + "/tr/customers");
+  await expect(p.locator('[data-list-state="empty"]')).toBeVisible();
+  await nojs.clearCookies({ name: "fixture-list-case" });
+
   await p.goto(origin + "/tr/customers");
   await p.locator("[name=q]").fill("Çağrı");
   await p.getByRole("button", { name: "Ara", exact: true }).click();

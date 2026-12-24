@@ -590,7 +590,23 @@ async function read(path: string, body?: any): Promise<any> {
         ink: "#123C42",
       },
     };
-  if (p === "/products") return { products: [product], count: 1 };
+  if (p === "/products") {
+    const scenario = (await cookies()).get("fixture-list-case")?.value;
+    const count = scenario === "empty" ? 0 : scenario === "paging" ? 45 : 1,
+      offset = Number(u.searchParams.get("offset") || 0);
+    return {
+      products:
+        offset >= count
+          ? []
+          : scenario === "paging"
+            ? Array.from({ length: Math.min(20, count - offset) }, (_, i) => ({
+                ...product,
+                id: i === 0 ? "prod_fixture" : `prod_fixture${offset + i}`,
+              }))
+            : [product],
+      count,
+    };
+  }
   if (p === "/products/prod_fixture") return { product };
   if (p.endsWith("/commerce-setup"))
     return {
@@ -824,14 +840,30 @@ async function read(path: string, body?: any): Promise<any> {
           ],
           count: 1,
         };
-  if (p === "/merchant-customers")
+  if (p === "/merchant-customers") {
+    const scenario = (await cookies()).get("fixture-list-case")?.value;
+    const count = scenario === "empty" ? 0 : scenario === "paging" ? 60 : 1,
+      offset = Number(u.searchParams.get("offset") || 0);
     return {
-      customers: [customer],
-      count: 1,
-      offset: 0,
+      customers:
+        offset >= count
+          ? []
+          : scenario === "paging"
+            ? Array.from({ length: Math.min(25, count - offset) }, (_, i) => ({
+                ...customer,
+                id: i === 0 ? "cus_fixture" : `cus_fixture${offset + i}`,
+              }))
+            : [customer],
+      count,
+      offset,
       limit: 25,
-      filters: { q: "", account: "all", offset: 0 },
+      filters: {
+        q: u.searchParams.get("q") || "",
+        account: u.searchParams.get("account") || "all",
+        offset,
+      },
     };
+  }
   if (p === "/merchant-customers/cus_fixture")
     return {
       customer,

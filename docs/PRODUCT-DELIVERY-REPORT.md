@@ -54,6 +54,8 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Merchant UI follow-up:** [setup/shared-navigation polish](MERCHANT-SETUP-POLISH.md) is locally complete: discoverable setup, localized refresh and failure recovery, strict configuration-evidence states, brand-read outage fallback without bypassing auth, scrollable short-screen sidebar and semantic mobile destination links. Dashboard production build, shared UI typecheck and the existing 40-route production browser suite pass (synthetic admin adapter). This is not whole-product UI acceptance; F04 and the overall 63.5-point score remain unchanged.
 
+**Product/customer list follow-up:** [list recovery and localization polish](MERCHANT-LIST-POLISH.md) now passes locally: distinct empty/filter/page/read-error states, actionable reset/retry, filter-preserving pagination, localized ranges, keyboard table access and separate Turkish product-title display. Production build and the existing 40-route browser suite with added EN/AR/TR/no-JavaScript list cases pass using a synthetic admin adapter. No backend mutation, email-change permission, target rollout or whole-product F04 sign-off; the planning score remains unchanged.
+
 ## 1. Executive assessment
 
 **A substantial integrated commerce application exists. A turnkey,

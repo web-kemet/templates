@@ -1,3 +1,7 @@
+import {
+  MerchantListFeedback,
+  MerchantListRange,
+} from "./merchant-list-feedback";
 import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantShell } from "./merchant-shell";
 import type {
@@ -40,8 +44,10 @@ export function MerchantCustomerDirectory({
   const ar = locale === "ar";
   const href = (offset: number) => {
     const q = new URLSearchParams({ offset: String(offset) });
-    if (data?.filters.q) q.set("q", data.filters.q);
-    if (data?.filters.account) q.set("account", data.filters.account);
+    const filters = data?.filters || query;
+    if (filters.q) q.set("q", filters.q.slice(0, 80));
+    if (["registered", "guest"].includes(filters.account || ""))
+      q.set("account", filters.account!);
     return `/${locale}/customers?${q}`;
   };
   return (
@@ -78,19 +84,53 @@ export function MerchantCustomerDirectory({
           <button type="submit" className="m-button">
             {message(locale, "m0144")}
           </button>
+          <a href={`/${locale}/customers`} className="m-text-link">
+            {locale === "ar"
+              ? "مسح التصفية"
+              : locale === "tr"
+                ? "Filtreleri temizle"
+                : "Clear filters"}
+          </a>
         </form>
         {!data ? (
-          <p role="alert">{message(locale, "m0145")}</p>
+          <MerchantListFeedback
+            locale={locale}
+            kind="error"
+            resource="customers"
+            href={href(0)}
+          />
         ) : (
           <>
             <p>
               {message(locale, "m0146")}{" "}
               {new Intl.NumberFormat(locale).format(data.count)}
             </p>
+            <MerchantListRange
+              locale={locale}
+              offset={data.offset}
+              count={data.count}
+              size={data.customers.length}
+            />
             {data.customers.length === 0 ? (
-              <p>{message(locale, "m0147")}</p>
+              <MerchantListFeedback
+                locale={locale}
+                resource="customers"
+                kind={
+                  data.offset > 0
+                    ? "page"
+                    : data.filters.q || data.filters.account !== "all"
+                      ? "filtered"
+                      : "empty"
+                }
+                href={data.offset > 0 ? href(0) : `/${locale}/customers`}
+              />
             ) : (
-              <div className="m-table-scroll">
+              <div
+                className="m-table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label={message(locale, "m0148")}
+              >
                 <table className="m-table">
                   <caption>{message(locale, "m0148")}</caption>
                   <thead>
@@ -135,7 +175,7 @@ export function MerchantCustomerDirectory({
                 </table>
               </div>
             )}
-            <nav aria-label={message(locale, "m0153")}>
+            <nav className="m-pagination" aria-label={message(locale, "m0153")}>
               {data.offset > 0 && (
                 <a href={href(Math.max(0, data.offset - data.limit))}>
                   {message(locale, "m0154")}
