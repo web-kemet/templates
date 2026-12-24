@@ -34,28 +34,23 @@ payment implementation does not mean live activation or provider acceptance exis
 
 ## Concrete remaining development / packaging
 
-### P1 — safe deployment wiring for the existing payment/order slices
+### P1 — staging wiring — fresh-only local package now implemented
 
-**Confirmed gap:** `deploy/compose.yaml` omits native/merchant checkout configuration
-and forces paid-order/shipment/native-receipt/refund email and payment inbox flags
-off. `deploy/compose.cloudpanel.yaml` extends that same recipe. Current files do not
-provide a checked-in supported opt-in installation of the already-built conventional
-merchant test checkout and associated order-operation/receipt path.
+The original gap was the absence of supported conventional merchant checkout/order
+wiring in the default Compose recipe. That recipe intentionally remains payment-off.
+The follow-up adds an optional CloudPanel-only disabled-by-default overlay, strict
+operator preflight/command wrapper, an atomic fresh native-schema guard installer,
+and read-only installation verification before app startup. It reuses existing
+checkout/order paths, not another purchase UI. See
+[CONVENTIONAL-CHECKOUT-STAGING-PACKAGE.md](CONVENTIONAL-CHECKOUT-STAGING-PACKAGE.md).
 
-**Next local deliverable:** a bounded, disabled-by-default isolated-staging
-configuration/profile for the existing paths, with matching backend/storefront
-settings, trusted-origin/edge requirements, explicit native installation commands,
-worker ownership/cutoffs and configuration validation. Include rollback/disable
-instructions that preserve outstanding payments and original account evidence.
-Reuse the existing CloudPanel topology; do not replace host Nginx/Caddy or disturb
-other sites. Use the existing prepaid VPS/local persistent media option; do not
-introduce a paid service.
-
-This is configuration/installation engineering, **not a new purchase flow**. It
-must not automatically turn on payments, run installers, migrate a target database,
-open a public endpoint, send email, use real credentials or change a source release
-gate. Real provider onboarding/webhooks remain separate. Validate the deployment
-configuration locally before any future authorized rollout.
+Local backend build, focused policy/CLI/configuration checks, actual fresh native
+migration/install/rollback/refusal checks and the normal full native workflow suite
+pass. This is **not** actual Docker Compose/runtime, edge, provider or browser-paid
+acceptance. It does not deploy, turn on live payments, enable crypto or change source
+release gates. Existing cart/order/payment history is explicitly rejected by the
+fresh installer; preservation-safe upgrades for the current staging database still
+need an inspected path. Never reset that database to make fresh installation pass.
 
 ### Provider-specific webhook onboarding (confirmed code gap)
 
@@ -135,9 +130,9 @@ operator activation acceptance remain, with defaults off and no staging writes.
 
 ## Decision from this audit
 
-Do **not** schedule another broad “finish checkout” slice. The next specific local
-engineering slice is **P1: package the existing isolated-staging payment/order paths
-safely**. Then execute the connected acceptance gates when their prerequisites and
+Do **not** schedule another broad “finish checkout” slice. The fresh-only **P1 package is now implemented locally**; do not rebuild it.
+The provider-specific onboarding/live-admission gaps and a preservation-safe
+existing-history upgrade remain explicit. Execute connected acceptance only when prerequisites and
 standing no-midway-redeployment restriction permit. P2 and conditional items
 must remain explicit; P3 is now source-complete with rollout acceptance separate; shipping is not merely “run some tests”.
 

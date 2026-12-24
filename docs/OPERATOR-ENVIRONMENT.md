@@ -4,18 +4,18 @@ The root [`.env.example`](../.env.example) answers **what you, as the software d
 
 ## Which file to use
 
-| Execution path | Private configuration file | Example |
-|---|---|---|
-| Full-stack HTTPS Compose candidate | `deploy/.env` | Root `.env.example` or identical `deploy/.env.example` |
-| CloudPanel/shared Nginx Compose candidate | `deploy/.env` | Same example; optional `CLOUDPANEL_*_PORT` settings |
-| Backend running directly on the host | `apps/backend/.env` | `apps/backend/.env.example` |
-| Dashboard running directly on the host | `apps/dashboard/.env.local` | `apps/dashboard/.env.example` |
-| Storefront running directly on the host | `apps/storefront/.env.local` | `apps/storefront/.env.example` |
+| Execution path                            | Private configuration file   | Example                                                |
+| ----------------------------------------- | ---------------------------- | ------------------------------------------------------ |
+| Full-stack HTTPS Compose candidate        | `deploy/.env`                | `deploy/.env.example` (authoritative Compose template) |
+| CloudPanel/shared Nginx Compose candidate | `deploy/.env`                | Same example; optional `CLOUDPANEL_*_PORT` settings    |
+| Backend running directly on the host      | `apps/backend/.env`          | `apps/backend/.env.example`                            |
+| Dashboard running directly on the host    | `apps/dashboard/.env.local`  | `apps/dashboard/.env.example`                          |
+| Storefront running directly on the host   | `apps/storefront/.env.local` | `apps/storefront/.env.example`                         |
 
 From a new checkout, if `deploy/.env` does not already exist:
 
 ```sh
-cp .env.example deploy/.env
+cp deploy/.env.example deploy/.env
 chmod 600 deploy/.env
 ```
 
@@ -25,7 +25,7 @@ Use `scripts/compose-cloudpanel.sh` for the [CloudPanel topology](CLOUDPANEL-STA
 it reads the same private file, without starting Caddy. Do not combine the two entrypoints.
 
 The template's active keys are referenced by `deploy/compose.yaml` or the optional
-`deploy/compose.cloudpanel.yaml` topology. Backend-only payment example names are comments, deliberately not presented as functioning Compose inputs. No real secret files were read or generated to produce this template.
+`deploy/compose.cloudpanel.yaml` topology. Backend-native provider example names remain comments, not functioning default Compose inputs. The optional fresh-only conventional checkout package has its own validated overlay/settings; see [CONVENTIONAL-CHECKOUT-STAGING-PACKAGE.md](CONVENTIONAL-CHECKOUT-STAGING-PACKAGE.md). No real secret files were read or generated to produce this template.
 
 ## What you need as the developer/operator
 
@@ -41,14 +41,14 @@ Not every optional section is needed just to start inspecting the application. E
 
 ## Developer-owned services versus merchant-owned services
 
-| Item | Normal ownership | Where it is configured |
-|---|---|---|
-| Hosting, database, cache, object storage, encryption and bridge keys | You/operator | Deployment secrets/env |
-| Platform verification/recovery sender and Brevo API key | You/operator, or an isolated client-managed service account | Backend deployment configuration; bridge/origin also reach dashboard |
-| Merchant login/password | Merchant; provisioned securely by operator | Authentication system, **not** a shared env login |
-| Stripe, iyzico, Moyasar, NOWPayments payment account credentials | Each merchant's own account | Supported encrypted merchant credential setup; original account pinned to transactions |
-| Your developer payment sandbox credentials | You, for integration work only | Supported sandbox setup; native reference-path examples are backend-only |
-| Apple Pay or other gateway-supported wallets | Gateway/merchant eligibility plus required domain verification | Respective provider/account setup; no universal Apple Pay API key in this app |
+| Item                                                                 | Normal ownership                                               | Where it is configured                                                                 |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Hosting, database, cache, object storage, encryption and bridge keys | You/operator                                                   | Deployment secrets/env                                                                 |
+| Platform verification/recovery sender and Brevo API key              | You/operator, or an isolated client-managed service account    | Backend deployment configuration; bridge/origin also reach dashboard                   |
+| Merchant login/password                                              | Merchant; provisioned securely by operator                     | Authentication system, **not** a shared env login                                      |
+| Stripe, iyzico, Moyasar, NOWPayments payment account credentials     | Each merchant's own account                                    | Supported encrypted merchant credential setup; original account pinned to transactions |
+| Your developer payment sandbox credentials                           | You, for integration work only                                 | Supported sandbox setup; native reference-path examples are backend-only               |
+| Apple Pay or other gateway-supported wallets                         | Gateway/merchant eligibility plus required domain verification | Respective provider/account setup; no universal Apple Pay API key in this app          |
 
 A software developer account is not a substitute merchant payment account. Do not collect client payments into a shared developer gateway account. Merchant gateway enable/disable controls still need the underlying installation wiring, supported mode, verified credentials and provider eligibility. Secrets never belong in frontend public environment variables.
 
@@ -56,8 +56,8 @@ A software developer account is not a substitute merchant payment account. Do no
 
 - **Compose inputs work for:** hostnames/TLS, PostgreSQL/Redis, application secrets, S3-compatible media, Store API key, auth verification/recovery email configuration and draft merchant-credential vault/probe settings.
 - **Auth email is configurable, not automatically activated:** migrations/security rollout, Redis, trusted HTTPS dashboard origin, matching bridge secret, provider sender/DNS and actual inbox acceptance are required. Only then enable the auth security/email flags. Keep the security rollout flag on if delivery is subsequently paused.
-- **Order email is not wired for activation in this Compose recipe:** receipt, shipment and full-refund/cancellation email flags are explicitly false in `deploy/compose.yaml`. Adding `ORDER_EMAIL_ENABLED=true` to `deploy/.env` alone has no effect. Customer lifecycle notification coverage is also unfinished.
-- **Payments and new order-operation activation are not turnkey in this recipe:** current merchant checkout, return/refund guard installation and provider paths are isolated-staging-only. Relevant code/configuration exists, but the Compose recipe does not forward their activation settings. Extra env lines cannot override literal Compose values or closed source/runtime gates. See [regional partial refunds](REGIONAL-PARTIAL-REFUNDS.md), [payment execution](PARTIAL-REFUND-EXECUTION.md) and the per-app examples for current technical scope.
+- **Order email is not wired for activation in this Compose recipe:** receipt, shipment and full-refund/cancellation email flags are explicitly false in `deploy/compose.yaml`. Adding `ORDER_EMAIL_ENABLED=true` to `deploy/.env` alone has no effect. Unified customer lifecycle notices have their own configurable wiring, and Brevo event monitoring/suppression now exists locally. The optional checkout overlay separately wires paired native paid-order receipt settings, disabled by default; actual inbox/event/worker acceptance remains.
+- **Payments and new order-operation activation are not turnkey in this recipe:** current merchant checkout, return/refund guard installation and provider paths are isolated-staging-only. The default recipe does not forward their activation settings. The new optional CloudPanel conventional-checkout overlay forwards matching backend/storefront settings and supplies an atomic fresh-only installer plus read-only guard verifier. Its validated wrapper checks installation before application startup; existing-history upgrades and actual Docker/edge/provider acceptance remain open. Extra env lines cannot override literal Compose values or closed source/runtime gates. See [regional partial refunds](REGIONAL-PARTIAL-REFUNDS.md), [payment execution](PARTIAL-REFUND-EXECUTION.md) and the per-app examples for current technical scope.
 - **No fake integrations:** variables historically listed in the backend example for other integrations do not establish completed support. Do not acquire extra Tabby/Tamara/PayTR accounts merely because a placeholder name exists. Fiscal/ZATCA compliance is not activated by an environment value.
 
 These gaps are product/deployment work to finish—not tasks for you to solve by guessing missing keys or running a growing set of internal fixture scripts. Real provider integration verification belongs on the connected staging product. Live activation needs reviewed implementation and release acceptance, not a bulk switch of test keys to live keys.
