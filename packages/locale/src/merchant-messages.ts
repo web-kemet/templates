@@ -4009,9 +4009,9 @@ export const merchantMessages = {
     tr: "Geçersiz yapılandırma — dağıtım incelemesi gerekli",
   },
   m0754: {
-    en: "Native Medusa registration scaffold — checkout integration and verification pending.",
-    ar: "تهيئة أولية عبر Medusa — تكامل إتمام الشراء والتحقق لم يكتملَا.",
-    tr: "Yerel Medusa kayıt iskeleti — ödeme entegrasyonu ve doğrulama bekliyor.",
+    en: "Payment setup is incomplete. Checkout remains unavailable until setup and verification are complete.",
+    ar: "إعداد الدفع غير مكتمل. يظل الدفع غير متاح حتى اكتمال الإعداد والتحقق.",
+    tr: "Ödeme kurulumu tamamlanmadı. Kurulum ve doğrulama tamamlanana kadar ödeme kullanılamaz.",
   },
   m0755: {
     en: "Development adapter — not registered; checkout remains disabled pending deployment acceptance.",

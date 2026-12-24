@@ -1,0 +1,15 @@
+Third-party licenses and attribution
+
+Storefront design adaptation
+Furni by Untree.co
+Original work: https://untree.co/
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Adapted: the original furniture storefront composition, CSS geometry and hover
+transitions were adapted to a soap storefront, rewritten in React, with Arabic/RTL
+support, shared controls and a customized palette. Original theme scripts and
+Bootstrap are not included. The original author does not endorse this adaptation.
+
+Additional dependency notices are retained with the distributed application in
+THIRD_PARTY_NOTICES.md, docs/licenses/ and the installed packages.

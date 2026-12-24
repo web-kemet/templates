@@ -46,3 +46,10 @@ Storefront composition adapted from local `_templates/furni-v1.0.0/index.html` a
 ## InApp — Codescandy, MIT
 
 Merchant layout adapted from local `_templates/inapp-v1.0.0/src/index.html` and `inventory.html`. Rewritten as React/Tailwind with bilingual copy and disconnected states instead of demo metrics. Full MIT notice: `docs/licenses/InApp-MIT.txt`.
+
+### Storefront attribution placement
+
+The public storefront uses a neutral "Licenses" footer link to `/licenses.txt`.
+That file retains the design title, author/source, CC BY 3.0 license link and an
+adaptation notice. Upstream names are not presented as store branding. Required
+license notices and internal dependency identifiers are intentionally retained.

@@ -333,3 +333,18 @@ existing preview/document/image/download/guidance/shipping checks also passed.
 Browser upstream/session data is synthetic, not deployed content acceptance. No
 VPS or staging writes, migration or redeployment. Overall remains ~61%.
 Contract/evidence: CONTENT-STARTER-COPY.md; `.local/content-starter-copy-editor.log`.
+
+## Upstream branding removal (source only)
+
+Removed upstream theme/author branding from the ordinary storefront footer,
+replacing it with a neutral EN/AR Licenses link. Public `/licenses.txt` retains the
+required attribution, source, license and adaptation notice; distributed legal
+notices remain intact. Removed the remaining engine-named merchant status message
+in EN/AR/TR while preserving its payment-unavailable meaning. Internal component,
+CSS and dependency identifiers are not renamed. Historical exact-match review data
+and already stored merchant content are not silently rewritten; known stored old
+wording still follows the explicit per-field review/save/publish workflow.
+
+Three focused branding/notice/message checks and dashboard/storefront typechecks
+PASS. No deployment/staging writes or real-host link acceptance claimed. Overall
+remains ~61%.

@@ -1482,11 +1482,7 @@ export async function FurniStorefront({
               {content[`footer_note_${locale}`]}
             </p>
             <p>
-              Furni by <a href="https://untree.co/">Untree.co</a> ·{" "}
-              <a href="https://creativecommons.org/licenses/by/3.0/">
-                CC BY 3.0
-              </a>{" "}
-              · {ar ? "معدّل" : "Adapted"}
+              <a href="/licenses.txt">{ar ? "التراخيص" : "Licenses"}</a>
             </p>
           </div>
         </div>
