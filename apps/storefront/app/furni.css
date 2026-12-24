@@ -606,14 +606,6 @@
 .f-footer > .f-container {
   position: relative;
 }
-.f-footer-sofa {
-  position: absolute;
-  inset-inline-end: 0;
-  top: -200px;
-  width: 380px;
-  max-width: 40%;
-  pointer-events: none;
-}
 .f-subscribe {
   margin-bottom: 80px;
   position: relative;
@@ -987,10 +979,6 @@
   .f-checkout {
     grid-template-columns: 1fr;
   }
-  .f-footer-sofa {
-    top: -180px;
-    max-width: 35%;
-  }
   .f-subscribe {
     max-width: 65%;
   }
@@ -1092,10 +1080,6 @@
   .f-footer {
     margin-top: 70px;
     padding-top: 60px;
-  }
-  .f-footer-sofa {
-    top: -145px;
-    max-width: 40%;
   }
   .f-subscribe {
     max-width: 100%;

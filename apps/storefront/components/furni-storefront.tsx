@@ -1374,12 +1374,6 @@ export async function FurniStorefront({
       </main>
       <footer className="f-footer">
         <div className="f-container">
-          <img
-            className="f-footer-sofa"
-            src={brand("skywash.webp")}
-            loading="lazy"
-            alt=""
-          />
           <div className="f-subscribe">
             <h3>
               <Mail aria-hidden="true" />
