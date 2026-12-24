@@ -16,12 +16,14 @@ if (
     "config",
     "build",
     "verify-guards",
+    "assess-upgrade",
+    "upgrade-guards",
     "up",
     "install-guards",
   ].includes(command)
 ) {
   console.error(
-    "Usage: node scripts/compose-checkout-staging.mjs preflight|config|build|verify-guards|up|install-guards",
+    "Usage: node scripts/compose-checkout-staging.mjs preflight|config|build|verify-guards|assess-upgrade|upgrade-guards|up|install-guards",
   );
   process.exit(1);
 }
@@ -46,14 +48,44 @@ try {
     process.exit(0);
   }
   if (
-    ["build", "up", "install-guards"].includes(command) &&
+    ["build", "up", "install-guards", "upgrade-guards"].includes(command) &&
     process.env.CHECKOUT_STAGING_ACTION_CONFIRM !==
       "reviewed-project-snapshot-and-edge"
   )
     throw Error(
       "Explicit reviewed-project-snapshot-and-edge action confirmation required; no action performed",
     );
+  if (
+    command === "upgrade-guards" &&
+    process.env.CHECKOUT_STAGING_UPGRADE_CONFIRM !==
+      "offline-restorable-backup-preserve-unpaid-carts-native-2.23.2"
+  )
+    throw Error(
+      "Explicit offline backup and unpaid-cart preservation confirmation required",
+    );
   const action = {
+    "assess-upgrade": [
+      "--profile",
+      "tools",
+      "run",
+      "--pull",
+      "never",
+      "--rm",
+      "--no-deps",
+      "assess-checkout-upgrade",
+    ],
+    "upgrade-guards": [
+      "--profile",
+      "tools",
+      "run",
+      "--pull",
+      "never",
+      "--rm",
+      "--no-deps",
+      "-e",
+      "CHECKOUT_STAGING_UPGRADE_CONFIRM=offline-restorable-backup-preserve-unpaid-carts-native-2.23.2",
+      "upgrade-checkout-staging",
+    ],
     "verify-guards": [
       "--profile",
       "tools",

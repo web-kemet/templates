@@ -58,6 +58,8 @@ x-backend-env: &backend-env
   PAYMENT_CREDENTIAL_ACTIVE_KEY_ID: ${PAYMENT_CREDENTIAL_ACTIVE_KEY_ID:-}
   PAYMENT_CREDENTIAL_KEYS: ${PAYMENT_CREDENTIAL_KEYS:-}
   # Payment credentials/activation intentionally omitted. Do not enable an unfinished adapter.
+  MOYASAR_WEBHOOK_ONBOARDING_ENABLED: ${MOYASAR_WEBHOOK_ONBOARDING_ENABLED:-false}
+  MOYASAR_WEBHOOK_URL: https://${BACKEND_HOST}/integrations/moyasar/webhook
   MOYASAR_WEBHOOK_INBOX_ENABLED: "false"
   NOWPAYMENTS_IPN_INBOX_ENABLED: "false"
   NOWPAYMENTS_RECONCILIATION_ENABLED: "false"

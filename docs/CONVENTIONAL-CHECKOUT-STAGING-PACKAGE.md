@@ -5,7 +5,7 @@
 A supported **fresh, offline, isolated-staging configuration path** for the existing
 merchant-selected Stripe/iyzico/Moyasar test checkout and bounded order workflows.
 It does not add another checkout, accept live payments, enable crypto, deploy the
-VPS, or provide an in-place upgrade for existing checkout/order history.
+VPS, or provide an in-place upgrade for existing checkout/order history. A separate explicit [payment-off preservation upgrade](CONVENTIONAL-CHECKOUT-UPGRADE.md) now supports unpaid carts/catalog/customer/configuration data only; never paid history or partial installations.
 
 - `deploy/compose.checkout-staging.yaml`: optional CloudPanel-only overlay. Backend
   and explicit migration tools receive the same staging configuration. Storefront
@@ -196,7 +196,7 @@ inspect original command evidence, and use the existing
 a pre-payment database snapshot after external side effects. Retain reconciliation
 access to the original account. A code rollback must match the installed guard/
 schema definitions; the fresh installer is never a downgrade/reinstall mechanism.
-Any existing-history upgrade needs a separate inspected, preservation-safe path.
+Use only the separate [payment-off preservation path](CONVENTIONAL-CHECKOUT-UPGRADE.md) for an eligible offline baseline. Order/payment-history upgrades still need separate inspection and are not supported here.
 
 ## Local verification and remaining boundaries
 
@@ -213,7 +213,7 @@ Any existing-history upgrade needs a separate inspected, preservation-safe path.
 - The original full native schema/workflow regression was also rerun successfully
   in its normal mode. Its existing external-provider transport remains synthetic;
   this is separate from acceptance of a purchased order through the new package.
-- Repeatable package command: `pnpm test:checkout-package` (build + five package
+- Repeatable package command: `pnpm test:checkout-package` (build + six package
   checks + isolated native installation checks).
 - Focused commands:
 
@@ -226,7 +226,13 @@ Any existing-history upgrade needs a separate inspected, preservation-safe path.
 
 **Not verified here:** Docker Compose's actual resolver/build/runtime, a real
 CloudPanel edge, Redis container recovery, browser-entered purchase through these
-images, provider HTTP/webhooks, mailboxes or an existing-history upgrade. Docker
+images, provider HTTP/webhooks, mailboxes or an actual target upgrade. The separate payment-off/unpaid-cart preservation upgrade is locally tested, not accepted on target. Docker
 is unavailable in this workspace, so mocked command tests and object/YAML parity
 are not presented as actual Compose acceptance. No VPS access, public deployment,
 source release-gate change, crypto/live activation or added spend occurred.
+
+## Follow-up local additions
+
+- [Moyasar test-webhook onboarding](MOYASAR-WEBHOOK-ONBOARDING.md): encrypted challenge intake and protected manual-dashboard code reveal, independently enabled with `MOYASAR_WEBHOOK_ONBOARDING_ENABLED=false` by default. This does not enable the payment inbox or prove provider verification.
+- [Bounded preservation upgrade and proposed rollout plan](CONVENTIONAL-CHECKOUT-UPGRADE.md): `assess-upgrade` (read-only DB assessment) and explicit `upgrade-guards` (offline payment-off/unpaid-cart baseline only). New commands do not authorize target changes. `install-guards` remains fresh-only.
+- Repeatable checks: `pnpm test:checkout-upgrade` and `pnpm test:moyasar-onboarding`. Dashboard production build passes; Chromium UI checks use a synthetic server action, not connected session/provider acceptance.

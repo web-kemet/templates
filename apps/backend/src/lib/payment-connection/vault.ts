@@ -94,6 +94,7 @@ function aad(context: VaultContext) {
           "secret_key",
           "publishable_key",
           "webhook_secret",
+          "webhook_verification_code",
         ].includes(context.credentialName || "")))
   )
     throw Error("Payment vault unavailable");

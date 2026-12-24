@@ -34,7 +34,7 @@ payment implementation does not mean live activation or provider acceptance exis
 
 ## Concrete remaining development / packaging
 
-### P1 — staging wiring — fresh-only local package now implemented
+### P1 — staging wiring — local package and bounded preservation upgrade implemented
 
 The original gap was the absence of supported conventional merchant checkout/order
 wiring in the default Compose recipe. That recipe intentionally remains payment-off.
@@ -48,18 +48,23 @@ Local backend build, focused policy/CLI/configuration checks, actual fresh nativ
 migration/install/rollback/refusal checks and the normal full native workflow suite
 pass. This is **not** actual Docker Compose/runtime, edge, provider or browser-paid
 acceptance. It does not deploy, turn on live payments, enable crypto or change source
-release gates. Existing cart/order/payment history is explicitly rejected by the
-fresh installer; preservation-safe upgrades for the current staging database still
-need an inspected path. Never reset that database to make fresh installation pass.
+release gates. The default installer remains fresh-only. The separate explicit offline
+payment-off upgrade preserves unpaid carts/catalog/customer/configuration data and
+passes native rollback/preservation/reinstall-refusal checks. Any order/payment
+history or partial installation blocks it. Actual target baseline/restore rehearsal
+and Compose/runtime acceptance remain open; never reset that database to make it fit.
+See [upgrade boundary and rollout plan](CONVENTIONAL-CHECKOUT-UPGRADE.md).
 
-### Provider-specific webhook onboarding (confirmed code gap)
+### Provider-specific webhook onboarding — locally implemented, not provider-accepted
 
-`apps/backend/src/api/integrations/moyasar/webhook/route.ts` explicitly rejects
-`webhook_verification` with HTTP 409, “Webhook onboarding not implemented”. The
-existing inbox is not completed provider onboarding or a payment finalizer. This
-is a concrete D01 integration gap, not merely missing credentials; preserve its
-disabled default until the supported onboarding/reconciliation contract is built
-and accepted.
+The previous unconditional 409 for `webhook_verification` is replaced by isolated,
+disabled-by-default test challenge intake, encrypted retention and owner/password/MFA
+reveal for manual confirmation in Moyasar. English/Arabic/Turkish dashboard guidance,
+native intake/replay/rotation/retention checks and bounded Chromium component checks
+pass. No automatic provider request, payment finalization or verified-state claim.
+The independent payment inbox stays off. Actual provider-dashboard confirmation,
+public delivery and payment-event/reconciliation acceptance remain open. See
+[MOYASAR-WEBHOOK-ONBOARDING.md](MOYASAR-WEBHOOK-ONBOARDING.md).
 
 ### P2 — production/live-mode admission (real missing implementation)
 

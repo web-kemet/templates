@@ -68,6 +68,32 @@ export const overlay = {
         NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED: "false",
       },
     },
+    "assess-checkout-upgrade": {
+      extends: { file: "compose.cloudpanel.yaml", service: "migrate" },
+      profiles: ["tools"],
+      environment: backendEnv,
+      command: [
+        "node",
+        "/app/apps/backend/node_modules/@medusajs/cli/cli.js",
+        "exec",
+        "./src/scripts/assess-conventional-checkout-upgrade.js",
+      ],
+    },
+    "upgrade-checkout-staging": {
+      extends: { file: "compose.cloudpanel.yaml", service: "migrate" },
+      profiles: ["tools"],
+      environment: {
+        ...backendEnv,
+        CHECKOUT_STAGING_UPGRADE_CONFIRM:
+          "${CHECKOUT_STAGING_UPGRADE_CONFIRM:-}",
+      },
+      command: [
+        "node",
+        "/app/apps/backend/node_modules/@medusajs/cli/cli.js",
+        "exec",
+        "./src/scripts/upgrade-conventional-checkout-staging.js",
+      ],
+    },
     "verify-checkout-staging": {
       extends: { file: "compose.cloudpanel.yaml", service: "migrate" },
       profiles: ["tools"],
@@ -124,6 +150,7 @@ export function validateCheckoutStaging(env) {
     ...enabledKeys,
     "CUSTOMER_LIFECYCLE_EMAIL_ENABLED",
     "BREVO_EVENT_MONITORING_ENABLED",
+    "MOYASAR_WEBHOOK_ONBOARDING_ENABLED",
     "CUSTOMER_RETURNS_ENABLED",
     "CUSTOMER_AUTH_EMAIL_ENABLED",
     "MERCHANT_AUTH_EMAIL_ENABLED",

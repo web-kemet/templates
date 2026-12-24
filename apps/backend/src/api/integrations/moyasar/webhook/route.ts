@@ -1,3 +1,7 @@
+import {
+  moyasarOnboardingInstalled,
+  receiveMoyasarChallenge,
+} from "../../../../lib/payment-connection/moyasar-onboarding";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
@@ -21,6 +25,23 @@ function digest(value: string) {
 /** Inbox only. Never marks a payment paid, authorizes a cart or creates an order. */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "no-store");
+  if (
+    (req.body as Record<string, unknown> | undefined)?.type ===
+    "webhook_verification"
+  ) {
+    try {
+      if (!moyasarOnboardingInstalled())
+        return res.status(503).json({ code: "moyasar_onboarding_disabled" });
+      await receiveMoyasarChallenge(req.scope, req.body);
+      return res
+        .status(202)
+        .json({ received: true, action: "confirm_in_provider_dashboard" });
+    } catch {
+      return res
+        .status(409)
+        .json({ code: "moyasar_challenge_requires_setup_or_review" });
+    }
+  }
   // Keep OFF until a durable reconciliation worker and acceptance tests exist.
   if (process.env.MOYASAR_WEBHOOK_INBOX_ENABLED !== "true")
     return res.status(503).json({ message: "Payment webhook inbox disabled" });
@@ -43,10 +64,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     !timingSafeEqual(digest(body.secret_token), digest(secret))
   )
     return res.status(401).json({ message: "Invalid webhook authentication" });
-  if (body.type === "webhook_verification")
-    return res
-      .status(409)
-      .json({ message: "Webhook onboarding not implemented" });
   if (typeof body.type !== "string" || !events.has(body.type))
     return res.status(400).json({ message: "Unsupported payment event" });
   if (body.live !== publishable.startsWith("pk_live_"))

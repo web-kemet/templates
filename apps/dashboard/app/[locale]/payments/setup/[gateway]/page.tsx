@@ -1,3 +1,7 @@
+import {
+  MoyasarWebhookOnboarding,
+  type MoyasarOnboardingStatus,
+} from "../../../../../components/moyasar-webhook-onboarding";
 import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantGatewayActivation } from "../../../../../components/merchant-gateway-activation";
 import { notFound } from "next/navigation";
@@ -59,6 +63,13 @@ export default async function Page({
     try {
       selection = await admin("/merchant-payment-selection");
     } catch {}
+  let onboarding: MoyasarOnboardingStatus | undefined;
+  if (gateway === "moyasar" && environment === "test")
+    try {
+      onboarding = await admin("/moyasar-webhook-onboarding");
+    } catch {
+      onboarding = { enabled: false, state: "unavailable" };
+    }
   return (
     <MerchantShell locale={locale} active="payments">
       <h1>
@@ -106,6 +117,9 @@ export default async function Page({
               ?.verification || "not_checked"
           }
         />
+      )}
+      {onboarding && (
+        <MoyasarWebhookOnboarding locale={locale} status={onboarding} />
       )}
       <p>
         <a

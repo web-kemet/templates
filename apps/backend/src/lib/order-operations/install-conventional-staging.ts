@@ -1,3 +1,7 @@
+import {
+  assessConventionalUpgrade,
+  paymentOffEmptyTables,
+} from "./conventional-upgrade";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { installNativeAdmissionOrderGuards } from "../checkout-persistence/native-order-guards";
 import { installInitialAdmissionFreezeGuards } from "../checkout-persistence/native-freeze";
@@ -12,8 +16,13 @@ import { installRefundGuards } from "./refund-guards";
 import { installConventionalShippingGuards } from "./conventional-shipping-guards";
 import { installPartialRefundGuards } from "./partial-refund-install";
 import { installRegionalPartialRefundGuards } from "./regional-partial-refund-install";
-/** Fresh, offline, fully migrated Medusa 2.23.2 only. Reuses existing guards atomically; never an upgrade/reinstall. */
-export async function installConventionalStaging(db: Knex) {
+/** Fully migrated, offline Medusa 2.23.2. Default fresh-only; explicit payment-off upgrade preserves unpaid carts. Never reinstalls or rewrites paid history. */
+export async function installConventionalStaging(
+  db: Knex,
+  mode: "fresh" | "payment-off-upgrade" = "fresh",
+) {
+  if (!["fresh", "payment-off-upgrade"].includes(mode))
+    throw Error("Unsupported installation mode");
   await db.transaction(async (trx) => {
     await trx.raw(
       "set local lock_timeout='5s';set local statement_timeout='30s';select pg_advisory_xact_lock(76124101)",
@@ -37,9 +46,18 @@ export async function installConventionalStaging(db: Knex) {
       "merchant_return_restock_install",
     ];
     await trx.raw(
-      `lock table ${empty.map((t) => `"${t}"`).join(",")} in access exclusive mode`,
+      `lock table ${[...new Set([...empty, ...(mode === "payment-off-upgrade" ? paymentOffEmptyTables : [])])].map((t) => `"${t}"`).join(",")} in access exclusive mode`,
     );
-    for (const table of empty)
+    if (mode === "payment-off-upgrade") {
+      const assessment = await assessConventionalUpgrade(trx);
+      if (assessment.state !== "eligible_payment_off")
+        throw Error(
+          "Only a known payment-off installation can be upgraded; no reinstall or paid-history upgrade",
+        );
+    }
+    for (const table of empty.filter(
+      (table) => mode !== "payment-off-upgrade" || table !== "cart",
+    ))
       if (await trx(table).first())
         throw Error(
           "Fresh offline staging without checkout/payment/order/install history required",

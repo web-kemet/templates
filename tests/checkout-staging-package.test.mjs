@@ -50,6 +50,13 @@ function fixture() {
 }
 test("strict isolated-staging policy rejects live/fallback/secrets, invalid keyrings, mixed flags and mail replay", () => {
   assert.deepEqual(validateCheckoutStaging(fixture()), []);
+  assert.deepEqual(
+    validateCheckoutStaging({
+      ...fixture(),
+      MOYASAR_WEBHOOK_ONBOARDING_ENABLED: "true",
+    }),
+    [],
+  );
   for (const patch of [
     { PAYMENT_CHECKOUT_STAGE: "production" },
     { MERCHANT_TEST_CHECKOUT_ENABLED: "false" },
@@ -58,6 +65,7 @@ test("strict isolated-staging policy rejects live/fallback/secrets, invalid keyr
     { GATEWAY_SETTINGS_OWNER_IDS: "user_one,user_two" },
     { STRIPE_API_KEY: "sk_live_forbidden" },
     { MOYASAR_NATIVE_TEST_CHECKOUT_ENABLED: "true" },
+    { MOYASAR_WEBHOOK_ONBOARDING_ENABLED: "yes" },
     { NOWPAYMENTS_MERCHANT_CHECKOUT_ENABLED: "true" },
     { PAYMENT_REFUND_REQUEST_IP: "browser-value" },
     { MERCHANT_RETURNS_ENABLED: "true" },
@@ -105,6 +113,26 @@ test("strict isolated-staging policy rejects live/fallback/secrets, invalid keyr
       BREVO_EVENT_MONITORING_ENABLED: "false",
     }).length,
   );
+});
+test("Moyasar challenge body parsers are unique and bounded without overriding payment inbox defaults", async () => {
+  const source = await readFile(
+    resolve(root, "apps/backend/src/api/middlewares.ts"),
+    "utf8",
+  );
+  assert.equal(
+    (source.match(/matcher: "\/integrations\/moyasar\/webhook"/g) || []).length,
+    1,
+  );
+  assert.match(
+    source,
+    /matcher: "\/integrations\/moyasar\/webhook",\s*method: "POST",\s*bodyParser: \{ sizeLimit: "16kb" \}/,
+  );
+  assert.match(
+    source,
+    /matcher: "\/admin\/moyasar-webhook-onboarding",\s*method: "POST",\s*bodyParser: \{ sizeLimit: "4kb" \}/,
+  );
+  const base = await readFile(resolve(root, "deploy/compose.yaml"), "utf8");
+  assert.match(base, /MOYASAR_WEBHOOK_INBOX_ENABLED: "false"/);
 });
 test("literal env parsing preserves keyring JSON but rejects interpolation, duplicates and oversized input", () => {
   const env = fixture();
@@ -241,6 +269,31 @@ test("operator wrapper validates before Docker, preserves exit codes and cannot 
     assert.equal(run(["preflight"]).status, 0);
     assert.equal(run(["up"]).status, 1);
     assert.equal(run(["down", "-v"]).status, 1);
+    assert.equal(run(["upgrade-guards"]).status, 1);
+    assert.equal(
+      run(["upgrade-guards"], {
+        CHECKOUT_STAGING_ACTION_CONFIRM: "reviewed-project-snapshot-and-edge",
+      }).status,
+      1,
+    );
+    assert.equal(run(["assess-upgrade"]).status, 7);
+    let upgradeCapture = JSON.parse(
+      await readFile(resolve(dir, "argv.json"), "utf8"),
+    );
+    assert.equal(upgradeCapture.args.at(-1), "assess-checkout-upgrade");
+    assert.equal(
+      run(["upgrade-guards"], {
+        CHECKOUT_STAGING_ACTION_CONFIRM: "reviewed-project-snapshot-and-edge",
+        CHECKOUT_STAGING_UPGRADE_CONFIRM:
+          "offline-restorable-backup-preserve-unpaid-carts-native-2.23.2",
+      }).status,
+      7,
+    );
+    upgradeCapture = JSON.parse(
+      await readFile(resolve(dir, "argv.json"), "utf8"),
+    );
+    assert.equal(upgradeCapture.args.at(-1), "upgrade-checkout-staging");
+    assert.ok(upgradeCapture.args.includes("--no-deps"));
     assert.equal(run(["config"]).status, 7);
     let capture = JSON.parse(await readFile(resolve(dir, "argv.json"), "utf8"));
     assert.equal(capture.stage, "isolated-staging");

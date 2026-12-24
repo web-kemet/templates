@@ -1,3 +1,4 @@
+import { moyasarOnboardingInstalled } from "./src/lib/payment-connection/moyasar-onboarding";
 import { authAbuseConfiguration } from "./src/lib/auth-abuse";
 import { lifecycleEmailConfiguration } from "./src/lib/customer-lifecycle-email";
 import { customerEmailConfiguration } from "./src/lib/customer-email/configuration";
@@ -23,6 +24,7 @@ import { defineConfig, loadEnv } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 authAbuseConfiguration();
+moyasarOnboardingInstalled();
 assertNowpaymentsReleaseConfiguration();
 orderEmailConfiguration();
 shipmentEmailConfiguration();

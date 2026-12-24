@@ -21,6 +21,11 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 export default defineMiddlewares({
   routes: [
     {
+      matcher: "/admin/moyasar-webhook-onboarding",
+      method: "POST",
+      bodyParser: { sizeLimit: "4kb" },
+    },
+    {
       matcher: "/integrations/brevo/events",
       method: "POST",
       bodyParser: { sizeLimit: "64kb" },
@@ -365,7 +370,7 @@ export default defineMiddlewares({
     {
       matcher: "/integrations/moyasar/webhook",
       method: "POST",
-      bodyParser: { sizeLimit: "64kb" },
+      bodyParser: { sizeLimit: "16kb" },
     },
     {
       matcher: "/admin/blog-posts",

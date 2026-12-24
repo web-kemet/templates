@@ -178,16 +178,21 @@ try {
       );
   }
   await runMedusa(["db:migrate"], "migration");
-  if (process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true") {
+  const dedicatedFixture =
+    process.env.CHECKOUT_PACKAGE_UPGRADE_ONLY === "true"
+      ? "native-checkout-upgrade"
+      : process.env.CHECKOUT_MOYASAR_ONBOARDING_ONLY === "true"
+        ? "native-moyasar-onboarding"
+        : process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true"
+          ? "native-checkout-package"
+          : null;
+  if (dedicatedFixture) {
     await copyFile(
-      resolve(root, "scripts/fixtures/native-checkout-package.cjs"),
-      resolve(project, "native-checkout-package.cjs"),
+      resolve(root, `scripts/fixtures/${dedicatedFixture}.cjs`),
+      resolve(project, `${dedicatedFixture}.cjs`),
     );
-    await runMedusa(
-      ["exec", "./native-checkout-package.cjs"],
-      "package-install",
-    );
-    console.log("PASS: fresh isolated native checkout package installation");
+    await runMedusa(["exec", `./${dedicatedFixture}.cjs`], dedicatedFixture);
+    console.log(`PASS: isolated ${dedicatedFixture}`);
   } else {
     await copyFile(
       resolve(root, "scripts/fixtures/native-order-boundary.cjs"),
