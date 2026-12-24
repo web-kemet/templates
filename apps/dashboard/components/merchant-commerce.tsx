@@ -1,3 +1,4 @@
+import { MerchantMarketTaxSetup } from "./merchant-market-tax-setup";
 import { MerchantChoiceList } from "./merchant-choice-list";
 import { countryName, currencyName } from "@bubbles/locale/merchant";
 import { message } from "@bubbles/locale/merchant-messages";
@@ -20,6 +21,15 @@ export type CommerceSettings = {
     automatic_taxes: boolean;
     is_tax_inclusive: boolean | null;
     countries: { iso_2: string; display_name: string }[];
+  }[];
+  tax_guidance?: {
+    country_code: string;
+    editable: boolean;
+    origin: string;
+    rate: number | null;
+    name: string;
+    code: string;
+    authority_url: string | null;
   }[];
   tax_regions: {
     id: string;
@@ -231,6 +241,7 @@ export function MerchantCommerce({
             </details>
           ))}
       </section>
+      <MerchantMarketTaxSetup data={data} locale={locale} />
       <section className="m-panel">
         <h2>{message(locale, "m0091")}</h2>
         <p>{message(locale, "m0092")}</p>

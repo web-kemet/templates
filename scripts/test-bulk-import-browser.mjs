@@ -35,6 +35,8 @@ try {
   for (const p of [
     "components/merchant-import.tsx",
     "components/merchant-catalog-export.tsx",
+    "components/merchant-market-tax-setup.tsx",
+    "lib/commerce-actions.ts",
     "components/merchant-analytics.tsx",
     "components/merchant-submit.tsx",
     "lib/import-actions.ts",
@@ -65,7 +67,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/commerce-settings'){await writeFile(process.cwd()+'/tax-saved.json',JSON.stringify(body));return {};}if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
@@ -110,6 +112,95 @@ try {
   await writeFile(
     resolve(temp, "app/[locale]/catalog-guide/page.tsx"),
     `import {MerchantCatalogExport} from '../../../components/merchant-catalog-export';export default async function Page({params}){const {locale}=await params;return <main dir={locale==='ar'?'rtl':'ltr'}><MerchantCatalogExport locale={locale}/></main>}`,
+  );
+  await mkdir(resolve(temp, "app/[locale]/commerce"), { recursive: true });
+  const taxData = {
+    revision: "tax-fixture-revision",
+    effective: { region_id: "reg_tr", currency_code: "try" },
+    regions: [
+      {
+        id: "reg_tr",
+        name: "Türkiye",
+        currency_code: "try",
+        automatic_taxes: false,
+        is_tax_inclusive: false,
+        countries: [{ iso_2: "tr" }],
+      },
+      {
+        id: "reg_ae",
+        name: "UAE",
+        currency_code: "aed",
+        automatic_taxes: true,
+        is_tax_inclusive: true,
+        countries: [{ iso_2: "ae" }],
+      },
+      {
+        id: "reg_us",
+        name: "USA",
+        currency_code: "usd",
+        automatic_taxes: false,
+        is_tax_inclusive: false,
+        countries: [{ iso_2: "us" }],
+      },
+      {
+        id: "reg_multi",
+        name: "Multiple countries",
+        currency_code: "eur",
+        automatic_taxes: true,
+        is_tax_inclusive: false,
+        countries: [{ iso_2: "fr" }, { iso_2: "de" }],
+      },
+      {
+        id: "reg_advanced",
+        name: "Advanced",
+        currency_code: "gbp",
+        automatic_taxes: true,
+        is_tax_inclusive: false,
+        countries: [{ iso_2: "gb" }],
+      },
+    ],
+    tax_guidance: [
+      {
+        country_code: "tr",
+        editable: true,
+        origin: "reference",
+        rate: 20,
+        name: "KDV",
+        code: "TR-KDV",
+        authority_url: "https://www.gib.gov.tr/",
+      },
+      {
+        country_code: "ae",
+        editable: true,
+        origin: "saved",
+        rate: 0,
+        name: "Reviewed zero",
+        code: "ZERO",
+        authority_url: null,
+      },
+      {
+        country_code: "us",
+        editable: true,
+        origin: "missing",
+        rate: null,
+        name: "",
+        code: "",
+        authority_url: null,
+      },
+      {
+        country_code: "gb",
+        editable: false,
+        origin: "advanced",
+        rate: null,
+        name: "",
+        code: "",
+        authority_url: null,
+      },
+    ],
+  };
+  await writeFile(
+    resolve(temp, "app/[locale]/commerce/page.tsx"),
+    `import {MerchantMarketTaxSetup} from '../../../components/merchant-market-tax-setup';export default async function Page({params}){const {locale}=await params;return <main dir={locale==='ar'?'rtl':'ltr'}><MerchantMarketTaxSetup locale={locale} data={${JSON.stringify(taxData)}}/></main>}`,
   );
   reportBackend = createHttpServer(async (req, res) => {
     if (req.url === "/admin/product-catalog-export") {
@@ -444,6 +535,56 @@ try {
       );
     }
   }
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(reportUrl + `/${locale}/commerce`, {
+      waitUntil: "networkidle",
+    });
+    const market = page.locator('[name="tax_setup_market"]');
+    let form = page.locator('[data-testid="guided-tax-form"]');
+    await expect(form.locator('[name="rate"]')).toHaveValue("20");
+    await expect(form.locator('[name="automatic_taxes"]')).not.toBeChecked();
+    await form.locator('[name="rate"]').fill("17.5");
+    await market.selectOption("reg_ae");
+    await expect(form.locator('[name="rate"]')).toHaveValue("0");
+    await expect(form.locator('[name="is_tax_inclusive"]')).toBeChecked();
+    await market.selectOption("reg_us");
+    await expect(form.locator('[name="rate"]')).toHaveValue("");
+    await market.selectOption("reg_multi");
+    await expect(form).toHaveCount(0);
+    await market.selectOption("reg_advanced");
+    await expect(form).toHaveCount(0);
+    await market.selectOption("reg_tr");
+    await expect(form.locator('[name="rate"]')).toHaveValue("20");
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        `${locale} ${width}px tax guide overflow`,
+      );
+    }
+    // An unconfirmed form cannot submit; zero is explicit, never inferred from blank.
+    await form.locator('[name="rate"]').fill("0");
+    for (const field of ["automatic_taxes", "tax_confirm", "confirm"])
+      await form.locator(`[name="${field}"]`).check();
+    await form.locator('button[type="submit"]').click();
+    await page.waitForURL(/notice=saved/);
+    const saved = JSON.parse(
+      await readFile(resolve(temp, "tax-saved.json"), "utf8"),
+    );
+    assert.equal(saved.operation, "market_country_tax");
+    assert.equal(saved.region_id, "reg_tr");
+    assert.equal(saved.country_code, "tr");
+    assert.equal(saved.rate, 0);
+    assert.equal(saved.tax_confirm, true);
+    assert.equal(saved.automatic_taxes, true);
+    assert.equal(saved.is_tax_inclusive, false);
+    assert.equal(saved.confirm, true);
+  }
+  console.log(
+    "PASS guided market tax UI/actions EN/AR/TR: reference autofill, saved zero priority, unknown blank, advanced/multi-country protections, reviewed zero submission and 320–1440px layouts. Synthetic upstream only.",
+  );
   const catalogUrl = reportUrl + "/api/merchant/products/export";
   const anonymous = await browser.newContext();
   assert.equal((await anonymous.request.get(catalogUrl)).status(), 401);

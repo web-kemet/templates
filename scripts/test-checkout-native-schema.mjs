@@ -256,6 +256,11 @@ try {
   );
   await runMedusa(["exec", "./native-bulk-import.cjs"], "bulk-import");
   await copyFile(
+    resolve(root, "scripts/fixtures/native-market-tax.cjs"),
+    resolve(project, "native-market-tax.cjs"),
+  );
+  await runMedusa(["exec", "./native-market-tax.cjs"], "market-tax");
+  await copyFile(
     resolve(root, "scripts/fixtures/native-merchant-customers.cjs"),
     resolve(project, "native-merchant-customers.cjs"),
   );

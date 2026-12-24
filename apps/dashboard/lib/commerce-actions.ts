@@ -19,7 +19,11 @@ export async function saveCommerce(form: FormData) {
     "is_tax_inclusive",
   ])
     body[key] = form.get(key) === "on";
-  if (form.has("rate")) body.rate = Number(form.get("rate"));
+  if (form.has("rate")) {
+    const value = form.get("rate");
+    body.rate =
+      typeof value === "string" && value.trim() ? Number(value) : null;
+  }
   let notice = "error";
   try {
     await admin("/commerce-settings", body);

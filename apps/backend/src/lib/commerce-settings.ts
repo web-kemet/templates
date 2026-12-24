@@ -1,3 +1,4 @@
+import { marketTaxGuidance } from "./market-tax-guidance";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -124,6 +125,7 @@ export async function commerceSettings(scope: MedusaContainer) {
           ?.is_tax_inclusive ?? null,
     })),
     tax_regions,
+    tax_guidance: countries.map((c) => marketTaxGuidance(c.iso_2, tax_regions)),
     currencies: currencies.map((c) => ({ code: c.code, name: c.name })),
     countries: countries.map((c) => ({
       code: c.iso_2,
@@ -269,12 +271,37 @@ export async function saveCommerceSettings(
             },
           },
         });
-      } else if (body.operation === "country_tax") {
+      } else if (
+        body.operation === "country_tax" ||
+        body.operation === "market_country_tax"
+      ) {
         if (body.tax_confirm !== true) invalid("Confirm tax responsibility");
         const country =
           typeof body.country_code === "string" ? body.country_code : "";
         if (!current.countries.some((c) => c.code === country))
           invalid("Unknown country");
+        const guidedRegion =
+          body.operation === "market_country_tax"
+            ? current.regions.find((r) => r.id === body.region_id)
+            : undefined;
+        if (body.operation === "market_country_tax") {
+          if (
+            !guidedRegion ||
+            guidedRegion.countries?.length !== 1 ||
+            guidedRegion.countries[0]?.iso_2 !== country
+          )
+            invalid(
+              "Guided tax setup requires the selected market's single country",
+            );
+          if (
+            guidedRegion.is_tax_inclusive === null ||
+            typeof body.is_tax_inclusive !== "boolean" ||
+            body.automatic_taxes !== true
+          )
+            invalid("Confirm automatic calculation and price inclusion");
+          if (!marketTaxGuidance(country, current.tax_regions).editable)
+            invalid("Advanced tax configuration is read-only here");
+        }
         const rate = body.rate;
         if (
           typeof rate !== "number" ||
@@ -323,6 +350,19 @@ export async function saveCommerceSettings(
                 { tax_region_id: root.id, name, code, rate, is_default: true },
               ],
             });
+        }
+        if (guidedRegion) {
+          // Native rates first, then native calculation mode. A later failure is reported;
+          // these two workflows are not one cross-module transaction. Reload before retry.
+          await updateRegionsWorkflow(scope).run({
+            input: {
+              selector: { id: guidedRegion.id },
+              update: {
+                automatic_taxes: true,
+                is_tax_inclusive: body.is_tax_inclusive as boolean,
+              },
+            },
+          });
         }
       } else invalid("Unknown operation");
       return commerceSettings(scope);

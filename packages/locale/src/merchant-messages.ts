@@ -1277,6 +1277,62 @@ export const merchantMessages = {
     ar: "إنشاء فقط: تُرفض معرّفات المنتجات ووحدات SKU الموجودة. تبقى المنتجات مسودات مع تتبع المخزون ودون طلب مؤجل. لا نشر ولا استبدال. صف لكل متغير، مجمّع حسب handle مع تكرار بيانات المنتج نفسها. سعر وعملة واحدة لكل متغير. الحد ٢٠٠ صف و٥٠ منتجاً و٢٠ متغيراً للمنتج و٢٥٦ كيلوبايت.",
     tr: "Yalnızca oluşturma: mevcut kısa adlar/SKU'lar reddedilir. Her yeni ürün stok takibi açık, ön sipariş kapalı taslak olarak kalır. Hiçbir şey yayımlanmaz veya üzerine yazılmaz. Kısa ada göre gruplanmış, varyant başına bir satır; ürün alanlarını aynı tekrarlayın. Varyant başına bir fiyat/para birimi. En fazla 200 satır, 50 ürün, ürün başına 20 varyant ve 256 KiB.",
   },
+  taxSetupDefaultName: { en: "Tax", ar: "ضريبة", tr: "Vergi" },
+  taxSetupTitle: {
+    en: "Set up automatic tax for a market",
+    ar: "إعداد الضريبة التلقائية لسوق",
+    tr: "Pazar için otomatik vergi ayarla",
+  },
+  taxSetupIntro: {
+    en: "Choose a single-country market. Saved settings or a reference suggestion fill the fields; nothing is applied until you review and save. Country alone does not determine your tax obligations.",
+    ar: "اختر سوقاً لبلد واحد. تُملأ الحقول بالإعدادات المحفوظة أو باقتراح مرجعي؛ لا يُطبق شيء قبل المراجعة والحفظ. البلد وحده لا يحدد التزاماتك الضريبية.",
+    tr: "Tek ülkeli bir pazar seçin. Alanlar kayıtlı ayarlarla veya referans önerisiyle dolar; inceleyip kaydetmeden hiçbir şey uygulanmaz. Ülke tek başına vergi yükümlülüğünüzü belirlemez.",
+  },
+  taxSetupAdvanced: {
+    en: "This guide needs one country and a simple system tax setup. For multi-country markets, provincial/product-specific rules or another tax provider, review each country's configuration below; this guide will not replace it.",
+    ar: "يتطلب هذا الدليل بلداً واحداً وإعداد ضريبة بسيطاً. للأسواق متعددة البلدان أو قواعد المناطق والمنتجات أو مزود آخر، راجع إعدادات البلدان أدناه؛ لن يستبدلها الدليل.",
+    tr: "Bu rehber tek ülke ve basit sistem vergi ayarı gerektirir. Çok ülkeli pazarlar, il/ürün kuralları veya başka sağlayıcı için aşağıdaki ülke ayarlarını inceleyin; rehber bunların üzerine yazmaz.",
+  },
+  taxSetupSaved: {
+    en: "Your saved country rate is shown, including a saved 0%. It takes priority over suggestions.",
+    ar: "يظهر معدل البلد المحفوظ، بما فيه 0٪. له الأولوية على الاقتراحات.",
+    tr: "Kayıtlı %0 dahil ülke oranınız gösterilir. Kayıtlı değer öneriden önceliklidir.",
+  },
+  taxSetupReference: {
+    en: "Reference suggestion only, not a live or independently verified current rate. Check the tax authority and your registration, product category and exemptions before confirming. Edit the rate if needed.",
+    ar: "اقتراح مرجعي فقط، وليس معدلاً محدثاً أو متحققاً منه حالياً. راجع الجهة الضريبية وتسجيلك وفئة المنتج والإعفاءات قبل التأكيد، وعدّل المعدل عند الحاجة.",
+    tr: "Yalnızca referans önerisidir; canlı veya güncelliği bağımsız doğrulanmış oran değildir. Onaylamadan önce vergi idaresini, kaydınızı, ürün sınıfını ve istisnaları kontrol edin. Gerekiyorsa oranı değiştirin.",
+  },
+  taxSetupMissing: {
+    en: "No rate suggestion is available. Enter a verified applicable rate; blank never means tax-free.",
+    ar: "لا يوجد اقتراح للمعدل. أدخل المعدل المناسب بعد التحقق؛ الفراغ لا يعني الإعفاء.",
+    tr: "Oran önerisi yok. Doğruladığınız geçerli oranı girin; boş alan vergisiz anlamına gelmez.",
+  },
+  taxSetupAuthority: {
+    en: "Open tax authority website to verify",
+    ar: "افتح موقع الجهة الضريبية للتحقق",
+    tr: "Doğrulamak için vergi idaresi sitesini aç",
+  },
+  taxSetupAutomatic: {
+    en: "Enable automatic calculation using the reviewed rate",
+    ar: "تفعيل الحساب التلقائي بالمعدل المراجع",
+    tr: "İncelenen oranla otomatik hesaplamayı etkinleştir",
+  },
+  taxSetupResponsibility: {
+    en: "I reviewed my tax registration, applicable rate and product/shipping treatment. I understand this sets a country-wide default, not product-specific exemptions.",
+    ar: "راجعت تسجيلي والمعدل المطبق ومعاملة المنتجات والشحن. أفهم أن هذا يحدد معدلاً افتراضياً للبلد وليس إعفاءات خاصة بالمنتجات.",
+    tr: "Vergi kaydımı, geçerli oranı, ürün ve kargo uygulamasını inceledim. Bunun ürüne özel istisna değil ülke genelinde varsayılan oran olduğunu anlıyorum.",
+  },
+  taxSetupScope: {
+    en: "This saves the country's default rate and enables native automatic tax calculation for this market. Country rates also affect other markets using that country. It does not register you for tax, file returns or determine exemptions. After an error, reload and check both the saved rate and market mode before retrying.",
+    ar: "يحفظ هذا معدل البلد الافتراضي ويفعّل الحساب التلقائي للسوق. تؤثر معدلات البلد في الأسواق الأخرى التي تستخدمه أيضاً. لا يسجلك ضريبياً ولا يقدم إقرارات أو يحدد الإعفاءات. بعد الخطأ، أعد التحميل وتحقق من المعدل ووضع السوق قبل المحاولة مجدداً.",
+    tr: "Ülkenin varsayılan oranını kaydeder ve bu pazar için yerel otomatik vergi hesabını açar. Ülke oranı aynı ülkeyi kullanan diğer pazarları da etkiler. Vergi kaydı, beyanname veya istisna tespiti yapmaz. Hata sonrası tekrar denemeden önce sayfayı yenileyip kayıtlı oranı ve pazar modunu kontrol edin.",
+  },
+  taxSetupSave: {
+    en: "Save reviewed tax setup",
+    ar: "حفظ إعداد الضريبة بعد المراجعة",
+    tr: "İncelenen vergi ayarını kaydet",
+  },
   catalogExportDetails: {
     en: "What is included and how to open the file",
     ar: "محتويات الملف وطريقة فتحه",

@@ -38,6 +38,15 @@ CSV failure is not yet root-caused. **No redeployment until the outstanding agre
 implementation/local checks are resolved.** See [CSV audit](CSV-IMPORT-EXPORT-AUDIT.md).
 Tax setup/calculation and PDF/DOCX import are not completed by this increment.
 
+Market-tax source increment: guided single-country tax setup now auto-fills saved
+settings (zero preserved) or explicitly unverified reference suggestions, requires
+merchant review, and saves native country rate + automatic market mode/inclusion.
+Unknown rates stay blank; advanced/multi-country configurations are not overwritten.
+Backend/dashboard production builds, focused unit/regression checks and disposable
+native calculation/refund suite and EN/AR/TR responsive browser checks passed;
+33 focused tests passed. Details are recorded in the [tax audit](MARKET-TAX-SETUP-AUDIT.md). This is not global tax/legal automation or
+staging acceptance. No deployment; the pre-redeployment completion gate remains.
+
 Payments and order-email deployment wiring, real sandbox purchase/refund/webhooks,
 actual inbox acceptance, full content-preview/document workflow, reporting/load,
 backup/restore/upgrade, security and tax/compliance acceptance remain open. NOWPayments

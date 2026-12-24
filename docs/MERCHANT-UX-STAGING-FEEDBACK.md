@@ -181,3 +181,16 @@ BFF/backend, UTF-8/formula-safe serialization and explicit import/backup exclusi
 See [catalog report contract](PRODUCT-CATALOG-EXPORT.md). Earlier statements above
 that catalog export is missing describe the initial audit and are superseded for
 source implementation, not for staging acceptance. Other agreed blockers remain.
+
+
+## Reviewed market-tax setup increment (source only)
+
+Added a single-country guided workflow with native automatic calculation mode,
+reviewed country defaults, saved-zero priority, unknown-rate blanks, advanced rule
+protection and EN/AR/TR responsive UI. Native cart calculations now have direct
+setup-to-tax regression evidence for discounted items, shipping, inclusive/exclusive
+prices and explicit zero; existing paid tax/discount refund regressions rerun.
+Reference suggestions are not live/independently verified current rates; merchant
+legal applicability review remains mandatory. Multi-country/product/province rules
+and real staging acceptance remain open. See [tax audit](MARKET-TAX-SETUP-AUDIT.md).
+No redeployment; original staging CSV failure and PDF/DOCX import remain pending.
