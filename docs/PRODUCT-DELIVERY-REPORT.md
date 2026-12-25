@@ -1,6 +1,7 @@
 # Product delivery report and master checklist
 
-Review date: **2026-12-09**. Reassessed source baseline: **`aef21f0`**.
+Review date: **2026-12-09**. Implementation checkpoint: **`b3199ae`**.
+Planning-score reassessment baseline: **`aef21f0`** (score unchanged).
 Scope: the agreed independent, self-hosted merchant product. This is the **single
 current product-delivery ledger**. Earlier milestones are evidence, not competing
 completion percentages or current deployment instructions.
@@ -14,9 +15,10 @@ superseded. This credits completed product behavior that the old factors underst
 it is not progress awarded for documentation, commits or test counts. It does not
 mean 64% of measured engineering hours or 64% launch safety.
 
-- **Source:** current through `aef21f0`, including rendered unsaved content preview,
-  policy PDF/DOCX extraction, CSV templates/catalog export, reviewed tax setup,
-  merchant usability/wording/branding corrections and Brevo event/suppression monitoring.
+- **Source:** current through `b3199ae`, including the earlier content/preview,
+  policy/import/export/tax/notification work plus dependency compatibility and
+  Blog, content/media, customer and order-screen recovery corrections. Source
+  delivery is not deployed acceptance; the latest bounded evidence is below.
 - **Local connected evidence:** actual native backend/database and production
   frontends exercise customer/merchant post-purchase return/inspection/refund/status
   and lifecycle notices. Original payment/capture/shipment is fixture-prepared;
@@ -32,6 +34,61 @@ mean 64% of measured engineering hours or 64% launch safety.
 - **Still unaccepted:** real provider sandbox purchases/refunds/webhooks, actual
   email inbox/event delivery, full connected target journeys, media/worker durability,
   backup/restore/upgrade/security/load, second install and applicable legal invoices.
+
+## Latest local closeout and next steps
+
+The latest completed slice is **order-screen recovery (`b3199ae`)**. It follows
+customer-editor recovery (`0330aeb`) and content/media recovery (`b21f1a3`). These
+improve existing functionality rather than introduce replacement subsystems.
+
+- **Content/media:** bounded retained text/descriptions, conflict and uncertain-save
+  guidance, optional-picker outage tolerance, read retries and image reselection.
+- **Customers:** rejected/uncertain profile/address edits retain submitted text;
+  duplicate-address warnings, country names, read retries and visible native-form
+  deletion errors. Customer email changes remain prohibited.
+- **Orders/shipping/returns/refunds:** read retries, focused conservative outcomes,
+  pending controls, explicit restock feedback, bounded quantity/inspection
+  preflight and native-form origin/privacy protections. Return, restock and refund
+  remain separate; native paid discount/tax allocations and explicit shipping
+  reimbursement are unchanged.
+- **Latest verification:** dashboard typecheck, all three production builds,
+  **78 regression tests** and the expanded **41-route production dashboard browser
+  fixture** passed. The browser admin transport is synthetic. Native regressions
+  include disposable PostgreSQL review intake, not a fresh full connected checkout/
+  return run. See [order-screen evidence](ORDER-SCREEN-RECOVERY.md) for exact bounds.
+
+### Next execution order
+
+1. **Broader local security/privacy/HTTP-isolation review.** Inspect authentication
+   and single-merchant authorization, customer ownership/privacy, session/cookie/
+   origin/cache boundaries, credential handling, uploads/downloads/exports,
+   webhook admission and request limits. Fix established issues and add focused
+   regressions. The last recorded zero-finding production dependency audit does
+   not close application-security gate **F01**.
+2. **Prepare the release and rollback candidate locally.** Pin the exact source,
+   supported features/markets/providers and known exclusions; reconcile the
+   existing install/upgrade documents; define data-preserving migration eligibility,
+   backup/restore prerequisites, worker stop/start order, rollback checkpoints,
+   failure stop conditions and operator/merchant click checks. No reset/reseed or
+   arbitrary payment-history upgrade is assumed safe.
+3. **Present the target-verification plan before requesting redeployment.** It
+   must preserve unrelated VPS sites/services, require a restorable snapshot and
+   keep additional staging spend at **$0**. No redeployment, host changes or staging
+   data mutation is authorized by this report.
+4. **After separate authorization, execute target/provider acceptance.** Recheck
+   the deployed CSV/template download defect; actual Docker/HTTPS/media/Redis/
+   worker behavior; connected checkout, shipping, return/refund and reporting
+   reconciliation; sandbox webhooks and real inbox delivery; restore/restart,
+   off-host recovery and measured capacity. Request provider setup only when
+   needed for its real test, never secrets in chat. Live payments require separate
+   approval; fiscal/legal obligations remain explicit external-review gates.
+
+**Agent connector:** held unchanged at its current stage until the other work is
+finished. No connector expansion or client onboarding is part of the immediate
+steps above. **F01/F04 and the 63.5/100 planning score remain open/unchanged.**
+
+The following local increments retain their own evidence boundaries; older test
+counts are historical results, not additional completion credit.
 
 **Subsequent local readiness increment:** the existing conventional test-checkout/
 order paths now have an optional disabled-by-default CloudPanel overlay, strict
@@ -58,13 +115,19 @@ or source release gate changed; the overall planning score remains about 64%.
 
 **Product editor follow-up:** [save recovery and feedback](PRODUCT-EDITOR-RECOVERY.md) now passes locally: bounded in-place input preservation, linked field errors, image reselection/size refusal, pending controls, rejected versus unconfirmed outcomes, stale-success cleanup and corrected same-origin no-JavaScript product posts. Production build, 17 focused/regression tests and the existing 40-route browser suite with added EN/AR/TR create/edit/reopen/publish/withdraw cases pass; native transport is synthetic. This is not durable idempotency, native connected media/auth acceptance or a whole-product sign-off. No staging/score change.
 
-**Discounts recovery follow-up:** [read recovery and native form access](DISCOUNT-RECOVERY.md) passes local typecheck/build, 20 regression tests and the full production fixture browser suite with added EN/AR/TR discounts empty/page/failure/retry/mobile/axe and no-JavaScript rejected-submission checks. Existing native promotion writes are unchanged; discount failed-save field retention and C01 connected staging cart/schedule acceptance remain open. No deployment, backlog or score change.
+**Discounts recovery follow-up:** [read recovery and native form access](DISCOUNT-RECOVERY.md) passes local typecheck/build, 20 regression tests and the full production fixture browser suite with added EN/AR/TR discounts empty/page/failure/retry/mobile/axe and no-JavaScript rejected-submission checks. Existing native promotion writes are unchanged; failed-save field retention was subsequently delivered, while C01 connected staging cart/schedule acceptance remains open. No deployment, backlog or score change.
 
-**Current local batch:** discount failed-save retention is now implemented with focused action/browser coverage; [AI connections](AI-CONNECTIONS-PROPOSAL.md) adds a disabled-by-default scoped catalog/proposal API and local official-SDK MCP connector. This is an explicit scope addition, not full autonomous management. [Dependency remediation](LOCAL-SECURITY-DEPENDENCIES.md) upgrades framework/image/validation/connector packages; the audit still has 21 high transitive tar findings and 6 moderate findings. [Local execution ledger](LOCAL-COMPLETION-WORKPLAN.md) states the uncompleted local reviews and target gates. The full local backlog, F01/F04 and connected acceptance remain open; no deployment or score increase.
+**Earlier local batch (now followed by the recovery slices above):** discount failed-save retention is implemented with focused action/browser coverage. [AI connections](AI-CONNECTIONS-PROPOSAL.md) remains a disabled-by-default scoped catalog/proposal API and local MCP connector, not full autonomous management; it is on hold. [Dependency remediation](LOCAL-SECURITY-DEPENDENCIES.md) records the resolved tar/scheduler compatibility findings and the last zero-finding production dependency audit. [Local execution ledger](LOCAL-COMPLETION-WORKPLAN.md) tracks the remaining security/privacy/HTTP review and release planning. F01/F04 and connected acceptance remain open; no deployment or score increase.
 
 **Dependency compatibility follow-up:** [remediation details](LOCAL-SECURITY-DEPENDENCIES.md) now records zero known production-dependency audit findings, scoped upgrades and maintained tar/scheduler API patches, with frozen installation, backend/dashboard/storefront builds and 25 functional regression checks passing. This supersedes the earlier 21-high/6-moderate audit snapshot, not F01 security acceptance. Actual Docker/target worker/replay gates remain open. The agent connector remains on hold without feature changes; no deployment/score change.
 
-**Blog recovery follow-up:** [bounded save and list recovery](BLOG-SAVE-RECOVERY.md) preserves the native Blog implementation and revision/publication guards while adding bounded retained fields, conflict/unconfirmed guidance, linked validation/focus, native no-JavaScript posts and list/detail retry. Dashboard typecheck/build, 26 focused regressions and the expanded 41-route production fixture browser checks pass. Storefront-content/media and customer/order reviews, F01/F04 and connected acceptance remain open. Agent work is on hold; no deployment or score change.
+**Blog recovery follow-up:** [bounded save and list recovery](BLOG-SAVE-RECOVERY.md) preserves the native Blog implementation and revision/publication guards while adding bounded retained fields, conflict/unconfirmed guidance, linked validation/focus, native no-JavaScript posts and list/detail retry. Dashboard typecheck/build, 26 focused regressions and the expanded 41-route production fixture browser checks pass. Subsequent content/media and customer/order recovery slices are recorded below; broader security/release work, F01/F04 and connected acceptance remain open. Agent work is on hold; no deployment or score change.
+
+**Content/media recovery follow-up:** [bounded recovery and evidence](CONTENT-MEDIA-RECOVERY.md) now passes dashboard typecheck, all three sequential production builds, 32 action/native-route/dependency regression checks and the expanded 41-route production browser fixture. Content/media conflict/unconfirmed state, localized read retry, optional-picker outage, image reselection and native no-JavaScript media recovery are covered. Native services/transport are synthetic except the real image optimizer; this is not deployed storage or whole-journey acceptance. Customer/order recovery subsequently passed as recorded below; broader security/release reviews remain. No staging/score change; agent connector held unchanged.
+
+**Customer editor recovery follow-up:** [submitted-form recovery](CUSTOMER-EDITOR-RECOVERY.md) fixes discarded profile/address input, distinguishes conflicts and uncertain writes, warns against unchecked duplicate address creation, adds country names and read retries, and keeps rejected deletion feedback visible without JavaScript. Email/account permissions and native workflows remain unchanged. Dashboard typecheck, all three production builds, 44 focused/regression tests, the focused customer production browser fixture and the full dashboard production fixture pass. Browser transport and native route dependencies are synthetic where documented; no native customer PostgreSQL workflow/deployment acceptance is claimed. Order-screen recovery subsequently passed as recorded below; broader security and release reviews remain open. Agent connector stays on hold; no staging/spend/score change.
+
+**Order screen recovery follow-up:** [review and evidence](ORDER-SCREEN-RECOVERY.md) covers existing order/shipping/review/return/restock/refund controls: actionable read retry, focused conservative outcomes, pending fieldsets, explicit restock feedback, bounded native-compatible quantity/inspection preflight and same-origin private native forms. Lost-response browser fixtures commit delivery/shipment/restock/refund state before failing the response; the UI reads current history without replay and uses status-only refund reconciliation. Dashboard typecheck, 3/3 production builds, 78 regression tests and the expanded 41-route production dashboard browser fixture pass. Browser transport is synthetic; the native regressions include disposable PostgreSQL review intake, not a rerun of the full connected checkout/return fixture. Broader security/privacy/HTTP review and release/rollback planning remain next. F01/F04, provider/target acceptance and 63.5/100 are unchanged; no staging/spend or agent-connector changes.
 
 ## 1. Executive assessment
 
@@ -691,9 +754,3 @@ approved mode; backups/upgrades/restarts/security are accepted; exclusions are
 explicit; a client can operate from the matching handover without undocumented
 developer intervention. Until then this remains an incomplete product delivery,
 not a production launch recommendation.
-
-**Content/media recovery follow-up:** [bounded recovery and evidence](CONTENT-MEDIA-RECOVERY.md) now passes dashboard typecheck, all three sequential production builds, 32 action/native-route/dependency regression checks and the expanded 41-route production browser fixture. Content/media conflict/unconfirmed state, localized read retry, optional-picker outage, image reselection and native no-JavaScript media recovery are covered. Native services/transport are synthetic except the real image optimizer; this is not deployed storage or whole-journey acceptance. Customer/order/shipping/return/refund and broader security/release reviews remain. No staging/score change; agent connector held unchanged.
-
-**Customer editor recovery follow-up:** [submitted-form recovery](CUSTOMER-EDITOR-RECOVERY.md) fixes discarded profile/address input, distinguishes conflicts and uncertain writes, warns against unchecked duplicate address creation, adds country names and read retries, and keeps rejected deletion feedback visible without JavaScript. Email/account permissions and native workflows remain unchanged. Dashboard typecheck, all three production builds, 44 focused/regression tests, the focused customer production browser fixture and the full dashboard production fixture pass. Browser transport and native route dependencies are synthetic where documented; no native customer PostgreSQL workflow/deployment acceptance is claimed. Order/shipping/return/refund, broader security and release reviews remain open. Agent connector stays on hold; no staging/spend/score change.
-
-**Order screen recovery follow-up:** [review and evidence](ORDER-SCREEN-RECOVERY.md) covers existing order/shipping/review/return/restock/refund controls: actionable read retry, focused conservative outcomes, pending fieldsets, explicit restock feedback, bounded native-compatible quantity/inspection preflight and same-origin private native forms. Lost-response browser fixtures commit delivery/shipment/restock/refund state before failing the response; the UI reads current history without replay and uses status-only refund reconciliation. Dashboard typecheck, 3/3 production builds, 78 regression tests and the expanded 41-route production dashboard browser fixture pass. Browser transport is synthetic; the native regressions include disposable PostgreSQL review intake, not a rerun of the full connected checkout/return fixture. Broader security/privacy/HTTP review and release/rollback planning remain next. F01/F04, provider/target acceptance and 63.5/100 are unchanged; no staging/spend or agent-connector changes.
