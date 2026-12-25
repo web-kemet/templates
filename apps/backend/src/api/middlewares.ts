@@ -1,3 +1,4 @@
+import { privateHttp, closedRawOrder } from "../lib/private-http";
 import {
   authAbuseMiddleware,
   registrationAbuseMiddleware,
@@ -20,6 +21,31 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    // Private route responses must not depend on email/security rollout flags.
+    // The edge policy also covers Medusa global-auth refusals, which precede us.
+    ...[
+      "/admin/*",
+      "/auth/*",
+      "/store/customers",
+      "/store/customers/*",
+      "/store/customer-security",
+      "/store/customer-password",
+      "/store/customer-registration",
+      "/store/customer-orders/*",
+      "/store/orders", "/store/orders/*",
+      "/store/carts",
+      "/store/carts/*",
+      "/store/payment-collections/*",
+      "/store/merchant-checkout/*",
+      "/store/iyzico-checkout/*",
+      "/store/nowpayments/*",
+      "/integrations/customer-auth",
+      "/integrations/merchant-auth/*",
+    ].map((matcher) => ({ matcher, middlewares: [privateHttp] })),
+    // Native GET /orders/:id treats knowledge of an order ID as authority. It
+    // is not the owned/redacted history contract used by this storefront.
+    { matcher: "/store/orders/:id", method: "GET", middlewares: [closedRawOrder] },
+    { matcher: "/store/orders/:id/transfer/*", method: "POST", middlewares: [closedRawOrder] },
     {matcher:"/integrations/merchant-agent",method:"POST",bodyParser:{sizeLimit:"64kb"}},
     {matcher:"/admin/agent-connections",method:"POST",bodyParser:{sizeLimit:"4kb"}},
     {

@@ -1,5 +1,7 @@
 # Product delivery report and master checklist
 
+Latest local security, install and source-export evidence: [predeployment checkpoint](PREDEPLOYMENT-CHECKPOINT.md). This does not close live/fiscal/target gates.
+
 Review date: **2026-12-09**. Implementation checkpoint: **`b3199ae`**.
 Planning-score reassessment baseline: **`aef21f0`** (score unchanged).
 Scope: the agreed independent, self-hosted merchant product. This is the **single

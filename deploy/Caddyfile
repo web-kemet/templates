@@ -20,6 +20,16 @@
 }
 
 {$BACKEND_HOST} {
+  # Native global authentication can refuse before application route middleware.
+  # Keep API/error responses private; public static media keeps its own policy.
+  @private_api not path /static/* /health
+  header @private_api {
+    Cache-Control "private, no-store"
+    Referrer-Policy "no-referrer"
+    X-Content-Type-Options "nosniff"
+    X-Robots-Tag "noindex, nofollow"
+    defer
+  }
   reverse_proxy backend:9000 {
     header_up X-Forwarded-Host {host}
     header_up X-Forwarded-Proto https

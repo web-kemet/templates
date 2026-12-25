@@ -1,5 +1,7 @@
 # Local completion work: execution ledger
 
+Latest local security, install and source-export evidence: [predeployment checkpoint](PREDEPLOYMENT-CHECKPOINT.md). This does not close live/fiscal/target gates.
+
 The agent connector is on hold at its current first-version stage; do not expand it while the original local work remains.
 
 The instruction is to complete locally feasible work without routine approval

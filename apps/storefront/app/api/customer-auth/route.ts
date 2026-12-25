@@ -1,43 +1,33 @@
 import { cookies } from "next/headers";
+import {
+  boundedAuthBytes,
+  CustomerAuthBodyError,
+  customerAuthHeaders,
+  customerAuthJson,
+  customerAuthOrigin,
+  customerRecoveryPayload,
+} from "../../../lib/customer-auth-http";
 export async function POST(req: Request) {
-  const headers = {
-    "Cache-Control": "private, no-store",
-    "Referrer-Policy": "no-referrer",
-  };
+  const headers = customerAuthHeaders;
   try {
     const origin = process.env.CUSTOMER_STOREFRONT_ORIGIN,
       bridge = process.env.CUSTOMER_AUTH_BRIDGE_SECRET;
     if (
       process.env.CUSTOMER_AUTH_EMAIL_ENABLED !== "true" ||
       !origin ||
-      !bridge ||
-      req.headers.get("origin") !== origin
+      !bridge
     )
       return Response.json({ code: "unavailable" }, { status: 503, headers });
-    const reader = req.body?.getReader();
-    if (!reader) throw Error();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 6000) {
-        await reader.cancel();
-        throw Error();
-      }
-      chunks.push(value);
-    }
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (
-      ![
-        "reset-request",
-        "reset-confirm",
-        "verify-request",
-        "verify-confirm",
-      ].includes(body.operation)
-    )
-      throw Error();
+    if (!customerAuthOrigin(req, origin))
+      return Response.json({ code: "forbidden" }, { status: 403, headers });
+    if (!customerAuthJson(req))
+      return Response.json(
+        { code: "invalid_request" },
+        { status: 415, headers },
+      );
+    const body = customerRecoveryPayload(
+      JSON.parse((await boundedAuthBytes(req, 6000)).toString("utf8")),
+    );
     // Never accept arbitrary backend paths or caller-supplied admin/bearer credentials.
     const token =
       body.operation === "reset-confirm"
@@ -45,6 +35,11 @@ export async function POST(req: Request) {
         : body.operation === "verify-request"
           ? (await cookies()).get("bubbles-customer")?.value
           : undefined;
+    if (body.operation === "verify-request" && !token)
+      return Response.json(
+        { code: "sign_in_required" },
+        { status: 401, headers },
+      );
     if (body.operation === "reset-confirm") delete body.token;
     if (token && (token.length > 4096 || /[\r\n]/.test(token))) throw Error();
     const result = await fetch(
@@ -62,21 +57,37 @@ export async function POST(req: Request) {
         signal: AbortSignal.timeout(20000),
       },
     );
+    await result.body?.cancel();
     if (result.ok && body.operation === "reset-confirm")
       (await cookies()).delete("bubbles-customer");
     return Response.json(
       result.ok
         ? { success: true }
         : { code: "invalid_expired_or_unavailable" },
-      { status: result.status, headers },
+      {
+        status: result.ok
+          ? String(body.operation).endsWith("request")
+            ? 202
+            : 200
+          : [400, 401, 409, 429].includes(result.status)
+            ? result.status
+            : 503,
+        headers,
+      },
     );
-  } catch {
-    return Response.json({ code: "unavailable" }, { status: 400, headers });
+  } catch (error) {
+    return Response.json(
+      { code: "unavailable" },
+      {
+        status: error instanceof CustomerAuthBodyError ? error.status : 400,
+        headers,
+      },
+    );
   }
 }
 
 export async function GET() {
-  const headers = { "Cache-Control": "private, no-store" };
+  const headers = customerAuthHeaders;
   try {
     const token = (await cookies()).get("bubbles-customer")?.value;
     if (!token || process.env.CUSTOMER_AUTH_EMAIL_ENABLED !== "true")
@@ -95,8 +106,20 @@ export async function GET() {
         signal: AbortSignal.timeout(12000),
       },
     );
-    if (!res.ok) throw Error();
-    const data = await res.json();
+    if (!res.ok || !customerAuthJson(res)) {
+      await res.body?.cancel();
+      throw Error();
+    }
+    const data = JSON.parse(
+      (await boundedAuthBytes(res, 16384)).toString("utf8"),
+    );
+    if (
+      !data ||
+      typeof data !== "object" ||
+      Array.isArray(data) ||
+      typeof data.email_verified !== "boolean"
+    )
+      throw Error();
     return Response.json(
       { email_verified: data.email_verified === true },
       { headers },

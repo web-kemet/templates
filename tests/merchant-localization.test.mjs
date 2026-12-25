@@ -72,6 +72,35 @@ function files(dir) {
         : [],
   );
 }
+function binaryUiWithoutTurkish(n, src) {
+  return (
+    ts.isConditionalExpression(n) &&
+    /^(ar|arabic|locale\s*===\s*"ar")$/.test(n.condition.getText(src)) &&
+    ts.isStringLiteral(n.whenFalse) &&
+    ts.isStringLiteral(n.whenTrue) &&
+    !(
+      ts.isConditionalExpression(n.parent) &&
+      n.parent.whenFalse === n &&
+      /^locale\s*===\s*"tr"$/.test(n.parent.condition.getText(src))
+    )
+  );
+}
+test("localization guard distinguishes a complete Turkish branch from a genuinely binary UI", () => {
+  for (const [text, expected] of [
+    ['locale === "tr" ? "Türkçe" : locale === "ar" ? "عربي" : "English"', 0],
+    ['locale === "ar" ? "عربي" : "English"', 1],
+    ['ar ? "عربي" : "English"', 1],
+  ]) {
+    const src = ts.createSourceFile("sample.tsx", text, 99, true, 4);
+    let found = 0;
+    function visit(n) {
+      if (binaryUiWithoutTurkish(n, src)) found++;
+      ts.forEachChild(n, visit);
+    }
+    visit(src);
+    assert.equal(found, expected, text);
+  }
+});
 test("dashboard routes and form actions use merchant locale capabilities, never a binary form-locale redirect", () => {
   const paths = [
     ...files("apps/dashboard/app"),
@@ -103,12 +132,7 @@ test("dashboard routes and form actions use merchant locale capabilities, never 
           n.arguments[1].text in merchantMessages,
           `${path} missing key`,
         );
-      if (
-        ts.isConditionalExpression(n) &&
-        /^(ar|arabic|locale\s*===\s*"ar")$/.test(n.condition.getText(src)) &&
-        ts.isStringLiteral(n.whenFalse) &&
-        ts.isStringLiteral(n.whenTrue)
-      )
+      if (binaryUiWithoutTurkish(n, src))
         assert.ok(
           ["ar", "en", "name_en"].includes(n.whenFalse.text),
           `${path}: binary UI translation ${n.getText(src)}`,

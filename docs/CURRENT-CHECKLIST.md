@@ -1,5 +1,7 @@
 # Current delivery checklist — entry point
 
+Latest local security, install and source-export evidence: [predeployment checkpoint](PREDEPLOYMENT-CHECKPOINT.md). This does not close live/fiscal/target gates.
+
 The **[product delivery report and master checklist](PRODUCT-DELIVERY-REPORT.md)** is the single current delivery ledger.
 
 **Overall: about 64% toward the complete product/handover goal (planning range 58–68%); not production-ready.** The reassessed weighted model is 63.5/100 at source baseline `aef21f0`. See the master ledger, especially section 7, for the unchanged weights, credited implementation and still-open provider/deployment/operations gates. This is not a second scorecard.

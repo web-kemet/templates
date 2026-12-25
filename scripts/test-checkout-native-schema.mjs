@@ -193,7 +193,51 @@ try {
           : process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true"
             ? "native-checkout-package"
             : null;
-  if (dedicatedFixture) {
+  if (process.env.CHECKOUT_INDEPENDENT_INSTALLS_ONLY === "true") {
+    await copyFile(
+      resolve(root, "scripts/fixtures/native-independent-install.cjs"),
+      resolve(project, "native-independent-install.cjs"),
+    );
+    const independent = (brand, url) => ({
+      DATABASE_URL: url,
+      JWT_SECRET: randomBytes(32).toString("hex"),
+      COOKIE_SECRET: randomBytes(32).toString("hex"),
+      AUTH_RATE_LIMIT_ENABLED: "true",
+      AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex"),
+      MERCHANT_AUTH_SECURITY_ENABLED: "true",
+      CUSTOMER_AUTH_SECURITY_ENABLED: "true",
+      INDEPENDENT_BRAND: brand,
+    });
+    const first = independent("cedar", databaseUrl);
+    const secondUrl = new URL(databaseUrl);
+    secondUrl.pathname = "/independent_linen";
+    const second = independent("linen", secondUrl.href);
+    db = knex({
+      client: "pg",
+      connection: databaseUrl,
+      pool: { min: 0, max: 2 },
+    });
+    await db.raw("create database independent_linen");
+    await runMedusa(
+      ["exec", "./native-independent-install.cjs"],
+      "independent-cedar",
+      first,
+    );
+    await runMedusa(["db:migrate"], "independent-linen-migrate", second);
+    await runMedusa(
+      ["exec", "./native-independent-install.cjs"],
+      "independent-linen",
+      second,
+    );
+    await runMedusa(
+      ["exec", "./native-independent-install.cjs"],
+      "independent-cedar-recheck",
+      { ...first, INDEPENDENT_VERIFY_ONLY: "true" },
+    );
+    console.log(
+      "PASS: two independently provisioned/rebranded native databases from identical application source; HTTP credentials and catalog isolated in both directions. No Docker/provider/deployed acceptance.",
+    );
+  } else if (dedicatedFixture) {
     await copyFile(
       resolve(root, `scripts/fixtures/${dedicatedFixture}.cjs`),
       resolve(project, `${dedicatedFixture}.cjs`),

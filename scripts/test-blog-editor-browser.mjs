@@ -37,6 +37,7 @@ try {
   for (const path of [
     "components/merchant-blog-editor.tsx",
     "lib/blog-actions.ts",
+    "lib/blog-form-state.ts",
   ])
     await copyFile(resolve(root, "apps/dashboard", path), resolve(temp, path));
   await copyFile(

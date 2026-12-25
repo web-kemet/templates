@@ -97,7 +97,13 @@
     "test:content-media-save": "pnpm --filter @bubbles/backend build && node --test tests/content-media-save.test.mjs",
     "test:customer-save": "pnpm --filter @bubbles/backend build && node --test tests/customer-save.test.mjs tests/merchant-customers.test.cjs",
     "test:order-screen-recovery": "pnpm --filter @bubbles/backend build && node --test tests/order-screen-recovery.test.mjs tests/order-operations.test.mjs tests/order-refunds.test.cjs",
-    "test:merchant-http-isolation": "node --test tests/merchant-http-isolation.test.mjs"
+    "test:merchant-http-isolation": "node --test tests/merchant-http-isolation.test.mjs",
+    "package:source": "node scripts/package-source-release.mjs",
+    "test:source-release": "node --test tests/source-release.test.mjs",
+    "test:independent-installs": "pnpm --filter @bubbles/backend build && CHECKOUT_INDEPENDENT_INSTALLS_ONLY=true node scripts/test-checkout-native-schema.mjs",
+    "test:customer-auth-http": "node --test tests/customer-auth-http.test.mjs",
+    "test:customer-auth-http:runtime": "pnpm --filter @bubbles/storefront build && node scripts/test-customer-auth-http-runtime.mjs",
+    "test:private-http": "node --test tests/private-http.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

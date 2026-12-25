@@ -1,5 +1,7 @@
 # Implementation reconciliation — what remains to build
 
+Latest local security, install and source-export evidence: [predeployment checkpoint](PREDEPLOYMENT-CHECKPOINT.md). This does not close live/fiscal/target gates.
+
 This is an evidence appendix to PRODUCT-DELIVERY-REPORT.md, not a new competing
 completion ledger. Reviewed against source at `abfa43fa2`; documentation changes in
 this checkpoint do not add functionality or constitute fresh runtime acceptance.

@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { mkdir, writeFile, open } from "node:fs/promises";
 import { resolve } from "node:path";
+import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 const root = resolve(import.meta.dirname, "..");
 const dir = resolve(root, ".local", `acceptance-${randomUUID()}`);
@@ -16,7 +17,7 @@ const report = {
     {
       id: "functionality",
       reason:
-        "Complete analytics, merchant management/lifecycle gaps and legal invoice workflow are not complete. See docs/CURRENT-CHECKLIST.md.",
+        "Production/live-mode payment admission and applicable legal invoice issuance are not complete; local analytics/lifecycle implementation is not being relabelled as missing. See docs/IMPLEMENTATION-RECONCILIATION.md.",
     },
     {
       id: "runtime",
@@ -36,7 +37,7 @@ const report = {
     {
       id: "recovery",
       reason:
-        "Second-brand clean install, restored-copy upgrades, off-host backup restoration and target restart/no-replay acceptance remain open.",
+        "Independent-brand native installs and cold restored-copy upgrades have local evidence. Actual target/off-host backup and in-flight worker restart acceptance remain open.",
     },
   ],
 };
@@ -50,6 +51,17 @@ const suites = [
       "--experimental-strip-types",
       "--test",
       "tests/merchant-validation.test.mjs",
+      "tests/customer-auth-http.test.mjs",
+      "tests/merchant-http-isolation.test.mjs",
+      "tests/auth-abuse.test.cjs",
+      "tests/change-password.test.cjs",
+      "tests/customer-registration.test.cjs",
+      "tests/first-merchant.test.cjs",
+      "tests/merchant-cookie-policy.test.mjs",
+      "tests/merchant-login-flow.test.cjs",
+      "tests/email-monitoring.test.mjs",
+      "tests/source-release.test.mjs",
+      "tests/private-http.test.mjs",
       "tests/bulk-import.test.cjs",
       "tests/merchant-reports.test.cjs",
       "tests/report-ranges.test.cjs",
@@ -71,6 +83,30 @@ const suites = [
     "disposable-native-schema",
     "node",
     ["scripts/test-checkout-native-schema.mjs"],
+  ],
+  [
+    "independent-brand-installs",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_INDEPENDENT_INSTALLS_ONLY: "true" },
+  ],
+  [
+    "fresh-checkout-install",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_PACKAGE_INSTALL_ONLY: "true" },
+  ],
+  [
+    "preservation-upgrade",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_PACKAGE_UPGRADE_ONLY: "true" },
+  ],
+  [
+    "cold-restore-restart",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_RESTORE_DRILL: "true" },
   ],
   [
     "import-browser-synthetic-admin",
@@ -105,8 +141,17 @@ const suites = [
     "pnpm",
     ["--filter", "@bubbles/storefront", "build"],
   ],
+  [
+    "customer-auth-production-http",
+    "node",
+    ["scripts/test-customer-auth-http-runtime.mjs"],
+  ],
 ];
-for (const [id, command, args] of suites) {
+for (const [id, command, args, extraEnv = {}] of suites) {
+  for (const path of args.filter((arg) => /^(tests|scripts)\//.test(arg))) {
+    if (!existsSync(resolve(root, path)))
+      throw Error("Missing acceptance input: " + path);
+  }
   const log = resolve(dir, id + ".log"),
     file = await open(log, "w", 0o600),
     start = Date.now();
@@ -114,19 +159,33 @@ for (const [id, command, args] of suites) {
   const code = await new Promise((ok) => {
     const child = spawn(command, args, {
       cwd: root,
-      env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
+      env: {
+        ...process.env,
+        NODE_OPTIONS: "--max-old-space-size=1536",
+        NEXT_TELEMETRY_DISABLED: "1",
+        ...extraEnv,
+      },
+      detached: process.platform !== "win32",
       stdio: ["ignore", file.fd, file.fd],
     });
-    const timeout = setTimeout(() => child.kill("SIGTERM"), 600000);
+    const stop = (signal) => {
+      try {
+        if (process.platform === "win32") child.kill(signal);
+        else process.kill(-child.pid, signal);
+      } catch (error) {
+        if (error.code !== "ESRCH") throw error;
+      }
+    };
+    const timeout = setTimeout(() => stop("SIGTERM"), 600000);
     let force;
-    child.once("exit", () => {
+    child.once("close", () => {
       clearTimeout(timeout);
       clearTimeout(force);
     });
     child.once("error", () => ok(-1));
     child.once("close", (code) => ok(code ?? -1));
     child.once("spawn", () => {
-      force = setTimeout(() => child.kill("SIGKILL"), 615000);
+      force = setTimeout(() => stop("SIGKILL"), 615000);
     });
   });
   await file.close();
