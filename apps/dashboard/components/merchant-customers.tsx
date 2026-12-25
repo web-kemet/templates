@@ -2,6 +2,8 @@ import {
   MerchantListFeedback,
   MerchantListRange,
 } from "./merchant-list-feedback";
+import { countryName } from "@bubbles/locale/merchant";
+import { MerchantResourceRecovery } from "./merchant-resource-recovery";
 import { message } from "@bubbles/locale/merchant-messages";
 import { MerchantShell } from "./merchant-shell";
 import type {
@@ -198,9 +200,11 @@ export function MerchantCustomerDirectory({
 export function MerchantCustomerDetail({
   locale,
   data,
+  retryHref,
 }: {
   locale: Locale;
   data?: CustomerDetailData;
+  retryHref: string;
 }) {
   const ar = locale === "ar",
     c = data?.customer;
@@ -219,7 +223,7 @@ export function MerchantCustomerDetail({
         <a href={`/${locale}/customers`}>{message(locale, "m0158")}</a>
       </div>
       {!data || !c ? (
-        <p role="alert">{message(locale, "m0159")}</p>
+        <MerchantResourceRecovery locale={locale} href={retryHref} />
       ) : (
         <>
           <section className="m-panel m-customer-panel">
@@ -282,7 +286,7 @@ export function MerchantCustomerDetail({
                     [a.city, a.province, a.postal_code]
                       .filter(Boolean)
                       .join(", "),
-                    a.country_code,
+                    a.country_code ? countryName(locale, a.country_code) : "",
                     a.phone,
                   ]
                     .filter(Boolean)

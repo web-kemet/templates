@@ -34,8 +34,12 @@ try {
     "app/[locale]/customers/page.tsx",
     "app/[locale]/customers/[id]/page.tsx",
     "components/merchant-customers.tsx",
+    "components/merchant-list-feedback.tsx",
     "lib/customer-types.ts",
     "lib/customer-editor-actions.ts",
+    "lib/customer-form-state.ts",
+    "components/customer-editor-form.tsx",
+    "components/merchant-resource-recovery.tsx",
     "app/[locale]/customers/[id]/edit/page.tsx",
   ])
     await copyFile(resolve(root, "apps/dashboard", file), resolve(temp, file));
@@ -106,7 +110,7 @@ try {
   };
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `const c=${JSON.stringify(c)},address=${JSON.stringify(address)},order=${JSON.stringify(order)};let revision=1;let addresses=[{...address,address_1:'Fixture street',can_edit:true}];export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');return {id:'user_synthetic'};}export async function admin(path:string,body?:any):Promise<any>{if(path==='/merchant-customers/'+c.id+'/edit'){if(body){if(body.revision!==String(revision)||body.confirm!==true)throw Error('Stale');if(body.operation==='profile'){for(const key of ['first_name','last_name','company_name','phone'])c[key]=body[key];}else if(body.operation==='address_create'){addresses.push({...body,id:'cuaddr_created',can_edit:true});}else if(body.operation==='address_update'){const target=addresses.find(a=>a.id===body.address_id);if(!target)throw Error();Object.assign(target,body);}else if(body.operation==='address_delete'){if(body.confirm_address_id!==body.address_id)throw Error();addresses=addresses.filter(a=>a.id!==body.address_id);}else throw Error();revision++;return {id:c.id};}return {revision:String(revision),address_limit:100,customer:{...c,can_edit:true},addresses,countries:['tr','sa','us']};}const u=new URL('http://fixture.test'+path);if(u.pathname==='/merchant-customers'){const q=u.searchParams.get('q')||'',account=u.searchParams.get('account')||'all',offset=Number(u.searchParams.get('offset')||0);if(q==='fail')throw Error('Unavailable');return {customers:q==='empty'?[]:[{...c,id:offset?'cus_secondFixture':c.id,has_account:account!=='guest'}],count:q==='empty'?0:26,offset,limit:25,filters:{q,account,offset}};}if(u.pathname==='/merchant-customers/'+c.id)return {customer:c,addresses:{items:[address],count:26,offset:Number(u.searchParams.get('address_offset')||0),limit:25},orders:{items:[order,{...order,id:'order_unknownAccounting',display_id:43,accounting:null}],count:21,offset:Number(u.searchParams.get('order_offset')||0),limit:20}};throw Error('Unavailable');}`,
+    `import {cookies} from "next/headers";import {existsSync,readFileSync,writeFileSync} from "node:fs";const fixtureState=${JSON.stringify(resolve(temp, "customer-state.json"))};export class AdminError extends Error {constructor(public status:number){super("Synthetic rejection");}}const c=${JSON.stringify(c)},address=${JSON.stringify(address)},order=${JSON.stringify(order)};let revision=1;let addresses=[{...address,address_1:'Fixture street',can_edit:true}];export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');return {id:'user_synthetic'};}export async function admin(path:string,body?:any):Promise<any>{if(existsSync(fixtureState)){const saved=JSON.parse(readFileSync(fixtureState,'utf8'));Object.assign(c,saved.c);revision=saved.revision;addresses=saved.addresses;}if(path==='/merchant-customers/'+c.id+'/edit'){if(body){const mode=(await cookies()).get('fixture-customer-save')?.value;if(mode==='slow')await new Promise(resolve=>setTimeout(resolve,1200));if(mode==='uncertain')throw Error('Lost response');if(mode==='invalid')throw new AdminError(422);if(body.revision!==String(revision).padStart(64,'0')||body.confirm!==true)throw new AdminError(409);if(body.operation==='profile'){for(const key of ['first_name','last_name','company_name','phone'])c[key]=body[key];}else if(body.operation==='address_create'){addresses.push({...body,id:'cuaddr_created',can_edit:true});}else if(body.operation==='address_update'){const target=addresses.find(a=>a.id===body.address_id);if(!target)throw Error();Object.assign(target,body);}else if(body.operation==='address_delete'){if(body.confirm_address_id!==body.address_id)throw Error();addresses=addresses.filter(a=>a.id!==body.address_id);}else throw Error();revision++;writeFileSync(fixtureState,JSON.stringify({c,revision,addresses}));return {id:c.id};}if((await cookies()).get('fixture-customer-read')?.value==='fail')throw Error('Unavailable');return {revision:String(revision).padStart(64,'0'),address_limit:100,customer:{...c,can_edit:true},addresses,countries:['tr','sa','us']};}const u=new URL('http://fixture.test'+path);if(u.pathname==='/merchant-customers'){const q=u.searchParams.get('q')||'',account=u.searchParams.get('account')||'all',offset=Number(u.searchParams.get('offset')||0);if(q==='fail')throw Error('Unavailable');return {customers:q==='empty'?[]:[{...c,id:offset?'cus_secondFixture':c.id,has_account:account!=='guest'}],count:q==='empty'?0:26,offset,limit:25,filters:{q,account,offset}};}if(u.pathname==='/merchant-customers/'+c.id)return {customer:c,addresses:{items:[address],count:26,offset:Number(u.searchParams.get('address_offset')||0),limit:25},orders:{items:[order,{...order,id:'order_unknownAccounting',display_id:43,accounting:null}],count:21,offset:Number(u.searchParams.get('order_offset')||0),limit:20}};throw Error('Unavailable');}`,
   );
   const probe = createServer();
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
@@ -258,7 +262,14 @@ try {
   }
   // Production-built real editor page and server action; synthetic adapter only.
   for (const locale of ["en", "ar", "tr"]) {
+    await context.addCookies([
+      { name: "fixture-customer-read", value: "fail", url: origin },
+    ]);
     await page.goto(`${origin}/${locale}/customers/cus_customerFixture/edit`);
+    await expect(page.locator("[data-resource-unavailable]")).toBeVisible();
+    await expect(page.locator("form")).toHaveCount(0);
+    await context.clearCookies({ name: "fixture-customer-read" });
+    await page.locator("[data-resource-unavailable] a").click();
     const profile = page
       .locator("form")
       .filter({ has: page.locator("[name=operation][value=profile]") });
@@ -273,12 +284,45 @@ try {
     ])
       await expect(page.locator(`[name=${field}]`)).toHaveCount(0);
     assert.equal(await page.locator("img").count(), 0);
+    await expect(profile.locator("[name=email]")).toHaveCount(0);
+    const countryChoices = page.locator("[name=country_code]").first();
+    await expect(countryChoices.locator("option[value=tr]")).not.toHaveText(
+      "TR",
+    );
+    for (const mode of ["invalid", "uncertain"]) {
+      await context.addCookies([
+        { name: "fixture-customer-save", value: mode, url: origin },
+      ]);
+      await profile
+        .locator("[name=first_name]")
+        .fill(`Retained ${locale} ${mode}`);
+      await profile.locator("[name=confirm]").check();
+      await profile.locator("button").click();
+      await expect(
+        profile.locator(
+          `[data-customer-notice=${mode === "uncertain" ? "unconfirmed" : "invalid"}]`,
+        ),
+      ).toBeVisible();
+      await expect(profile.locator("[name=first_name]")).toHaveValue(
+        `Retained ${locale} ${mode}`,
+      );
+      await expect(profile.locator("[data-customer-notice]")).toBeFocused();
+      await expect(profile.locator("[name=confirm]")).not.toBeChecked();
+    }
+    await context.clearCookies({ name: "fixture-customer-save" });
     const stale = await context.newPage();
     await stale.goto(page.url());
     await profile.locator("[name=first_name]").fill("Çağrı ıİşğçöü");
     await profile.locator("[name=confirm]").check();
+    await context.addCookies([
+      { name: "fixture-customer-save", value: "slow", url: origin },
+    ]);
     await profile.locator("button").click();
+    await expect(profile).toHaveAttribute("aria-busy", "true");
+    await expect(profile.locator("[name=first_name]")).toBeDisabled();
+    await expect(profile.locator("button")).toBeDisabled();
     await expect(page).toHaveURL(/result=saved/);
+    await context.clearCookies({ name: "fixture-customer-save" });
     await expect(page.locator("[name=first_name]").first()).toHaveValue(
       "Çağrı ıİşğçöü",
     );
@@ -286,15 +330,37 @@ try {
     await staleForm.locator("[name=first_name]").fill("STALE MUST NOT SAVE");
     await staleForm.locator("[name=confirm]").check();
     await staleForm.locator("button").click();
-    await expect(stale).toHaveURL(/result=error/);
+    await expect(
+      staleForm.locator("[data-customer-notice=conflict]"),
+    ).toBeVisible();
+    await expect(staleForm.locator("[name=first_name]")).toHaveValue(
+      "STALE MUST NOT SAVE",
+    );
+    await expect(staleForm.locator("[data-customer-notice]")).toBeFocused();
     await stale.close();
     const create = page
       .locator("form")
       .filter({ has: page.locator("[name=operation][value=address_create]") });
     await create.locator("[name=first_name]").fill("Yeni müşteri");
+    await expect(page.locator("[data-customer-saved]")).toHaveCount(0);
     await create.locator("[name=address_1]").fill("İstiklal Caddesi");
     await create.locator("[name=city]").fill("İstanbul");
     await create.locator("[name=country_code]").selectOption("tr");
+    await context.addCookies([
+      { name: "fixture-customer-save", value: "uncertain", url: origin },
+    ]);
+    await create.locator("[name=confirm]").check();
+    await create.locator("button").click();
+    await expect(
+      create.locator("[data-customer-notice=unconfirmed]"),
+    ).toBeVisible();
+    await expect(create.locator("[name=address_1]")).toHaveValue(
+      "İstiklal Caddesi",
+    );
+    await expect(create.locator("[name=city]")).toHaveValue("İstanbul");
+    await expect(create.locator("[name=country_code]")).toHaveValue("tr");
+    await expect(create.locator("[name=confirm]")).not.toBeChecked();
+    await context.clearCookies({ name: "fixture-customer-save" });
     await create.locator("[name=confirm]").check();
     await create.locator("button").click();
     await expect(page).toHaveURL(/result=saved/);
@@ -344,8 +410,13 @@ try {
     await deletion.locator("[name=confirm_address_id]").fill("cuaddr_wrong");
     await deletion.locator("[name=confirm]").check();
     await deletion.locator("button").click();
-    await expect(page).toHaveURL(/result=error/);
-    await page.locator("details").last().locator("summary").click();
+    await expect(
+      deletion.locator("[data-customer-notice=invalid]"),
+    ).toBeVisible();
+    await expect(deletion.locator("[name=confirm_address_id]")).toHaveValue(
+      "cuaddr_wrong",
+    );
+    await expect(deletion.locator("[data-customer-notice]")).toBeFocused();
     const confirmed = page
       .locator("form")
       .filter({ has: page.locator("[name=operation][value=address_delete]") })
@@ -382,10 +453,35 @@ try {
   await expect(
     p.locator("form").first().locator("[name=first_name]"),
   ).toHaveValue("JavaScript olmadan");
+  await nojs.addCookies([
+    { name: "fixture-customer-save", value: "uncertain", url: origin },
+  ]);
+  await p
+    .locator("form")
+    .first()
+    .locator("[name=first_name]")
+    .fill("No JS retained text");
+  await p.locator("form").first().locator("[name=confirm]").check();
+  await p.locator("form").first().locator("button").click();
+  await expect(p.locator("[data-customer-notice=unconfirmed]")).toBeVisible();
+  await expect(
+    p.locator("form").first().locator("[name=first_name]"),
+  ).toHaveValue("No JS retained text");
+  await nojs.clearCookies({ name: "fixture-customer-save" });
+  await p.goto(origin + "/tr/customers/cus_customerFixture/edit");
+  await p.locator("details").first().locator("summary").click();
+  const nojsDelete = p.locator("[data-customer-form=address_delete]").first();
+  await nojsDelete.locator("[name=confirm_address_id]").fill("cuaddr_wrong");
+  await nojsDelete.locator("[name=confirm]").check();
+  await nojsDelete.locator("button").click();
+  await expect(p.locator("[data-customer-notice=invalid]")).toBeVisible();
+  await expect(p.locator("[name=confirm_address_id]").first()).toHaveValue(
+    "cuaddr_wrong",
+  );
   await nojs.close();
   assert.deepEqual(errors, []);
   console.log(
-    "PASS native customer page/components with synthetic admin: EN/AR directory/search/pagination/profile/addresses/scoped-order accounting, exact decimals, escaped content, empty/error states, 320–1440px/RTL/axe, privacy headers and no-JavaScript search/detail. EN/AR/TR editor profile/address CRUD, stale forms, exact deletion confirmation, protected fields, mobile/RTL/axe and no-JavaScript server actions. Not real login/deployment acceptance.",
+    "PASS native customer page/components with synthetic admin: EN/AR directory/search/pagination/profile/addresses/scoped-order accounting, exact decimals, escaped content, empty/error states, 320–1440px/RTL/axe, privacy headers and no-JavaScript search/detail. EN/AR/TR editor profile/address CRUD, stale forms, exact deletion confirmation, protected fields, read retry, rejected/unconfirmed text retention, address-create uncertainty, focused feedback, pending controls, country names, mobile/RTL/axe and no-JavaScript server actions including visible deletion errors. Not real login/deployment acceptance.",
   );
 } finally {
   if (browser) await browser.close();

@@ -30,5 +30,11 @@ export default async function Page({
       `/merchant-customers/${id}?${new URLSearchParams(raw as Record<string, string>)}`,
     );
   } catch {}
-  return <MerchantCustomerDetail locale={locale} data={data} />;
+  return (
+    <MerchantCustomerDetail
+      locale={locale}
+      data={data}
+      retryHref={`/${locale}/customers/${id}`}
+    />
+  );
 }

@@ -22,8 +22,7 @@ The canonical 28 IDs and 63.5/100 model remain in PRODUCT-DELIVERY-REPORT.md.
 
 1. **Completed locally:** resolve the tar/build-chain and moderate dependency findings with scoped upgrades and maintained compatibility patches. Current production dependency audit reports zero findings; this does not close whole-app security or target packaging acceptance.
 2. **Blog recovery delivered locally:** bounded retained values, conflict/unconfirmed outcomes, field links/focus, save/publish/unpublish and no-JavaScript/list recovery; see [Blog evidence](BLOG-SAVE-RECOVERY.md). Storefront-content/media recovery is now delivered locally too; see [content/media evidence](CONTENT-MEDIA-RECOVERY.md). Connected edit/preview/upload acceptance remains; this is not whole content/media acceptance.
-3. Finish customer/order/shipping/return/refund screen-by-screen review, including
-   error recovery, limits and mobile/RTL/keyboard behavior. No duplicate subsystems.
+3. **Customer editor recovery delivered locally:** submitted-form retention, conflict/unconfirmed guidance, native limit/command parity, focused feedback, pending controls, country names and no-JavaScript rejected deletion are covered; see [customer evidence](CUSTOMER-EDITOR-RECOVERY.md). Finish order/shipping/return/refund screen-by-screen review, including error recovery, limits and mobile/RTL/keyboard behavior. Connected customer workflows and whole-screen acceptance remain open. No duplicate subsystems.
 4. Complete broader application security/privacy/HTTP isolation review and fix
    established issues. A dependency scan or a few fixtures cannot close F01.
 5. Assemble the current staging candidate, exact supported scope, data-preserving
