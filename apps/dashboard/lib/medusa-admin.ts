@@ -94,6 +94,7 @@ export async function admin<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(15000),
     },
   );

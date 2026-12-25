@@ -72,6 +72,7 @@ try {
     "lib/merchant-validation.ts",
     "components/policy-document-import.tsx",
     "app/api/merchant/policy-documents/route.ts",
+    "lib/merchant-http.ts",
     "components/content-editor-section.tsx",
     "components/merchant-choice-list.tsx",
     "app/merchant.css",
@@ -156,7 +157,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/content-actions.ts"),
-    `"use server";import {writeFile} from 'node:fs/promises';export async function saveContent(previous, form):Promise<{values:Record<string,string>;notice?:'saved'|'published'|'error'}>{const values=Object.fromEntries([...form.entries()].filter(([k,v])=>typeof v==='string'&&!k.startsWith('$'))) as Record<string,string>;await writeFile(process.cwd()+'/saved.json',JSON.stringify(values));return {values,notice:'saved'};}`,
+    `"use server";import {writeFile} from 'node:fs/promises';export async function saveContent(previous, form):Promise<{values:Record<string,string>;notice?:'saved'|'published'|'error'|'invalid'|'conflict'|'unconfirmed'}>{const values=Object.fromEntries([...form.entries()].filter(([k,v])=>typeof v==='string'&&!k.startsWith('$'))) as Record<string,string>;await writeFile(process.cwd()+'/saved.json',JSON.stringify(values));return {values,notice:'saved'};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/page.tsx"),
@@ -310,6 +311,12 @@ try {
       language = u.searchParams.get("language") || "en-ar";
     assert.equal(u.pathname, "/admin/product-imports/template");
     assert.ok(["csv", "xlsx"].includes(format));
+    s.setHeader(
+      "content-type",
+      format === "xlsx"
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : "text/csv; charset=utf-8",
+    );
     s.end(await template(format, language));
   });
   await new Promise((ok) => upstream.listen(0, "127.0.0.1", ok));
@@ -326,6 +333,7 @@ try {
       NODE_ENV: "production",
       NODE_OPTIONS: "--max-old-space-size=1536",
       MEDUSA_PUBLISHABLE_KEY: "synthetic-preview-key",
+      MERCHANT_DASHBOARD_ORIGIN: base,
       NEXT_TELEMETRY_DISABLED: "1",
       MEDUSA_BACKEND_URL: `http://127.0.0.1:${upstream.address().port}`,
     },
@@ -438,7 +446,7 @@ try {
         "sec-fetch-site": "cross-site",
       },
       Buffer.from("cross-site"),
-      400,
+      403,
     ],
     [
       "format=pdf",
@@ -451,7 +459,7 @@ try {
       (
         await context.request.post(
           base + "/api/merchant/policy-documents?" + query,
-          { headers, data },
+          { headers: { origin: base, ...headers }, data },
         )
       ).status(),
       status,
@@ -472,7 +480,9 @@ try {
     ).toBeDisabled();
     const reviewStarterText = async () => {
       await expect(
-        page.locator('.m-guided-content > button[aria-haspopup="dialog"]'),
+        page.locator(
+          '.m-guided-content > .m-product-fields > button[aria-haspopup="dialog"]',
+        ),
       ).toBeEnabled();
       const review = page.locator(".m-starter-review");
       await expect(review.locator("[data-starter-field]")).toHaveCount(3);
@@ -753,7 +763,7 @@ try {
     await page.goto(base + "/" + locale);
     await rm(resolve(temp, "saved.json"), { force: true });
     const trigger = page.locator(
-      '.m-guided-content > button[aria-haspopup="dialog"]',
+      '.m-guided-content > .m-product-fields > button[aria-haspopup="dialog"]',
     );
     await expect(trigger).toBeEnabled();
     const contentLanguage = locale === "ar" ? "ar" : "en";

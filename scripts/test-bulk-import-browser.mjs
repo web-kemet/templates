@@ -42,6 +42,8 @@ try {
     "lib/import-actions.ts",
     "lib/report-actions.ts",
     "components/merchant-product-form.tsx",
+    "components/merchant-product-editor.tsx",
+    "lib/product-form-state.ts",
     "lib/merchant-validation.ts",
     "app/merchant.css",
   ])
@@ -76,11 +78,15 @@ try {
   await mkdir(resolve(temp, "app/[locale]/source"), { recursive: true });
   await writeFile(
     resolve(temp, "lib/merchant-actions.ts"),
-    `"use server";export async function createProduct(f:FormData){}export async function updateProduct(f:FormData){}export async function productStatus(f:FormData){}export async function deleteProduct(f:FormData){}`,
+    `"use server";export async function createProduct(previous:any,f:FormData){return previous;}export async function updateProduct(previous:any,f:FormData){return previous;}export async function productStatus(f:FormData){}export async function deleteProduct(f:FormData){}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/source/page.tsx"),
     `import {ProductForm,ProductLifecycle} from '../../../components/merchant-product-form';export default async function Page({params}:{params:Promise<{locale:string}>}){const {locale:l}=await params;const locale=l==='ar'?'ar':'en';const product={id:'prod_turkish',title:'Çilek sabunu',handle:'source-test',description:'Türkçe açıklama',metadata:{title_tr:'Çilek sabunu',description_tr:'Türkçe açıklama',title_ar:'',title_en:'',bulk_import_language:'tr'},status:'draft',options:[],variants:[],images:[]};return <main className="m-main m-workspace" dir={locale==='ar'?'rtl':'ltr'}><h1>Turkish source fixture</h1><ProductForm locale={locale} product={product}/><ProductLifecycle locale={locale} product={product}/></main>}`,
+  );
+  await copyFile(
+    resolve(root, "apps/dashboard/lib/merchant-http.ts"),
+    resolve(temp, "lib/merchant-http.ts"),
   );
   await mkdir(resolve(temp, "app/[locale]/reports"), { recursive: true });
   await mkdir(resolve(temp, "app/api/merchant/reports"), { recursive: true });

@@ -23,6 +23,8 @@ await mkdir(resolve(root, ".local"), { recursive: true });
 const temp = await mkdtemp(resolve(root, ".local/turkish-dashboard-"));
 let child, browser, authBackend;
 const authRequests = [];
+const privateRequests = [];
+let privateFileMode = "ok";
 const logs = [];
 const env = {
   ...process.env,
@@ -55,6 +57,46 @@ try {
   authBackend = createHttpServer(async (req, res) => {
     let raw = "";
     for await (const chunk of req) raw += chunk;
+    if (
+      /^\/admin\/(product-catalog-export|product-imports\/|merchant-reports\?|merchant-report-jobs\/|policy-documents\/extract)/.test(
+        req.url,
+      )
+    ) {
+      privateRequests.push(req.url);
+      assert.equal(
+        req.headers.authorization,
+        "Bearer synthetic-session-not-real",
+      );
+      if (privateFileMode === "wrong-type") {
+        res.writeHead(200, { "content-type": "text/html" });
+        res.end("UPSTREAM_PRIVATE_SENTINEL");
+        return;
+      }
+      if (req.url === "/admin/policy-documents/extract") {
+        const data = JSON.parse(raw);
+        assert.equal(data.format, "txt");
+        assert.equal(
+          Buffer.from(data.content, "base64").toString(),
+          "Synthetic policy upload",
+        );
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ text: "Synthetic extracted policy" }));
+        return;
+      }
+      const xlsx = req.url.includes("format=xlsx");
+      res.writeHead(200, {
+        "content-type": xlsx
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="order-accounting-v1.csv"',
+      });
+      res.end(
+        xlsx
+          ? Buffer.from([80, 75, 3, 4, 0, 1, 2, 3])
+          : Buffer.from("\uFEFFtitle,quantity\r\nÇilek,2\r\n"),
+      );
+      return;
+    }
     if (
       ![
         "/integrations/merchant-auth/reset/request",
@@ -1548,6 +1590,111 @@ try {
     page.getByRole("link", { name: "English", exact: true }),
   ).not.toHaveAttribute("href", /token|do-not-transfer/);
   assert.equal(authRequests.length, 2); // GET/locale switching never submits reset token.
+  // Actual merchant HTTP routes and installed Next runtime; only native upstream/auth admission are synthetic.
+  for (const route of [
+    "/api/merchant/product-imports/download?template=csv",
+    "/api/merchant/product-imports/download?template=tr-csv",
+    "/api/merchant/product-imports/download?reference=1",
+    "/api/merchant/reports?format=csv",
+    "/api/merchant/products/export",
+  ]) {
+    const before = privateRequests.length;
+    const denied = await context.request.get(origin + route, {
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    assert.equal(denied.status(), 403);
+    assert.equal(privateRequests.length, before);
+    privateFileMode = "wrong-type";
+    const bad = await context.request.get(origin + route);
+    assert.equal(bad.status(), 503);
+    assert.ok(!(await bad.text()).includes("UPSTREAM_PRIVATE_SENTINEL"));
+    privateFileMode = "ok";
+    const file = await context.request.get(origin + route);
+    assert.equal(file.status(), 200);
+    assert.equal(file.headers()["cross-origin-resource-policy"], "same-origin");
+    assert.equal(file.headers()["referrer-policy"], "no-referrer");
+    assert.equal(file.headers()["cache-control"], "private, no-store");
+    assert.equal(
+      (await file.body()).compare(
+        Buffer.from("\uFEFFtitle,quantity\r\nÇilek,2\r\n"),
+      ),
+      0,
+    );
+  }
+  const spreadsheet = await context.request.get(
+    origin + "/api/merchant/product-imports/download?template=tr-xlsx",
+  );
+  assert.equal(spreadsheet.status(), 200);
+  assert.equal(
+    (await spreadsheet.body()).compare(Buffer.from([80, 75, 3, 4, 0, 1, 2, 3])),
+    0,
+  );
+  for (const suppliedOrigin of [
+    undefined,
+    "null",
+    "https://sibling.example.test",
+  ]) {
+    const before = privateRequests.length;
+    const r = await context.request.post(
+      origin + "/api/merchant/policy-documents?format=txt",
+      {
+        headers: {
+          "content-type": "application/octet-stream",
+          ...(suppliedOrigin ? { origin: suppliedOrigin } : {}),
+        },
+        data: "Synthetic policy upload",
+      },
+    );
+    assert.equal(r.status(), 403);
+    assert.equal(privateRequests.length, before);
+  }
+  await page.goto(origin + "/tr/content");
+  const upload = await page.evaluate(async () => {
+    const r = await fetch("/api/merchant/policy-documents?format=txt", {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream" },
+      body: "Synthetic policy upload",
+    });
+    return {
+      status: r.status,
+      data: await r.json(),
+      corp: r.headers.get("cross-origin-resource-policy"),
+    };
+  });
+  assert.deepEqual(upload, {
+    status: 200,
+    data: { text: "Synthetic extracted policy" },
+    corp: "same-origin",
+  });
+  for (const [body, type, status] of [
+    ["x".repeat(4097), "application/x-www-form-urlencoded", 413],
+    [
+      "email=one%40example.test&email=two%40example.test&password=NEVER_ECHO",
+      "application/x-www-form-urlencoded",
+      400,
+    ],
+    ["email=one", "application/x-www-form-urlencoded-extra", 415],
+  ]) {
+    const r = await context.request.post(origin + "/api/merchant/login", {
+      headers: { origin, "content-type": type },
+      data: body,
+      maxRedirects: 0,
+    });
+    assert.equal(r.status(), status);
+    assert.equal(r.headers()["cache-control"], "private, no-store");
+    assert.ok(!(await r.text()).includes("NEVER_ECHO"));
+  }
+  const noCookie = await browser.newContext();
+  assert.equal(
+    (
+      await noCookie.request.get(origin + "/api/merchant/products/export")
+    ).status(),
+    401,
+  );
+  await noCookie.close();
+  console.log(
+    "PASS actual merchant HTTP routes: private CSV/template/XLSX byte preservation, wrong-MIME/cross-site/anonymous refusal, strict policy Origin with browser upload, bounded/duplicate login errors; synthetic native upstream only",
+  );
   const nojs = await browser.newContext({
     javaScriptEnabled: false,
     locale: "tr-TR",

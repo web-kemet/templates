@@ -1,20 +1,20 @@
+import {
+  merchantPrivateHeaders,
+  merchantBrowserOrigin,
+} from "../../../../lib/merchant-http";
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-const headers = {
-  "Cache-Control": "private, no-store",
-  "X-Content-Type-Options": "nosniff",
-};
+const headers = merchantPrivateHeaders;
 export async function POST(req: NextRequest) {
   const token = (await cookies()).get("bubbles-merchant")?.value;
   if (!token)
     return Response.json({ code: "session_expired" }, { status: 401, headers });
-  // Same-origin browser upload only. No anonymous parsing proxy or arbitrary upstream URL.
+  // Cookie authentication alone is not an origin check; do not trust Fetch Metadata alone.
+  if (!merchantBrowserOrigin(req, process.env.MERCHANT_DASHBOARD_ORIGIN))
+    return Response.json({ code: "forbidden" }, { status: 403, headers });
   if (
-    req.headers.get("sec-fetch-site") === "cross-site" ||
-    !req.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .startsWith("application/octet-stream")
+    req.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !==
+    "application/octet-stream"
   )
     return Response.json(
       { code: "invalid_document" },
@@ -78,8 +78,10 @@ export async function POST(req: NextRequest) {
         .get("content-type")
         ?.toLowerCase()
         .startsWith("application/json")
-    )
+    ) {
+      await response.body?.cancel();
       throw Error();
+    }
     const bodyReader = response.body?.getReader();
     if (!bodyReader) throw Error();
     let resultSize = 0;

@@ -1,10 +1,13 @@
+import {
+  merchantPrivateHeaders,
+  merchantFileType,
+} from "../../../../../lib/merchant-http";
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-const headers = {
-  "Cache-Control": "private, no-store",
-  "X-Content-Type-Options": "nosniff",
-};
+const headers = merchantPrivateHeaders;
 export async function GET(req: NextRequest) {
+  if (req.headers.get("sec-fetch-site") === "cross-site")
+    return new Response("Unavailable", { status: 403, headers });
   if (req.nextUrl.searchParams.size)
     return new Response("Invalid export options", { status: 400, headers });
   const token = (await cookies()).get("bubbles-merchant")?.value;
@@ -24,6 +27,7 @@ export async function GET(req: NextRequest) {
       },
     );
     if (!response.ok) {
+      await response.body?.cancel();
       const status = [401, 403, 422].includes(response.status)
         ? response.status
         : 502;
@@ -34,8 +38,10 @@ export async function GET(req: NextRequest) {
         { status, headers },
       );
     }
-    if (response.headers.get("content-type")?.split(";")[0] !== "text/csv")
+    if (!merchantFileType(response, "csv")) {
+      await response.body?.cancel();
       throw Error("Unexpected file");
+    }
     const reader = response.body?.getReader();
     if (!reader) throw Error("Empty response");
     const chunks: Uint8Array[] = [];

@@ -1,3 +1,8 @@
+import {
+  boundedMerchantBody,
+  MerchantBodyError,
+  merchantPrivateHeaders,
+} from "../../../../lib/merchant-http";
 import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateMerchant } from "../../../../lib/merchant-authenticate";
@@ -8,9 +13,8 @@ function redirect(path: string) {
   return new NextResponse(null, {
     status: 303,
     headers: {
+      ...merchantPrivateHeaders,
       location: path,
-      "cache-control": "private, no-store",
-      "referrer-policy": "no-referrer",
     },
   });
 }
@@ -32,20 +36,41 @@ export async function POST(request: NextRequest) {
     )
       throw new Error("Bad origin");
   } catch {
-    return new NextResponse("Forbidden", { status: 403 });
+    return new NextResponse("Forbidden", {
+      status: 403,
+      headers: merchantPrivateHeaders,
+    });
   }
   if (
-    !(request.headers.get("content-type") || "").startsWith(
-      "application/x-www-form-urlencoded",
-    )
+    request.headers
+      .get("content-type")
+      ?.split(";", 1)[0]
+      .trim()
+      .toLowerCase() !== "application/x-www-form-urlencoded"
   )
-    return new NextResponse("Unsupported content type", { status: 415 });
-  if (Number(request.headers.get("content-length") || 0) > 4096)
-    return new NextResponse("Request too large", { status: 413 });
-  const body = await request.text();
-  if (Buffer.byteLength(body) > 4096)
-    return new NextResponse("Request too large", { status: 413 });
-  const input = new URLSearchParams(body);
+    return new NextResponse("Unsupported content type", {
+      status: 415,
+      headers: merchantPrivateHeaders,
+    });
+  let input: URLSearchParams;
+  try {
+    input = new URLSearchParams(
+      (await boundedMerchantBody(request, 4096)).toString("utf8"),
+    );
+    if (
+      [...input.keys()].some(
+        (key) =>
+          !["locale", "email", "password", "mfa_code"].includes(key) ||
+          input.getAll(key).length !== 1,
+      )
+    )
+      throw new MerchantBodyError(400);
+  } catch (error) {
+    return new NextResponse("Invalid request", {
+      status: error instanceof MerchantBodyError ? error.status : 400,
+      headers: merchantPrivateHeaders,
+    });
+  }
   const locale = merchantLocale(input.get("locale"));
   try {
     const form = new FormData();

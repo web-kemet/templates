@@ -1,10 +1,13 @@
+import {
+  merchantPrivateHeaders,
+  merchantFileType,
+} from "../../../../../lib/merchant-http";
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-const headers = {
-  "Cache-Control": "private, no-store",
-  "X-Content-Type-Options": "nosniff",
-};
+const headers = merchantPrivateHeaders;
 export async function GET(req: NextRequest) {
+  if (req.headers.get("sec-fetch-site") === "cross-site")
+    return new Response("Unavailable", { status: 403, headers });
   const q = req.nextUrl.searchParams,
     requested = q.get("template"),
     turkish = requested === "tr-csv" || requested === "tr-xlsx",
@@ -39,6 +42,7 @@ export async function GET(req: NextRequest) {
       },
     );
     if (!response.ok) {
+      await response.body?.cancel();
       const status = [401, 403, 404].includes(response.status)
         ? response.status
         : 502;
@@ -51,6 +55,10 @@ export async function GET(req: NextRequest) {
               ? "This download is unavailable in the running release. Contact your store operator."
               : "The store could not generate the download. Retry later or contact your store operator.";
       return new Response(explanation, { status, headers });
+    }
+    if (!merchantFileType(response, format === "xlsx" ? "xlsx" : "csv")) {
+      await response.body?.cancel();
+      throw Error("Unexpected file");
     }
     // Small bounded authenticated downloads only, not an arbitrary backend proxy.
     const reader = response.body?.getReader();

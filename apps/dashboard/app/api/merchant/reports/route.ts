@@ -1,11 +1,14 @@
+import {
+  merchantPrivateHeaders,
+  merchantFileType,
+} from "../../../../lib/merchant-http";
 import { reportRange } from "@bubbles/reporting";
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-const headers = {
-  "Cache-Control": "private, no-store",
-  "X-Content-Type-Options": "nosniff",
-};
+const headers = merchantPrivateHeaders;
 export async function GET(req: NextRequest) {
+  if (req.headers.get("sec-fetch-site") === "cross-site")
+    return new Response("Unavailable", { status: 403, headers });
   const q = req.nextUrl.searchParams;
   let format = q.get("format");
   let movements = q.get("dataset") === "movements";
@@ -34,11 +37,13 @@ export async function GET(req: NextRequest) {
         signal: AbortSignal.timeout(20000),
       },
     );
-    if (!response.ok)
+    if (!response.ok) {
+      await response.body?.cancel();
       return new Response(
         "Report unavailable. Narrow the range; incomplete accounting cannot be exported.",
         { status: response.status === 422 ? 422 : 403, headers },
       );
+    }
     const type = response.headers.get("content-type")?.split(";")[0];
     if (job)
       movements =
@@ -51,7 +56,14 @@ export async function GET(req: NextRequest) {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       )
         format = "xlsx";
-      else throw Error();
+      else {
+        await response.body?.cancel();
+        throw Error();
+      }
+    }
+    if (!merchantFileType(response, format === "xlsx" ? "xlsx" : "csv")) {
+      await response.body?.cancel();
+      throw Error("Unexpected file");
     }
     const reader = response.body?.getReader();
     if (!reader) throw Error();

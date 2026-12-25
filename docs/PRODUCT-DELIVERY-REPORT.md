@@ -57,6 +57,19 @@ improve existing functionality rather than introduce replacement subsystems.
   include disposable PostgreSQL review intake, not a fresh full connected checkout/
   return run. See [order-screen evidence](ORDER-SCREEN-RECOVERY.md) for exact bounds.
 
+### Merchant HTTP boundary follow-up — local only
+
+[Security review and evidence](LOCAL-HTTP-ISOLATION-REVIEW.md): bounded streaming
+login admission, duplicate-field refusal, strict policy-upload Origin checks,
+expected spreadsheet download MIME checks/cancellation, shared private-response
+headers and authenticated admin redirect refusal. Dashboard typecheck, three
+production builds, 72/72 combined regressions (including 11 HTTP tests) and all
+three updated browser fixtures pass. Browser upstream/auth remains synthetic;
+this does not resolve the original VPS download defect. Configured public Origin
+or verified trusted-edge header replacement is required. Broader backend ownership,
+session/proxy, webhook and resource-budget review remains open; **F01/F04 and
+63.5/100 are unchanged**. No deployment, provider or connector changes.
+
 ### Next execution order
 
 1. **Broader local security/privacy/HTTP-isolation review.** Inspect authentication
