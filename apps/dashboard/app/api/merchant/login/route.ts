@@ -2,6 +2,7 @@ import {
   boundedMerchantBody,
   MerchantBodyError,
   merchantPrivateHeaders,
+  merchantBrowserOrigin,
 } from "../../../../lib/merchant-http";
 import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
@@ -20,27 +21,11 @@ function redirect(path: string) {
 }
 export async function POST(request: NextRequest) {
   // Native form POST does not inherit Next server-action Origin checks.
-  const origin = request.headers.get("origin");
-  const host = (
-    request.headers.get("x-forwarded-host") ||
-    request.headers.get("host") ||
-    ""
-  )
-    .split(",")[0]
-    .trim();
-  try {
-    if (
-      !origin ||
-      new URL(origin).host !== host ||
-      request.headers.get("sec-fetch-site") === "cross-site"
-    )
-      throw new Error("Bad origin");
-  } catch {
+  if (!merchantBrowserOrigin(request, process.env.MERCHANT_DASHBOARD_ORIGIN))
     return new NextResponse("Forbidden", {
       status: 403,
       headers: merchantPrivateHeaders,
     });
-  }
   if (
     request.headers
       .get("content-type")

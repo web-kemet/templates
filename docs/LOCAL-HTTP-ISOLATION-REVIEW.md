@@ -118,3 +118,45 @@ claimed. No migration, staging change or agent-connector work occurred.
    target work. No arbitrary paid-history upgrade or production admission is implied.
 
 F01/F04, the 63.5/100 planning score and the original VPS CSV defect are unchanged.
+
+## Subsequent implementation and native acceptance checkpoint
+
+Implemented on 2026-12-09 (local only; no target/provider changes):
+
+- Native merchant sign-in now uses the complete configured public Origin, not
+  host-only comparison. A caller cannot override a configured pin with forwarded
+  headers; scheme/port mismatches and ambiguous unpinned proxy headers fail before
+  authentication. Existing cookie/MFA/native authentication behavior is unchanged.
+- All four account-recovery/verification actions use the shared bounded reader,
+  exact JSON media-type admission and private response policy. Invalid declared
+  lengths cancel input; inherited object properties cannot select an upstream
+  action. Fixed paths, credential sources, no-redirect transport and clearing the
+  merchant cookie only after successful reset remain covered.
+- Session-check redirects and backend outages use the same private headers.
+- Fifteen actual-module HTTP tests pass; the final authentication/registration/
+  password/session/email-monitoring selection passes **42/42**, including those
+  fifteen (not additive). The full production dashboard browser fixture passes,
+  including actual sign-in/recovery route refusals and successful reset cookie
+  removal, with synthetic native HTTP/auth transport.
+- Full workspace typecheck passes (4 tasks); production builds pass (3 apps).
+- The full disposable native-schema lifecycle passes: actual native accounting,
+  customer-ID ownership (including matching email), registration/recovery/password
+  changes and durable revocation, import/report jobs, shipping/returns/restock/
+  refunds and crash/duplicate/uncertain-effect safeguards. Gateway/email HTTP is
+  synthetic; this is not external-provider or deployed acceptance.
+- Fresh checkout-package installation and the supported payment-off preservation
+  upgrade pass. Cold PostgreSQL/media/private-config backup, corruption refusal,
+  independent same-binary restored copy, migration rerun, upgrade and restart pass.
+  This is not arbitrary paid-history upgrade, target Docker or off-host recovery.
+- The first native lifecycle attempts stopped at a crash-worker startup failure.
+  Captured worker diagnostics established that pnpm's shell launcher resolved
+  relative to the disposable symlinked node_modules directory. Both subprocess
+  sites now invoke Node with the package-resolved CLI entry point. The complete
+  native rerun passes, including real process-death/rollback and reconnect probes;
+  failed attempts were not counted as acceptance.
+
+Evidence is in ignored `.local/auth-boundary-{tests-final,regressions-complete,browser}.log`
+and `.local/sale-readiness-{types,build,native-final,install,upgrade,restore}.log`.
+The earlier remaining-work list is not closed wholesale by these checks. F01/F04,
+real target/provider acceptance, legal/fiscal scope and the VPS download defect
+remain open. No agent-connector work, staging mutations, deployment or spend.

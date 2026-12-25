@@ -1,3 +1,4 @@
+import { merchantPrivateHeaders } from "../../../../lib/merchant-http";
 import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { traceMerchantAuth } from "../../../../lib/merchant-auth-trace";
@@ -17,14 +18,13 @@ export async function GET(request: NextRequest) {
         location: user
           ? `/${locale}`
           : `/${locale}/login?error=${hasCookie ? "auth" : "cookie"}`,
-        "cache-control": "private, no-store",
-        "referrer-policy": "no-referrer",
+        ...merchantPrivateHeaders,
       },
     });
   } catch {
     return new NextResponse("Merchant authentication service unavailable", {
       status: 503,
-      headers: { "cache-control": "no-store" },
+      headers: merchantPrivateHeaders,
     });
   }
 }

@@ -100,6 +100,8 @@ try {
     if (
       ![
         "/integrations/merchant-auth/reset/request",
+        "/integrations/merchant-auth/reset/confirm",
+        "/integrations/merchant-auth/verification/confirm",
         "/admin/merchant-security",
       ].includes(req.url)
     ) {
@@ -1684,6 +1686,97 @@ try {
     assert.equal(r.headers()["cache-control"], "private, no-store");
     assert.ok(!(await r.text()).includes("NEVER_ECHO"));
   }
+  const authBoundaryBefore = authRequests.length;
+  for (const foreign of [
+    origin.replace("http:", "https:"),
+    "https://foreign.test",
+  ]) {
+    const r = await context.request.post(origin + "/api/merchant/login", {
+      headers: {
+        origin: foreign,
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-host": new URL(foreign).host,
+        "x-forwarded-proto": new URL(foreign).protocol.slice(0, -1),
+      },
+      data: "email=one",
+      maxRedirects: 0,
+    });
+    assert.equal(r.status(), 403);
+    assert.equal(r.headers()["cross-origin-resource-policy"], "same-origin");
+  }
+  for (const action of ["__proto__", "constructor", "toString"]) {
+    const r = await context.request.post(
+      origin + "/api/merchant/security/" + action,
+      {
+        headers: { origin },
+        data: {},
+      },
+    );
+    assert.equal(r.status(), 404);
+    assert.equal(r.headers()["cache-control"], "private, no-store");
+  }
+  for (const [body, type, status] of [
+    ["x".repeat(6145), "application/json", 413],
+    ['{"email":"one@example.test"}', "application/json-extra", 415],
+    [
+      '{"email":"one@example.test","authorization":"NEVER_ECHO"}',
+      "application/json",
+      400,
+    ],
+  ]) {
+    const r = await context.request.post(
+      origin + "/api/merchant/security/reset-request",
+      {
+        headers: { origin, "content-type": type },
+        data: body,
+      },
+    );
+    assert.equal(r.status(), status);
+    assert.equal(r.headers()["cross-origin-resource-policy"], "same-origin");
+    assert.ok(!(await r.text()).includes("NEVER_ECHO"));
+  }
+  assert.equal(authRequests.length, authBoundaryBefore);
+  const resetContext = await browser.newContext();
+  await resetContext.addCookies([
+    {
+      name: "bubbles-merchant",
+      value: "synthetic-session-not-real",
+      url: origin,
+    },
+  ]);
+  const resetResult = await resetContext.request.post(
+    origin + "/api/merchant/security/reset-confirm",
+    {
+      headers: { origin },
+      data: {
+        token: "SYNTHETIC_RESET_TOKEN",
+        password: "SYNTHETIC_PASSWORD_123",
+      },
+    },
+  );
+  assert.equal(resetResult.status(), 200);
+  assert.equal(resetResult.headers()["cache-control"], "private, no-store");
+  assert.equal(
+    (await resetContext.cookies()).some(
+      (cookie) => cookie.name === "bubbles-merchant",
+    ),
+    false,
+  );
+  assert.equal(
+    authRequests.at(-1).path,
+    "/integrations/merchant-auth/reset/confirm",
+  );
+  assert.equal(
+    authRequests.at(-1).authorization,
+    "Bearer SYNTHETIC_RESET_TOKEN",
+  );
+  assert.deepEqual(authRequests.at(-1).body, {
+    password: "SYNTHETIC_PASSWORD_123",
+  });
+  await resetContext.close();
+  console.log(
+    "PASS actual sign-in/recovery boundaries: configured complete Origin cannot be overridden by forwarded headers; bounded JSON/type/field/action refusal, fixed reset transport and successful session-cookie removal. Synthetic native upstream only.",
+  );
   const noCookie = await browser.newContext();
   assert.equal(
     (

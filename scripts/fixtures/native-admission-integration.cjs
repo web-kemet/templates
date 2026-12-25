@@ -1027,8 +1027,12 @@ module.exports = async function ({ container, db }) {
         const childEnv = { ...process.env };
         delete childEnv.REDIS_URL;
         const child = require("node:child_process").spawnSync(
-          resolve(process.cwd(), "node_modules/.bin/medusa"),
-          ["exec", "./native-freeze-reconnect.cjs"],
+          process.execPath,
+          [
+            require.resolve("@medusajs/cli/cli.js"),
+            "exec",
+            "./native-freeze-reconnect.cjs",
+          ],
           {
             cwd: process.cwd(),
             env: childEnv,

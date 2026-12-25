@@ -387,7 +387,11 @@ class NextResponse extends Response {
   constructor(body, init) {
     super(body, init);
     this.issued = [];
-    this.cookies = { set: (...args) => this.issued.push(args) };
+    this.deleted = [];
+    this.cookies = {
+      set: (...args) => this.issued.push(args),
+      delete: (...args) => this.deleted.push(args),
+    };
   }
   static json(data, init) {
     return new NextResponse(JSON.stringify(data), init);
@@ -566,4 +570,275 @@ test("actual authenticated admin transport refuses upstream redirects rather tha
   });
   await assert.rejects(module.admin("/users/me"));
   assert.equal(destinationCalls, 0);
+});
+
+test("native login pins the complete public Origin and rejects ambiguous proxy and downgraded origins before authentication", async (t) => {
+  const previous = process.env.MERCHANT_DASHBOARD_ORIGIN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MERCHANT_DASHBOARD_ORIGIN;
+    else process.env.MERCHANT_DASHBOARD_ORIGIN = previous;
+  });
+  const fixture = loginFixture();
+  process.env.MERCHANT_DASHBOARD_ORIGIN = ORIGIN;
+  for (const headers of [
+    { origin: "http://merchant.example.test" },
+    { origin: "https://foreign.test", "x-forwarded-host": "foreign.test" },
+    { origin: "https://merchant.example.test:444" },
+    { origin: ORIGIN + "/" },
+    { origin: "null" },
+    { origin: ORIGIN, "sec-fetch-site": "cross-site" },
+  ]) {
+    const response = await fixture.POST(loginRequest("email=a", headers));
+    assert.equal(response.status, 403);
+    privacy(response);
+    assert.equal(response.issued.length, 0);
+  }
+  assert.equal(fixture.calls.length, 0);
+  // Public pin deliberately ignores internal reverse-proxy Host/scheme.
+  const allowed = await fixture.POST(
+    loginRequest("locale=ar", {
+      host: "internal:3000",
+      "x-forwarded-proto": "http",
+    }),
+  );
+  assert.equal(allowed.status, 303);
+  assert.equal(fixture.calls.length, 1);
+  delete process.env.MERCHANT_DASHBOARD_ORIGIN;
+  for (const headers of [
+    { origin: "http://merchant.example.test" },
+    { "x-forwarded-host": "merchant.example.test, foreign.test" },
+    { "x-forwarded-proto": "https,http" },
+  ]) {
+    const response = await fixture.POST(loginRequest("email=a", headers));
+    assert.equal(response.status, 403);
+  }
+  assert.equal(fixture.calls.length, 1);
+});
+
+function recoveryFixture({
+  token = "SYNTHETIC_SESSION",
+  upstream = () => Response.json({ ok: true }),
+} = {}) {
+  const calls = [];
+  const module = load(
+    "app/api/merchant/security/[action]/route.ts",
+    {
+      "../../../../../lib/merchant-http": http,
+      "@bubbles/locale/merchant": {
+        merchantLocale: (v) => (["en", "ar", "tr"].includes(v) ? v : "en"),
+      },
+      "next/server": { NextResponse },
+      "next/headers": {
+        cookies: async () => ({
+          get: () => (token ? { value: token } : undefined),
+        }),
+      },
+    },
+    async (url, init) => {
+      calls.push({ url, init });
+      return upstream();
+    },
+  );
+  return {
+    calls,
+    post: (action, body, headers = {}) =>
+      module.POST(
+        request("/api/merchant/security/" + action, {
+          method: "POST",
+          body:
+            typeof body === "object" && !(body instanceof ReadableStream)
+              ? JSON.stringify(body)
+              : body,
+          duplex: "half",
+          headers: {
+            origin: ORIGIN,
+            "content-type": "application/json",
+            ...headers,
+          },
+        }),
+        { params: Promise.resolve({ action }) },
+      ),
+  };
+}
+function recoveryEnvironment(t) {
+  const env = {
+    MERCHANT_DASHBOARD_ORIGIN: ORIGIN,
+    MERCHANT_AUTH_EMAIL_ENABLED: "true",
+    MERCHANT_AUTH_BRIDGE_SECRET: "SYNTHETIC_BRIDGE_".repeat(3),
+    MEDUSA_BACKEND_URL: "https://native.example.test",
+  };
+  const previous = Object.fromEntries(
+    Object.keys(env).map((k) => [k, process.env[k]]),
+  );
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  });
+}
+test("account recovery rejects inherited/unknown actions, wrong types/origins and bounded body failures before upstream work", async (t) => {
+  recoveryEnvironment(t);
+  const f = recoveryFixture();
+  for (const action of ["__proto__", "constructor", "toString", "unknown"]) {
+    const r = await f.post(action, {});
+    assert.equal(r.status, 404);
+    privacy(r);
+  }
+  for (const [body, headers, status] of [
+    [
+      { email: "merchant@example.test" },
+      { origin: "http://merchant.example.test" },
+      403,
+    ],
+    [
+      { email: "merchant@example.test" },
+      { "content-type": "application/json-extra" },
+      415,
+    ],
+    [{ email: "merchant@example.test" }, { "content-length": "-1" }, 400],
+    [{ email: "merchant@example.test" }, { "content-length": "99999" }, 413],
+    ["x".repeat(6145), {}, 413],
+    ["null", {}, 400],
+    ["[]", {}, 400],
+    [
+      { email: "merchant@example.test", authorization: "PRIVATE_SENTINEL" },
+      {},
+      400,
+    ],
+  ]) {
+    const r = await f.post("reset-request", body, headers);
+    assert.equal(r.status, status);
+    privacy(r);
+    assert.equal((await r.text()).includes("PRIVATE_SENTINEL"), false);
+  }
+  const stream = tracked([
+    Buffer.alloc(4000),
+    Buffer.alloc(4000),
+    Buffer.alloc(4000),
+  ]);
+  const r = await f.post("reset-request", stream.body, {
+    "content-length": "1",
+  });
+  assert.equal(r.status, 413);
+  assert.deepEqual(stream.stats(), { reads: 2, cancels: 1 });
+  assert.equal(f.calls.length, 0);
+});
+test("all four recovery actions use fixed private paths, bounded payloads, redirect refusal and correct credential sources", async (t) => {
+  recoveryEnvironment(t);
+  const f = recoveryFixture();
+  for (const [action, body, path, auth, payload, status] of [
+    [
+      "reset-request",
+      { email: "Merchant@EXAMPLE.test", locale: "tr" },
+      "/integrations/merchant-auth/reset/request",
+      undefined,
+      { email: "merchant@example.test", locale: "tr" },
+      202,
+    ],
+    [
+      "reset-confirm",
+      { token: "SYNTHETIC_RESET_TOKEN", password: "SYNTHETIC_PASSWORD_123" },
+      "/integrations/merchant-auth/reset/confirm",
+      "Bearer SYNTHETIC_RESET_TOKEN",
+      { password: "SYNTHETIC_PASSWORD_123" },
+      200,
+    ],
+    [
+      "verification-request",
+      { locale: "ar" },
+      "/admin/merchant-security",
+      "Bearer SYNTHETIC_SESSION",
+      { locale: "ar" },
+      202,
+    ],
+    [
+      "verification-confirm",
+      { token: "SYNTHETIC_VERIFY_TOKEN" },
+      "/integrations/merchant-auth/verification/confirm",
+      undefined,
+      { token: "SYNTHETIC_VERIFY_TOKEN" },
+      200,
+    ],
+  ]) {
+    const r = await f.post(action, body);
+    assert.equal(r.status, status);
+    privacy(r);
+    assert.deepEqual(await r.json(), { success: true });
+    const call = f.calls.at(-1);
+    assert.equal(call.url, "https://native.example.test" + path);
+    assert.equal(call.init.headers.authorization, auth);
+    assert.equal(
+      call.init.headers["x-merchant-auth-bridge"],
+      process.env.MERCHANT_AUTH_BRIDGE_SECRET,
+    );
+    assert.deepEqual(JSON.parse(call.init.body), payload);
+    assert.equal(call.init.redirect, "error");
+    assert.equal(call.init.cache, "no-store");
+    assert.deepEqual(
+      r.deleted,
+      action === "reset-confirm" ? [["bubbles-merchant"]] : [],
+    );
+  }
+  const anonymous = recoveryFixture({ token: null });
+  assert.equal(
+    (await anonymous.post("verification-request", { locale: "en" })).status,
+    401,
+  );
+  assert.equal(anonymous.calls.length, 0);
+  const source = tracked([Buffer.from("UPSTREAM_PRIVATE_SENTINEL")]);
+  const rejected = recoveryFixture({
+    upstream: () => new Response(source.body, { status: 500 }),
+  });
+  const response = await rejected.post("reset-confirm", {
+    token: "RESET",
+    password: "SYNTHETIC_PASSWORD_123",
+  });
+  assert.equal(response.status, 400);
+  privacy(response);
+  assert.equal(
+    (await response.text()).includes("UPSTREAM_PRIVATE_SENTINEL"),
+    false,
+  );
+  assert.deepEqual(response.deleted, []);
+  assert.deepEqual(source.stats(), { reads: 0, cancels: 1 });
+});
+
+test("session-check redirects and upstream outages remain private without disclosing authentication details", async () => {
+  for (const state of ["absent", "valid", "invalid", "outage"]) {
+    const calls = [];
+    const { GET } = load("app/api/merchant/session/route.ts", {
+      "../../../../lib/merchant-http": http,
+      "@bubbles/locale/merchant": {
+        merchantLocale: (v) => (["en", "ar", "tr"].includes(v) ? v : "en"),
+      },
+      "next/server": { NextResponse },
+      "next/headers": {
+        cookies: async () => ({ has: () => state !== "absent" }),
+      },
+      "../../../../lib/merchant-auth-trace": {
+        traceMerchantAuth: async () => {},
+      },
+      "../../../../lib/medusa-admin": {
+        currentMerchant: async () => {
+          calls.push("currentMerchant");
+          if (state === "outage") throw Error("UPSTREAM_PRIVATE_SENTINEL");
+          return state === "valid" ? { id: "user_synthetic" } : null;
+        },
+      },
+    });
+    const r = await GET(request("/api/merchant/session?locale=tr"));
+    privacy(r);
+    assert.equal(r.status, state === "outage" ? 503 : 303);
+    assert.equal(
+      r.headers.get("location"),
+      state === "outage"
+        ? null
+        : state === "valid"
+          ? "/tr"
+          : "/tr/login?error=" + (state === "absent" ? "cookie" : "auth"),
+    );
+    assert.equal((await r.text()).includes("UPSTREAM_PRIVATE_SENTINEL"), false);
+    assert.equal(calls.length, state === "absent" ? 0 : 1);
+  }
 });

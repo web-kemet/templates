@@ -1,3 +1,9 @@
+import {
+  boundedMerchantBody,
+  MerchantBodyError,
+  merchantBrowserOrigin,
+  merchantPrivateHeaders,
+} from "../../../../../lib/merchant-http";
 import { merchantLocale } from "@bubbles/locale/merchant";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -11,10 +17,7 @@ const paths: Record<string, string> = {
 function reply(body: unknown, status: number) {
   return NextResponse.json(body, {
     status,
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Referrer-Policy": "no-referrer",
-    },
+    headers: merchantPrivateHeaders,
   });
 }
 export async function POST(
@@ -22,7 +25,7 @@ export async function POST(
   context: { params: Promise<{ action: string }> },
 ) {
   const { action } = await context.params;
-  if (!paths[action]) return reply({ code: "not_found" }, 404);
+  if (!Object.hasOwn(paths, action)) return reply({ code: "not_found" }, 404);
   const secret = process.env.MERCHANT_AUTH_BRIDGE_SECRET || "";
   if (
     process.env.MERCHANT_AUTH_EMAIL_ENABLED !== "true" ||
@@ -30,39 +33,17 @@ export async function POST(
     !process.env.MERCHANT_DASHBOARD_ORIGIN
   )
     return reply({ code: "unavailable" }, 503);
-  if (
-    req.headers.get("origin") !== process.env.MERCHANT_DASHBOARD_ORIGIN ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
+  if (!merchantBrowserOrigin(req, process.env.MERCHANT_DASHBOARD_ORIGIN))
     return reply({ code: "forbidden" }, 403);
-  if (!req.headers.get("content-type")?.startsWith("application/json"))
+  if (
+    req.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !==
+    "application/json"
+  )
     return reply({ code: "invalid_request" }, 415);
-  if (Number(req.headers.get("content-length") || 0) > 6144)
-    return reply({ code: "invalid_request" }, 413);
   try {
-    // Enforce a bound even when transfer is chunked or Content-Length is absent.
-    const reader = req.body?.getReader();
-    if (!reader) throw Error();
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        length += value.length;
-        if (length > 6144) {
-          await reader.cancel();
-          return reply({ code: "invalid_request" }, 413);
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    const b = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<
-      string,
-      unknown
-    >;
+    const b = JSON.parse(
+      (await boundedMerchantBody(req, 6144)).toString("utf8"),
+    ) as Record<string, unknown>;
     if (!b || typeof b !== "object" || Array.isArray(b)) throw Error();
     const fields =
       action === "reset-request"
@@ -134,7 +115,10 @@ export async function POST(
     );
     if (action === "reset-confirm") response.cookies.delete("bubbles-merchant");
     return response;
-  } catch {
-    return reply({ code: "request_unavailable" }, 400);
+  } catch (error) {
+    return reply(
+      { code: "request_unavailable" },
+      error instanceof MerchantBodyError ? error.status : 400,
+    );
   }
 }

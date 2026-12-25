@@ -22,6 +22,9 @@ module.exports = async function crashProbe({
   const descriptor = resolve(process.cwd(), "crash-input.json");
   const committed = resolve(process.cwd(), "crash-committed.json");
   let child, closed, holder;
+  let workerLogs = "";
+  let workerExit;
+
   const stop = async () => {
     if (child) {
       try {
@@ -35,8 +38,12 @@ module.exports = async function crashProbe({
   };
   const start = () => {
     child = spawn(
-      resolve(process.cwd(), "node_modules/.bin/medusa"),
-      ["exec", "./native-order-crash-worker.cjs"],
+      process.execPath,
+      [
+        require.resolve("@medusajs/cli/cli.js"),
+        "exec",
+        "./native-order-crash-worker.cjs",
+      ],
       {
         cwd: process.cwd(),
         env: process.env,
@@ -44,12 +51,19 @@ module.exports = async function crashProbe({
         detached: true,
       },
     );
-    let logs = "";
+    workerLogs = "";
+    workerExit = undefined;
     for (const s of [child.stdout, child.stderr])
-      s.on("data", (d) => (logs = (logs + d.toString()).slice(-12000)));
+      s.on(
+        "data",
+        (d) => (workerLogs = (workerLogs + d.toString()).slice(-12000)),
+      );
     closed = new Promise((ok, fail) => {
       child.once("error", fail);
-      child.once("close", (code, signal) => ok({ code, signal, logs }));
+      child.once("close", (code, signal) => {
+        workerExit = { code, signal };
+        ok(workerExit);
+      });
     });
   };
   try {
@@ -164,6 +178,13 @@ module.exports = async function crashProbe({
       duplicate_create_after_commit_rejects: true,
       production_accepted: false,
     };
+  } catch (error) {
+    // Never hide a worker startup/schema failure behind a polling timeout. This
+    // fixture contains only disposable synthetic data, never deployment secrets.
+    throw new Error(
+      `${error.message}\nCrash worker exit: ${JSON.stringify(workerExit ?? "still running")}\n${workerLogs}`,
+      { cause: error },
+    );
   } finally {
     await stop();
     if (holder) {
