@@ -1,3 +1,10 @@
+import {
+  selectedShipmentItems,
+  orderFormText,
+} from "../../../../lib/order-form-values";
+import { OrderOutcomeNotice } from "../../../../components/order-outcome-notice";
+import { MerchantResourceRecovery } from "../../../../components/merchant-resource-recovery";
+import { OrderMutationForm } from "../../../../components/order-mutation-form";
 import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -45,23 +52,9 @@ export default async function Page({
     await requireMerchant(locale);
     let ok = false;
     try {
-      const id = String(form.get("order_id"));
+      const id = orderFormText(form, "order_id", 106);
       if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
-      const ids = form.getAll("line_item_id"),
-        quantities = form.getAll("quantity");
-      if (
-        ids.length < 1 ||
-        ids.length > 100 ||
-        ids.length !== quantities.length
-      )
-        throw Error();
-      const items = ids
-        .map((line, i) => {
-          const q = String(quantities[i]);
-          if (!/^(0|[1-9][0-9]{0,6})$/.test(q)) throw Error();
-          return { line_item_id: String(line), quantity: Number(q) };
-        })
-        .filter((i) => i.quantity > 0);
+      const items = selectedShipmentItems(form);
       await admin(`/merchant-order-operations/${id}/dispatch-items`, {
         command_id: form.get("command_id"),
         revision: form.get("revision"),
@@ -81,15 +74,23 @@ export default async function Page({
       <p>{message(locale, "partialScope")}</p>
       <p>{message(locale, "partialBounds")}</p>
       {result && (
-        <p role="status">
+        <OrderOutcomeNotice
+          key={randomBytes(8).toString("hex")}
+          locale={locale}
+          confirmed={result === "shipped"}
+          href={`/${locale}/orders/shipments`}
+        >
           {message(
             locale,
             result === "shipped" ? "partialSaved" : "partialError",
           )}
-        </p>
+        </OrderOutcomeNotice>
       )}
       {!data ? (
-        <p role="alert">{message(locale, "partialUnavailable")}</p>
+        <MerchantResourceRecovery
+          locale={locale}
+          href={`/${locale}/orders/shipments`}
+        />
       ) : (
         <>
           {data.orders.length === 0 && <p>{message(locale, "partialEmpty")}</p>}
@@ -99,7 +100,11 @@ export default async function Page({
                 #{order.display_id} · {order.currency_code.toUpperCase()}
               </h2>
               {order.revision ? (
-                <form action={ship} className="space-y-3">
+                <OrderMutationForm
+                  locale={locale}
+                  action={ship}
+                  className="space-y-3"
+                >
                   <input type="hidden" name="order_id" value={order.id} />
                   <input type="hidden" name="revision" value={order.revision} />
                   <input
@@ -171,7 +176,7 @@ export default async function Page({
                   <MerchantSubmit>
                     {message(locale, "partialSubmit")}
                   </MerchantSubmit>
-                </form>
+                </OrderMutationForm>
               ) : (
                 <p>
                   {message(

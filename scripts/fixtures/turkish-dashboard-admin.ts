@@ -257,6 +257,15 @@ export async function admin<T = any>(
     path !== "/brand-settings"
   )
     throw new AdminError(503);
+  const orderWrite =
+    Boolean(body) &&
+    /^\/merchant-(order-(operations|reviews|refunds)|partial-refunds|returns)\//.test(
+      path,
+    );
+  const orderSave = (await cookies()).get("fixture-order-save")?.value;
+  if (orderWrite && orderSave === "rejected") throw new AdminError(409);
+  if (orderWrite && orderSave === "slow")
+    await new Promise((resolve) => setTimeout(resolve, 1200));
   if (
     path === "/merchant-order-deliveries" ||
     path === "/merchant-order-operations/order_deliveryFixture/deliver"
@@ -276,6 +285,7 @@ export async function admin<T = any>(
         throw new AdminError(409);
       state.delivered_at = new Date().toISOString();
       await writeFile(file, JSON.stringify(state));
+      if (orderSave === "uncertain") throw new AdminError(503);
       return { state: "delivered", replay: false } as T;
     }
     return {
@@ -315,6 +325,7 @@ export async function admin<T = any>(
         throw new AdminError(409);
       state.shipped += body.items[0].quantity;
       await writeFile(file, JSON.stringify(state));
+      if (orderSave === "uncertain") throw new AdminError(503);
       return { fulfillment_id: "ful_synthetic", replay: false } as T;
     }
     return {
@@ -363,6 +374,7 @@ export async function admin<T = any>(
       throw new AdminError(409);
     state.partial_refunds[0].state = "refunded";
     await writeFile(file, JSON.stringify(state));
+    if (orderSave === "uncertain") throw new AdminError(503);
     return { state: "refunded" } as T;
   }
   if (path === "/merchant-returns/order_returnFixture/refund") {
@@ -385,6 +397,7 @@ export async function admin<T = any>(
       },
     ];
     await writeFile(file, JSON.stringify(state));
+    if (orderSave === "uncertain") throw new AdminError(503);
     return { state: "reserved" } as T;
   }
   if (
@@ -491,6 +504,7 @@ export async function admin<T = any>(
         });
       }
       await writeFile(file, JSON.stringify(state));
+      if (orderSave === "uncertain") throw new AdminError(503);
       return { replay: false } as T;
     }
     return {
@@ -547,6 +561,7 @@ export async function admin<T = any>(
         created_at: "2026-12-09T00:00:00.000Z",
       });
       await writeFile(file, JSON.stringify(state));
+      if (orderSave === "uncertain") throw new AdminError(503);
       return { decision: body.decision, replay: false } as T;
     }
     return {

@@ -5322,9 +5322,9 @@ export const merchantMessages = {
     tr: "Teslimat kaydedildi. Ödeme veya stok değiştirilmedi.",
   },
   deliveryError: {
-    en: "Unable to record delivery. Reload and check the order and your credentials; do not assume the action succeeded.",
-    ar: "تعذر تسجيل التسليم. أعد التحميل وتحقق من الطلب وبيانات الدخول؛ لا تفترض نجاح الإجراء.",
-    tr: "Teslimat kaydedilemedi. Yeniden yükleyip siparişi ve kimlik bilgilerinizi kontrol edin; işlemin başarılı olduğunu varsaymayın.",
+    en: "Delivery outcome not confirmed. Reload and check the current order before another action; delivery may already have been recorded.",
+    ar: "نتيجة التسليم غير مؤكدة. أعد التحميل وراجع الطلب الحالي قبل أي إجراء آخر؛ ربما سُجّل التسليم بالفعل.",
+    tr: "Teslimat sonucu doğrulanmadı. Başka işlemden önce güncel siparişi yenileyip kontrol edin; teslimat zaten kaydedilmiş olabilir.",
   },
   deliveryState: { en: "Delivered", ar: "تم التسليم", tr: "Teslim edildi" },
   partialTitle: {

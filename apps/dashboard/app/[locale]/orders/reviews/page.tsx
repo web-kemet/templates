@@ -1,3 +1,6 @@
+import { OrderOutcomeNotice } from "../../../../components/order-outcome-notice";
+import { MerchantResourceRecovery } from "../../../../components/merchant-resource-recovery";
+import { OrderMutationForm } from "../../../../components/order-mutation-form";
 import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -102,15 +105,23 @@ export default async function Page({
       <p>{message(locale, "reviewScope")}</p>
       <p>{message(locale, "reviewLimits")}</p>
       {result && (
-        <p role="status">
+        <OrderOutcomeNotice
+          key={randomBytes(8).toString("hex")}
+          locale={locale}
+          confirmed={result === "recorded"}
+          href={`/${locale}/orders/reviews`}
+        >
           {message(
             locale,
             result === "recorded" ? "reviewSaved" : "reviewError",
           )}
-        </p>
+        </OrderOutcomeNotice>
       )}
       {!data ? (
-        <p role="alert">{message(locale, "reviewUnavailable")}</p>
+        <MerchantResourceRecovery
+          locale={locale}
+          href={`/${locale}/orders/reviews`}
+        />
       ) : (
         <>
           {data.orders.length === 0 && <p>{message(locale, "reviewEmpty")}</p>}
@@ -157,7 +168,11 @@ export default async function Page({
                       review.state === "escalated" &&
                       order.financial_command_present
                     ) && (
-                      <form action={decide} className="space-y-3">
+                      <OrderMutationForm
+                        locale={locale}
+                        action={decide}
+                        className="space-y-3"
+                      >
                         <input
                           type="hidden"
                           name="operation_id"
@@ -226,7 +241,7 @@ export default async function Page({
                         <MerchantSubmit>
                           {message(locale, "reviewSubmit")}
                         </MerchantSubmit>
-                      </form>
+                      </OrderMutationForm>
                     )}
                 </article>
               ))}

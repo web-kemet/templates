@@ -1,3 +1,5 @@
+import { MerchantResourceRecovery } from "../components/merchant-resource-recovery";
+import { OrderMutationForm } from "../components/order-mutation-form";
 import { message } from "@bubbles/locale/merchant-messages";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -107,7 +109,7 @@ export async function OrderRefundControls({
       <p>{message(locale, "m0521")}</p>
       <p>{message(locale, "m0522")}</p>
       {!data ? (
-        <p>{message(locale, "m0523")}</p>
+        <MerchantResourceRecovery locale={locale} href={`/${locale}/orders`} />
       ) : data.orders.length === 0 ? (
         <p>{message(locale, "m0524")}</p>
       ) : (
@@ -125,7 +127,11 @@ export async function OrderRefundControls({
                   <p>{message(locale, "m0525")}</p>
                 )}
                 {!["canceled", "refunded"].includes(order.refund.state) && (
-                  <form action={reconcile} className="space-y-3">
+                  <OrderMutationForm
+                    locale={locale}
+                    action={reconcile}
+                    className="space-y-3"
+                  >
                     <input
                       type="hidden"
                       name="refund_id"
@@ -142,11 +148,15 @@ export async function OrderRefundControls({
                       {message(locale, "m0526")}
                     </label>
                     <MerchantSubmit>{message(locale, "m0527")}</MerchantSubmit>
-                  </form>
+                  </OrderMutationForm>
                 )}
               </>
             ) : order.status === "pending" ? (
-              <form action={execute} className="space-y-3">
+              <OrderMutationForm
+                locale={locale}
+                action={execute}
+                className="space-y-3"
+              >
                 <input type="hidden" name="order_id" value={order.id} />
                 <input type="hidden" name="revision" value={order.revision} />
                 <input
@@ -174,7 +184,7 @@ export async function OrderRefundControls({
                     ? message(locale, "m0529")
                     : message(locale, "m0530")}
                 </MerchantSubmit>
-              </form>
+              </OrderMutationForm>
             ) : (
               <p>{message(locale, "m0531")}</p>
             )}

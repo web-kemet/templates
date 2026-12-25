@@ -1,3 +1,6 @@
+import { OrderOutcomeNotice } from "../../../../components/order-outcome-notice";
+import { MerchantResourceRecovery } from "../../../../components/merchant-resource-recovery";
+import { OrderMutationForm } from "../../../../components/order-mutation-form";
 import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { isLocale } from "@bubbles/locale/merchant";
@@ -55,15 +58,23 @@ export default async function Page({
       <a href={`/${locale}/orders`}>{message(locale, "deliveryBack")}</a>
       <p>{message(locale, "deliveryScope")}</p>
       {result && (
-        <p role="status">
+        <OrderOutcomeNotice
+          key={randomBytes(8).toString("hex")}
+          locale={locale}
+          confirmed={result === "delivered"}
+          href={`/${locale}/orders/lifecycle`}
+        >
           {message(
             locale,
             result === "delivered" ? "deliverySaved" : "deliveryError",
           )}
-        </p>
+        </OrderOutcomeNotice>
       )}
       {!data ? (
-        <p role="alert">{message(locale, "deliveryUnavailable")}</p>
+        <MerchantResourceRecovery
+          locale={locale}
+          href={`/${locale}/orders/lifecycle`}
+        />
       ) : (
         <>
           <p>{message(locale, "deliveryLimit")}</p>
@@ -83,7 +94,11 @@ export default async function Page({
                   </time>
                 </p>
               ) : (
-                <form action={deliver} className="space-y-3">
+                <OrderMutationForm
+                  locale={locale}
+                  action={deliver}
+                  className="space-y-3"
+                >
                   <input type="hidden" name="order_id" value={order.id} />
                   <input
                     type="hidden"
@@ -127,7 +142,7 @@ export default async function Page({
                   <MerchantSubmit>
                     {message(locale, "deliverySubmit")}
                   </MerchantSubmit>
-                </form>
+                </OrderMutationForm>
               )}
             </section>
           ))}

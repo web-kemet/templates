@@ -750,13 +750,11 @@ try {
       .locator("[name=alt_en]")
       .fill("Unsaved English image description");
     await upload.locator("[name=alt_ar]").fill("وصف الصورة");
-    await upload
-      .locator("[name=image]")
-      .setInputFiles({
-        name: "library.png",
-        mimeType: "image/png",
-        buffer: libraryImage,
-      });
+    await upload.locator("[name=image]").setInputFiles({
+      name: "library.png",
+      mimeType: "image/png",
+      buffer: libraryImage,
+    });
     await context.addCookies([
       { name: "fixture-resource-save", value: "conflict", url: origin },
     ]);
@@ -779,13 +777,11 @@ try {
     await context.addCookies([
       { name: "fixture-resource-save", value: "uncertain", url: origin },
     ]);
-    await upload
-      .locator("[name=image]")
-      .setInputFiles({
-        name: "library.png",
-        mimeType: "image/png",
-        buffer: libraryImage,
-      });
+    await upload.locator("[name=image]").setInputFiles({
+      name: "library.png",
+      mimeType: "image/png",
+      buffer: libraryImage,
+    });
     await upload.locator("button[type=submit]").click();
     await expect(
       upload.locator("[data-library-notice=unconfirmed]"),
@@ -793,13 +789,11 @@ try {
     await context.addCookies([
       { name: "fixture-resource-save", value: "success", url: origin },
     ]);
-    await upload
-      .locator("[name=image]")
-      .setInputFiles({
-        name: "library.png",
-        mimeType: "image/png",
-        buffer: libraryImage,
-      });
+    await upload.locator("[name=image]").setInputFiles({
+      name: "library.png",
+      mimeType: "image/png",
+      buffer: libraryImage,
+    });
     await upload.locator("button[type=submit]").click();
     await expect(upload.locator("[data-library-notice=saved]")).toBeVisible();
     await expect(upload.locator("[name=_revision]")).toHaveValue(
@@ -1028,6 +1022,169 @@ try {
       locale === "ar" ? "المجموعات والتصنيفات" : "Collections & categories",
     );
   }
+  // Order recovery: actual routes/actions, synthetic transport including writes whose response is lost.
+  for (const locale of ["en", "ar", "tr"]) {
+    for (const route of [
+      "orders",
+      "orders/lifecycle",
+      "orders/shipments",
+      "orders/reviews",
+      "orders/returns",
+    ]) {
+      await context.addCookies([
+        { name: "fixture-fail", value: "1", url: origin },
+      ]);
+      const response = await page.goto(`${origin}/${locale}/${route}`);
+      assert.equal(response.headers()["referrer-policy"], "same-origin");
+      assert.ok(response.headers()["cache-control"].includes("no-store"));
+      const retry = page.locator("[data-resource-unavailable]").first();
+      await expect(retry).toBeVisible();
+      await expect(page.locator("form[data-order-mutation]")).toHaveCount(0);
+      await context.clearCookies({ name: "fixture-fail" });
+      await retry.locator("a").click();
+      await expect(page.locator("[data-resource-unavailable]")).toHaveCount(0);
+    }
+    await writeFile(
+      resolve(temp, "delivery-state.json"),
+      JSON.stringify({ delivered_at: null }),
+    );
+    await page.goto(`${origin}/${locale}/orders/lifecycle`);
+    await context.addCookies([
+      { name: "fixture-order-save", value: "slow", url: origin },
+    ]);
+    await page.locator("[name=password]").fill("wrong");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(page.locator("[data-order-pending=true]")).toBeVisible();
+    await expect(page.locator("[name=password]")).toBeDisabled();
+    await expect(page.locator("[name=confirmation]")).toBeDisabled();
+    await expect(
+      page.locator("[data-order-outcome=check-history]"),
+    ).toBeVisible();
+    await expect(page.locator("[data-order-outcome]")).toBeFocused();
+    await expect(page.locator("[name=password]")).toHaveValue("");
+    await expect(page.locator("[name=confirmation]")).not.toBeChecked();
+    await context.addCookies([
+      { name: "fixture-order-save", value: "uncertain", url: origin },
+    ]);
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(
+      page.locator("[data-order-outcome=check-history]"),
+    ).toBeVisible();
+    await expect(page.locator("main time")).toBeVisible();
+    await expect(page.locator("main form")).toHaveCount(0);
+    await expect(page.locator("[data-order-outcome]")).toBeFocused();
+    await page.locator("[data-order-outcome] a").click();
+    await expect(page.locator("[data-order-outcome]")).toHaveCount(0);
+    await expect(page.locator("main time")).toBeVisible();
+    await writeFile(
+      resolve(temp, "partial-state.json"),
+      JSON.stringify({ shipped: 0 }),
+    );
+    await page.goto(`${origin}/${locale}/orders/shipments`);
+    await page.locator("[name=quantity]").fill("1");
+    await page.locator("[name=password]").fill("synthetic-owner");
+    await page.locator("[name=confirmation]").check();
+    await page.locator("main form button").click();
+    await expect(
+      page.locator("[data-order-outcome=check-history]"),
+    ).toBeVisible();
+    await expect(page.locator("[name=quantity]")).toHaveAttribute("max", "1");
+    await expect(page.locator("[name=password]")).toHaveValue("");
+    await expect(page.locator("[name=confirmation]")).not.toBeChecked();
+    assert.equal(
+      JSON.parse(await readFile(resolve(temp, "partial-state.json"), "utf8"))
+        .shipped,
+      1,
+    );
+    await writeFile(
+      resolve(temp, "return-state.json"),
+      JSON.stringify({
+        events: [
+          {
+            id: "mret_" + "a".repeat(64),
+            request_id: "a".repeat(32),
+            action: "inspect",
+            items: [
+              {
+                line_item_id: "ordli_returnFixture",
+                quantity: 2,
+                restockable: 1,
+                damaged: 1,
+              },
+            ],
+            created_at: "2026-12-09T00:00:00Z",
+          },
+        ],
+        restocks: [],
+        financial: true,
+      }),
+    );
+    await page.goto(`${origin}/${locale}/orders/returns`);
+    let stock = page.locator("[data-return-restock]");
+    await stock.locator("[name=password]").fill("synthetic-owner");
+    await stock.locator("[name=confirmation]").check();
+    await stock.locator("button").click();
+    await expect(
+      page.locator("[data-order-outcome=check-history]"),
+    ).toBeVisible();
+    await expect(page.locator("[data-return-restock]")).toHaveCount(0);
+    assert.equal(
+      JSON.parse(await readFile(resolve(temp, "return-state.json"), "utf8"))
+        .restocks.length,
+      1,
+    );
+    await page.locator("[data-partial-refund-preview]").click();
+    let refund = page.locator("[data-partial-refund-execute]");
+    await refund.locator("[name=password]").fill("synthetic-owner");
+    await refund.locator("[name=confirmation]").check();
+    await refund.locator("button").click();
+    await expect(
+      page.locator("[data-order-outcome=check-history]"),
+    ).toBeVisible();
+    await expect(page.locator("[data-partial-refund-execute]")).toHaveCount(0);
+    await expect(page.locator("[data-partial-refund-reconcile]")).toHaveCount(
+      1,
+    );
+    assert.equal(
+      JSON.parse(await readFile(resolve(temp, "return-state.json"), "utf8"))
+        .partial_refunds.length,
+      1,
+    );
+    await context.clearCookies({ name: "fixture-order-save" });
+    refund = page.locator("[data-partial-refund-reconcile]");
+    await expect(refund.locator("[name=password]")).toHaveValue("");
+    await refund.locator("[name=password]").fill("synthetic-owner");
+    await refund.locator("[name=confirmation]").check();
+    await refund.locator("button").click();
+    await expect(page.locator("[data-order-outcome=confirmed]")).toBeVisible();
+    await page.goto(`${origin}/${locale}/orders/shipments?result=reload`);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `${locale} order feedback overflow ${width}`,
+      );
+    }
+    const orderAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      orderAxe.violations.map((v) => ({
+        id: v.id,
+        targets: v.nodes.map((n) => n.target),
+      })),
+      [],
+    );
+  }
+  console.log(
+    "PASS order EN/AR/TR read retry, private/same-origin headers, pending fieldsets, focused uncertain outcomes, credentials/confirmation reset and committed-but-lost delivery/shipment/restock/refund responses with status-only reconciliation; synthetic admin only",
+  );
   for (const locale of ["en", "ar", "tr"]) {
     await writeFile(
       resolve(temp, "delivery-state.json"),
@@ -1073,6 +1230,8 @@ try {
     await page.locator("main form button").click();
     await expect(page).toHaveURL(/result=shipped/);
     await expect(page.locator("[name=quantity]")).toHaveAttribute("max", "1");
+    await page.locator("[name=quantity]").fill("1");
+    await expect(page.locator("[data-order-outcome=confirmed]")).toHaveCount(0);
     await stale.locator("[name=quantity]").fill("1");
     await stale.locator("[name=password]").fill("synthetic-owner");
     await stale.locator("[name=confirmation]").check();
@@ -1155,6 +1314,8 @@ try {
     await form.locator("[name=password]").fill("synthetic-owner");
     await form.locator("[name=confirmation]").check();
     await form.locator("button").click();
+    await expect(page).toHaveURL(/result=restocked/);
+    await expect(page.locator("[data-order-outcome=confirmed]")).toBeVisible();
     await expect(page.locator("[data-return-restock]")).toHaveCount(0);
     await expect(page.locator("main [role=status]").last()).toContainText(
       { en: "Restocked", tr: "Stoklandı", ar: "تمت إعادة التخزين" }[locale],
@@ -1412,6 +1573,29 @@ try {
     resolve(temp, "delivery-state.json"),
     JSON.stringify({ delivered_at: null }),
   );
+  await nojs.addCookies([
+    { name: "fixture-order-save", value: "rejected", url: origin },
+  ]);
+  await p.goto(origin + "/tr/orders");
+  let orderRequest = p
+    .locator("main form")
+    .filter({ has: p.locator("select[name=kind]") });
+  await orderRequest.locator("[name=password]").fill("synthetic-owner");
+  await orderRequest.locator("[name=confirmation]").check();
+  await orderRequest.locator("button").click();
+  await expect(p.locator("[data-order-outcome=check-history]")).toBeVisible();
+  await expect(p.locator("select[name=kind]")).toBeVisible();
+  await p.goto(origin + "/tr/orders/returns");
+  let returnRequest = p
+    .locator("main form")
+    .filter({ has: p.locator("select[name=line_item_id]") });
+  await returnRequest.locator("[name=quantity]").fill("1");
+  await returnRequest.locator("[name=password]").fill("synthetic-owner");
+  await returnRequest.locator("[name=confirmation]").check();
+  await returnRequest.locator("button").click();
+  await expect(p.locator("[data-order-outcome=check-history]")).toBeVisible();
+  await expect(p.locator("select[name=line_item_id]")).toBeVisible();
+  await nojs.clearCookies({ name: "fixture-order-save" });
   await p.goto(origin + "/tr/orders/lifecycle");
   await p.locator("[name=password]").fill("synthetic-owner");
   await p.locator("[name=confirmation]").check();

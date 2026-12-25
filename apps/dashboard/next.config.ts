@@ -7,6 +7,14 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [
+      {
+        source: "/:locale/orders/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       ...["content", "media"].map((name) => ({
         source: `/:locale/${name}`,
         headers: [{ key: "Referrer-Policy", value: "same-origin" }],
@@ -31,24 +39,12 @@ const config: NextConfig = {
         headers: [{ key: "Referrer-Policy", value: "same-origin" }],
       },
       {
-        source: "/:locale/orders/reviews",
-        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
-      },
-      {
-        source: "/:locale/orders/shipments",
-        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
-      },
-      {
         source: "/:locale/customers/:path*",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Cache-Control", value: "private, no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
-      },
-      {
-        source: "/:locale/orders/lifecycle",
-        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
       },
       {
         source: "/:locale/customers/:id/edit",

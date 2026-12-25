@@ -1,3 +1,10 @@
+import {
+  physicalReturnItems,
+  orderFormText,
+} from "../../../../lib/order-form-values";
+import { OrderOutcomeNotice } from "../../../../components/order-outcome-notice";
+import { MerchantResourceRecovery } from "../../../../components/merchant-resource-recovery";
+import { OrderMutationForm } from "../../../../components/order-mutation-form";
 import { OwnerConfirmationNotice } from "../../../../components/owner-confirmation-notice";
 import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
@@ -146,29 +153,9 @@ export default async function Page({
     await requireMerchant(locale);
     let ok = false;
     try {
-      const id = String(form.get("order_id"));
+      const id = orderFormText(form, "order_id", 106);
       if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
-      const action = String(form.get("action"));
-      const lines = JSON.parse(String(form.get("items")));
-      const items =
-        action === "request"
-          ? [
-              {
-                line_item_id: String(form.get("line_item_id")),
-                quantity: Number(form.get("quantity")),
-              },
-            ]
-          : lines.map((i: Item) =>
-              action === "inspect"
-                ? {
-                    ...i,
-                    restockable: Number(
-                      form.get(`restockable_${i.line_item_id}`),
-                    ),
-                    damaged: Number(form.get(`damaged_${i.line_item_id}`)),
-                  }
-                : i,
-            );
+      const { action, items } = physicalReturnItems(form);
       await admin(`/merchant-returns/${id}`, {
         action,
         items,
@@ -188,7 +175,7 @@ export default async function Page({
     await requireMerchant(locale);
     let ok = false;
     try {
-      const id = String(form.get("order_id"));
+      const id = orderFormText(form, "order_id", 106);
       if (!/^order_[A-Za-z0-9]+$/.test(id)) throw Error();
       await admin(`/merchant-returns/${id}/restock`, {
         inspection_id: form.get("inspection_id"),
@@ -200,7 +187,7 @@ export default async function Page({
       });
       ok = true;
     } catch {}
-    redirect(`/${locale}/orders/returns?result=${ok ? "saved" : "reload"}`);
+    redirect(`/${locale}/orders/returns?result=${ok ? "restocked" : "reload"}`);
   }
   async function reconcile(form: FormData) {
     "use server";
@@ -239,11 +226,18 @@ export default async function Page({
           name="password"
           required
           autoComplete="current-password"
+          maxLength={128}
         />
       </label>
       <label>
         MFA
-        <input name="mfa_code" inputMode="numeric" pattern="[0-9]{6,8}" />
+        <input
+          name="mfa_code"
+          inputMode="numeric"
+          pattern="[0-9]{6,8}"
+          maxLength={8}
+          autoComplete="one-time-code"
+        />
       </label>
       <label>
         <input
@@ -262,18 +256,36 @@ export default async function Page({
       <OwnerConfirmationNotice locale={locale} />
       <p>{t.notice}</p>
       {result && (
-        <p role="status">
+        <OrderOutcomeNotice
+          key={randomBytes(8).toString("hex")}
+          locale={locale}
+          confirmed={["refund_finished", "saved", "restocked"].includes(result)}
+          href={`/${locale}/orders/returns`}
+        >
           {result === "refund_finished"
             ? t.refunded
             : result === "refund_status"
               ? t.refundPending
-              : result === "saved"
-                ? t.saved
-                : t.reload}
-        </p>
+              : result === "restocked"
+                ? t.restocked
+                : result === "saved"
+                  ? t.saved
+                  : t.reload}
+        </OrderOutcomeNotice>
       )}
       {!data ? (
-        <p>{t.unavailable}</p>
+        <MerchantResourceRecovery
+          locale={locale}
+          href={`/${locale}/orders/returns`}
+        />
+      ) : data.orders.length === 0 ? (
+        <p>
+          {locale === "ar"
+            ? "لا توجد مرتجعات ضمن هذه القائمة."
+            : locale === "tr"
+              ? "Bu listede iade yok."
+              : "No returns in this list."}
+        </p>
       ) : (
         data.orders.map((o) => (
           <article key={o.id} className="space-y-4 rounded border p-4">
@@ -301,7 +313,11 @@ export default async function Page({
                       ? "سجّل الطلب أولاً في سجل المرتجعات؛ لا تُنفّذ هذه الخطوة موافقة أو استرداداً أو تخزيناً."
                       : "First record this in the physical-return workflow; this does not approve, refund or restock."}
                 </p>
-                <form action={submit} className="m-action-form">
+                <OrderMutationForm
+                  locale={locale}
+                  action={submit}
+                  className="m-action-form"
+                >
                   {identity(o, r.id, [])}
                   <input type="hidden" name="action" value="request" />
                   <input
@@ -311,7 +327,7 @@ export default async function Page({
                   />
                   <input type="hidden" name="quantity" value={r.quantity} />
                   <MerchantSubmit>{t.request}</MerchantSubmit>
-                </form>
+                </OrderMutationForm>
               </section>
             ))}
             {o.partial_refunds?.map((r) => (
@@ -321,7 +337,8 @@ export default async function Page({
                   {r.amount} {r.currency?.toUpperCase()}
                 </p>
                 {r.state !== "refunded" && (
-                  <form
+                  <OrderMutationForm
+                    locale={locale}
                     action={reconcile}
                     data-partial-refund-reconcile
                     className="space-y-3"
@@ -334,6 +351,7 @@ export default async function Page({
                         type="password"
                         required
                         autoComplete="current-password"
+                        maxLength={128}
                       />
                     </label>
                     <label>
@@ -342,6 +360,8 @@ export default async function Page({
                         name="mfa_code"
                         inputMode="numeric"
                         pattern="[0-9]{6,8}"
+                        maxLength={8}
+                        autoComplete="one-time-code"
                       />
                     </label>
                     <label>
@@ -354,11 +374,15 @@ export default async function Page({
                       {t.reconcile}
                     </label>
                     <MerchantSubmit>{t.reconcile}</MerchantSubmit>
-                  </form>
+                  </OrderMutationForm>
                 )}
               </section>
             ))}
-            <form action={submit} className="space-y-3">
+            <OrderMutationForm
+              locale={locale}
+              action={submit}
+              className="space-y-3"
+            >
               {identity(o, randomBytes(16).toString("hex"), [])}
               <input type="hidden" name="action" value="request" />
               <select name="line_item_id" aria-label={t.request}>
@@ -379,7 +403,7 @@ export default async function Page({
                 />
               </label>
               <MerchantSubmit>{t.request}</MerchantSubmit>
-            </form>
+            </OrderMutationForm>
             {o.events
               .filter((e) => e.action === "inspect")
               .map((e) => (
@@ -394,7 +418,8 @@ export default async function Page({
                     <p role="status">{t.restocked}</p>
                   ) : data.restock_execution_enabled &&
                     e.items.some((i) => (i.restockable || 0) > 0) ? (
-                    <form
+                    <OrderMutationForm
+                      locale={locale}
                       action={restock}
                       className="space-y-3"
                       data-return-restock="true"
@@ -414,6 +439,7 @@ export default async function Page({
                           name="password"
                           required
                           autoComplete="current-password"
+                          maxLength={128}
                         />
                       </label>
                       <label>
@@ -422,6 +448,8 @@ export default async function Page({
                           name="mfa_code"
                           inputMode="numeric"
                           pattern="[0-9]{6,8}"
+                          maxLength={8}
+                          autoComplete="one-time-code"
                         />
                       </label>
                       <label>
@@ -434,7 +462,7 @@ export default async function Page({
                         {t.restock}
                       </label>
                       <MerchantSubmit>{t.restock}</MerchantSubmit>
-                    </form>
+                    </OrderMutationForm>
                   ) : null}
                 </section>
               ))}
@@ -474,7 +502,12 @@ export default async function Page({
                   ) && ["request", "approve"].includes(e.action),
               )
               .map((e) => (
-                <form key={e.id} action={submit} className="space-y-3">
+                <OrderMutationForm
+                  locale={locale}
+                  key={e.id}
+                  action={submit}
+                  className="space-y-3"
+                >
                   {identity(o, e.request_id, e.items)}
                   {e.action === "approve" ? (
                     <>
@@ -522,7 +555,7 @@ export default async function Page({
                       <MerchantSubmit>{t.confirm}</MerchantSubmit>
                     </>
                   )}
-                </form>
+                </OrderMutationForm>
               ))}
           </article>
         ))

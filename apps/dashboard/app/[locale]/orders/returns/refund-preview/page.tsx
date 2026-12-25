@@ -1,3 +1,4 @@
+import { OrderMutationForm } from "../../../../../components/order-mutation-form";
 import { OwnerConfirmationNotice } from "../../../../../components/owner-confirmation-notice";
 import { randomBytes } from "node:crypto";
 import { MerchantSubmit } from "../../../../../components/merchant-submit";
@@ -229,7 +230,8 @@ export default async function Page({
         </p>
       )}
       {preview?.execution_available && (
-        <form
+        <OrderMutationForm
+          locale={locale}
           action={execute}
           className="space-y-3"
           data-partial-refund-execute
@@ -258,11 +260,18 @@ export default async function Page({
               type="password"
               autoComplete="current-password"
               required
+              maxLength={128}
             />
           </label>
           <label>
             MFA
-            <input name="mfa_code" inputMode="numeric" pattern="[0-9]{6,8}" />
+            <input
+              name="mfa_code"
+              inputMode="numeric"
+              pattern="[0-9]{6,8}"
+              maxLength={8}
+              autoComplete="one-time-code"
+            />
           </label>
           <label>
             <input
@@ -274,7 +283,7 @@ export default async function Page({
             {t.confirm}
           </label>
           <MerchantSubmit>{t.execute}</MerchantSubmit>
-        </form>
+        </OrderMutationForm>
       )}
       <a href={`/${locale}/orders/returns`}>{t.back}</a>
     </MerchantShell>

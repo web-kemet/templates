@@ -1,3 +1,7 @@
+import { OrderOutcomeNotice } from "../../../components/order-outcome-notice";
+import { MerchantResourceRecovery } from "../../../components/merchant-resource-recovery";
+export const metadata = { referrer: "same-origin" as const };
+import { OrderMutationForm } from "../../../components/order-mutation-form";
 import { EmailDeliveryMonitor } from "../../../components/email-delivery-monitor";
 import { message } from "@bubbles/locale/merchant-messages";
 import { OrderEmailStatus } from "../../../components/order-email-status";
@@ -98,7 +102,14 @@ export default async function Page({
         <p role="note">{message(locale, "m0608")}</p>
         <p>{message(locale, "m0609")}</p>
         {result && (
-          <p role="status">
+          <OrderOutcomeNotice
+            key={randomBytes(8).toString("hex")}
+            locale={locale}
+            confirmed={["refund_finished", "shipped", "requested"].includes(
+              result,
+            )}
+            href={`/${locale}/orders`}
+          >
             {result === "refund_finished"
               ? message(locale, "m0610")
               : result === "refund_pending"
@@ -110,10 +121,13 @@ export default async function Page({
                     : result === "requested"
                       ? message(locale, "m0614")
                       : message(locale, "m0615")}
-          </p>
+          </OrderOutcomeNotice>
         )}
         {!data ? (
-          <p>{message(locale, "m0616")}</p>
+          <MerchantResourceRecovery
+            locale={locale}
+            href={`/${locale}/orders`}
+          />
         ) : data.orders.length === 0 ? (
           <p>{message(locale, "m0617")}</p>
         ) : (
@@ -161,7 +175,8 @@ export default async function Page({
                     op.state !== "withdrawn" &&
                     (op.kind === "cancel" || op.kind === "refund"),
                 ) && (
-                  <form
+                  <OrderMutationForm
+                    locale={locale}
                     action={dispatch}
                     className="space-y-3 rounded-lg border p-4"
                   >
@@ -216,9 +231,13 @@ export default async function Page({
                     <MerchantSubmit className="m-primary">
                       {message(locale, "m0626")}
                     </MerchantSubmit>
-                  </form>
+                  </OrderMutationForm>
                 )}
-              <form action={request} className="space-y-3">
+              <OrderMutationForm
+                locale={locale}
+                action={request}
+                className="space-y-3"
+              >
                 <input type="hidden" name="order_id" value={order.order_id} />
                 <input type="hidden" name="revision" value={order.revision} />
                 <input
@@ -276,7 +295,7 @@ export default async function Page({
                 <MerchantSubmit className="m-primary">
                   {message(locale, "m0629")}
                 </MerchantSubmit>
-              </form>
+              </OrderMutationForm>
             </section>
           ))
         )}
