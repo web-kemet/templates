@@ -61,7 +61,7 @@ function credentials(raw: unknown) {
     throw Error("Invalid ZATCA simulation credentials");
   return Buffer.from(token + ":" + secret).toString("base64");
 }
-function submission(raw: unknown) {
+export function zatcaSimulationRequest(raw: unknown) {
   if (
     !plain(raw) ||
     Object.keys(raw).sort().join() !== "invoice,invoice_hash,operation,uuid" ||
@@ -155,7 +155,7 @@ export function createZatcaSimulationClient(
   return {
     async submit(raw: unknown): Promise<ZatcaSimulationResult> {
       // Validate before any network I/O. No configurable URL/environment/header escape hatch.
-      const input = submission(raw);
+      const input = zatcaSimulationRequest(raw);
       const base = {
         environment: "simulation" as const,
         automatic_retry_allowed: false as const,

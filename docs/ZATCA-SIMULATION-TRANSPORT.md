@@ -36,6 +36,14 @@ containing customer/business data. Never log it or expose the whole result throu
 an unprotected route. The `cleared` outcome means the response claimed clearance;
 it is not independent validation of that document or fiscal compliance.
 
+## Durable tracking follow-up
+
+The [internal simulation outbox](ZATCA-SIMULATION-OUTBOX.md) now implements pinned
+request staging and single dispatch with durable intent. It does not generate or
+validate legal XML, bind an actual CSID account independently, reconcile unknown
+outcomes or enable automatic/public submission. The constraints below still apply
+when integrating the low-level transport; it is not independently idempotent.
+
 ## Required next integration boundary
 
 Do not wire this low-level method directly to a dashboard form. Before invocation,
@@ -47,7 +55,7 @@ The immutable sandbox snapshot ledger is not that outbox and is not automaticall
 submitted. Production/core endpoints deliberately do not exist in this client.
 
 XML generation, signing/QR, authority hash-chain handling, certificate onboarding,
-trusted paid-order/refund adapters, durable submissions/recovery, merchant UI,
+trusted paid-order/refund adapters, reconciliation/corrected submissions, merchant UI,
 authority validation and qualified fiscal review remain unfinished. Passing the
 simulation transport tests does not close any of those obligations.
 

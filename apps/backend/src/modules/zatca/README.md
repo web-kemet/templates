@@ -23,7 +23,7 @@ ZATCA invoice hash chain. The integrity digest is not a signature or certificate
 
 Still missing: qualified document/line/tax-category validation, complete fiscal
 XML, signing, QR, sequential authority-chain handling, certificate onboarding,
-reporting/clearance, durable submission/reconciliation, debit notes, order/refund
+accepted reporting/clearance orchestration, reconciliation/corrected submissions, debit notes, order/refund
 wiring and accepted jurisdictional review/ZATCA sandbox evidence. Production fiscal
 issuance remains unavailable. Never put signing keys into snapshots or metadata.
 
@@ -31,5 +31,7 @@ See `docs/FISCAL-SANDBOX-LEDGER.md` for limits and actual verification evidence.
 
 An internal simulation-only reporting/clearance/compliance transport is now
 implemented separately. It has bounded private response handling and no automatic
-retry, but no durable outbox or issuance integration. See
+retry. A durable internal simulation outbox now pins requests and prevents blind
+redispatch after committed intent; reconciliation and issuance integration remain
+unfinished. See `docs/ZATCA-SIMULATION-OUTBOX.md` and
 `docs/ZATCA-SIMULATION-TRANSPORT.md`; no authority or legal acceptance is claimed.

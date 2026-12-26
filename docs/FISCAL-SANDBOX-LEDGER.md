@@ -73,7 +73,11 @@ provider, paid-order adapter, authority SDK or fiscal acceptance.
 
 Complete legal XML/tax-category/address schemas, cryptographic signing/QR and
 certificate handling; authority numbering/hash chain; onboarding, reporting and
-clearance; durable submissions/uncertain-outcome reconciliation; debit notes;
+clearance acceptance; uncertain-outcome reconciliation/corrected submissions; debit notes;
 automatic order/refund integration; customer invoice delivery; qualified tax/legal
 review and ZATCA sandbox validation remain unfinished. Live payment admission is
 also unchanged. No keys, deployment, staging data or agent-connector changes occur.
+
+Follow-up: an [internal simulation outbox](ZATCA-SIMULATION-OUTBOX.md) now stages
+payloads and commits a unique dispatch intent before network I/O. It does not
+turn preparation snapshots into signed or legally issued invoices.

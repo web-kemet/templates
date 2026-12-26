@@ -106,7 +106,8 @@
     "test:private-http": "node --test tests/private-http.test.mjs",
     "test:fiscal-sandbox": "pnpm --filter @bubbles/backend build && node --test tests/fiscal-sandbox.test.mjs",
     "test:country-tax-setup": "pnpm --filter @bubbles/backend build && node --test tests/market-tax-guidance.test.cjs tests/country-tax-setup-ui.test.mjs",
-    "test:zatca-simulation-client": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-client.test.cjs"
+    "test:zatca-simulation-client": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-client.test.cjs",
+    "test:zatca-simulation-outbox": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-outbox.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

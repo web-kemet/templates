@@ -3,6 +3,23 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## Durable ZATCA simulation tracking follow-up
+
+An immutable request ledger now pins sandbox snapshot/digest, credential-version
+reference, UUID, operation and exact payload before dispatch. One committed attempt
+is permitted; concurrent callers, process-loss intent, uncertain outcomes and
+result-storage failure do not trigger blind resubmission. Read-only summaries omit
+raw XML/credentials. This is not full reconciliation, signing or legal issuance.
+See [durable tracking limits/evidence](ZATCA-SIMULATION-OUTBOX.md).
+
+Backend build and combined targeted checks **23/23 passed**, including real local
+PostgreSQL concurrency/restart/failure-injection tests. The actual native fiscal
+module fixture passed as well; a synthetic authority response leaves the invoice
+as a draft. No real authority/provider request, deployment, keys, staging data or
+agent-connector change occurred. The full consolidated suite was not rerun for
+this slice. XML/signing/QR, onboarding, trusted order/refund adapters, corrected
+submissions/reconciliation and external/target acceptance remain unfinished.
+
 ## ZATCA simulation transport follow-up
 
 An internal fixed-origin simulation client now handles reporting, clearance and
