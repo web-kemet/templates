@@ -356,7 +356,7 @@ test(
       assert.equal(identities.filter((i) => i.created).length, 1);
       assert.equal(new Set(identities.map((i) => i.version)).size, 1);
       const identityVersion = identities[0].version;
-      assert.equal(identities[0].enrollment_state, "not_enrolled");
+      assert.equal(identities[0].identity_state, "prepared");
       assert.doesNotMatch(
         JSON.stringify(identities),
         /BEGIN PRIVATE KEY|sealed_private_key/,

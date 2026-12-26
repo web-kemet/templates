@@ -51,5 +51,10 @@ See `docs/SAUDI-SNAPSHOT-PREPARATION.md`.
 Simulation signing identities now have internal native service methods for
 versioned reservation, verified read and irreversible retirement. CSR generation
 and encrypted private-key persistence reuse the installation vault keyring. They
-return `not_enrolled`, never authority-ready status. No OTP enrollment or invoice
+return `identity_state: prepared` with `submission_ready: false`. No invoice
 signing is implemented by these methods. See `docs/ZATCA-SIMULATION-IDENTITY.md`.
+
+`enrollSimulationIdentity` now commits one durable dispatch intent per identity
+before simulation OTP enrollment. Issued credentials are encrypted, locally
+key-bound and explicitly pending trust validation. Unknown outcomes cannot be
+blindly replayed. See `docs/ZATCA-SIMULATION-ENROLLMENT.md`.

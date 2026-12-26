@@ -229,7 +229,25 @@ exports.default = async ({ container }) => {
     };
     const savedIdentity =
       await fiscal.reserveSimulationIdentity(identityCommand);
-    assert.equal(savedIdentity.enrollment_state, "not_enrolled");
+    assert.equal(savedIdentity.identity_state, "prepared");
+    assert.equal(
+      (
+        await fiscal.readSimulationEnrollment(
+          identityCommand.installation,
+          savedIdentity.version,
+        )
+      ).state,
+      "not_started",
+    );
+    await assert.rejects(
+      fiscal.enrollSimulationIdentity({
+        installation: identityCommand.installation,
+        version: savedIdentity.version,
+        otp: "invalid",
+      }),
+      /Invalid/,
+    );
+
     assert.equal(
       (await fiscal.reserveSimulationIdentity(identityCommand)).created,
       false,

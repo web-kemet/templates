@@ -5,7 +5,7 @@
 The native fiscal module now exposes internal `reserveSimulationIdentity`,
 `readSimulationIdentity` and `retireSimulationIdentity` methods. These prepare
 and persist a simulation-only identity and public PKCS#10 certificate request.
-There is no authority enrollment call, public onboarding route, invoice signer,
+Identity preparation makes no authority enrollment call and provides no public onboarding route, invoice signer,
 production credential or checkout activation in these methods.
 
 - Node's standard crypto implementation generates an EC secp256k1 key and signs
@@ -29,7 +29,8 @@ production credential or checkout activation in these methods.
   Changed input is refused; explicit new commands create distinct versions. There
   is a bounded limit of 100 historical versions per installation.
 - Native service returns public identity/CSR/version only, never a raw or sealed
-  private key. It returns `enrollment_state: not_enrolled`, not readiness. Reads
+  private key. It returns `identity_state: prepared` and `submission_ready: false`, not enrollment
+  readiness. Read enrollment status separately through `readSimulationEnrollment`. Reads
   decrypt internally and verify public-key equality, CSR fields and signature.
 - Public identity history is immutable. Explicit retirement removes private-key
   ciphertext from the primary row while preserving public audit information. It
@@ -53,7 +54,9 @@ non-CA status, secp256k1 and possession of the matching private key. It explicit
 returns `issuer_trust_verified: false` and `merchant_identity_verified: false`.
 A self-signed fixture can pass those local checks: this must NOT be used as
 onboarding acceptance, trust-chain proof, VAT proof or submission authorization.
-There is no authority credential storage/activation flow yet.
+The separate enrollment service now stores encrypted simulation credentials with
+local binding only; trust/activation are not implemented by this helper. See
+`ZATCA-SIMULATION-ENROLLMENT.md`.
 
 ## Verification commands
 
@@ -73,8 +76,9 @@ it; application identity generation writes no plaintext key files.
 
 ## Still required for Milestone 1
 
-Complete merchant-facing onboarding, OTP/CSID enrollment with durable uncertain-
-outcome handling, authority certificate/merchant trust validation, standards-correct
+Simulation OTP/CSID dispatch and encrypted retention are now implemented separately
+with durable no-replay intent; see `ZATCA-SIMULATION-ENROLLMENT.md`. Still required:
+complete merchant-facing onboarding, authority certificate/merchant trust validation, standards-correct
 XML signing/canonicalization, Phase 2 QR, authority chain, trusted paid-order/refund
 integration, submission/reconciliation and Saudi business-rule coverage. This
 identity implementation does not close those items or the whole milestone.

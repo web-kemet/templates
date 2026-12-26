@@ -77,7 +77,8 @@ async function checked(row: Record<string, any>, keyring: Keyring) {
     csr_pem: row.csr_pem as string,
     csr_base64: Buffer.from(row.csr_pem).toString("base64"),
     public_key_spki: row.public_key_spki as string,
-    enrollment_state: "not_enrolled" as const,
+    identity_state: "prepared" as const,
+    submission_ready: false as const,
   };
 }
 /** Durable idempotent simulation identity preparation. Never enrolls or returns a private key. */

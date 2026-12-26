@@ -11,6 +11,11 @@ import {
   retireZatcaSimulationIdentity,
 } from "../../lib/fiscal/zatca-identity-repository";
 
+import {
+  enrollZatcaSimulationIdentity,
+  readZatcaSimulationEnrollment,
+} from "../../lib/fiscal/zatca-simulation-enrollment";
+
 export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   private readonly fiscalRepository: {
     getActiveManager(): { getConnection(): { getKnex(): Knex } };
@@ -59,6 +64,21 @@ export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   }
   retireSimulationIdentity(installation: string, version: string) {
     return retireZatcaSimulationIdentity(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      installation,
+      version,
+    );
+  }
+  enrollSimulationIdentity(
+    command: Parameters<typeof enrollZatcaSimulationIdentity>[1],
+  ) {
+    return enrollZatcaSimulationIdentity(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      command,
+    );
+  }
+  readSimulationEnrollment(installation: string, version: string) {
+    return readZatcaSimulationEnrollment(
       this.fiscalRepository.getActiveManager().getConnection().getKnex(),
       installation,
       version,
