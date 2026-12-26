@@ -1,4 +1,5 @@
-import { privateHttp, closedRawOrder } from "../lib/private-http";
+import { customerProfileHttp } from "../lib/customer-profile-http";
+import { privateHttp, closedRawOrder, closedMerchantAdministration } from "../lib/private-http";
 import {
   authAbuseMiddleware,
   registrationAbuseMiddleware,
@@ -42,6 +43,13 @@ export default defineMiddlewares({
       "/integrations/customer-auth",
       "/integrations/merchant-auth/*",
     ].map((matcher) => ({ matcher, middlewares: [privateHttp] })),
+    { matcher: "/auth/user/emailpass/register", method: "POST", middlewares: [closedMerchantAdministration] },
+    { matcher: "/admin/invites", middlewares: [closedMerchantAdministration] },
+    { matcher: "/admin/invites/*", middlewares: [closedMerchantAdministration] },
+    { matcher: "/admin/users", method: ["POST", "PUT", "PATCH", "DELETE"], middlewares: [closedMerchantAdministration] },
+    { matcher: "/admin/users/*", method: ["POST", "PUT", "PATCH", "DELETE"], middlewares: [closedMerchantAdministration] },
+    { matcher: "/store/customers", middlewares: [customerProfileHttp] },
+    { matcher: "/store/customers/*", middlewares: [customerProfileHttp] },
     // Native GET /orders/:id treats knowledge of an order ID as authority. It
     // is not the owned/redacted history contract used by this storefront.
     { matcher: "/store/orders/:id", method: "GET", middlewares: [closedRawOrder] },

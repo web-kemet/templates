@@ -85,6 +85,12 @@ const suites = [
     ["scripts/test-checkout-native-schema.mjs"],
   ],
   [
+    "production-security-native-startup",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_PRODUCTION_SECURITY_ONLY: "true" },
+  ],
+  [
     "independent-brand-installs",
     "node",
     ["scripts/test-checkout-native-schema.mjs"],

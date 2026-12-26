@@ -3,6 +3,53 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## Follow-up: native customer contract, one merchant and runtime security
+
+The next local completion slice closes native customer profile/address metadata
+reads and writes, including expanded relations and native mutation responses that
+return a parent customer. Native workflow ownership checks remain in use; supported
+profile/address edits and deletion still work, and private metadata persists.
+Native customer creation is closed in favor of the existing identity-bound
+registration route. Customer email mutation is explicitly refused.
+
+Native invitations and merchant replacement/deletion are closed independently of
+rollout flags. Operator first-account provisioning and the merchant's custom
+password-change route remain separate and unchanged; no staff feature was added.
+
+The registered merchant-security module loader now refuses unsafe production
+runtime configuration. It requires session fencing/abuse controls, independent
+application secrets, canonical HTTPS origins and authenticated service URLs.
+Email delivery can remain paused without disabling security. It does not enable
+payment movement or validate external connectivity. See
+[operator setup](OPERATOR-ENVIRONMENT.md#mandatory-production-runtime-security-admission).
+
+Actual follow-up evidence (private `.local/` logs, not shipped merchant data):
+
+- Consolidated `acceptance-c2ffdaa5-82c4-4523-84c8-9ed11f3a7357`: **passed overall**.
+  All existing steps passed, including 150 focused regressions, native schema,
+  independent installs, fresh install, preservation upgrade, cold restore, all
+  four editor/browser suites, Turkish dashboard, both production frontend builds
+  and production customer-auth HTTP. This supersedes the prior failed full run
+  as the latest full-run result; it is still local/synthetic acceptance only.
+- Production-runtime admission was added after that run began. Subsequent backend
+  rebuild and **actual native module initialization** separately passed configured
+  production startup and refused disabled protection, placeholder and reused
+  secrets before the command body executed. Error logs did not expose the secret
+  sentinel (`completion-production-startup.log`). Origins/cache URL were synthetic;
+  no Redis/edge/provider availability is established by this check.
+- Revised private HTTP/production policy tests: **12/12 passed**. The further
+  backend build and native independent-install rerun **passed**, covering the final
+  query boundary and HTTP alias checks (`completion-query-boundary-native.log`).
+  These supplemental checks are not retroactively counted into the full run.
+
+This is real additional implementation, **not completion of all remaining local
+work**. Production/live payment admission and compliant fiscal issuance still
+remain unfinished; this security gate must not be confused with those features.
+The agent connector remains held. No deployment, keys, provider account, DNS or
+staging data were changed. The earlier downloadable archive pins its older commit;
+use a new clean-commit export for these changes, never assume that archive updates
+when source changes.
+
 ## Delivered
 
 - Customer-auth same-origin HTTP admission, bounded request/upstream streams,

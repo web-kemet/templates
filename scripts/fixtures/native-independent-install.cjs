@@ -123,9 +123,9 @@ exports.default = async ({ container }) => {
     const s = app.listen(0, "127.0.0.1", () => ok(s));
   });
   const origin = "http://127.0.0.1:" + server.address().port;
-  const call = async (path, { token, key, body } = {}) => {
+  const call = async (path, { token, key, body, method } = {}) => {
     const r = await fetch(origin + path, {
-      method: body ? "POST" : "GET",
+      method: method || (body ? "POST" : "GET"),
       redirect: "error",
       headers: {
         ...(token ? { authorization: "Bearer " + token } : {}),
@@ -171,6 +171,49 @@ exports.default = async ({ container }) => {
       ).status,
       404,
     );
+    const usersBefore = Number((await db("user").count("* as n").first()).n);
+    const invitesBefore = Number(
+      (await db("invite").count("* as n").first()).n,
+    );
+    for (const [path, options] of [
+      ["/admin/invites", {}],
+      ["/admin/invites", { body: { email: "staff@example.test" } }],
+      [
+        "/admin/invites/accept",
+        {
+          body: {
+            token: "not-an-invite",
+            first_name: "Staff",
+            last_name: "User",
+          },
+        },
+      ],
+      ["/admin/invites/invite_unknown/resend", { body: {} }],
+      [
+        "/admin/users/" + own.userId,
+        { body: { email: "replacement@example.test" } },
+      ],
+      ["/admin/users/" + own.userId, { method: "DELETE" }],
+    ]) {
+      const denied = await call(path, { token: own.token, ...options });
+      assert.equal(denied.status, 404);
+      assert.equal(denied.headers.get("cache-control"), "private, no-store");
+    }
+    assert.equal(
+      Number((await db("user").count("* as n").first()).n),
+      usersBefore,
+    );
+    assert.equal(
+      Number((await db("invite").count("* as n").first()).n),
+      invitesBefore,
+    );
+    assert.equal(
+      (await call("/admin/users/me", { token: own.token })).data.user.email,
+      own.email,
+    );
+    console.log(
+      `PASS ${brand}: native invites and merchant replacement/deletion closed; existing merchant login unchanged`,
+    );
     const current = await call("/admin/brand-settings", { token: own.token });
     assert.equal(current.status, 200);
     if (!verifyOnly) {
@@ -200,6 +243,121 @@ exports.default = async ({ container }) => {
       body: { email: "customer@example.test", password: own.customerPassword },
     });
     assert.equal(customerLogin.status, 200);
+    await container.resolve(Modules.CUSTOMER).updateCustomers(own.customerId, {
+      metadata: { operator_note: "PRIVATE_CUSTOMER_SENTINEL" },
+    });
+    const customerCall = (path, options = {}) =>
+      call(path, { key: own.key, token: customerLogin.data.token, ...options });
+    for (const suffix of ["", "?fields=+metadata,+orders"]) {
+      const profile = await customerCall("/store/customers/me" + suffix);
+      assert.equal(profile.status, 200);
+      assert.equal(profile.data.customer.id, own.customerId);
+      assert.equal("metadata" in profile.data.customer, false);
+      assert.equal("orders" in profile.data.customer, false);
+      assert.equal(
+        JSON.stringify(profile.data).includes("PRIVATE_CUSTOMER_SENTINEL"),
+        false,
+      );
+    }
+    assert.equal(
+      (
+        await customerCall("/store/customers", {
+          body: { email: "wrong@example.test", first_name: "Wrong" },
+        })
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await customerCall("/STORE/CUSTOMERS/", {
+          body: { email: "wrong@example.test", first_name: "Wrong" },
+        })
+      ).status,
+      404,
+    );
+    for (const body of [
+      { email: "wrong@example.test" },
+      { metadata: { operator_note: "overwrite" } },
+    ])
+      assert.equal(
+        (await customerCall("/store/customers/me", { body })).status,
+        400,
+      );
+    const savedProfile = await customerCall("/store/customers/me", {
+      body: {
+        first_name: brand,
+        last_name: "Customer",
+        phone: "+905550000000",
+      },
+    });
+    assert.equal(savedProfile.status, 200);
+    assert.equal(savedProfile.data.customer.first_name, brand);
+    assert.equal("metadata" in savedProfile.data.customer, false);
+    const persisted = await container
+      .resolve(Modules.CUSTOMER)
+      .retrieveCustomer(own.customerId);
+    assert.equal(persisted.email, "customer@example.test");
+    assert.equal(persisted.metadata.operator_note, "PRIVATE_CUSTOMER_SENTINEL");
+    const address = await container
+      .resolve(Modules.CUSTOMER)
+      .createCustomerAddresses({
+        customer_id: own.customerId,
+        first_name: brand,
+        last_name: "Customer",
+        address_1: "Test street 1",
+        city: "Istanbul",
+        country_code: "tr",
+        metadata: { operator_note: "PRIVATE_ADDRESS_SENTINEL" },
+      });
+    for (const path of [
+      "/store/customers/me",
+      "/store/customers/me/addresses",
+      "/store/customers/me/addresses/" + address.id,
+    ]) {
+      const result = await customerCall(path);
+      assert.equal(result.status, 200);
+      assert.equal(
+        JSON.stringify(result.data).includes("PRIVATE_ADDRESS_SENTINEL"),
+        false,
+      );
+      assert.equal(
+        JSON.stringify(result.data).includes("PRIVATE_CUSTOMER_SENTINEL"),
+        false,
+      );
+    }
+    const addressPath = "/store/customers/me/addresses/" + address.id;
+    assert.equal(
+      (
+        await customerCall(addressPath, {
+          body: { metadata: { operator_note: "overwrite" } },
+        })
+      ).status,
+      400,
+    );
+    const updatedAddress = await customerCall(addressPath, {
+      body: { city: "Ankara" },
+    });
+    assert.equal(updatedAddress.status, 200);
+    assert.equal(
+      JSON.stringify(updatedAddress.data).includes("PRIVATE_CUSTOMER_SENTINEL"),
+      false,
+    );
+    assert.equal(
+      JSON.stringify(updatedAddress.data).includes("PRIVATE_ADDRESS_SENTINEL"),
+      false,
+    );
+    const deletedAddress = await customerCall(addressPath, {
+      method: "DELETE",
+    });
+    assert.equal(deletedAddress.status, 200);
+    assert.equal(deletedAddress.data.deleted, true);
+    assert.equal(
+      JSON.stringify(deletedAddress.data).includes("PRIVATE_CUSTOMER_SENTINEL"),
+      false,
+    );
+    console.log(
+      `PASS ${brand}: customer/profile/address projections and native mutation responses private; metadata/email writes refused; supported edits persist`,
+    );
     for (const token of [undefined, own.token, customerLogin.data.token]) {
       const raw = await call("/store/orders/" + own.orderId, {
         key: own.key,

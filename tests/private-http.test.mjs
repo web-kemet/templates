@@ -30,7 +30,9 @@ function load(path, deps = {}) {
   );
   return module.exports;
 }
-const { privateHttp, closedRawOrder } = load("lib/private-http.ts");
+const { privateHttp, closedRawOrder, closedMerchantAdministration } = load(
+  "lib/private-http.ts",
+);
 test("private backend route headers do not depend on provider/security activation", () => {
   const headers = {},
     steps = [];
@@ -58,7 +60,12 @@ test("private backend route headers do not depend on provider/security activatio
 test("actual custom middleware registers privacy before custom authentication, including guest carts and recovery", () => {
   const noop = () => {};
   const routes = load("api/middlewares.ts", {
-    "../lib/private-http": { privateHttp, closedRawOrder },
+    "../lib/private-http": {
+      privateHttp,
+      closedRawOrder,
+      closedMerchantAdministration,
+    },
+    "../lib/customer-profile-http": { customerProfileHttp: noop },
     "../lib/auth-abuse": {
       authAbuseMiddleware: noop,
       registrationAbuseMiddleware: noop,
@@ -233,4 +240,302 @@ test("native-compatible customer order list enforces actor ownership and a fixed
     { id: "order_owned", total: 7, currency_code: "usd" },
   ]);
   assert.equal(res.headers["Cache-Control"], "private, no-store");
+});
+
+const { publicCustomerResponse, customerProfileHttp } = load(
+  "lib/customer-profile-http.ts",
+  { "./private-http": { privateHttp } },
+);
+test("native customer responses omit private metadata and arbitrary expanded relations at every supported shape", () => {
+  const address = {
+    id: "ca_1",
+    city: "Istanbul",
+    metadata: { private: true },
+    customer_id: "cus_1",
+  };
+  const customer = {
+    id: "cus_1",
+    email: "a@example.test",
+    metadata: { note: "private" },
+    orders: [{ metadata: { private: true } }],
+    addresses: [address],
+  };
+  for (const key of ["customer", "parent"]) {
+    const result = publicCustomerResponse({ [key]: customer, secret: true });
+    assert.deepEqual(result, {
+      [key]: {
+        id: "cus_1",
+        email: "a@example.test",
+        addresses: [{ id: "ca_1", city: "Istanbul" }],
+      },
+    });
+  }
+  assert.deepEqual(
+    publicCustomerResponse({
+      addresses: [address],
+      count: 1,
+      offset: 0,
+      limit: 50,
+    }),
+    {
+      addresses: [{ id: "ca_1", city: "Istanbul" }],
+      count: 1,
+      offset: 0,
+      limit: 50,
+    },
+  );
+  assert.deepEqual(publicCustomerResponse({ address }), {
+    address: { id: "ca_1", city: "Istanbul" },
+  });
+  assert.deepEqual(
+    publicCustomerResponse({ code: "invalid_customer_fields" }),
+    { code: "invalid_customer_fields" },
+  );
+});
+test("customer HTTP contract rejects native registration and private writes but keeps supported native profile/address operations", () => {
+  const response = () => ({
+    headers: {},
+    statusCode: 200,
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  });
+  for (const [path, body, status] of [
+    ["/store/customers", { email: "other@example.test" }, 404],
+    ["/STORE/CUSTOMERS/", { email: "other@example.test" }, 404],
+    ["/store/%63ustomers/", { email: "other@example.test" }, 404],
+    ["/store/customers/%", { first_name: "Ada" }, 400],
+    ["/store/customers/me", { metadata: { note: "overwrite" } }, 400],
+    ["/store/customers/me", { email: "other@example.test" }, 400],
+    ["/store/customers/me/addresses", { customer_id: "cus_other" }, 400],
+    ["/store/customers/me/addresses/ca_1", { metadata: {} }, 400],
+    ["/store/customers/me", { first_name: "Ada", phone: null }, 200],
+    [
+      "/store/customers/me/addresses",
+      { city: "Istanbul", is_default_billing: true },
+      200,
+    ],
+  ]) {
+    const res = response();
+    let calls = 0;
+    customerProfileHttp(
+      { originalUrl: path + "?fields=+metadata", method: "POST", body },
+      res,
+      () => calls++,
+    );
+    assert.equal(res.statusCode, status);
+    assert.equal(calls, status === 200 ? 1 : 0);
+    assert.equal(res.headers["Cache-Control"], "private, no-store");
+    if (calls) {
+      res.json({ customer: { id: "cus_1", metadata: { private: true } } });
+      assert.deepEqual(res.body, { customer: { id: "cus_1" } });
+    }
+  }
+});
+
+test("one-merchant closure is private and independent of rollout flags", () => {
+  const res = {
+    headers: {},
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+  closedMerchantAdministration({}, res);
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.body, { code: "unavailable" });
+  assert.equal(res.headers["Cache-Control"], "private, no-store");
+  const source = readFileSync(
+    new URL("../apps/backend/src/api/middlewares.ts", import.meta.url),
+    "utf8",
+  );
+  for (const matcher of [
+    "/auth/user/emailpass/register",
+    "/admin/invites",
+    "/admin/invites/*",
+    "/admin/users",
+    "/admin/users/*",
+  ])
+    assert.ok(source.includes(`matcher: "${matcher}"`));
+});
+
+const { productionSecurityIssues, assertProductionSecurity } = load(
+  "lib/production-security.ts",
+);
+function productionEnv() {
+  const { randomBytes } = require("node:crypto");
+  return {
+    NODE_ENV: "production",
+    AUTH_RATE_LIMIT_ENABLED: "true",
+    MERCHANT_AUTH_SECURITY_ENABLED: "true",
+    CUSTOMER_AUTH_SECURITY_ENABLED: "true",
+    ...Object.fromEntries(
+      [
+        "JWT_SECRET",
+        "COOKIE_SECRET",
+        "AUTH_RATE_LIMIT_SECRET",
+        "MERCHANT_AUTH_BRIDGE_SECRET",
+        "CUSTOMER_AUTH_BRIDGE_SECRET",
+      ].map((key) => [key, randomBytes(32).toString("hex")]),
+    ),
+    MERCHANT_DASHBOARD_ORIGIN: "https://admin.merchant.com",
+    CUSTOMER_STOREFRONT_ORIGIN: "https://shop.merchant.com",
+    DATABASE_URL:
+      "postgres://merchant:private-synthetic@postgres:5432/merchant",
+    REDIS_URL: "redis://:private-synthetic@redis:6379",
+  };
+}
+test("production boot refuses disabled session fences/abuse control and compile placeholders without requiring provider keys", () => {
+  const valid = productionEnv();
+  assert.deepEqual(productionSecurityIssues(valid), []);
+  assert.doesNotThrow(() =>
+    assertProductionSecurity({
+      ...valid,
+      MERCHANT_AUTH_EMAIL_ENABLED: "false",
+      CUSTOMER_AUTH_EMAIL_ENABLED: "false",
+    }),
+  );
+  assert.deepEqual(productionSecurityIssues({ NODE_ENV: "test" }), []);
+  assert.deepEqual(productionSecurityIssues({ NODE_ENV: "development" }), []);
+  for (const field of [
+    "AUTH_RATE_LIMIT_ENABLED",
+    "MERCHANT_AUTH_SECURITY_ENABLED",
+    "CUSTOMER_AUTH_SECURITY_ENABLED",
+  ])
+    for (const value of [undefined, "false", "TRUE"])
+      assert.ok(
+        productionSecurityIssues({ ...valid, [field]: value }).includes(field),
+      );
+  for (const field of [
+    "JWT_SECRET",
+    "COOKIE_SECRET",
+    "AUTH_RATE_LIMIT_SECRET",
+    "MERCHANT_AUTH_BRIDGE_SECRET",
+    "CUSTOMER_AUTH_BRIDGE_SECRET",
+  ])
+    for (const value of [
+      "",
+      "compile-placeholder-not-a-runtime-secret",
+      "a".repeat(64),
+      valid[field] + "\n",
+    ])
+      assert.ok(
+        productionSecurityIssues({ ...valid, [field]: value }).includes(field),
+      );
+});
+test("production boot validates independent secrets, trusted origins and durable authenticated services without leaking values", async () => {
+  const valid = productionEnv();
+  const reused = { ...valid, COOKIE_SECRET: valid.JWT_SECRET };
+  assert.ok(productionSecurityIssues(reused).includes("COOKIE_SECRET"));
+  for (const field of [
+    "CUSTOMER_STOREFRONT_ORIGIN",
+    "MERCHANT_DASHBOARD_ORIGIN",
+  ])
+    for (const value of [
+      "http://merchant.com",
+      "https://user:pass@merchant.com",
+      "https://merchant.com/path",
+      "https://merchant.com/",
+      "https://store.example.com",
+      "https://localhost",
+    ])
+      assert.ok(
+        productionSecurityIssues({ ...valid, [field]: value }).includes(field),
+      );
+  for (const field of ["DATABASE_URL", "REDIS_URL"])
+    for (const value of [
+      "",
+      "not-a-url",
+      "https://private.example",
+      "redis://redis:6379",
+    ])
+      assert.ok(
+        productionSecurityIssues({ ...valid, [field]: value }).includes(field),
+      );
+  try {
+    assertProductionSecurity({
+      ...valid,
+      REDIS_URL: "https://username:PRIVATE_SENTINEL@merchant.com",
+      JWT_SECRET: "PRIVATE_SENTINEL",
+    });
+    assert.fail("must refuse");
+  } catch (error) {
+    assert.equal(error.message.includes("PRIVATE_SENTINEL"), false);
+  }
+  let called = 0;
+  const loader = load(
+    "modules/merchant-security/loaders/production-security.ts",
+    {
+      "../../../lib/production-security": {
+        assertProductionSecurity() {
+          called++;
+          throw Error("REFUSED");
+        },
+      },
+    },
+  );
+  await assert.rejects(loader.default(), /REFUSED/);
+  assert.equal(called, 1);
+});
+
+test("security admission is registered as a Medusa module loader rather than an unexecuted application folder or swallowed lifecycle hook", () => {
+  const loader = () => {};
+  const definition = load("modules/merchant-security/index.ts", {
+    "@medusajs/framework/utils": {
+      Module: (name, definition) => {
+        assert.equal(name, "merchantSecurity");
+        return definition;
+      },
+    },
+    "./service": { default: class {} },
+    "./loaders/production-security": { default: loader },
+  });
+  assert.deepEqual(definition.default.loaders, [loader]);
+});
+
+test("customer profile guard restricts private/large query relations both before and after native field transformation", () => {
+  const req = {
+    originalUrl: "/store/customers/me",
+    method: "GET",
+    disallowed: ["already_private"],
+    queryConfig: {
+      fields: [
+        "id",
+        "email",
+        "metadata",
+        "orders",
+        "*orders",
+        "orders.items.metadata",
+        "addresses.id",
+        "addresses.metadata",
+        "addresses.metadata.note",
+      ],
+    },
+  };
+  const res = { setHeader() {}, json() {} };
+  customerProfileHttp(req, res, () => {});
+  assert.deepEqual(req.queryConfig.fields, ["id", "email", "addresses.id"]);
+  for (const key of [
+    "already_private",
+    "metadata",
+    "orders",
+    "addresses.metadata",
+    "addresses.customer_id",
+  ])
+    assert.ok(req.disallowed.includes(key));
 });

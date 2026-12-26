@@ -21,3 +21,12 @@ export function closedRawOrder(req: MedusaRequest, res: MedusaResponse) {
   privateHttp(req, res, () => {});
   return res.status(404).json({ code: "order_unavailable" });
 }
+
+/** One operator-provisioned merchant, not native staff/invitation management. */
+export function closedMerchantAdministration(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  privateHttp(req, res, () => {});
+  return res.status(404).json({ code: "unavailable" });
+}

@@ -39,6 +39,37 @@ The template's active keys are referenced by `deploy/compose.yaml` or the option
 
 Not every optional section is needed just to start inspecting the application. Empty secrets are intentionally unusable; do not replace them with sample strings reused across clients. Hostnames and sender examples must be replaced with yours. Never paste secrets, filled env files, rendered Compose configuration or private backups into chat.
 
+## Mandatory production-runtime security admission
+
+The backend runtime loader now refuses `NODE_ENV=production` startup unless all
+three controls are explicitly `true`: `AUTH_RATE_LIMIT_ENABLED`,
+`MERCHANT_AUTH_SECURITY_ENABLED`, and `CUSTOMER_AUTH_SECURITY_ENABLED`.
+This applies to staging containers too: they run the production binary. Compilation
+still works with non-secret placeholders because application runtime loaders are
+not build hooks. Development/test execution is not production admission.
+
+The example file's false security flags are **offline setup defaults, not a
+runnable public configuration**. Complete the reviewed offline migration/setup
+sequence, then enable these protections before starting the applications. Keep
+all three enabled when pausing email; never disable session fencing to compensate
+for an unavailable sender. Native invitations/user mutation and alternate customer
+registration endpoints are closed regardless of rollout flags.
+
+Supply independent generated JWT, cookie, auth-limit and both auth-bridge secrets.
+The auth-limit key must be 64 hexadecimal characters. Canonical HTTPS dashboard
+and storefront origins, authenticated PostgreSQL and Redis URLs are required.
+Compose derives URLs/origins from its existing host/password fields; host-run
+processes must supply them directly. Placeholder/example origins, reused application
+secrets and obvious compile-placeholder secrets are refused. This is validation,
+not an entropy certificate or a secret-generation/recovery service. The loader's
+error names only configuration keys, never their values.
+
+No email/payment provider key is required by this baseline gate; email delivery
+may remain false until its separate setup is accepted. Passing it does **not**
+activate checkout, certify fiscal compliance, prove edge/TLS/storage availability
+or approve production deployment. Preserve existing private configuration and
+backups; do not overwrite a deployed `.env` with this source template.
+
 ## Developer-owned services versus merchant-owned services
 
 | Item                                                                 | Normal ownership                                               | Where it is configured                                                                 |

@@ -193,7 +193,64 @@ try {
           : process.env.CHECKOUT_PACKAGE_INSTALL_ONLY === "true"
             ? "native-checkout-package"
             : null;
-  if (process.env.CHECKOUT_INDEPENDENT_INSTALLS_ONLY === "true") {
+  if (process.env.CHECKOUT_PRODUCTION_SECURITY_ONLY === "true") {
+    await copyFile(
+      resolve(root, "scripts/fixtures/native-production-security.cjs"),
+      resolve(project, "native-production-security.cjs"),
+    );
+    const env = {
+      NODE_ENV: "production",
+      AUTH_RATE_LIMIT_ENABLED: "true",
+      MERCHANT_AUTH_SECURITY_ENABLED: "true",
+      CUSTOMER_AUTH_SECURITY_ENABLED: "true",
+      ...Object.fromEntries(
+        [
+          "JWT_SECRET",
+          "COOKIE_SECRET",
+          "AUTH_RATE_LIMIT_SECRET",
+          "MERCHANT_AUTH_BRIDGE_SECRET",
+          "CUSTOMER_AUTH_BRIDGE_SECRET",
+        ].map((key) => [key, randomBytes(32).toString("hex")]),
+      ),
+      MERCHANT_DASHBOARD_ORIGIN: "https://admin.synthetic-merchant.com",
+      CUSTOMER_STOREFRONT_ORIGIN: "https://store.synthetic-merchant.com",
+      // Deliberately not used by the isolated project: this verifies configuration
+      // admission, NOT Redis connectivity or public-origin/edge acceptance.
+      REDIS_URL: "redis://:synthetic-private-password@redis:6379",
+    };
+    const marker = resolve(project, "production-security-reached");
+    for (const [name, changes] of [
+      ["disabled", { CUSTOMER_AUTH_SECURITY_ENABLED: "false" }],
+      ["secret", { JWT_SECRET: "PRIVATE_BOOT_SENTINEL" }],
+      ["reuse", { COOKIE_SECRET: env.JWT_SECRET }],
+    ]) {
+      await rm(marker, { force: true });
+      await assert.rejects(
+        runMedusa(
+          ["exec", "./native-production-security.cjs"],
+          "production-" + name,
+          { ...env, ...changes },
+        ),
+        /failed/,
+      );
+      const log = await readFile(
+        resolve(root, `.local/checkout-native-schema-production-${name}.log`),
+        "utf8",
+      );
+      assert.ok(log.includes("Unsafe production runtime configuration"));
+      assert.equal(log.includes("PRIVATE_BOOT_SENTINEL"), false);
+      await assert.rejects(readFile(marker), { code: "ENOENT" });
+    }
+    await runMedusa(
+      ["exec", "./native-production-security.cjs"],
+      "production-configured",
+      env,
+    );
+    assert.equal(await readFile(marker, "utf8"), "reached");
+    console.log(
+      "PASS: actual native module startup refuses disabled security/placeholder/reused secrets before command execution, and admits configured production mode. Synthetic origins/cache URL only; no edge/Redis/provider acceptance.",
+    );
+  } else if (process.env.CHECKOUT_INDEPENDENT_INSTALLS_ONLY === "true") {
     await copyFile(
       resolve(root, "scripts/fixtures/native-independent-install.cjs"),
       resolve(project, "native-independent-install.cjs"),
