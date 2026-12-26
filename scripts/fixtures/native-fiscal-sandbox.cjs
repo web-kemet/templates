@@ -200,7 +200,76 @@ exports.default = async ({ container }) => {
   );
   assert.equal(calls, 1);
   assert.equal((await fiscal.retrieveInvoice(reserved.id)).status, "draft");
+  const savedVaultEnv = Object.fromEntries(
+    [
+      "PAYMENT_INSTALLATION_ID",
+      "PAYMENT_CREDENTIAL_ACTIVE_KEY_ID",
+      "PAYMENT_CREDENTIAL_KEYS",
+    ].map((name) => [name, process.env[name]]),
+  );
+  try {
+    process.env.PAYMENT_INSTALLATION_ID = "native_fiscal_identity";
+    process.env.PAYMENT_CREDENTIAL_ACTIVE_KEY_ID = "native_identity_key";
+    process.env.PAYMENT_CREDENTIAL_KEYS = JSON.stringify({
+      native_identity_key: randomBytes(32).toString("base64"),
+    });
+    const identityCommand = {
+      installation: "native_fiscal_identity",
+      key: randomBytes(16).toString("hex"),
+      identity: {
+        common_name: "Synthetic Native EGS",
+        organization: "Synthetic Seller",
+        organizational_unit: "Branch",
+        serial_number: "1-Bubbles|2-1.0|3-native-synthetic",
+        vat_number: "300000000000003",
+        invoice_type: "1100",
+        registered_address: "Synthetic Riyadh",
+        business_category: "Retail",
+      },
+    };
+    const savedIdentity =
+      await fiscal.reserveSimulationIdentity(identityCommand);
+    assert.equal(savedIdentity.enrollment_state, "not_enrolled");
+    assert.equal(
+      (await fiscal.reserveSimulationIdentity(identityCommand)).created,
+      false,
+    );
+    assert.equal(
+      (
+        await fiscal.readSimulationIdentity(
+          identityCommand.installation,
+          savedIdentity.version,
+        )
+      ).public_key_spki,
+      savedIdentity.public_key_spki,
+    );
+    assert.doesNotMatch(
+      JSON.stringify(savedIdentity),
+      /PRIVATE KEY|sealed_private_key/,
+    );
+    assert.equal(
+      (
+        await fiscal.retireSimulationIdentity(
+          identityCommand.installation,
+          savedIdentity.version,
+        )
+      ).retired,
+      true,
+    );
+    await assert.rejects(
+      fiscal.readSimulationIdentity(
+        identityCommand.installation,
+        savedIdentity.version,
+      ),
+      /retired/,
+    );
+  } finally {
+    for (const [name, value] of Object.entries(savedVaultEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
   console.log(
-    "PASS actual native fiscal module migration/service/ORM, immutable snapshots, snapshot-bound unsigned Saudi preparation and durable single-dispatch simulation outbox; synthetic authority response does not promote invoice status; unpaid preparation is not issuance/payment validation; order unchanged",
+    "PASS actual native fiscal module migration/service/ORM, immutable snapshots, encrypted versioned simulation identity retirement, snapshot-bound unsigned Saudi preparation and durable single-dispatch simulation outbox; synthetic authority response does not promote invoice status; unpaid preparation is not issuance/payment validation; order unchanged",
   );
 };

@@ -23,6 +23,7 @@ const migrations = [
   "Migration20261210050027",
   "Migration20261210050028",
   "Migration20261210050029",
+  "Migration20261210050030",
 ].map(
   (name) =>
     req(`./.medusa/server/src/modules/zatca/migrations/${name}.js`)[name],
@@ -322,6 +323,178 @@ test(
       assert.equal(
         (await read(db, "merchant", staged[0].id)).state,
         "reported",
+      );
+      const {
+        reserveZatcaSimulationIdentity: reserveIdentity,
+        readZatcaSimulationIdentity: readIdentity,
+        retireZatcaSimulationIdentity: retireIdentity,
+      } = req("./.medusa/server/src/lib/fiscal/zatca-identity-repository.js");
+      const identityRing = {
+        installation: "merchant_identity",
+        active: "identity_key",
+        keys: new Map([["identity_key", randomBytes(32)]]),
+      };
+      const identityCommand = {
+        installation: identityRing.installation,
+        key: key(),
+        identity: {
+          common_name: "Synthetic EGS",
+          organization: "Synthetic Seller",
+          organizational_unit: "Branch",
+          serial_number: "1-Bubbles|2-1.0|3-synthetic",
+          vat_number: "300000000000003",
+          invoice_type: "1100",
+          registered_address: "Synthetic Riyadh",
+          business_category: "Retail",
+        },
+      };
+      const identities = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          reserveIdentity(db, identityCommand, identityRing),
+        ),
+      );
+      assert.equal(identities.filter((i) => i.created).length, 1);
+      assert.equal(new Set(identities.map((i) => i.version)).size, 1);
+      const identityVersion = identities[0].version;
+      assert.equal(identities[0].enrollment_state, "not_enrolled");
+      assert.doesNotMatch(
+        JSON.stringify(identities),
+        /BEGIN PRIVATE KEY|sealed_private_key/,
+      );
+      const savedIdentity = await db("zatca_simulation_identity")
+        .where({ version: identityVersion })
+        .first();
+      assert.doesNotMatch(JSON.stringify(savedIdentity), /BEGIN PRIVATE KEY/);
+      await assert.rejects(
+        reserveIdentity(
+          db,
+          {
+            ...identityCommand,
+            identity: { ...identityCommand.identity, organization: "Other" },
+          },
+          identityRing,
+        ),
+        /command changed/,
+      );
+      await assert.rejects(
+        readIdentity(db, "other_installation", identityVersion, identityRing),
+        /Invalid/,
+      );
+      assert.equal(
+        (
+          await readIdentity(
+            db,
+            identityRing.installation,
+            identityVersion,
+            identityRing,
+          )
+        ).csr_pem,
+        identities[0].csr_pem,
+      );
+      await assert.rejects(
+        readIdentity(db, identityRing.installation, identityVersion, {
+          ...identityRing,
+          keys: new Map([["identity_key", randomBytes(32)]]),
+        }),
+        /vault unavailable/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_identity")
+          .where({ version: identityVersion })
+          .update({ csr_pem: "changed" }),
+        /immutable/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_identity")
+          .where({ version: identityVersion })
+          .del(),
+        /immutable/,
+      );
+      await assert.rejects(
+        db.raw("truncate zatca_simulation_identity"),
+        /immutable/,
+      );
+      await assert.rejects(migrate(db, migrations[3], "down"), /history/);
+      // Restart actual PostgreSQL: the same command must not regenerate the EGS key.
+      const identityConnection = db.client.config.connection;
+      await db.destroy();
+      db = null;
+      await pg.stop();
+      await pg.start();
+      db = knex({
+        client: "pg",
+        connection: identityConnection,
+        pool: { min: 0, max: 8 },
+      });
+      const afterRestart = await reserveIdentity(
+        db,
+        identityCommand,
+        identityRing,
+      );
+      assert.equal(afterRestart.created, false);
+      assert.equal(afterRestart.public_key_spki, identities[0].public_key_spki);
+      await assert.rejects(
+        db("zatca_simulation_identity")
+          .where({ version: identityVersion })
+          .update({
+            sealed_private_key: null,
+            retired_at: db.fn.now(),
+            csr_pem: "rewrite while retiring",
+          }),
+        /immutable/,
+      );
+
+      assert.equal(
+        (
+          await retireIdentity(
+            db,
+            identityRing.installation,
+            identityVersion,
+            identityRing,
+          )
+        ).retired,
+        true,
+      );
+      assert.equal(
+        (
+          await retireIdentity(
+            db,
+            identityRing.installation,
+            identityVersion,
+            identityRing,
+          )
+        ).retired,
+        true,
+      );
+      assert.equal(
+        (
+          await db("zatca_simulation_identity")
+            .where({ version: identityVersion })
+            .first()
+        ).sealed_private_key,
+        null,
+      );
+      await assert.rejects(
+        readIdentity(
+          db,
+          identityRing.installation,
+          identityVersion,
+          identityRing,
+        ),
+        /retired/,
+      );
+      await assert.rejects(
+        reserveIdentity(db, identityCommand, identityRing),
+        /retired/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_identity")
+          .where({ version: identityVersion })
+          .update({
+            sealed_private_key: savedIdentity.sealed_private_key,
+            retired_at: null,
+          }),
+        /immutable/,
       );
     } finally {
       if (db) await db.destroy();

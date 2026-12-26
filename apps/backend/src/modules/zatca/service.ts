@@ -5,6 +5,12 @@ import { reserveSandboxFiscalSnapshot } from "../../lib/fiscal/sandbox-ledger";
 
 import { prepareSaudiSandboxDocument } from "../../lib/fiscal/saudi-snapshot-preparation";
 
+import {
+  reserveZatcaSimulationIdentity,
+  readZatcaSimulationIdentity,
+  retireZatcaSimulationIdentity,
+} from "../../lib/fiscal/zatca-identity-repository";
+
 export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   private readonly fiscalRepository: {
     getActiveManager(): { getConnection(): { getKnex(): Knex } };
@@ -34,6 +40,28 @@ export default class ZatcaModuleService extends MedusaService({ Invoice }) {
       namespace,
       documentId,
       document,
+    );
+  }
+  reserveSimulationIdentity(
+    command: Parameters<typeof reserveZatcaSimulationIdentity>[1],
+  ) {
+    return reserveZatcaSimulationIdentity(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      command,
+    );
+  }
+  readSimulationIdentity(installation: string, version: string) {
+    return readZatcaSimulationIdentity(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      installation,
+      version,
+    );
+  }
+  retireSimulationIdentity(installation: string, version: string) {
+    return retireZatcaSimulationIdentity(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      installation,
+      version,
     );
   }
 }

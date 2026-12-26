@@ -71,6 +71,18 @@ importers:
       '@medusajs/payment-stripe':
         specifier: 2.23.2
         version: 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@22.19.7))(@opentelemetry/api@1.10.0)(@types/node@22.19.7)(vite@8.4.2(@types/node@22.19.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7))(@types/node@22.19.7)
+      '@peculiar/asn1-csr':
+        specifier: 3.3.0
+        version: 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.0.0))(asn1js@4.0.0)
+      '@peculiar/asn1-schema':
+        specifier: 3.3.0
+        version: 3.3.0(asn1js@4.0.0)
+      '@peculiar/asn1-x509':
+        specifier: 3.3.0
+        version: 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.0.0))(asn1js@4.0.0)
+      asn1js:
+        specifier: 4.0.0
+        version: 4.0.0
       exceljs:
         specifier: 4.4.0
         version: 4.4.0
@@ -2301,6 +2313,29 @@ packages:
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
+  '@peculiar/asn1-csr@3.3.0':
+    resolution: {integrity: sha512-RWsLiJdq8ojwJNElZ3Box/prN+OR2LKX+CZYPKHFZ2iz+wx5upFdEVMerhaX+OTVkBtFf21zlt2AWeRkzYpdOg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@peculiar/asn1-schema': ^3.3.0
+
+  '@peculiar/asn1-schema@3.3.0':
+    resolution: {integrity: sha512-xp/NKz0yNo1IDR/SQZkitMO5AuZOCdxrB7jkN1kNgc4rknt8WjgZ3cBHms9Nit7NmR6MKLbrcsmaCDEV77jCcQ==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      asn1js: ^4.0.0
+
+  '@peculiar/asn1-x509@3.3.0':
+    resolution: {integrity: sha512-rROwujPXAOQRjgFHjYgr/0roiT/gxw3OmvpKNO3tW0hyfv1AMsP4yvSmvDkZ1LDYPhdpA0rbXGrbG4PM9dZCMw==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@peculiar/asn1-schema': ^3.3.0
+      asn1js: ^4.0.0
+
+  '@peculiar/utils@4.2.0':
+    resolution: {integrity: sha512-lOZ2eXlCrB1fnceaspfy+gSOj2A/zXAZdzhvdnCx+fvbzZ/OA89wD0Mwqr4jViA83K0wAld9cCYDr0qI7EgVaA==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+
   '@playwright/test@1.65.2':
     resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
@@ -3935,6 +3970,10 @@ packages:
   array-union@2.1.0:
     resolution: {integrity: sha512-HGyxoOTYUyCM6stUe6EJgnd4EoewAI7zMdfqO+kGjnlZmBDz/cR5pf8r/cR4Wq60sL/p0IkcjUEEPwS3GFrIyw==}
     engines: {node: '>=8'}
+
+  asn1js@4.0.0:
+    resolution: {integrity: sha512-81NlooYbXCbBWL2+p1/ivGyT4AR2+bnfKYlPq/3rCoIPJSuLbdS8G70XYt561wOJnbaYfBS2HQDMENaX5hM2vA==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   async-exit-hook@2.0.1:
     resolution: {integrity: sha512-NW2cX8m1Q7KPA7a5M2ULQeZ2wR5qI5PAbw5L0UOMxdioVk9PMZ0h1TmyZEkPYrCvYjDlFICusOu1dlEKAAeXBw==}
@@ -9396,6 +9435,26 @@ snapshots:
 
   '@oxc-project/types@0.161.0': {}
 
+  '@peculiar/asn1-csr@3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.0.0))(asn1js@4.0.0)':
+    dependencies:
+      '@peculiar/asn1-schema': 3.3.0(asn1js@4.0.0)
+      '@peculiar/asn1-x509': 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.0.0))(asn1js@4.0.0)
+    transitivePeerDependencies:
+      - asn1js
+
+  '@peculiar/asn1-schema@3.3.0(asn1js@4.0.0)':
+    dependencies:
+      '@peculiar/utils': 4.2.0
+      asn1js: 4.0.0
+
+  '@peculiar/asn1-x509@3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.0.0))(asn1js@4.0.0)':
+    dependencies:
+      '@peculiar/asn1-schema': 3.3.0(asn1js@4.0.0)
+      '@peculiar/utils': 4.2.0
+      asn1js: 4.0.0
+
+  '@peculiar/utils@4.2.0': {}
+
   '@playwright/test@1.65.2':
     dependencies:
       playwright: 1.65.2
@@ -10945,6 +11004,10 @@ snapshots:
       tslib: 2.9.1
 
   array-union@2.1.0: {}
+
+  asn1js@4.0.0:
+    dependencies:
+      '@peculiar/utils': 4.2.0
 
   async-exit-hook@2.0.1: {}
 

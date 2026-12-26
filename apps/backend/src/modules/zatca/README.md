@@ -47,3 +47,9 @@ to an actual immutable reservation's parties, structured addresses, line allocat
 totals, kind and original reference. It rejects cross-namespace/mismatched data and
 unbound prepayments; it does not persist/pin the complete XML or authorize submission.
 See `docs/SAUDI-SNAPSHOT-PREPARATION.md`.
+
+Simulation signing identities now have internal native service methods for
+versioned reservation, verified read and irreversible retirement. CSR generation
+and encrypted private-key persistence reuse the installation vault keyring. They
+return `not_enrolled`, never authority-ready status. No OTP enrollment or invoice
+signing is implemented by these methods. See `docs/ZATCA-SIMULATION-IDENTITY.md`.
