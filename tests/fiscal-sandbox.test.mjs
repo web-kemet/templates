@@ -19,6 +19,13 @@ const {
 const {
   reserveSandboxFiscalSnapshot,
 } = require("./.medusa/server/src/lib/fiscal/sandbox-ledger.js");
+const {
+  saudiUnsignedSnapshot,
+  prepareSaudiSandboxDocument,
+} = require("./.medusa/server/src/lib/fiscal/saudi-snapshot-preparation.js");
+const { fixture: saudiFixture } = createRequire(import.meta.url)(
+  "./helpers/saudi-unsigned-fixture.cjs",
+);
 const names = ["Migration20261210050027", "Migration20261210050028"];
 const migrations = names.map(
   (name) =>
@@ -363,6 +370,167 @@ test(
           )
         ).number,
         10,
+      );
+      const detailed = saudiFixture();
+      const structuredCommand = command({
+        namespace: "structured_saudi",
+        order_id: "order_structured",
+        snapshot: saudiUnsignedSnapshot(detailed),
+      });
+      const structured = await reserveSandboxFiscalSnapshot(
+        db,
+        structuredCommand,
+      );
+      detailed.id = structured.id;
+      const beforePreview = await db("zatca_invoice")
+        .where({ id: structured.id })
+        .first();
+      const preview = await prepareSaudiSandboxDocument(
+        db,
+        "structured_saudi",
+        structured.id,
+        detailed,
+      );
+      assert.equal(preview.submission_ready, false);
+      assert.equal(preview.binding.artifact_persisted, false);
+      // The old snapshot does not pin descriptions/timestamps/UUID or authority chain.
+      const alternateDescription = structuredClone(detailed);
+      alternateDescription.lines[0].description = "Supplemental description";
+      assert.match(
+        (
+          await prepareSaudiSandboxDocument(
+            db,
+            "structured_saudi",
+            structured.id,
+            alternateDescription,
+          )
+        ).xml,
+        /Supplemental description/,
+      );
+      assert.equal(preview.binding.snapshot_digest, structured.digest);
+      assert.equal(preview.binding.order_id, structuredCommand.order_id);
+      assert.equal(preview.binding.preparation_number, 1);
+      assert.match(preview.xml, /2.30/);
+      assert.deepEqual(
+        await db("zatca_invoice").where({ id: structured.id }).first(),
+        beforePreview,
+      );
+      const changes = [
+        (d) => (d.id = "other"),
+        (d) => {
+          d.kind = "credit_note";
+          d.original_invoice_id = structured.id;
+          d.reason = "Wrong kind";
+        },
+        (d) => (d.seller.name = "Other seller"),
+        (d) => (d.seller.commercial_registration = "9999999999"),
+        (d) => (d.seller.address.street = "Other street"),
+        (d) => (d.buyer.address.city = "Other city"),
+        (d) => {
+          d.invoice_type = "simplified";
+          delete d.buyer;
+        },
+        (d) => (d.lines[0].id = "anotherline"),
+        (d) => {
+          d.lines[0].quantity = 1;
+          d.lines[0].unit_net_minor = "200";
+        },
+        (d) => {
+          d.lines[0].unit_net_minor = "200";
+          d.lines[0].net_minor = "400";
+          d.lines[0].tax_minor = "60";
+          d.net_minor = "400";
+          d.tax_minor = "60";
+          d.gross_minor = "460";
+        },
+        (d) => (d.prepaid_minor = "100"),
+      ];
+      for (const change of changes) {
+        const changed = structuredClone(detailed);
+        change(changed);
+        await assert.rejects(
+          prepareSaudiSandboxDocument(
+            db,
+            "structured_saudi",
+            structured.id,
+            changed,
+          ),
+        );
+      }
+      await assert.rejects(
+        prepareSaudiSandboxDocument(
+          db,
+          "other_namespace",
+          structured.id,
+          detailed,
+        ),
+        /unavailable/,
+      );
+      await assert.rejects(
+        prepareSaudiSandboxDocument(
+          db,
+          "structured_saudi",
+          "zf_" + "0".repeat(32),
+          detailed,
+        ),
+        /unavailable/,
+      );
+      // Structured address identity is lossless, including registration and optional fields.
+      const ambiguous = structuredClone(detailed);
+      ambiguous.seller.address.street = "Street,1234";
+      assert.notDeepEqual(
+        saudiUnsignedSnapshot(ambiguous),
+        structuredCommand.snapshot,
+      );
+      const creditDoc = structuredClone(detailed);
+      Object.assign(creditDoc, {
+        id: "CREDIT-PREPARATION",
+        kind: "credit_note",
+        original_invoice_id: structured.id,
+        reason: "Return",
+      });
+      const creditReserved = await reserveSandboxFiscalSnapshot(
+        db,
+        command({
+          namespace: "structured_saudi",
+          order_id: "order_structured",
+          kind: "credit_note",
+          original_id: structured.id,
+          snapshot: saudiUnsignedSnapshot(creditDoc),
+        }),
+      );
+      creditDoc.id = creditReserved.id;
+      const creditPreview = await prepareSaudiSandboxDocument(
+        db,
+        "structured_saudi",
+        creditReserved.id,
+        creditDoc,
+      );
+      assert.equal(
+        creditPreview.binding.snapshot_digest,
+        creditReserved.digest,
+      );
+      creditDoc.original_invoice_id = "zf_" + "0".repeat(32);
+      await assert.rejects(
+        prepareSaudiSandboxDocument(
+          db,
+          "structured_saudi",
+          creditReserved.id,
+          creditDoc,
+        ),
+        /differs/,
+      );
+      // Legacy free-text addresses cannot be silently upgraded or guessed.
+      const legacyShape = saudiFixture();
+      legacyShape.id = original.id;
+      await assert.rejects(
+        prepareSaudiSandboxDocument(
+          db,
+          "merchant_one",
+          original.id,
+          legacyShape,
+        ),
+        /differs/,
       );
     } finally {
       if (db) await db.destroy();

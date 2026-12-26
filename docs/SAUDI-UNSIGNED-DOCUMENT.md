@@ -43,3 +43,10 @@ Initial `--prepare` uses the existing authenticated `gh` CLI to fetch only publi
 **XSD validity is not Saudi business-rule compliance or ZATCA acceptance.** This does not validate VAT applicability, supplied chain values, cryptographic signatures, onboarding, or authority clearance/reporting.
 
 Signing, authority chain, Phase 2 QR, onboarding, trusted paid-order/refund integration, reconciliation, merchant UI and external acceptance remain separate unfinished work. No keys, authority calls, deployment, staging mutations or live-payment changes were used for this slice.
+
+## Internal reservation-bound preview
+
+The native fiscal module now has a read-only preview method checking the structured
+parties, addresses and allocations against an actual immutable reserved snapshot.
+It does not pin the entire XML or connect it to submission. See
+[exact binding scope and legacy-address limits](SAUDI-SNAPSHOT-PREPARATION.md).

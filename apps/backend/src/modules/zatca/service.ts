@@ -3,6 +3,8 @@ import { MedusaService } from "@medusajs/framework/utils";
 import { Invoice } from "./models/invoice";
 import { reserveSandboxFiscalSnapshot } from "../../lib/fiscal/sandbox-ledger";
 
+import { prepareSaudiSandboxDocument } from "../../lib/fiscal/saudi-snapshot-preparation";
+
 export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   private readonly fiscalRepository: {
     getActiveManager(): { getConnection(): { getKnex(): Knex } };
@@ -19,6 +21,19 @@ export default class ZatcaModuleService extends MedusaService({ Invoice }) {
     return reserveSandboxFiscalSnapshot(
       this.fiscalRepository.getActiveManager().getConnection().getKnex(),
       command,
+    );
+  }
+  /** Internal read-only preview; never signs, issues or submits. */
+  prepareSaudiSandboxDocument(
+    namespace: string,
+    documentId: string,
+    document: unknown,
+  ) {
+    return prepareSaudiSandboxDocument(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      namespace,
+      documentId,
+      document,
     );
   }
 }

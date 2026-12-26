@@ -41,3 +41,9 @@ payload are implemented for the narrow SAR/15% subset. Five generated fixtures
 pass independent UBL 2.1 XSD validation; this is not signed Phase 2 XML or a
 compliant Phase 2 QR. See `docs/SAUDI-UNSIGNED-DOCUMENT.md` for the repeatable
 check, supported cases, and remaining issuance boundaries.
+
+`prepareSaudiSandboxDocument` now provides an internal read-only preview bound
+to an actual immutable reservation's parties, structured addresses, line allocations,
+totals, kind and original reference. It rejects cross-namespace/mismatched data and
+unbound prepayments; it does not persist/pin the complete XML or authorize submission.
+See `docs/SAUDI-SNAPSHOT-PREPARATION.md`.

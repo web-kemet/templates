@@ -166,3 +166,29 @@ export async function reserveSandboxFiscalSnapshot(db: Knex, command: Command) {
     return { id, number, digest, created: true };
   });
 }
+
+/** Read-only, namespace-scoped internal access with full persisted digest checks. */
+export async function readSandboxFiscalSnapshot(
+  db: Knex,
+  namespace: string,
+  id: string,
+) {
+  if (
+    typeof namespace !== "string" ||
+    !/^[A-Za-z0-9_-]{1,100}$/.test(namespace) ||
+    typeof id !== "string" ||
+    !/^zf_[a-f0-9]{32}$/.test(id)
+  )
+    throw Error("Invalid sandbox fiscal reference");
+  const row = await db("zatca_invoice")
+    .where({ id, sandbox_namespace: namespace })
+    .first();
+  if (!row) throw Error("Sandbox fiscal snapshot unavailable");
+  const normalized = stored(row);
+  return {
+    ...normalized,
+    id: row.id as string,
+    number: row.sandbox_number as number,
+    digest: row.sandbox_digest as string,
+  };
+}
