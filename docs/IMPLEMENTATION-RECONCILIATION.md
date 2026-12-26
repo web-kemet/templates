@@ -100,10 +100,13 @@ operator activation acceptance remain, with defaults off and no staging writes.
 - **Wider/edited order support:** existing money guards intentionally reject unsupported
   mismatches. Do not silently widen financial support or call fail-closed behavior
   a missing rounding fix; actual paid tax/shipping/fractional allocations are built.
-- **Legal invoices/ZATCA:** `apps/backend/src/modules/zatca/README.md` and its minimal
-  service explicitly provide draft storage only. Compliant issuance/credit notes
-  remain real missing functionality wherever promised/applicable. Tax calculation
-  does not satisfy invoice obligations; jurisdiction/provider onboarding is external.
+- **Legal invoices/ZATCA:** the follow-up [sandbox snapshot ledger](FISCAL-SANDBOX-LEDGER.md)
+  adds immutable exact snapshots, transactional preparation numbering, idempotency
+  and capped original-linked credit snapshots through the existing module. This
+  internal method is not settlement validation, authority numbering, signing,
+  submission or compliant invoice/credit-note issuance. Those remain unfinished;
+  tax calculation does not satisfy invoice obligations. Jurisdiction/provider
+  onboarding and qualified review remain external requirements.
 - **NOWPayments/wallets/legacy gateways:** implementation and release/eligibility
   boundaries differ. The closed NOWPayments source gate is specifically crypto-
   related; it must not be described as proof that all conventional checkout code

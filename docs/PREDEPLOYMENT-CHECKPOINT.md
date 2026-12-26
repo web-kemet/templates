@@ -3,6 +3,29 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## Fiscal foundation follow-up
+
+The existing fiscal module now provides an internal immutable sandbox preparation
+ledger: canonical exact SAR allocations, per-installation transactional numbering,
+idempotency, one original per order, and capped original-linked credit snapshots.
+See [implementation/limits](FISCAL-SANDBOX-LEDGER.md). Existing unnumbered drafts
+are preserved. Nothing is exposed as a merchant/customer legal invoice feature.
+
+Backend build passed. Focused fiscal/privacy/source checks: **18/18 passed**
+(`.local/fiscal-sandbox-focused-final.log`). The disposable PostgreSQL suite covers
+concurrency, rollback after a post-reservation insert failure, restart persistence,
+credit caps, immutable history and downgrade refusal. Actual native module
+migration, service and ORM checks also passed (`.local/fiscal-sandbox-native.log`).
+The whole consolidated suite was not rerun for this fiscal-only addition; its
+previous pass is historical, not evidence that fiscal authority acceptance exists.
+Both fiscal checks are now included in the consolidated runner for future runs.
+
+This is not XML/signing/QR, authority submission, legal invoice issuance or paid
+order/refund wiring. The internal caller remains responsible for trusted original
+allocations; even an unpaid order may have a **non-issued preparation** snapshot.
+Live payment admission, fiscal completion and external/target acceptance remain
+open. No deployment, keys, external provider or staging-data changes occurred.
+
 ## Follow-up: native customer contract, one merchant and runtime security
 
 The next local completion slice closes native customer profile/address metadata

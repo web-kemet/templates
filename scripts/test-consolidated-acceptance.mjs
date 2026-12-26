@@ -62,6 +62,7 @@ const suites = [
       "tests/email-monitoring.test.mjs",
       "tests/source-release.test.mjs",
       "tests/private-http.test.mjs",
+      "tests/fiscal-sandbox.test.mjs",
       "tests/bulk-import.test.cjs",
       "tests/merchant-reports.test.cjs",
       "tests/report-ranges.test.cjs",
@@ -83,6 +84,12 @@ const suites = [
     "disposable-native-schema",
     "node",
     ["scripts/test-checkout-native-schema.mjs"],
+  ],
+  [
+    "fiscal-sandbox-native-module",
+    "node",
+    ["scripts/test-checkout-native-schema.mjs"],
+    { CHECKOUT_FISCAL_SANDBOX_ONLY: "true" },
   ],
   [
     "production-security-native-startup",

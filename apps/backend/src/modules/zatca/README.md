@@ -1,5 +1,30 @@
-# ZATCA persistence scaffold — NOT a compliant e-invoicing implementation
+# Fiscal sandbox preparation — NOT compliant e-invoicing
 
-This module stores draft invoice records only. It is not exposed through public routes or wired to orders. No certificates, signing, QR payload, sequential numbering, fiscal XML, immutable snapshot enforcement, authority clearance/reporting, retries or credit-note linking are implemented yet.
+The existing draft model now has an internal sandbox reservation service:
+`reserveSandboxSnapshot`. It provides immutable normalized snapshots, exact
+SAR minor-unit totals, transactional per-installation preparation numbering,
+command-key idempotency and original-invoice-linked credit allocation limits.
+No public/customer/admin issuance route is exposed.
 
-Do not issue legal invoices from this scaffold. Milestone 5 must implement and test the full workflow with merchant onboarding, Saudi tax/legal review and ZATCA sandbox validation before release. Never put signing keys into JSON snapshots or order metadata.
+Existing unnumbered scaffold drafts are preserved by the additive migration;
+they are not certified, sealed, renumbered or converted. New numbered snapshots
+are always `sandbox` / `draft` / `sandbox_preparation_not_issued`. Database guards
+refuse their update, soft/hard deletion, status promotion and table truncation.
+Normal downgrade refuses to remove numbered history. These guards do not defend
+against a database superuser changing schema or disabling triggers.
+
+This is **preparation**, not issuance: the internal caller is trusted to supply
+reviewed original paid allocations and the installation namespace. The service
+does not validate order/payment settlement, merchant identity, VAT applicability
+or eligibility. There is no automatic order/refund hook or legal invoice download.
+Buyer/address text is a preparation snapshot, not a complete Saudi address schema.
+Preparation numbers are NOT official invoice numbers, authority ICV values or a
+ZATCA invoice hash chain. The integrity digest is not a signature or certificate.
+
+Still missing: qualified document/line/tax-category validation, complete fiscal
+XML, signing, QR, sequential authority-chain handling, certificate onboarding,
+reporting/clearance, durable submission/reconciliation, debit notes, order/refund
+wiring and accepted jurisdictional review/ZATCA sandbox evidence. Production fiscal
+issuance remains unavailable. Never put signing keys into snapshots or metadata.
+
+See `docs/FISCAL-SANDBOX-LEDGER.md` for limits and actual verification evidence.
