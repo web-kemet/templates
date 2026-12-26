@@ -65,6 +65,7 @@ const suites = [
       "tests/fiscal-sandbox.test.mjs",
       "tests/zatca-simulation-client.test.cjs",
       "tests/zatca-simulation-outbox.test.mjs",
+      "tests/saudi-unsigned-document.test.cjs",
       "tests/market-tax-guidance.test.cjs",
       "tests/country-tax-setup-ui.test.mjs",
       "tests/bulk-import.test.cjs",
