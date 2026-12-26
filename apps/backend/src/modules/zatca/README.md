@@ -28,3 +28,8 @@ wiring and accepted jurisdictional review/ZATCA sandbox evidence. Production fis
 issuance remains unavailable. Never put signing keys into snapshots or metadata.
 
 See `docs/FISCAL-SANDBOX-LEDGER.md` for limits and actual verification evidence.
+
+An internal simulation-only reporting/clearance/compliance transport is now
+implemented separately. It has bounded private response handling and no automatic
+retry, but no durable outbox or issuance integration. See
+`docs/ZATCA-SIMULATION-TRANSPORT.md`; no authority or legal acceptance is claimed.

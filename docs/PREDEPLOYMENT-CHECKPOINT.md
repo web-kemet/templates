@@ -3,6 +3,18 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## ZATCA simulation transport follow-up
+
+An internal fixed-origin simulation client now handles reporting, clearance and
+compliance-validation request projection, bounded response parsing, private error
+projection and explicit unconfirmed outcomes without automatic retry. It has no
+production endpoint, route, background dispatch or credential-file read. Backend
+build and combined synthetic-client/fiscal/private HTTP checks **22/22 passed**.
+See [transport contract and remaining integration](ZATCA-SIMULATION-TRANSPORT.md).
+This is not XML/signing, an outbox, verified cleared-document validation or an
+accepted ZATCA integration. No authority request or deployment/key change occurred.
+The entire consolidated suite was not rerun for this transport-only addition.
+
 ## Country-led tax setup follow-up
 
 The existing market tax guide now derives VAT/KDV/sales-tax and fiscal requirements
