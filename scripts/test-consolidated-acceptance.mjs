@@ -63,6 +63,8 @@ const suites = [
       "tests/source-release.test.mjs",
       "tests/private-http.test.mjs",
       "tests/fiscal-sandbox.test.mjs",
+      "tests/market-tax-guidance.test.cjs",
+      "tests/country-tax-setup-ui.test.mjs",
       "tests/bulk-import.test.cjs",
       "tests/merchant-reports.test.cjs",
       "tests/report-ranges.test.cjs",

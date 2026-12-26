@@ -77,3 +77,27 @@ test("advanced providers, child regions, ambiguous roots, invalid rates and cust
   }
   assert.equal(guide("tr", [{ ...root(), country_code: "sa" }]).editable, true);
 });
+
+test("country selection derives fiscal requirements without claiming implementation or rewriting saved rates", () => {
+  for (const [country, system, fiscal] of [
+    ["tr", "vat", "tr_fiscal_review"],
+    ["sa", "vat", "sa_zatca"],
+    ["us", "sales_tax", "us_jurisdiction_review"],
+  ]) {
+    const profile = guide(country, []);
+    assert.equal(profile.tax_system, system);
+    assert.equal(profile.fiscal_profile, fiscal);
+    assert.equal(profile.fiscal_issuance_ready, false);
+  }
+  const us = guide("us", [{ ...root(), country_code: "us" }]);
+  assert.equal(us.rate, 8);
+  assert.equal(us.origin, "saved");
+  assert.equal(us.editable, false);
+  assert.equal(us.setup_policy, "jurisdiction_required");
+  const sa = guide("sa", [{ ...root(), country_code: "sa" }]);
+  assert.equal(sa.rate, 8);
+  assert.equal(sa.origin, "saved");
+  assert.equal(sa.fiscal_profile, "sa_zatca");
+  assert.equal(guide("zz", []).fiscal_profile, "local_review");
+  assert.equal(guide("zz", []).rate, null);
+});

@@ -280,6 +280,13 @@ export async function saveCommerceSettings(
           typeof body.country_code === "string" ? body.country_code : "";
         if (!current.countries.some((c) => c.code === country))
           invalid("Unknown country");
+        if (
+          marketTaxGuidance(country, current.tax_regions).setup_policy ===
+          "jurisdiction_required"
+        )
+          invalid(
+            "This country requires state/local jurisdiction tax setup; no country-wide default rate can be applied here",
+          );
         const guidedRegion =
           body.operation === "market_country_tax"
             ? current.regions.find((r) => r.id === body.region_id)

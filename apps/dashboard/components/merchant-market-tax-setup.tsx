@@ -44,8 +44,30 @@ export function MerchantMarketTaxSetup({
           ))}
         </select>
       </label>
+      {country && guide?.fiscal_profile && (
+        <div role="status" data-testid="country-tax-profile" key={country}>
+          <h3>{countryName(locale, country)}</h3>
+          <p>
+            {message(
+              locale,
+              guide.fiscal_profile === "sa_zatca"
+                ? "taxProfileSaudi"
+                : guide.fiscal_profile === "tr_fiscal_review"
+                  ? "taxProfileTurkey"
+                  : guide.fiscal_profile === "us_jurisdiction_review"
+                    ? "taxProfileUS"
+                    : "taxProfileOther",
+            )}
+          </p>
+          {guide.fiscal_profile === "sa_zatca" && (
+            <p>{message(locale, "taxProfileZatcaPending")}</p>
+          )}
+        </div>
+      )}
       {!country || !editable ? (
-        <p role="status">{message(locale, "taxSetupAdvanced")}</p>
+        guide?.setup_policy === "jurisdiction_required" ? null : (
+          <p role="status">{message(locale, "taxSetupAdvanced")}</p>
+        )
       ) : (
         <form
           key={market + data.revision}

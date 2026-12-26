@@ -24,6 +24,29 @@ exports.default = async function ({ container }) {
     });
   const initial = await read();
   assert.ok(initial.countries.some((c) => c.code === "tr" && !c.region_id));
+  for (const [country, profile] of [
+    ["tr", "tr_fiscal_review"],
+    ["sa", "sa_zatca"],
+    ["us", "us_jurisdiction_review"],
+  ]) {
+    const guidance = initial.tax_guidance.find(
+      (g) => g.country_code === country,
+    );
+    assert.equal(guidance.fiscal_profile, profile);
+    assert.equal(guidance.fiscal_issuance_ready, false);
+  }
+  await assert.rejects(
+    write({
+      operation: "country_tax",
+      country_code: "us",
+      rate: 5,
+      name: "Not a federal VAT",
+      code: "INVALID-US",
+      tax_confirm: true,
+    }),
+    /jurisdiction/,
+  );
+  assert.deepEqual((await read()).tax_regions, initial.tax_regions);
   let state = await write({
     operation: "create_market",
     name: "Synthetic tax market",

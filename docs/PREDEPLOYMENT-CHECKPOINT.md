@@ -3,6 +3,21 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## Country-led tax setup follow-up
+
+The existing market tax guide now derives VAT/KDV/sales-tax and fiscal requirements
+from the selected market's country, with EN/AR/TR guidance. Saudi setup identifies
+ZATCA and explicitly distinguishes unavailable legal issuance from tax calculation.
+US single country-wide default writes are refused server-side, not merely hidden
+in the UI; existing saved/advanced settings are preserved. This does not implement
+a US state/local tax setup or complete ZATCA. See
+[updated tax setup evidence](MARKET-TAX-SETUP-AUDIT.md#country-profile-follow-up).
+
+Backend build, workspace typechecks, policy/localization/component-rendering
+checks and the full disposable native workflow suite passed. No full interactive
+browser/provider/target acceptance is claimed for these additions. No deployment,
+keys, provider, agent-connector or staging-data changes were made.
+
 ## Fiscal foundation follow-up
 
 The existing fiscal module now provides an internal immutable sandbox preparation

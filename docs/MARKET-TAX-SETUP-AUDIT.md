@@ -1,5 +1,31 @@
 # Market tax setup and calculation audit
 
+## Country-profile follow-up
+
+The existing single-country market selection now derives a server-side tax/fiscal
+profile: Türkiye/KDV, Saudi VAT with ZATCA requirements, US state/local sales-tax
+review, or a generic local review. Existing rate references remain suggestions;
+saved rates (including zero), advanced providers and rules remain authoritative
+and are not overwritten by selecting a country. No new tax engine was added.
+
+The EN/AR/TR setup shows the country-specific requirements. Saudi setup explicitly
+states that ZATCA issuance remains unavailable; VAT calculation does not activate
+signed XML, QR or submission. See [fiscal implementation boundary](FISCAL-SANDBOX-LEDGER.md).
+The US is excluded from the simple country-rate form, and backend commands refuse
+both guided and manual country-wide US default-rate writes. Existing US settings
+remain unchanged. Actual US registration/jurisdiction/product rules and their
+merchant setup are **not implemented by showing this profile**.
+
+Backend build and all workspace typechecks passed. Country-policy/localization
+and actual component server-rendering checks passed (the rendering checks are
+not interactive browser acceptance). The full disposable native workflow suite
+passed, including actual guided market taxes, country-profile projection and
+US-write refusal with unchanged tax configuration. Evidence remains private in
+`.local/country-tax-*.log` and `.local/checkout-native-schema-market-tax.log`.
+No deployment, provider keys, staging data, tax-rate live verification or legal
+acceptance occurred. The historical status below is not a new completion score.
+
+
 ## Status and scope
 
 Source/local implementation only; **no redeployment**. Overall completion remains

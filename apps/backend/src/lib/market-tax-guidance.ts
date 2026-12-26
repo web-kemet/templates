@@ -1,3 +1,27 @@
+export function countryTaxProfile(country: string) {
+  const code = country.toLowerCase();
+  return {
+    tax_system: ["tr", "sa", "ae"].includes(code)
+      ? ("vat" as const)
+      : code === "us"
+        ? ("sales_tax" as const)
+        : ("review" as const),
+    setup_policy:
+      code === "us"
+        ? ("jurisdiction_required" as const)
+        : ("country_default_review" as const),
+    fiscal_profile:
+      code === "sa"
+        ? ("sa_zatca" as const)
+        : code === "tr"
+          ? ("tr_fiscal_review" as const)
+          : code === "us"
+            ? ("us_jurisdiction_review" as const)
+            : ("local_review" as const),
+    // Tax calculation and a country choice never constitute legal invoice issuance.
+    fiscal_issuance_ready: false as const,
+  };
+}
 // Reference suggestions only, NOT a live tax-rate service or legal determination.
 // Merchant must check the current authority guidance and their product/registration status.
 const references: Record<
@@ -39,6 +63,7 @@ type TaxRegion = {
   } | null)[];
 };
 export function marketTaxGuidance(country: string, regions: TaxRegion[]) {
+  const profile = countryTaxProfile(country);
   const roots = regions.filter(
     (r) => r.country_code === country && !r.parent_id && !r.province_code,
   );
@@ -69,7 +94,8 @@ export function marketTaxGuidance(country: string, regions: TaxRegion[]) {
   const reference = references[country];
   return {
     country_code: country,
-    editable: !advanced,
+    ...profile,
+    editable: !advanced && profile.setup_policy !== "jurisdiction_required",
     origin: advanced
       ? "advanced"
       : saved

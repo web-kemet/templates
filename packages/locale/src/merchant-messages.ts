@@ -1347,6 +1347,31 @@ export const merchantMessages = {
     ar: "إنشاء فقط: تُرفض معرّفات المنتجات ووحدات SKU الموجودة. تبقى المنتجات مسودات مع تتبع المخزون ودون طلب مؤجل. لا نشر ولا استبدال. صف لكل متغير، مجمّع حسب handle مع تكرار بيانات المنتج نفسها. سعر وعملة واحدة لكل متغير. الحد ٢٠٠ صف و٥٠ منتجاً و٢٠ متغيراً للمنتج و٢٥٦ كيلوبايت.",
     tr: "Yalnızca oluşturma: mevcut kısa adlar/SKU'lar reddedilir. Her yeni ürün stok takibi açık, ön sipariş kapalı taslak olarak kalır. Hiçbir şey yayımlanmaz veya üzerine yazılmaz. Kısa ada göre gruplanmış, varyant başına bir satır; ürün alanlarını aynı tekrarlayın. Varyant başına bir fiyat/para birimi. En fazla 200 satır, 50 ürün, ürün başına 20 varyant ve 256 KiB.",
   },
+  taxProfileSaudi: {
+    en: "Saudi Arabia: VAT setup. Review registration, the suggested standard rate and any product or shipping exceptions before saving. ZATCA e-invoicing is a separate requirement where applicable.",
+    ar: "السعودية: إعداد ضريبة القيمة المضافة. راجع التسجيل والمعدل القياسي المقترح واستثناءات المنتجات أو الشحن قبل الحفظ. الفوترة الإلكترونية لدى هيئة الزكاة والضريبة والجمارك متطلب مستقل عند انطباقه.",
+    tr: "Suudi Arabistan: KDV kurulumu. Kaydetmeden önce kaydı, önerilen standart oranı ve ürün veya kargo istisnalarını inceleyin. Gerektiğinde ZATCA e-fatura ayrı bir yükümlülüktür.",
+  },
+  taxProfileTurkey: {
+    en: "Türkiye: KDV setup. Review registration and the applicable product rates; a standard-rate suggestion does not replace reduced-rate or exemption rules. Turkish invoicing obligations are separate from ZATCA.",
+    ar: "تركيا: إعداد ضريبة KDV. راجع التسجيل ومعدلات المنتجات المطبقة؛ اقتراح المعدل القياسي لا يحل محل قواعد المعدلات المخفضة أو الإعفاءات. متطلبات الفوترة التركية مستقلة عن ZATCA.",
+    tr: "Türkiye: KDV kurulumu. Vergi kaydını ve geçerli ürün oranlarını inceleyin; standart oran önerisi indirimli oran veya istisna kurallarının yerine geçmez. Türkiye'deki faturalama yükümlülükleri ZATCA'dan ayrıdır.",
+  },
+  taxProfileUS: {
+    en: "United States: state and local sales-tax setup is required. There is no single country-wide VAT rate to apply. Review registration obligations, destination jurisdictions and product exemptions. This simple country-rate form cannot configure those rules; existing settings remain unchanged.",
+    ar: "الولايات المتحدة: يلزم إعداد ضريبة المبيعات حسب الولاية والمنطقة. لا يوجد معدل واحد لضريبة القيمة المضافة للبلد كله. راجع التسجيل وجهة البيع وإعفاءات المنتجات. هذا النموذج البسيط لا يضبط تلك القواعد؛ تبقى الإعدادات الحالية دون تغيير.",
+    tr: "Amerika Birleşik Devletleri: eyalet ve yerel satış vergisi kurulumu gerekir. Ülke genelinde uygulanacak tek bir KDV oranı yoktur. Kayıt yükümlülüklerini, teslimat bölgelerini ve ürün istisnalarını inceleyin. Bu basit ülke oranı formu bu kuralları yapılandıramaz; mevcut ayarlar değişmez.",
+  },
+  taxProfileOther: {
+    en: "Review this country's registration, tax rates and invoicing obligations before enabling collection. No fiscal integration is selected automatically for an unsupported country.",
+    ar: "راجع التسجيل والمعدلات ومتطلبات الفوترة لهذا البلد قبل تفعيل التحصيل. لا يتم اختيار تكامل مالي تلقائياً لبلد غير مدعوم.",
+    tr: "Tahsilatı etkinleştirmeden önce bu ülkenin kayıt, vergi oranı ve faturalama yükümlülüklerini inceleyin. Desteklenmeyen bir ülke için mali entegrasyon otomatik seçilmez.",
+  },
+  taxProfileZatcaPending: {
+    en: "ZATCA invoice issuance is not available in this release. Saving VAT settings does not activate signed invoices, QR codes or authority submission. The internal sandbox preparation ledger is not legal invoicing.",
+    ar: "إصدار فواتير ZATCA غير متاح في هذا الإصدار. حفظ إعدادات الضريبة لا يفعّل الفواتير الموقعة أو رموز QR أو الإرسال للهيئة. سجل التحضير الداخلي للاختبار ليس فوترة قانونية.",
+    tr: "Bu sürümde ZATCA fatura düzenleme kullanılamaz. KDV ayarlarını kaydetmek imzalı fatura, QR kod veya kuruma gönderimi etkinleştirmez. Dahili test hazırlık kaydı yasal faturalama değildir.",
+  },
   taxSetupDefaultName: { en: "Tax", ar: "ضريبة", tr: "Vergi" },
   taxSetupTitle: {
     en: "Set up automatic tax for a market",

@@ -24,6 +24,14 @@ export type CommerceSettings = {
   }[];
   tax_guidance?: {
     country_code: string;
+    tax_system?: "vat" | "sales_tax" | "review";
+    setup_policy?: "jurisdiction_required" | "country_default_review";
+    fiscal_profile?:
+      | "sa_zatca"
+      | "tr_fiscal_review"
+      | "us_jurisdiction_review"
+      | "local_review";
+    fiscal_issuance_ready?: boolean;
     editable: boolean;
     origin: string;
     rate: number | null;
@@ -264,11 +272,13 @@ export function MerchantCommerce({
               <option value="" disabled>
                 {message(locale, "m0095")}
               </option>
-              {data.countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code.toUpperCase()} — {countryName(locale, c.code)}
-                </option>
-              ))}
+              {data.countries
+                .filter((c) => c.code !== "us")
+                .map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code.toUpperCase()} — {countryName(locale, c.code)}
+                  </option>
+                ))}
             </select>
           </label>
           <label>
