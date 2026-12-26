@@ -21,6 +21,25 @@ Caller-supplied ICV/PIH are serialized, not allocated or authenticated. There is
 
 Backend build and `node --test tests/saudi-unsigned-document.test.cjs tests/zatca-simulation-client.test.cjs`: **10/10 passed**. Tests parse all four variants with a dedicated XML parser, check escaping/type/payable values, decode Arabic UTF-8 TLV lengths, and reject invalid monetary/structural inputs.
 
-Independent UBL 2.1 XSD validation was attempted using local-only schema resources from phax/ph-ubl commit `85dfbf4235fc005eaa153e2c778f2784869ada5e`; that distribution omits a resolvable core-component schema location for the standalone validator. Schema compilation failed before document validation. **Do not claim XSD validation, Saudi business-rule compliance, or ZATCA acceptance.** Reference files and Python validation dependencies remain local only, not application dependencies.
+Independent UBL 2.1 XSD validation now passes for all four variants plus a partially prepaid invoice. Five negative controls (missing ID, missing lines, invalid decimal, missing currency attribute, wrong element order) are correctly rejected. The prior standalone-schema compilation failure is resolved by supplying the actual CCTS and XMLDSig namespace schemas through an umbrella schema. No imports are removed or replaced with stubs.
+
+Reference resources are pinned by repository commit and SHA-256 in `scripts/fixtures/saudi-ubl21-schema-manifest.json` (phax/ph-ubl `85dfbf4235fc005eaa153e2c778f2784869ada5e`, phax/ph-xsds `ddd7cc49f2fd67a157750dc37e2a2fc1cb68afc1`). They retain upstream notices and stay in ignored `.local` storage. Python dependencies are validation-only, not application dependencies. After initial setup, checks run offline and fail if any cached reference is missing or changed.
+
+Repeatable local check from the repository root:
+
+```sh
+python3 -m venv .local/saudi-ubl-validator
+.local/saudi-ubl-validator/bin/pip install -r scripts/saudi-ubl-validation-requirements.txt
+pnpm --filter @bubbles/backend build
+.local/saudi-ubl-validator/bin/python scripts/test-saudi-ubl-schema.py --prepare
+# Subsequent runs do not fetch resources:
+.local/saudi-ubl-validator/bin/python scripts/test-saudi-ubl-schema.py
+```
+
+Reference-loader failure-path tests also pass (**5/5**): missing/changed cache, changed download rejection before writing, successful prepare, and offline reuse. Run them with the same Python environment: `python tests/saudi-ubl-schema.test.py`. The combined Node document/client/outbox/fiscal regression run passed **14/14**, including disposable PostgreSQL restart and ambiguous-outcome checks. The full consolidated suite was not rerun.
+
+Initial `--prepare` uses the existing authenticated `gh` CLI to fetch only public, commit-pinned schema resources. It never calls an authority endpoint. The check validates the compiled application generator's output, not copied example XML. It is an explicit supplemental check (Python and cached reference resources required), not silently skipped inside the ordinary Node acceptance suite.
+
+**XSD validity is not Saudi business-rule compliance or ZATCA acceptance.** This does not validate VAT applicability, supplied chain values, cryptographic signatures, onboarding, or authority clearance/reporting.
 
 Signing, authority chain, Phase 2 QR, onboarding, trusted paid-order/refund integration, reconciliation, merchant UI and external acceptance remain separate unfinished work. No keys, authority calls, deployment, staging mutations or live-payment changes were used for this slice.

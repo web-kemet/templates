@@ -21,8 +21,8 @@ Buyer/address text is a preparation snapshot, not a complete Saudi address schem
 Preparation numbers are NOT official invoice numbers, authority ICV values or a
 ZATCA invoice hash chain. The integrity digest is not a signature or certificate.
 
-Still missing: qualified document/line/tax-category validation, complete fiscal
-XML, signing, QR, sequential authority-chain handling, certificate onboarding,
+Still missing: comprehensive Saudi business-rule/tax-category validation, signed fiscal
+XML, Phase 2 QR, sequential authority-chain handling, certificate onboarding,
 accepted reporting/clearance orchestration, reconciliation/corrected submissions, debit notes, order/refund
 wiring and accepted jurisdictional review/ZATCA sandbox evidence. Production fiscal
 issuance remains unavailable. Never put signing keys into snapshots or metadata.
@@ -35,3 +35,9 @@ retry. A durable internal simulation outbox now pins requests and prevents blind
 redispatch after committed intent; reconciliation and issuance integration remain
 unfinished. See `docs/ZATCA-SIMULATION-OUTBOX.md` and
 `docs/ZATCA-SIMULATION-TRANSPORT.md`; no authority or legal acceptance is claimed.
+
+Unsigned structured Saudi XML preparation and a separate basic five-field QR
+payload are implemented for the narrow SAR/15% subset. Five generated fixtures
+pass independent UBL 2.1 XSD validation; this is not signed Phase 2 XML or a
+compliant Phase 2 QR. See `docs/SAUDI-UNSIGNED-DOCUMENT.md` for the repeatable
+check, supported cases, and remaining issuance boundaries.

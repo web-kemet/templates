@@ -3,6 +3,23 @@
 This is an evidence appendix, not production approval or a new completion score.
 The source archive manifest identifies its exact committed source revision.
 
+## Saudi unsigned XML structural validation follow-up
+
+Unsigned standard/simplified invoice and credit-note preparation is implemented
+for a narrow SAR/15% subset, with exact minor-unit totals and a separate basic
+five-field UTF-8 QR payload. It is not linked to issuance or the simulation outbox.
+The schema-resolution blocker is resolved using real pinned CCTS/XMLDSig schemas,
+not removed imports or stubs. Five generated documents pass UBL 2.1 XSD validation;
+five malformed controls are rejected. Reference integrity failure-path tests pass
+5/5; combined document/client/outbox/fiscal Node regressions pass 14/14. The backend
+build passed for the generator; this follow-up changes verification/docs only.
+See [scope and repeatable validation](SAUDI-UNSIGNED-DOCUMENT.md).
+
+This is not Saudi business-rule, signature or ZATCA acceptance. Signing, Phase 2
+QR, onboarding, authority chain, trusted order/refund wiring, reconciliation and
+external acceptance remain unfinished. Full consolidated acceptance was not
+rerun; no keys, authority calls, deployment or staging changes were made.
+
 ## Durable ZATCA simulation tracking follow-up
 
 An immutable request ledger now pins sandbox snapshot/digest, credential-version
@@ -17,7 +34,7 @@ PostgreSQL concurrency/restart/failure-injection tests. The actual native fiscal
 module fixture passed as well; a synthetic authority response leaves the invoice
 as a draft. No real authority/provider request, deployment, keys, staging data or
 agent-connector change occurred. The full consolidated suite was not rerun for
-this slice. XML/signing/QR, onboarding, trusted order/refund adapters, corrected
+this slice. Signed XML/Phase 2 QR, onboarding, trusted order/refund adapters, corrected
 submissions/reconciliation and external/target acceptance remain unfinished.
 
 ## ZATCA simulation transport follow-up

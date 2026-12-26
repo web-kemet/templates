@@ -1,0 +1,93 @@
+[
+  {
+    "file": "common/UBL-CommonAggregateComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-CommonAggregateComponents-2.1.xsd",
+    "sha256": "528eb001745a79736f6670b1709907783bbcfb5ac121136764e273d0d80cf5bd"
+  },
+  {
+    "file": "common/UBL-CommonBasicComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-CommonBasicComponents-2.1.xsd",
+    "sha256": "a823da6fef43553b6e36c8be4e85e31adac71d4784cb9d4533ff290313aa2b8f"
+  },
+  {
+    "file": "common/UBL-CommonExtensionComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-CommonExtensionComponents-2.1.xsd",
+    "sha256": "a6ab5a2505b97d5c70b7a7ef1e892f75b6c6817a861c48b51734b2c6ec71264b"
+  },
+  {
+    "file": "common/UBL-CommonSignatureComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-CommonSignatureComponents-2.1.xsd",
+    "sha256": "25b61f0a8375e76dc6e28d19d4d92937770e822466b113b2236879d71621d981"
+  },
+  {
+    "file": "common/UBL-CoreComponentParameters-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-CoreComponentParameters-2.1.xsd",
+    "sha256": "2d778e4247543e9f93dbf0d27bcbe3191f777917c3677f8191236f3bc10b783b"
+  },
+  {
+    "file": "common/UBL-ExtensionContentDataType-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-ExtensionContentDataType-2.1.xsd",
+    "sha256": "5ce28bab70a88fe5a668215fae482c03f6111b56e67d1df30da82efe4a009071"
+  },
+  {
+    "file": "common/UBL-QualifiedDataTypes-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-QualifiedDataTypes-2.1.xsd",
+    "sha256": "f05722cc678188bd1aaa3ef410cedda39e3b95f88e97de786207e342421c5f48"
+  },
+  {
+    "file": "common/UBL-SignatureAggregateComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-SignatureAggregateComponents-2.1.xsd",
+    "sha256": "25fa89fe43be6e890ef2835851db1d19df9be753d3fcc39b7ec242b3250a57bf"
+  },
+  {
+    "file": "common/UBL-SignatureBasicComponents-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-SignatureBasicComponents-2.1.xsd",
+    "sha256": "ae2c29db19b46d3f76b1c347098419eb1753e7fae2e29d9c76901d6325133463"
+  },
+  {
+    "file": "common/UBL-UnqualifiedDataTypes-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/common/UBL-UnqualifiedDataTypes-2.1.xsd",
+    "sha256": "47ad1bbdec949d3b8b1a76f9a1dbee8f7e54b310ba08abf0ef5abd471027785d"
+  },
+  {
+    "file": "maindoc/UBL-Invoice-2.1.xsd",
+    "repository": "phax/ph-ubl",
+    "commit": "85dfbf4235fc005eaa153e2c778f2784869ada5e",
+    "source": "ph-ubl21/src/main/resources/external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd",
+    "sha256": "6943ac608d877dc014b6bda8accdd985f526e3a3314b6f6abdb7eb4ff558cc36"
+  },
+  {
+    "file": "ccts-core.xsd",
+    "repository": "phax/ph-xsds",
+    "commit": "ddd7cc49f2fd67a157750dc37e2a2fc1cb68afc1",
+    "source": "ph-xsds-ccts-cct-schemamodule/src/main/resources/schemas/CCTS_CCT_SchemaModule.xsd",
+    "sha256": "0ef40b2f502934909edc11bea050306902ba328006434e8dfe20df063ad45f3e"
+  },
+  {
+    "file": "xmldsig-core.xsd",
+    "repository": "phax/ph-xsds",
+    "commit": "ddd7cc49f2fd67a157750dc37e2a2fc1cb68afc1",
+    "source": "ph-xsds-xmldsig/src/main/resources/schemas/xmldsig-core-schema.xsd",
+    "sha256": "dd603f6137029f46421e680e55d3eadcab357b3f71c5e1ce62b11477553eff86"
+  }
+]
