@@ -32,7 +32,7 @@ const report = {
     {
       id: "compliance",
       reason:
-        "Saudi simulation enrollment, XML signing and durable artifacts exist. Authority-ready fiscal issuance, merchant onboarding UI, trusted order/refund wiring, authority validation and qualified jurisdictional review remain incomplete.",
+        "Saudi merchant simulation onboarding UI, XML signing and durable artifacts exist. Production merchant onboarding, authority-ready fiscal issuance, trusted order/refund wiring, authority validation and qualified jurisdictional review remain incomplete.",
     },
     {
       id: "recovery",
@@ -62,6 +62,7 @@ const suites = [
       "tests/email-monitoring.test.mjs",
       "tests/customer-email-settings.test.mjs",
       "tests/checkout-bridge-configuration.test.cjs",
+      "tests/saudi-merchant-onboarding.test.cjs",
       "tests/gateway-account-check.test.mjs",
       "tests/payment-connection-merchant-activation.test.cjs",
       "tests/payment-connection-gateway-drafts.test.cjs",

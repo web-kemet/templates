@@ -16,12 +16,14 @@ export function connectionOwnerIds(env: NodeJS.ProcessEnv = process.env) {
 }
 export async function connectionOwner(
   req: AuthenticatedMedusaRequest,
-  purpose: "payment" | "email" = "payment",
+  purpose: "payment" | "email" | "fiscal" = "payment",
 ) {
   if (
     (purpose === "email"
       ? process.env.EMAIL_PROVIDER_SETTINGS_ENABLED
-      : process.env.GATEWAY_SETTINGS_DRAFT_ENABLED) !== "true"
+      : purpose === "fiscal"
+        ? process.env.SAUDI_FISCAL_SETTINGS_ENABLED
+        : process.env.GATEWAY_SETTINGS_DRAFT_ENABLED) !== "true"
   )
     throw Error("Draft setup disabled");
   vaultConfiguration();
@@ -69,7 +71,7 @@ export async function confirmConnectionPassword(
   req: AuthenticatedMedusaRequest,
   password: unknown,
   code: unknown = "",
-  purpose: "payment" | "email" = "payment",
+  purpose: "payment" | "email" | "fiscal" = "payment",
 ) {
   const { auth, user, identity } = await connectionOwner(req, purpose);
   await confirmFreshConnectionStepup(

@@ -712,6 +712,50 @@ async function read(path: string, body?: any): Promise<any> {
   if (p === "/merchant-taxonomy") return taxonomyFixture(body);
   if (p === "/merchant-taxonomy/product/prod_fixture")
     return taxonomyFixture(undefined, "prod_fixture");
+  if (p === "/saudi-fiscal-onboarding") {
+    const statePath = process.cwd() + "/fiscal-setup.json";
+    let setup = {
+      environment: "simulation",
+      production_ready: false,
+      enrollment_enabled: true,
+      identities: [],
+    } as any;
+    try {
+      setup = JSON.parse(await readFile(statePath, "utf8"));
+    } catch {}
+    const mode = (await cookies()).get("fixture-fiscal-mode")?.value;
+    if (mode === "unavailable") throw new AdminError(503);
+    if (body) {
+      if (body.password !== "synthetic-password") throw new AdminError(403);
+      await writeFile(
+        process.cwd() + "/fiscal-last-command.json",
+        JSON.stringify(body),
+      );
+      if (body.operation === "prepare")
+        setup.identities.push({
+          version: "zic_" + body.key,
+          identity: body.identity,
+          retired: false,
+          state: "not_started",
+          reconciliation_required: false,
+        });
+      else {
+        const item = setup.identities.find(
+          (i: any) => i.version === body.version,
+        );
+        if (!item) throw new AdminError(409);
+        if (body.operation === "retire") item.retired = true;
+        else {
+          item.state =
+            mode === "lost" ? "unconfirmed" : "issued_pending_validation";
+          item.reconciliation_required = mode === "lost";
+        }
+      }
+      await writeFile(statePath, JSON.stringify(setup));
+      if (mode === "lost") throw new AdminError(503);
+    }
+    return setup;
+  }
   if (body) {
     if (p === "/brand-settings") return { revision };
     if (p === "/blog-posts/fixture" || p.startsWith("/blog-posts"))

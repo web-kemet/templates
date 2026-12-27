@@ -309,6 +309,198 @@ exports.default = async ({ container }) => {
       ),
       /retired/,
     );
+    const {
+      fiscalOnboardingCommand,
+      readMerchantFiscalOnboarding,
+      executeMerchantFiscalOnboarding,
+    } = require(
+      process.env.CHECKOUT_MERCHANT_MODULE_ROOT +
+        "/lib/fiscal/merchant-onboarding.js",
+    );
+    const setupEnv = {
+      ...process.env,
+      SAUDI_FISCAL_SETTINGS_ENABLED: "true",
+      SAUDI_FISCAL_SIMULATION_ENROLLMENT_ENABLED: "true",
+    };
+    const runSetup = (
+      command,
+      fetcher = async () => assert.fail("No provider request allowed"),
+      env = setupEnv,
+    ) =>
+      executeMerchantFiscalOnboarding(
+        container,
+        "user_syntheticOwner",
+        fiscalOnboardingCommand(command),
+        env,
+        fetcher,
+      );
+    const auth = { password: "synthetic-owner-password", mfa_code: "" };
+    const prepare = {
+      ...auth,
+      operation: "prepare",
+      key: randomBytes(16).toString("hex"),
+      identity: {
+        ...identityCommand.identity,
+        common_name: "Merchant setup device",
+      },
+      confirmation: "prepare_simulation_identity",
+    };
+    const prepared = await Promise.all([runSetup(prepare), runSetup(prepare)]);
+    let setup = prepared[1];
+    const savedDevice = setup.identities.find(
+      (i) => i.identity.common_name === "Merchant setup device",
+    );
+    assert.ok(savedDevice);
+    assert.equal(savedDevice.state, "not_started");
+    assert.equal(
+      setup.identities.filter(
+        (i) => i.identity.common_name === "Merchant setup device",
+      ).length,
+      1,
+    );
+    assert.equal(
+      Number(
+        (
+          await db("zatca_merchant_setup_event")
+            .where({ version: savedDevice.version, operation: "prepare" })
+            .count("* as n")
+            .first()
+        ).n,
+      ),
+      1,
+    );
+    await assert.rejects(
+      runSetup({
+        ...prepare,
+        identity: { ...prepare.identity, organization: "Changed" },
+      }),
+      /changed/,
+    );
+    assert.equal(
+      (
+        await db("zatca_simulation_identity")
+          .where({ version: savedDevice.version })
+          .first()
+      ).sealed_private_key.schema,
+      1,
+    );
+    assert.ok(
+      !/sealed_|private_key|csr_pem|synthetic-owner-password/.test(
+        JSON.stringify(setup),
+      ),
+    );
+    const enroll = {
+      ...auth,
+      operation: "enroll",
+      version: savedDevice.version,
+      otp: "123456",
+      confirmation: "enroll_simulation_only",
+    };
+    await assert.rejects(
+      runSetup(enroll, undefined, {
+        ...setupEnv,
+        SAUDI_FISCAL_SIMULATION_ENROLLMENT_ENABLED: "false",
+      }),
+      /disabled/,
+    );
+    assert.equal(
+      await db("zatca_simulation_enrollment")
+        .where({ version: savedDevice.version })
+        .first(),
+      undefined,
+    );
+    let setupCalls = 0;
+    const rejectEnrollment = async (url, options) => {
+      setupCalls++;
+      assert.equal(
+        url,
+        "https://gw-fatoora.zatca.gov.sa/e-invoicing/simulation/compliance",
+      );
+      assert.equal(options.headers.OTP, "123456");
+      assert.equal(options.redirect, "error");
+      return new Response("", { status: 400 });
+    };
+    const enrollmentOutcomes = await Promise.allSettled([
+      runSetup(enroll, rejectEnrollment),
+      runSetup(enroll, rejectEnrollment),
+    ]);
+    assert.ok(enrollmentOutcomes.some((r) => r.status === "fulfilled"));
+    assert.equal(setupCalls, 1);
+    await assert.rejects(runSetup(enroll, rejectEnrollment), /do not resend/);
+    assert.equal(setupCalls, 1);
+    setup = await readMerchantFiscalOnboarding(container, setupEnv);
+    assert.equal(
+      setup.identities.find((i) => i.version === savedDevice.version).state,
+      "rejected",
+    );
+    const retire = {
+      ...auth,
+      operation: "retire",
+      version: savedDevice.version,
+      confirmation: "retire_simulation_identity",
+    };
+    setup = await runSetup(retire);
+    assert.equal(
+      setup.identities.find((i) => i.version === savedDevice.version).retired,
+      true,
+    );
+    await runSetup(retire);
+    assert.equal(
+      Number(
+        (
+          await db("zatca_merchant_setup_event")
+            .where({ version: savedDevice.version, operation: "retire" })
+            .count("* as n")
+            .first()
+        ).n,
+      ),
+      1,
+    );
+    assert.equal(
+      (
+        await db("zatca_simulation_identity")
+          .where({ version: savedDevice.version })
+          .first()
+      ).sealed_private_key,
+      null,
+    );
+    await assert.rejects(runSetup(enroll), /unavailable/);
+    for (const mutate of [
+      () =>
+        db("zatca_merchant_setup_event")
+          .where({ version: savedDevice.version })
+          .delete(),
+      () =>
+        db("zatca_merchant_setup_event")
+          .where({ version: savedDevice.version })
+          .update({ actor_id: "user_other" }),
+      () => db.raw("truncate zatca_merchant_setup_event"),
+    ])
+      await assert.rejects(mutate(), /immutable/);
+    const unknownPrepare = {
+      ...prepare,
+      key: randomBytes(16).toString("hex"),
+      identity: { ...prepare.identity, common_name: "Unknown result device" },
+    };
+    setup = await runSetup(unknownPrepare);
+    const unknownVersion = setup.identities.find(
+      (i) => i.identity.common_name === "Unknown result device",
+    ).version;
+    setup = await runSetup({ ...enroll, version: unknownVersion }, async () => {
+      throw Error("Synthetic lost response");
+    });
+    const uncertain = setup.identities.find(
+      (i) => i.version === unknownVersion,
+    );
+    assert.equal(uncertain.state, "unconfirmed");
+    assert.equal(uncertain.reconciliation_required, true);
+    await assert.rejects(
+      runSetup({ ...enroll, version: unknownVersion }),
+      /do not resend/,
+    );
+    console.log(
+      "PASS merchant Saudi setup: real native persistence, encrypted/idempotent preparation, safe projection, enrollment opt-in, concurrent single dispatch, unknown-result reconciliation, immutable owner history and irreversible retirement; synthetic authority only",
+    );
   } finally {
     for (const [name, value] of Object.entries(savedVaultEnv)) {
       if (value === undefined) delete process.env[name];

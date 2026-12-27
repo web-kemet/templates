@@ -81,6 +81,19 @@ accepted sandbox behavior and a bounded provider/market contract first. Do not
 implement it by flipping booleans, renaming “test” to “live”, or removing guards.
 Live-money activation still requires the user's separate approval.
 
+### Saudi merchant simulation onboarding — connected to merchant setup
+
+The existing encrypted simulation identity/enrollment backend is now connected to
+Settings and the Saudi country-tax guidance. The merchant can prepare a device,
+submit a one-time simulation enrollment code, reload durable status and permanently
+retire private credentials. Owner/password/MFA, immutable actor history and unknown-
+result/no-resend boundaries apply. English, Arabic and Turkish are implemented.
+See [SAUDI-MERCHANT-ONBOARDING.md](SAUDI-MERCHANT-ONBOARDING.md).
+
+This closes the absent **simulation merchant workflow**, not production onboarding
+or paid-order/refund issuance. Simulation certificates remain pending validation;
+legal issuance, authority production acceptance and target rollout stay open.
+
 ### P3 — notification delivery-event monitoring — now implemented locally
 
 The follow-up source slice implements authenticated bounded Brevo event intake,

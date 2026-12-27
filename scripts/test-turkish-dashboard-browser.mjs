@@ -220,6 +220,112 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const fiscalDetails = {
+    common_name: "Merchant device",
+    organization: "Merchant business",
+    organizational_unit: "Riyadh branch",
+    vat_number: "300000000000003",
+    serial_number: "1-Store|2-Online|3-Device001",
+    registered_address: "Riyadh registered address",
+    business_category: "Retail",
+  };
+  for (const locale of ["en", "ar", "tr"]) {
+    await rm(resolve(temp, "fiscal-setup.json"), { force: true });
+    await page.goto(origin + `/${locale}/settings/invoicing`);
+    const fiscalForm = page
+      .locator("main form")
+      .filter({ has: page.locator("[name=operation][value=prepare]") });
+    for (const [name, value] of Object.entries(fiscalDetails))
+      await fiscalForm.locator(`[name=${name}]`).fill(value);
+    await fiscalForm.locator("[name=password]").fill("synthetic-password");
+    await fiscalForm.locator("[name=consent]").check();
+    await fiscalForm.locator("button[type=submit]").click();
+    await expect(page.locator("main [role=status]")).toBeVisible();
+    const saved = JSON.parse(
+      await readFile(resolve(temp, "fiscal-last-command.json"), "utf8"),
+    );
+    assert.equal(saved.operation, "prepare");
+    assert.equal(saved.confirmation, "prepare_simulation_identity");
+    assert.deepEqual(saved.identity, {
+      ...fiscalDetails,
+      invoice_type: "1100",
+    });
+    assert.match(saved.key, /^[a-f0-9]{32}$/);
+    await expect(fiscalForm.locator("[name=password]")).toHaveValue("");
+    const enrollForm = page
+      .locator("main form")
+      .filter({ has: page.locator("[name=operation][value=enroll]") });
+    await enrollForm.locator("[name=otp]").fill("123456");
+    await enrollForm.locator("[name=password]").fill("synthetic-password");
+    await enrollForm.locator("[name=consent]").check();
+    await enrollForm.locator("button[type=submit]").click();
+    await expect(enrollForm).toHaveCount(0);
+    const enrollment = JSON.parse(
+      await readFile(resolve(temp, "fiscal-last-command.json"), "utf8"),
+    );
+    assert.equal(enrollment.confirmation, "enroll_simulation_only");
+    assert.equal(enrollment.otp, "123456");
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .include("main")
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze()
+      ).violations,
+      [],
+    );
+    const retireForm = page
+      .locator("main form")
+      .filter({ has: page.locator("[name=operation][value=retire]") });
+    await retireForm.locator("xpath=ancestor::details/summary").click();
+    await retireForm.locator("[name=password]").fill("synthetic-password");
+    await retireForm.locator("[name=consent]").check();
+    await retireForm.locator("button[type=submit]").click();
+    await expect(retireForm).toHaveCount(0);
+  }
+  await rm(resolve(temp, "fiscal-setup.json"), { force: true });
+  await page.goto(origin + "/en/settings/invoicing");
+  const uncertainPrepare = page
+    .locator("main form")
+    .filter({ has: page.locator("[name=operation][value=prepare]") });
+  for (const [name, value] of Object.entries(fiscalDetails))
+    await uncertainPrepare.locator(`[name=${name}]`).fill(value);
+  await context.addCookies([
+    { name: "fixture-fiscal-mode", value: "lost", url: origin },
+  ]);
+  await uncertainPrepare.locator("[name=password]").fill("synthetic-password");
+  await uncertainPrepare.locator("[name=consent]").check();
+  await uncertainPrepare.locator("button[type=submit]").click();
+  await expect(page.locator("main [role=alert]")).toBeVisible();
+  await expect(uncertainPrepare.locator("button[type=submit]")).toBeDisabled();
+  await expect(uncertainPrepare.locator("[name=password]")).toHaveValue("");
+  await expect(uncertainPrepare.locator("[name=organization]")).toHaveValue(
+    fiscalDetails.organization,
+  );
+  await context.clearCookies({ name: "fixture-fiscal-mode" });
+  await page.reload();
+  await expect(
+    page
+      .locator("main form")
+      .filter({ has: page.locator("[name=operation][value=enroll]") }),
+  ).toHaveCount(1);
+  await context.addCookies([
+    { name: "fixture-fiscal-mode", value: "unavailable", url: origin },
+  ]);
+  await page.reload();
+  await expect(page.locator("main [role=alert]")).toBeVisible();
+  await expect(page.locator("main input[name=password]")).toHaveCount(0);
+  await context.clearCookies({ name: "fixture-fiscal-mode" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  console.log(
+    "PASS Saudi merchant onboarding actual EN/AR/TR route/actions: device preparation, one-time enrollment, permanent retirement, secret reset, lost-result lock/reload, unavailable recovery, mobile/axe; synthetic admin only",
+  );
   let response = await page.goto(origin + "/products?q=ÇİLEK&status=draft");
   assert.equal(new URL(page.url()).pathname, "/tr/products");
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");

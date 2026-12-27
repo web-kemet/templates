@@ -228,6 +228,7 @@ export default defineMiddlewares({
         }),
       ],
     },
+    {matcher:"/admin/saudi-fiscal-onboarding",method:"POST",bodyParser:{sizeLimit:"8kb"}},
     {
       matcher: "/admin/payment-gateways/:gateway",
       method: "POST",

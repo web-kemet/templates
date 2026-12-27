@@ -31,6 +31,15 @@ export default async function Page({
               : "Customer email"}
         </a>
       </p>
+      <p>
+        <a href={`/${locale}/settings/invoicing`}>
+          {locale === "ar"
+            ? "الفوترة الإلكترونية السعودية"
+            : locale === "tr"
+              ? "Suudi Arabistan e-fatura kurulumu"
+              : "Saudi e-invoicing setup"}
+        </a>
+      </p>
       <MerchantBrand
         initial={{ ...settings, _revision: revision }}
         locale={locale}

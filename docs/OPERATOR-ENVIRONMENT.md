@@ -98,3 +98,13 @@ These gaps are product/deployment work to finish—not tasks for you to solve by
 Before test deployment: validate the final Compose mapping privately, verify DNS/TLS, provision without demo seeding, apply the documented migrations, check durable media, then exercise real owner/customer sessions and actual Brevo inbox delivery. Confirm backups include the database/media and separately protected historical keyring. Do not expose admin tokens or API secrets in screenshots/logs.
 
 This documentation/template update does not deploy services, create accounts, activate providers, change feature gates or prove Docker runtime acceptance. See [Deployment](DEPLOYMENT.md) and [current delivery checklist](CURRENT-CHECKLIST.md) for the existing deployment procedure and open release gates.
+
+## Saudi merchant onboarding controls
+
+The merchant now manages Saudi simulation device preparation, one-time enrollment,
+saved status and retirement at **Settings → Saudi e-invoicing setup**, also linked
+from Saudi country-tax guidance. Operator wiring and boundaries are in
+[SAUDI-MERCHANT-ONBOARDING.md](SAUDI-MERCHANT-ONBOARDING.md). Both
+`SAUDI_FISCAL_SETTINGS_ENABLED` and `SAUDI_FISCAL_SIMULATION_ENROLLMENT_ENABLED`
+are false by default. Enabling simulation enrollment does not authorize legal
+invoice issuance or production authority access.

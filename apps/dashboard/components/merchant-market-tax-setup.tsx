@@ -60,7 +60,18 @@ export function MerchantMarketTaxSetup({
             )}
           </p>
           {guide.fiscal_profile === "sa_zatca" && (
-            <p>{message(locale, "taxProfileZatcaPending")}</p>
+            <>
+              <p>{message(locale, "taxProfileZatcaPending")}</p>
+              <p>
+                <a href={`/${locale}/settings/invoicing`}>
+                  {locale === "ar"
+                    ? "إعداد هوية الفوترة والتسجيل في المحاكاة"
+                    : locale === "tr"
+                      ? "Faturalama kimliğini ve simülasyon kaydını ayarla"
+                      : "Set up invoicing identity and simulation enrollment"}
+                </a>
+              </p>
+            </>
           )}
         </div>
       )}
