@@ -61,6 +61,7 @@ const suites = [
       "tests/merchant-login-flow.test.cjs",
       "tests/email-monitoring.test.mjs",
       "tests/customer-email-settings.test.mjs",
+      "tests/checkout-bridge-configuration.test.cjs",
       "tests/gateway-account-check.test.mjs",
       "tests/payment-connection-merchant-activation.test.cjs",
       "tests/payment-connection-gateway-drafts.test.cjs",
@@ -92,6 +93,11 @@ const suites = [
       "tests/native-order-email.test.mjs",
       "tests/refund-order-email.test.mjs",
     ],
+  ],
+  [
+    "payment-connection-postgres",
+    "node",
+    ["--test", "tests/payment-connection-postgres.test.mjs"],
   ],
   [
     "disposable-native-schema",

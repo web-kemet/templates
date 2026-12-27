@@ -317,6 +317,10 @@ try {
     console.log(`PASS: isolated ${dedicatedFixture}`);
   } else {
     await copyFile(
+      resolve(root, "tests/fixtures/locked-settlement-read.cjs"),
+      resolve(project, "locked-settlement-read.cjs"),
+    );
+    await copyFile(
       resolve(root, "scripts/fixtures/native-order-boundary.cjs"),
       resolve(project, "native-order-boundary.cjs"),
     );

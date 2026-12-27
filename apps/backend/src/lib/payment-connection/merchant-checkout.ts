@@ -1,3 +1,4 @@
+import { checkoutBridgeSecret } from "../checkout-bridge-configuration";
 import { isIP } from "node:net";
 import { createHmac, randomUUID } from "node:crypto";
 import type {
@@ -24,15 +25,23 @@ export function merchantCheckoutInstallation(
   if (env.PAYMENT_REFUND_REQUEST_IP && !isIP(env.PAYMENT_REFUND_REQUEST_IP))
     throw Error("Invalid installation refund request IP");
   const vault = vaultConfiguration(env),
+    bridgeSecret = checkoutBridgeSecret("PAYMENT_CHECKOUT_BRIDGE_SECRET", env),
     origin = new URL(env.PAYMENT_STOREFRONT_ORIGIN || "");
   if (
     origin.protocol !== "https:" ||
+    origin.origin !== env.PAYMENT_STOREFRONT_ORIGIN ||
+    [...vault.keys.values()].some((key) =>
+      [
+        key.toString("base64"),
+        key.toString("base64url"),
+        key.toString("hex"),
+      ].includes(bridgeSecret),
+    ) ||
     origin.username ||
     origin.password ||
     origin.pathname !== "/" ||
     origin.search ||
-    origin.hash ||
-    (env.PAYMENT_CHECKOUT_BRIDGE_SECRET || "").length < 32
+    origin.hash
   )
     throw Error("Trusted payment storefront/bridge setup required");
   return {
@@ -43,7 +52,7 @@ export function merchantCheckoutInstallation(
         ? { refundIp: env.PAYMENT_REFUND_REQUEST_IP }
         : {}),
     },
-    bridgeSecret: env.PAYMENT_CHECKOUT_BRIDGE_SECRET!,
+    bridgeSecret,
   };
 }
 const dbFor = (scope: MedusaContainer) =>

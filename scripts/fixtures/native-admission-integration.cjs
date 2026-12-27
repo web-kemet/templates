@@ -386,6 +386,176 @@ module.exports = async function ({ container, db }) {
     );
     assert.equal(read.status, "verified");
     assert.equal(calls, 1);
+    // Version-aware regression moved from the obsolete hand-built repository schema.
+    // All native migrations and real invoice/session/cart pins already exist here.
+    const regressionInput = {
+      data,
+      session_id: session,
+      amount: "22",
+      currency_code: "usd",
+      quote_hash: captured.quote_hash,
+    };
+    const readRegression = (overrides = {}, readEnv = env) =>
+      readVersionedAdmissionSettlement(
+        container,
+        { ...options, ...overrides },
+        regressionInput,
+        readEnv,
+      );
+    let regression = await readRegression({
+      apiKey: "synthetic-wrong-caller-key",
+      fetch: () => {
+        throw Error("Caller-selected transport must not execute");
+      },
+    });
+    assert.equal(regression.status, "verified");
+    assert.equal(Object.isFrozen(regression.evidence), true);
+    assert.ok(
+      !JSON.stringify(regression).includes(
+        "synthetic-integration-api-key-not-live",
+      ),
+    );
+    const selectedConnection = await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .first();
+    assert.equal(
+      regression.evidence.connection.credential_version_id,
+      selectedConnection.credential_version_id,
+    );
+    const beforeMissingKey = calls;
+    await assert.rejects(
+      readRegression(
+        {},
+        {
+          ...env,
+          PAYMENT_CREDENTIAL_KEYS: JSON.stringify({
+            scratchkey: randomBytes(32).toString("base64"),
+          }),
+        },
+      ),
+      /^Error: Versioned settlement read unavailable$/,
+    );
+    assert.equal(
+      calls,
+      beforeMissingKey,
+      "An unavailable vault key must fail before provider I/O",
+    );
+    for (const state of ["configured", "disabled", "draining"]) {
+      try {
+        await db("gateway_connection")
+          .where({ id: "nowpayments" })
+          .update({ state });
+        const beforeBlocked = calls;
+        await assert.rejects(
+          readRegression(),
+          /^Error: Versioned settlement read unavailable$/,
+        );
+        assert.equal(
+          calls,
+          beforeBlocked,
+          "An unauthorized connection state must not call provider",
+        );
+      } finally {
+        await db("gateway_connection")
+          .where({ id: "nowpayments" })
+          .update({ state: selectedConnection.state });
+      }
+    }
+    const normalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (...args) => {
+        const response = await normalFetch(...args);
+        // A concurrent committed writer succeeds while the network request is outside locks.
+        await db.transaction(async (trx) => {
+          await trx.raw("set local lock_timeout='250ms'");
+          await trx("gateway_connection")
+            .where({ id: "nowpayments" })
+            .update({
+              state: "disabled",
+              revision: selectedConnection.revision + 1,
+            });
+        });
+        return response;
+      };
+      const beforeConcurrent = calls;
+      await assert.rejects(
+        readRegression(),
+        /^Error: Versioned settlement read unavailable$/,
+      );
+      assert.equal(calls, beforeConcurrent + 1);
+    } finally {
+      globalThis.fetch = normalFetch;
+      await db("gateway_connection").where({ id: "nowpayments" }).update({
+        state: selectedConnection.state,
+        revision: selectedConnection.revision,
+      });
+    }
+    const { sealCredential } = require(
+      resolve(dir, "../payment-connection/vault.js"),
+    );
+    const alternateVersion = `gcv_${randomBytes(16).toString("hex")}`;
+    const versionContext = {
+      installation: env.PAYMENT_INSTALLATION_ID,
+      version: alternateVersion,
+    };
+    await db("gateway_credential_version").insert({
+      id: alternateVersion,
+      installation_id: env.PAYMENT_INSTALLATION_ID,
+      gateway: "nowpayments",
+      key_id: "scratchkey",
+      actor_id: "user_synthetic",
+      sealed_api_key: JSON.stringify(
+        sealCredential(
+          "synthetic-alternate-account-key",
+          { ...versionContext, field: "api_key" },
+          env,
+        ),
+      ),
+      sealed_ipn_secret: JSON.stringify(
+        sealCredential(
+          "synthetic-alternate-ipn-secret-more-than32",
+          { ...versionContext, field: "ipn_secret" },
+          env,
+        ),
+      ),
+    });
+    try {
+      globalThis.fetch = async (...args) => {
+        const response = await normalFetch(...args);
+        await db("gateway_connection")
+          .where({ id: "nowpayments" })
+          .update({ credential_version_id: alternateVersion });
+        return response;
+      };
+      const beforeReassignment = calls;
+      await assert.rejects(
+        readRegression(),
+        /^Error: Versioned settlement read unavailable$/,
+      );
+      assert.equal(
+        calls,
+        beforeReassignment + 1,
+        "Credential reassignment during GET must refuse even without a revision increment",
+      );
+    } finally {
+      globalThis.fetch = normalFetch;
+      await db("gateway_connection")
+        .where({ id: "nowpayments" })
+        .update({
+          credential_version_id: selectedConnection.credential_version_id,
+        });
+    }
+    const { lockSettlementReadForAdmission } = require(
+      resolve(dir, "lock-settlement-read.js"),
+    );
+    await require("./locked-settlement-read.cjs")({
+      db,
+      lock: lockSettlementReadForAdmission,
+      context,
+      mint: () => readRegression(),
+    });
+    read = await readRegression();
+    const protectedReadBaseline = calls;
     httpServer = require("node:http").createServer(async (req, res) => {
       const chunks = [];
       for await (const part of req) chunks.push(part);
@@ -500,7 +670,7 @@ module.exports = async function ({ container, db }) {
     assert.equal(before.cache, "private, no-store");
     assert.equal(
       calls,
-      1,
+      protectedReadBaseline,
       "Unauthorized/disabled/status requests must not call provider",
     );
     const newOwnerCart = await cartService.createCarts({
@@ -592,7 +762,7 @@ module.exports = async function ({ container, db }) {
     );
     assert.equal(
       calls,
-      1,
+      protectedReadBaseline,
       "Customer spoof/disabled guard requests must not call provider",
     );
     const pin = await db("gateway_invoice_configuration")
@@ -879,6 +1049,39 @@ module.exports = async function ({ container, db }) {
     const result = await db("gateway_order_admission")
       .where({ cart_id: cart.id })
       .first();
+    const unexpectedJournalMutation = Error(
+      "Unexpected journal mutation allowed",
+    );
+    for (const mutate of [
+      (trx) =>
+        trx("gateway_order_admission")
+          .where({ id: result.id })
+          .update({ state: "reserved" }),
+      (trx) => trx("gateway_order_admission").where({ id: result.id }).delete(),
+      (trx) => trx.raw("truncate gateway_order_admission cascade"),
+    ])
+      await assert.rejects(
+        db.transaction(async (trx) => {
+          await mutate(trx);
+          throw unexpectedJournalMutation;
+        }),
+        /append-only/,
+      );
+    const { Migration20261217100100: AdmissionMigration } = require(
+      resolve(
+        dir,
+        "../../modules/payment-ledger/migrations/Migration20261217100100.js",
+      ),
+    );
+    const admissionMigration = new AdmissionMigration();
+    await admissionMigration.down();
+    await assert.rejects(
+      db.transaction(async (trx) => {
+        for (const sql of admissionMigration.getQueries()) await trx.raw(sql);
+      }),
+      /Cannot downgrade/,
+    );
+
     const tick = () => runCheckoutPreparation(container);
     const makeDue = () =>
       db("gateway_checkout_preparation")
@@ -1719,6 +1922,12 @@ module.exports = async function ({ container, db }) {
     assert.equal(invoicePosts, 1);
     assert.equal((await db("gateway_invoice_drain_audit")).length, 2);
     return {
+      versioned_read_ignores_caller_credentials_and_transport: true,
+      missing_vault_key_and_unapproved_states_refuse_before_network: true,
+      connection_change_during_get_refuses_without_holding_network_locks: true,
+      credential_reassignment_without_revision_during_get_refuses: true,
+      admission_journal_update_delete_truncate_and_downgrade_refuse: true,
+      settlement_provenance_expiry_tamper_and_lock_regressions: true,
       vault_invoice_creation_one_mock_post_with_immutable_config: true,
       existing_invoice_config_survives_drift_and_draining: true,
       drain_refuses_new_invoice_and_unresolved_obligations: true,
