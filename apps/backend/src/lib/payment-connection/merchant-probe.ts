@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
+import { vaultConfiguration } from "./vault";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
   readMerchantGatewayVersion,
   type ConventionalGateway,
+  type GatewayEnvironment,
+  gatewayDraftIdentity,
 } from "./gateway-drafts";
 import {
   merchantCheckoutInstallation,
@@ -15,7 +18,16 @@ export async function probeConventionalAccount(
   gateway: ConventionalGateway,
   credentials: Record<string, string>,
   transport: typeof fetch = fetch,
+  environment: GatewayEnvironment = "test",
 ): Promise<"read_confirmed" | "read_rejected" | "unavailable"> {
+  gatewayDraftIdentity(gateway, environment);
+  if (
+    gateway !== "iyzico" &&
+    !new RegExp(`^sk_${environment}_[A-Za-z0-9]+$`).test(
+      credentials.secret_key || "",
+    )
+  )
+    return "read_rejected";
   let url: string,
     body: string | undefined,
     authorization: string,
@@ -32,7 +44,10 @@ export async function probeConventionalAccount(
     const path = "/payment/bin/check",
       nonce = randomBytes(24).toString("hex");
     randomKey = nonce;
-    url = "https://sandbox-api.iyzipay.com" + path;
+    url =
+      (environment === "test"
+        ? "https://sandbox-api.iyzipay.com"
+        : "https://api.iyzipay.com") + path;
     body = JSON.stringify({
       locale: "en",
       conversationId: nonce,
@@ -96,7 +111,7 @@ export async function probeConventionalAccount(
     const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (gateway === "stripe")
       return result?.object === "balance" &&
-        result.livemode === false &&
+        result.livemode === (environment === "live") &&
         Array.isArray(result.available) &&
         Array.isArray(result.pending)
         ? "read_confirmed"
@@ -124,9 +139,19 @@ export async function verifyMerchantGateway(
   revision: number,
   env: NodeJS.ProcessEnv = process.env,
   transport: typeof fetch = fetch,
+  environment: GatewayEnvironment = "test",
 ) {
-  const { vault } = merchantCheckoutInstallation(env),
-    db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
+  gatewayDraftIdentity(gateway, environment);
+  const vault =
+    environment === "test"
+      ? merchantCheckoutInstallation(env).vault
+      : vaultConfiguration(env);
+  if (
+    environment === "live" &&
+    env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED !== "true"
+  )
+    throw Error("Account checks are not installed");
+  const db = scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
   if (
     !/^user_[A-Za-z0-9]+$/.test(actor) ||
     !Number.isSafeInteger(revision) ||
@@ -134,13 +159,13 @@ export async function verifyMerchantGateway(
   )
     throw Error("Invalid account verification command");
   const draft = await db("merchant_gateway_draft")
-    .where({ gateway, environment: "test", state: "configured", revision })
+    .where({ gateway, environment, state: "configured", revision })
     .first();
   if (!draft) throw Error("Gateway draft changed");
   const credentials = await readMerchantGatewayVersion(
     scope,
     gateway,
-    "test",
+    environment,
     draft.credential_version_id,
     env,
   );
@@ -148,13 +173,14 @@ export async function verifyMerchantGateway(
     gateway,
     credentials,
     transport,
+    environment,
   );
   await db.transaction(async (trx) => {
     await trx.raw(
       "set local lock_timeout='5s';set local statement_timeout='15s'",
     );
     const fresh = await trx("merchant_gateway_draft")
-      .where({ gateway, environment: "test" })
+      .where({ gateway, environment })
       .forUpdate()
       .first();
     if (
@@ -168,11 +194,11 @@ export async function verifyMerchantGateway(
       id: merchantVerificationId(),
       installation_id: vault.installation,
       gateway,
-      environment: "test",
+      environment,
       credential_version_id: draft.credential_version_id,
       actor_id: actor,
       result,
     });
   });
-  return { gateway, environment: "test", result, scope: "account_read_only" };
+  return { gateway, environment, result, scope: "account_read_only" };
 }

@@ -1,3 +1,8 @@
+import { MerchantGatewayAccountCheck } from "../../../../../components/merchant-gateway-account-check";
+import {
+  parseGatewayAccountCheck,
+  type GatewayAccountCheck,
+} from "../../../../../lib/gateway-account-check-state";
 import {
   MoyasarWebhookOnboarding,
   type MoyasarOnboardingStatus,
@@ -63,6 +68,19 @@ export default async function Page({
     try {
       selection = await admin("/merchant-payment-selection");
     } catch {}
+  let accountCheck: GatewayAccountCheck | undefined;
+  if (environment === "live" && draft?.state === "configured")
+    try {
+      const result = parseGatewayAccountCheck(
+        await admin(`/payment-gateways/${gateway}/check?environment=live`),
+      );
+      if (
+        result.gateway === gateway &&
+        result.environment === environment &&
+        result.draft_revision === draft.revision
+      )
+        accountCheck = result;
+    } catch {}
   let onboarding: MoyasarOnboardingStatus | undefined;
   if (gateway === "moyasar" && environment === "test")
     try {
@@ -104,6 +122,24 @@ export default async function Page({
       ) : (
         <p role="alert">{message(locale, "m0777")}</p>
       )}
+      {accountCheck && (
+        <MerchantGatewayAccountCheck
+          key={`account:${gateway}:${environment}:${accountCheck.draft_revision}`}
+          locale={locale}
+          initial={accountCheck}
+        />
+      )}
+      {environment === "live" &&
+      draft?.state === "configured" &&
+      !accountCheck ? (
+        <p role="alert">
+          {locale === "ar"
+            ? "تعذر تحميل حالة فحص الحساب. أعد تحميل الصفحة قبل المتابعة."
+            : locale === "tr"
+              ? "Hesap kontrol durumu yüklenemedi. Devam etmeden önce sayfayı yeniden yükleyin."
+              : "Account-check status could not be loaded. Reload the page before continuing."}
+        </p>
+      ) : null}
       {selection && draft && (
         <MerchantGatewayActivation
           key={`selection:${selection.revision}:${draft.revision}`}

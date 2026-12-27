@@ -61,7 +61,7 @@ test("credential probes use bounded fixed-host reads, no redirects, no payment c
   for (const gateway of ["stripe", "moyasar", "iyzico"]) {
     const result = await probeConventionalAccount(
       gateway,
-      { secret_key: "synthetic", api_key: "synthetic" },
+      { secret_key: "sk_test_synthetic", api_key: "synthetic" },
       async (url, options) => {
         assert.equal(options.redirect, "error");
         assert.equal(options.credentials, "omit");
@@ -92,7 +92,7 @@ test("credential probes use bounded fixed-host reads, no redirects, no payment c
     assert.equal(
       await probeConventionalAccount(
         gateway,
-        { secret_key: "synthetic", api_key: "synthetic" },
+        { secret_key: "sk_test_synthetic", api_key: "synthetic" },
         async () => new Response("", { status: 401 }),
       ),
       "read_rejected",
@@ -100,7 +100,7 @@ test("credential probes use bounded fixed-host reads, no redirects, no payment c
     assert.equal(
       await probeConventionalAccount(
         gateway,
-        { secret_key: "synthetic", api_key: "synthetic" },
+        { secret_key: "sk_test_synthetic", api_key: "synthetic" },
         async () => Response.json({ secret: "must not leak" }),
       ),
       "unavailable",
@@ -108,7 +108,7 @@ test("credential probes use bounded fixed-host reads, no redirects, no payment c
     assert.equal(
       await probeConventionalAccount(
         gateway,
-        { secret_key: "synthetic", api_key: "synthetic" },
+        { secret_key: "sk_test_synthetic", api_key: "synthetic" },
         async () =>
           new Response("x".repeat(66000), {
             headers: { "content-type": "application/json" },

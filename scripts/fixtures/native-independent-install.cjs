@@ -225,6 +225,39 @@ exports.default = async ({ container }) => {
       MERCHANT_DASHBOARD_ORIGIN: "https://dashboard.example.test",
     });
     assert.notEqual((await call("/admin/customer-email-settings")).status, 200);
+    process.env.GATEWAY_SETTINGS_DRAFT_ENABLED = "true";
+    process.env.GATEWAY_SETTINGS_PROVIDER_PROBE_ENABLED = "false";
+    assert.notEqual(
+      (await call("/admin/payment-gateways/stripe/check?environment=live"))
+        .status,
+      200,
+    );
+    const accountCheck = await call(
+      "/admin/payment-gateways/stripe/check?environment=live",
+      { token: own.token },
+    );
+    assert.equal(accountCheck.status, 200);
+    assert.equal(accountCheck.data.activation_allowed, false);
+    assert.equal(accountCheck.data.available, false);
+    assert.equal(
+      accountCheck.headers.get("cache-control"),
+      "private, no-store",
+    );
+    assert.equal(
+      (
+        await call("/admin/payment-gateways/stripe/check", {
+          token: own.token,
+          body: {
+            environment: "live",
+            draft_revision: 1,
+            password: own.password,
+            mfa_code: "",
+            confirmation: "check_account_read_only",
+          },
+        })
+      ).status,
+      409,
+    );
     const emailSettings = await call("/admin/customer-email-settings", {
       token: own.token,
     });

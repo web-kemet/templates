@@ -36,6 +36,9 @@ try {
     "components/merchant-import.tsx",
     "components/merchant-brand.tsx",
     "components/merchant-customer-email.tsx",
+    "components/merchant-gateway-account-check.tsx",
+    "lib/gateway-account-check-actions.ts",
+    "lib/gateway-account-check-state.ts",
     "lib/customer-email-settings-actions.ts",
     "lib/customer-email-settings-state.ts",
     "lib/brand-palettes.ts",
@@ -75,7 +78,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/customer-email-settings'){const p=process.cwd()+'/customer-email-state.json';let current={revision:0,state:'unconfigured',provider:null,sender:'',checked_at:null};try{current=JSON.parse(await readFile(p,'utf8'));}catch{}if(!body)return current;if(body.password!=='synthetic-password')throw Error('Forbidden');if(body.revision!==current.revision)throw Error('Stale');const next={revision:current.revision+1,state:({save:'configured',check:'checked',activate:'active',disable:'disabled'})[body.operation],provider:body.provider??current.provider,sender:body.sender??current.sender,checked_at:body.operation==='check'?new Date().toISOString():null};await writeFile(p,JSON.stringify(next));await writeFile(process.cwd()+'/customer-email-last.json',JSON.stringify(body));try{if(await readFile(process.cwd()+'/customer-email-lost.txt','utf8')==='lost')throw Error('Synthetic lost response');}catch(error){if(error.message==='Synthetic lost response')throw error;}return next;}if(path==='/brand-settings'){await writeFile(process.cwd()+'/brand-saved.json',JSON.stringify(body));return {revision:'brand-saved'};}if(path==='/commerce-settings'){await writeFile(process.cwd()+'/tax-saved.json',JSON.stringify(body));return {};}if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/payment-gateways/stripe/check'){if(body){await writeFile(process.cwd()+'/gateway-account-command.json',JSON.stringify(body));try{if(await readFile(process.cwd()+'/gateway-account-failed.txt','utf8')==='fail')throw Error('Synthetic account check failure');}catch(error){if(error.message==='Synthetic account check failure')throw error;}}return {gateway:'stripe',environment:'live',draft_revision:1,configured:true,available:true,result:body?'read_confirmed':'not_checked',checked_at:body?new Date().toISOString():null,scope:'account_read_only',activation_allowed:false};}if(path==='/customer-email-settings'){const p=process.cwd()+'/customer-email-state.json';let current={revision:0,state:'unconfigured',provider:null,sender:'',checked_at:null};try{current=JSON.parse(await readFile(p,'utf8'));}catch{}if(!body)return current;if(body.password!=='synthetic-password')throw Error('Forbidden');if(body.revision!==current.revision)throw Error('Stale');const next={revision:current.revision+1,state:({save:'configured',check:'checked',activate:'active',disable:'disabled'})[body.operation],provider:body.provider??current.provider,sender:body.sender??current.sender,checked_at:body.operation==='check'?new Date().toISOString():null};await writeFile(p,JSON.stringify(next));await writeFile(process.cwd()+'/customer-email-last.json',JSON.stringify(body));try{if(await readFile(process.cwd()+'/customer-email-lost.txt','utf8')==='lost')throw Error('Synthetic lost response');}catch(error){if(error.message==='Synthetic lost response')throw error;}return next;}if(path==='/brand-settings'){await writeFile(process.cwd()+'/brand-saved.json',JSON.stringify(body));return {revision:'brand-saved'};}if(path==='/commerce-settings'){await writeFile(process.cwd()+'/tax-saved.json',JSON.stringify(body));return {};}if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
@@ -261,6 +264,13 @@ try {
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
   const port = probe.address().port;
   await new Promise((ok) => probe.close(ok));
+  await mkdir(resolve(temp, "app/[locale]/gateway-account"), {
+    recursive: true,
+  });
+  await writeFile(
+    resolve(temp, "app/[locale]/gateway-account/page.tsx"),
+    `import {MerchantGatewayAccountCheck} from '../../../components/merchant-gateway-account-check';import {admin} from '../../../lib/medusa-admin';export default async function Page({params}){const {locale}=await params;return <main dir={locale==='ar'?'rtl':'ltr'}><h1>Account access</h1><MerchantGatewayAccountCheck locale={locale} initial={await admin('/payment-gateways/stripe/check')}/></main>}`,
+  );
   await mkdir(resolve(temp, "app/[locale]/settings/email"), {
     recursive: true,
   });
@@ -329,6 +339,56 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
+  for (const [locale, button] of [
+    ["en", "Check saved account"],
+    ["ar", "فحص الحساب المحفوظ"],
+    ["tr", "Kayıtlı hesabı kontrol et"],
+  ]) {
+    await page.goto(`http://127.0.0.1:${port}/${locale}/gateway-account`);
+    await page.locator("[name=password]").fill("synthetic-password");
+    await page.locator("[name=confirm_account_read]").check();
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await expect(page.locator("p[role=status]")).toBeVisible();
+    await expect(page.locator("[name=password]")).toHaveValue("");
+    await expect(page.locator("[name=confirm_account_read]")).not.toBeChecked();
+    const sent = JSON.parse(
+      await readFile(resolve(temp, "gateway-account-command.json"), "utf8"),
+    );
+    assert.equal(sent.environment, "live");
+    assert.equal(sent.confirmation, "check_account_read_only");
+    assert.equal("credentials" in sent, false);
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(
+      (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+        .violations.length,
+      0,
+    );
+  }
+  await writeFile(resolve(temp, "gateway-account-failed.txt"), "fail");
+  await page.goto(`http://127.0.0.1:${port}/en/gateway-account`);
+  await page.locator("[name=password]").fill("synthetic-password");
+  await page.locator("[name=confirm_account_read]").check();
+  await page
+    .getByRole("button", { name: "Check saved account", exact: true })
+    .click();
+  await expect(page.locator("p[role=alert]")).toContainText(
+    "could not be confirmed",
+  );
+  await expect(
+    page.getByRole("button", { name: "Check saved account", exact: true }),
+  ).toBeDisabled();
+  await expect(page.locator("[name=password]")).toHaveValue("");
+  await rm(resolve(temp, "gateway-account-failed.txt"), { force: true });
+  console.log(
+    "PASS live gateway account-read controls EN/AR/TR: exact environment/revision/consent, secret reset, uncertain response lock, mobile and axe; synthetic authenticated upstream, no payment activation.",
+  );
+
   for (const [locale, words] of [
     [
       "en",
