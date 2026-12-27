@@ -73,8 +73,8 @@ sample-specific hexadecimal-digest quirks or algorithm substitutions are silentl
 copied to make a fixture appear accepted.
 
 Phase 2 QR, authority chain allocation, complete fiscal/business-rule validation,
-trusted paid-order/refund integration, merchant onboarding UI, full signed-artifact
-persistence, submission/reconciliation and external acceptance remain unfinished.
+trusted paid-order/refund integration, merchant onboarding UI, authority-ready signed-artifact
+issuance, submission/reconciliation and external acceptance remain unfinished.
 Do not remove these gates merely because local signatures verify.
 
 ## Verification
@@ -113,3 +113,8 @@ Signed UBL/XMLDSig/XAdES structural checks passed for four variants and rejected
 eight malformed controls. Reference-loader tests passed 5/5. Full consolidated
 acceptance was not rerun. No real authority calls, deployment, staging changes or
 merchant credentials were used. These results do not close Milestone 1.
+
+A separate native method now persists signed simulation artifacts with a
+server-assigned UUID and simulation-only counter/hash link. The read-only preview
+methods described above are unchanged. See `SAUDI-SIMULATION-ARTIFACTS.md` for
+idempotency, retirement-safe history and the explicit non-authority series.

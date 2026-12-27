@@ -64,3 +64,9 @@ preview using libxml2 C14N 1.1 and standard XMLDSig/XAdES ECDSA/SHA-256. Local
 signature verification is not Saudi interoperability or legal issuance. No Phase 2
 QR, chain allocation or submission is performed. Every signed result remains
 `submission_ready: false`. See `docs/SAUDI-XML-SIGNATURE.md`.
+
+`reserveSignedSimulationArtifact` now persists exact signed XML with server-assigned
+UUID/counter/previous-hash links in a separate simulation-only series. Identical
+commands return stored XML, including after signing-key retirement; mismatches and
+new-key duplicates are refused. This is not the authority ICV/PIH chain and does
+not stage or submit invoices. See `docs/SAUDI-SIMULATION-ARTIFACTS.md`.

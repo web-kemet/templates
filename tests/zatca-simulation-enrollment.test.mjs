@@ -28,6 +28,7 @@ const migrations = [
   "Migration20261210050028",
   "Migration20261210050030",
   "Migration20261210050031",
+  "Migration20261210050032",
 ].map((n) => req(`./.medusa/server/src/modules/zatca/migrations/${n}.js`)[n]);
 async function migrate(db, Class, direction) {
   const m = new Class();
@@ -53,7 +54,7 @@ const response = (body, status = 201, headers = {}) =>
     headers: { "content-type": "application/json", ...headers },
   });
 test(
-  "simulation enrollment durably dispatches once, binds/encrypts issued credentials, rejects unsafe outcomes and retires secrets",
+  "simulation enrollment and signed artifacts preserve single dispatch, credential retirement and exact chained history",
   { timeout: 90000 },
   async () => {
     await mkdir(resolve(".local"), { recursive: true, mode: 0o700 });
@@ -92,6 +93,8 @@ test(
       };
       db = knex({ client: "pg", connection, pool: { min: 0, max: 8 } });
       for (const Class of migrations) await migrate(db, Class, "up");
+      await migrate(db, migrations[4], "down");
+      await migrate(db, migrations[4], "up");
       await migrate(db, migrations[3], "down");
       await migrate(db, migrations[3], "up");
       async function fresh() {
@@ -336,10 +339,231 @@ test(
         prepareSigned(db, { ...signedCommand, document: wrongBuyer }, ring),
         /differs/,
       );
+      const {
+        reserveSignedSaudiSimulationArtifact: reserveArtifact,
+        readSignedSaudiSimulationArtifact: readArtifact,
+        simulationArtifactGenesis,
+      } = req("./.medusa/server/src/lib/fiscal/saudi-simulation-artifact.js");
+      const bodyOnly = structuredClone(detailed);
+      delete bodyOnly.uuid;
+      delete bodyOnly.invoice_counter;
+      delete bodyOnly.previous_invoice_hash;
+      const artifactCommand = {
+        ...signedCommand,
+        key: randomBytes(16).toString("hex"),
+        document: bodyOnly,
+      };
+      const artifacts = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          reserveArtifact(db, artifactCommand, ring),
+        ),
+      );
+      assert.equal(artifacts.filter((a) => a.created).length, 1);
+      assert.equal(new Set(artifacts.map((a) => a.xml)).size, 1);
+      assert.equal(new Set(artifacts.map((a) => a.uuid)).size, 1);
+      const artifact = artifacts[0];
+      assert.equal(artifact.simulation_counter, 1);
+      assert.equal(artifact.previous_invoice_hash, simulationArtifactGenesis);
+      assert.equal(artifact.binding.artifact_persisted, true);
+      assert.equal(artifact.submission_ready, false);
+      assert.equal(
+        artifact.chain_purpose,
+        "simulation_only_not_authority_chain",
+      );
+      await assert.rejects(
+        reserveArtifact(
+          db,
+          {
+            ...artifactCommand,
+            document: { ...bodyOnly, uuid: "caller-uuid" },
+          },
+          ring,
+        ),
+        /server assigned/,
+      );
+      await assert.rejects(
+        reserveArtifact(
+          db,
+          {
+            ...artifactCommand,
+            document: {
+              ...bodyOnly,
+              lines: [
+                { ...bodyOnly.lines[0], description: "changed description" },
+              ],
+            },
+          },
+          ring,
+        ),
+        /command changed/,
+      );
+      await assert.rejects(
+        reserveArtifact(
+          db,
+          { ...artifactCommand, key: randomBytes(16).toString("hex") },
+          ring,
+        ),
+        /already reserved/,
+      );
+      await assert.rejects(
+        readArtifact(db, "wrong_installation", artifact.id, ring),
+        /Invalid/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_artifact")
+          .where({ id: artifact.id })
+          .update({ xml: "changed" }),
+        /immutable/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_artifact").where({ id: artifact.id }).del(),
+        /immutable/,
+      );
+      await assert.rejects(
+        db.raw("truncate zatca_simulation_artifact"),
+        /immutable/,
+      );
+      await assert.rejects(migrate(db, migrations[4], "down"), /history/);
+      const nextDoc = structuredClone(detailed);
+      nextDoc.id = "NEXT-PREPARATION";
+      const nextReservation = await reserveSandboxFiscalSnapshot(db, {
+        namespace: ring.installation,
+        key: randomBytes(16).toString("hex"),
+        order_id: "order_signedsecond",
+        kind: "invoice",
+        snapshot: saudiUnsignedSnapshot(nextDoc),
+      });
+      nextDoc.id = nextReservation.id;
+      delete nextDoc.uuid;
+      delete nextDoc.invoice_counter;
+      delete nextDoc.previous_invoice_hash;
+      const nextCommand = {
+        ...artifactCommand,
+        key: randomBytes(16).toString("hex"),
+        document_id: nextReservation.id,
+        document: nextDoc,
+      };
+      // Fail after signing but before artifact persistence: no counter/hash-link is consumed.
+      await db.raw(
+        `create function artifact_test_fail() returns trigger language plpgsql as $$ begin raise exception 'synthetic artifact storage failure'; end $$; create trigger artifact_test_fail before insert on zatca_simulation_artifact for each row execute function artifact_test_fail();`,
+      );
+      await assert.rejects(
+        reserveArtifact(db, nextCommand, ring),
+        /synthetic artifact storage failure/,
+      );
+      assert.equal(
+        (await db("zatca_simulation_artifact").count("id as n").first()).n,
+        "1",
+      );
+      await db.raw(
+        "drop trigger artifact_test_fail on zatca_simulation_artifact; drop function artifact_test_fail();",
+      );
+      const nextArtifact = await reserveArtifact(db, nextCommand, ring);
+      assert.equal(nextArtifact.simulation_counter, 2);
+      assert.equal(nextArtifact.previous_invoice_hash, artifact.invoice_hash);
+      const rawArtifact = await db("zatca_simulation_artifact")
+        .where({ id: nextArtifact.id })
+        .first();
+      await assert.rejects(
+        db("zatca_simulation_artifact").insert({
+          ...rawArtifact,
+          id: "zsa_" + randomBytes(16).toString("hex"),
+          command_key: randomBytes(16).toString("hex"),
+          uuid: "99999999-9999-4999-8999-999999999999",
+          simulation_counter: 4,
+          document: JSON.stringify(rawArtifact.document),
+        }),
+        /Sequential simulation-only/,
+      );
+      await assert.rejects(
+        db("zatca_simulation_artifact").insert({
+          ...rawArtifact,
+          id: "zsa_" + randomBytes(16).toString("hex"),
+          command_key: randomBytes(16).toString("hex"),
+          uuid: "99999999-9999-4999-8999-999999999999",
+          simulation_counter: 3,
+          previous_invoice_hash: simulationArtifactGenesis,
+          document: JSON.stringify(rawArtifact.document),
+        }),
+        /Sequential simulation-only/,
+      );
+      const identityConnection = db.client.config.connection;
+      await db.destroy();
+      db = null;
+      await pg.stop();
+      await pg.start();
+      db = knex({
+        client: "pg",
+        connection: identityConnection,
+        pool: { min: 0, max: 8 },
+      });
+      const afterRestart = await reserveArtifact(db, artifactCommand, ring);
+      assert.equal(afterRestart.created, false);
+      assert.equal(afterRestart.xml, artifact.xml);
+      assert.equal(
+        (await readArtifact(db, ring.installation, artifact.id, ring)).xml,
+        artifact.xml,
+      );
       await retire(db, command.installation, command.version, ring);
       await assert.rejects(
         prepareSigned(db, signedCommand, ring),
         /identity unavailable/,
+      );
+      assert.equal(
+        (await reserveArtifact(db, artifactCommand, ring)).xml,
+        artifact.xml,
+      );
+      assert.equal(
+        (
+          await readArtifact(db, ring.installation, artifact.id, {
+            ...ring,
+            keys: new Map(),
+          })
+        ).xml,
+        artifact.xml,
+      );
+      const thirdDoc = structuredClone(nextDoc);
+      thirdDoc.id = "THIRD-PREPARATION";
+      const thirdSnapshot = saudiUnsignedSnapshot({
+        ...thirdDoc,
+        uuid: "88888888-8888-4888-8888-888888888888",
+        invoice_counter: "1",
+        previous_invoice_hash: simulationArtifactGenesis,
+      });
+      const thirdReservation = await reserveSandboxFiscalSnapshot(db, {
+        namespace: ring.installation,
+        key: randomBytes(16).toString("hex"),
+        order_id: "order_signedthird",
+        kind: "invoice",
+        snapshot: thirdSnapshot,
+      });
+      thirdDoc.id = thirdReservation.id;
+      const thirdCommand = {
+        ...artifactCommand,
+        key: randomBytes(16).toString("hex"),
+        document_id: thirdReservation.id,
+        document: thirdDoc,
+      };
+      await assert.rejects(
+        reserveArtifact(db, thirdCommand, ring),
+        /identity unavailable/,
+      );
+      const rotated = await fresh();
+      const rotatedBody = await issuedBody(rotated);
+      await enroll(db, rotated, ring, async () => response(rotatedBody));
+      const thirdArtifact = await reserveArtifact(
+        db,
+        {
+          ...thirdCommand,
+          credential_version: rotated.version,
+          signing_time: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+        },
+        ring,
+      );
+      assert.equal(thirdArtifact.simulation_counter, 3);
+      assert.equal(
+        thirdArtifact.previous_invoice_hash,
+        nextArtifact.invoice_hash,
       );
       const retired = await db("zatca_simulation_enrollment")
         .where({ version: command.version })

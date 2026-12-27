@@ -266,6 +266,24 @@ exports.default = async ({ container }) => {
       /PRIVATE KEY|sealed_private_key/,
     );
     await assert.rejects(
+      fiscal.readSignedSimulationArtifact(
+        identityCommand.installation,
+        "zsa_" + "0".repeat(32),
+      ),
+      /unavailable/,
+    );
+    await assert.rejects(
+      fiscal.reserveSignedSimulationArtifact({
+        namespace: identityCommand.installation,
+        key: randomBytes(16).toString("hex"),
+        document_id: structuredReserved.id,
+        credential_version: savedIdentity.version,
+        document: structuredDoc,
+        signing_time: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      }),
+      /server assigned/,
+    );
+    await assert.rejects(
       fiscal.prepareSignedSimulationDocument({
         namespace: identityCommand.installation,
         document_id: structuredReserved.id,

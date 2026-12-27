@@ -18,6 +18,11 @@ import {
 
 import { prepareSignedSaudiSandboxDocument } from "../../lib/fiscal/saudi-signed-snapshot";
 
+import {
+  reserveSignedSaudiSimulationArtifact,
+  readSignedSaudiSimulationArtifact,
+} from "../../lib/fiscal/saudi-simulation-artifact";
+
 export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   private readonly fiscalRepository: {
     getActiveManager(): { getConnection(): { getKnex(): Knex } };
@@ -92,6 +97,21 @@ export default class ZatcaModuleService extends MedusaService({ Invoice }) {
     return prepareSignedSaudiSandboxDocument(
       this.fiscalRepository.getActiveManager().getConnection().getKnex(),
       command,
+    );
+  }
+  reserveSignedSimulationArtifact(
+    command: Parameters<typeof reserveSignedSaudiSimulationArtifact>[1],
+  ) {
+    return reserveSignedSaudiSimulationArtifact(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      command,
+    );
+  }
+  readSignedSimulationArtifact(namespace: string, id: string) {
+    return readSignedSaudiSimulationArtifact(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      namespace,
+      id,
     );
   }
 }
