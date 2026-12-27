@@ -78,8 +78,8 @@ it; application identity generation writes no plaintext key files.
 
 Simulation OTP/CSID dispatch and encrypted retention are now implemented separately
 with durable no-replay intent; see `ZATCA-SIMULATION-ENROLLMENT.md`. Still required:
-complete merchant-facing onboarding, authority certificate/merchant trust validation, standards-correct
-XML signing/canonicalization, Phase 2 QR, authority chain, trusted paid-order/refund
+complete merchant-facing onboarding, authority certificate/merchant trust validation, Saudi-validated
+signed issuance, Phase 2 QR, authority chain, trusted paid-order/refund
 integration, submission/reconciliation and Saudi business-rule coverage. This
 identity implementation does not close those items or the whole milestone.
 

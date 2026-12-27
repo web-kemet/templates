@@ -89,5 +89,12 @@
     "commit": "ddd7cc49f2fd67a157750dc37e2a2fc1cb68afc1",
     "source": "ph-xsds-xmldsig/src/main/resources/schemas/xmldsig-core-schema.xsd",
     "sha256": "dd603f6137029f46421e680e55d3eadcab357b3f71c5e1ce62b11477553eff86"
+  },
+  {
+    "file": "xades132.xsd",
+    "repository": "phax/ph-xsds",
+    "commit": "ddd7cc49f2fd67a157750dc37e2a2fc1cb68afc1",
+    "source": "ph-xsds-xades132/src/main/resources/schemas/XAdES01903v132-201601.xsd",
+    "sha256": "942936bdf288b6411e6a88737ba187f01fa8489f5a66f70e9e3e83109949ffb9"
   }
 ]

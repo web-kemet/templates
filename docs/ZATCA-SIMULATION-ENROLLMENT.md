@@ -83,8 +83,8 @@ and restart without redispatch. No actual OTP or merchant credential is required
 ## Remaining before Milestone 1 can close
 
 Merchant-facing onboarding/step-up, issuer and merchant binding validation,
-authority acceptance, supported reconciliation/correction, invoice XML signing
-and canonicalization, Phase 2 QR/chain, trusted paid-order/refund wiring and
+authority acceptance, supported reconciliation/correction, authority-validated signed issuance
+orchestration, Phase 2 QR/chain, trusted paid-order/refund wiring and
 complete Saudi business-rule validation are not implemented by enrollment.
 This work must not be described as the whole milestone being finished.
 
@@ -95,3 +95,8 @@ fixture passed with enrollment-status reads and invalid-OTP refusal before any
 network call. Existing five-document UBL XSD checks and five malformed controls
 also passed. Full consolidated acceptance was not rerun. No authority/provider
 request, actual merchant credential, staging change or deployment occurred.
+
+The separate signed-preview helper now implements C14N 1.1/XMLDSig/XAdES
+construction with local signature verification. It does not establish authority
+interoperability or activate these enrolled credentials for submission; see
+`SAUDI-XML-SIGNATURE.md`.

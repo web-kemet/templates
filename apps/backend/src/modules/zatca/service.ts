@@ -16,6 +16,8 @@ import {
   readZatcaSimulationEnrollment,
 } from "../../lib/fiscal/zatca-simulation-enrollment";
 
+import { prepareSignedSaudiSandboxDocument } from "../../lib/fiscal/saudi-signed-snapshot";
+
 export default class ZatcaModuleService extends MedusaService({ Invoice }) {
   private readonly fiscalRepository: {
     getActiveManager(): { getConnection(): { getKnex(): Knex } };
@@ -82,6 +84,14 @@ export default class ZatcaModuleService extends MedusaService({ Invoice }) {
       this.fiscalRepository.getActiveManager().getConnection().getKnex(),
       installation,
       version,
+    );
+  }
+  prepareSignedSimulationDocument(
+    command: Parameters<typeof prepareSignedSaudiSandboxDocument>[1],
+  ) {
+    return prepareSignedSaudiSandboxDocument(
+      this.fiscalRepository.getActiveManager().getConnection().getKnex(),
+      command,
     );
   }
 }

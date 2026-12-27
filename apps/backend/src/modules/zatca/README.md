@@ -21,7 +21,7 @@ Buyer/address text is a preparation snapshot, not a complete Saudi address schem
 Preparation numbers are NOT official invoice numbers, authority ICV values or a
 ZATCA invoice hash chain. The integrity digest is not a signature or certificate.
 
-Still missing: comprehensive Saudi business-rule/tax-category validation, signed fiscal
+Still missing: comprehensive Saudi business-rule/tax-category validation, authority-validated signed fiscal
 XML, Phase 2 QR, sequential authority-chain handling, certificate onboarding,
 accepted reporting/clearance orchestration, reconciliation/corrected submissions, debit notes, order/refund
 wiring and accepted jurisdictional review/ZATCA sandbox evidence. Production fiscal
@@ -58,3 +58,9 @@ signing is implemented by these methods. See `docs/ZATCA-SIMULATION-IDENTITY.md`
 before simulation OTP enrollment. Issued credentials are encrypted, locally
 key-bound and explicitly pending trust validation. Unknown outcomes cannot be
 blindly replayed. See `docs/ZATCA-SIMULATION-ENROLLMENT.md`.
+
+`prepareSignedSimulationDocument` now builds a snapshot/identity-bound signed
+preview using libxml2 C14N 1.1 and standard XMLDSig/XAdES ECDSA/SHA-256. Local
+signature verification is not Saudi interoperability or legal issuance. No Phase 2
+QR, chain allocation or submission is performed. Every signed result remains
+`submission_ready: false`. See `docs/SAUDI-XML-SIGNATURE.md`.

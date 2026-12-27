@@ -265,6 +265,16 @@ exports.default = async ({ container }) => {
       JSON.stringify(savedIdentity),
       /PRIVATE KEY|sealed_private_key/,
     );
+    await assert.rejects(
+      fiscal.prepareSignedSimulationDocument({
+        namespace: identityCommand.installation,
+        document_id: structuredReserved.id,
+        credential_version: savedIdentity.version,
+        document: structuredDoc,
+        signing_time: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      }),
+      /enrollment evidence unavailable/,
+    );
     assert.equal(
       (
         await fiscal.retireSimulationIdentity(

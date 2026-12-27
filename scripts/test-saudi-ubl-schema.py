@@ -55,6 +55,7 @@ def schema():
     for namespace, location in [
         ('urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2', 'ccts-core.xsd'),
         ('http://www.w3.org/2000/09/xmldsig#', 'xmldsig-core.xsd'),
+        ('http://uri.etsi.org/01903/v1.3.2#', 'xades132.xsd'),
         ('urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', 'maindoc/UBL-Invoice-2.1.xsd'),
     ]:
         etree.SubElement(umbrella, f'{{{XS}}}import', namespace=namespace,
@@ -65,12 +66,14 @@ def schema():
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--prepare', action='store_true')
-    resources(args.parse_args().prepare)
+    args.add_argument('--signed', action='store_true', help='Validate four synthetic signed preparations (includes XAdES 1.3.2 schema; not Saudi rules)')
+    options = args.parse_args()
+    resources(options.prepare)
     validator = schema()
-    result = subprocess.run(['node', 'scripts/fixtures/saudi-unsigned-documents.cjs'],
+    result = subprocess.run(['node', 'scripts/fixtures/saudi-signed-documents.cjs' if options.signed else 'scripts/fixtures/saudi-unsigned-documents.cjs'],
                             cwd=ROOT, capture_output=True, check=True, timeout=30)
     documents = json.loads(result.stdout)
-    if len(documents) != 5:
+    if len(documents) != (4 if options.signed else 5):
         raise RuntimeError('Unexpected fixture count')
     for item in documents:
         document = etree.fromstring(item['xml'].encode(), parser())
@@ -95,13 +98,25 @@ def main():
     def wrong_order(doc):
         doc.append(doc.find(f'{{{CBC}}}ID'))
 
-    for mutate in [remove_id, remove_lines, invalid_decimal, missing_currency, wrong_order]:
+    controls = [remove_id, remove_lines, invalid_decimal, missing_currency, wrong_order]
+    if options.signed:
+        def invalid_xades_time(doc):
+            doc.find('.//{http://uri.etsi.org/01903/v1.3.2#}SigningTime').text = 'not-a-time'
+
+        def missing_xades_target(doc):
+            del doc.find('.//{http://uri.etsi.org/01903/v1.3.2#}QualifyingProperties').attrib['Target']
+
+        def invalid_signature_base64(doc):
+            doc.find('.//{http://www.w3.org/2000/09/xmldsig#}SignatureValue').text = 'not base64!'
+
+        controls += [invalid_xades_time, missing_xades_target, invalid_signature_base64]
+    for mutate in controls:
         doc = etree.fromstring(documents[0]['xml'].encode(), parser())
         mutate(doc)
         if validator.validate(doc):
             raise RuntimeError('Invalid structural control was accepted: ' + mutate.__name__)
         print(mutate.__name__ + ': correctly rejected')
-    print('PASS: 5 unsigned documents and 5 negative controls. Not ZATCA acceptance.')
+    print(f'PASS: {len(documents)} documents and {len(controls)} negative controls. Not Saudi business-rule or ZATCA acceptance.')
 
 
 if __name__ == '__main__':

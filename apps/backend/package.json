@@ -24,6 +24,7 @@
     "@peculiar/asn1-x509": "3.3.0",
     "asn1js": "4.0.0",
     "exceljs": "4.4.0",
+    "libxml2-wasm": "0.7.2",
     "lossless-json": "4.3.4",
     "mammoth": "1.13.1",
     "pdfjs-dist": "6.5.438",

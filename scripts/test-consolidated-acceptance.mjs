@@ -66,6 +66,7 @@ const suites = [
       "tests/zatca-simulation-client.test.cjs",
       "tests/zatca-simulation-outbox.test.mjs",
       "tests/saudi-unsigned-document.test.cjs",
+      "tests/saudi-xml-signature.test.cjs",
       "tests/zatca-simulation-identity.test.cjs",
       "tests/zatca-simulation-enrollment.test.mjs",
       "tests/market-tax-guidance.test.cjs",

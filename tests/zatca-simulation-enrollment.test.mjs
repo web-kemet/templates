@@ -23,9 +23,12 @@ const {
   enrollZatcaSimulationIdentity: enroll,
   readZatcaSimulationEnrollment: read,
 } = req("./.medusa/server/src/lib/fiscal/zatca-simulation-enrollment.js");
-const migrations = ["Migration20261210050030", "Migration20261210050031"].map(
-  (n) => req(`./.medusa/server/src/modules/zatca/migrations/${n}.js`)[n],
-);
+const migrations = [
+  "Migration20261210050027",
+  "Migration20261210050028",
+  "Migration20261210050030",
+  "Migration20261210050031",
+].map((n) => req(`./.medusa/server/src/modules/zatca/migrations/${n}.js`)[n]);
 async function migrate(db, Class, direction) {
   const m = new Class();
   await m[direction]();
@@ -89,8 +92,8 @@ test(
       };
       db = knex({ client: "pg", connection, pool: { min: 0, max: 8 } });
       for (const Class of migrations) await migrate(db, Class, "up");
-      await migrate(db, migrations[1], "down");
-      await migrate(db, migrations[1], "up");
+      await migrate(db, migrations[3], "down");
+      await migrate(db, migrations[3], "up");
       async function fresh() {
         const saved = await reserve(
           db,
@@ -272,8 +275,72 @@ test(
         db.raw("truncate zatca_simulation_enrollment"),
         /removed/,
       );
-      await assert.rejects(migrate(db, migrations[1], "down"), /history/);
+      await assert.rejects(migrate(db, migrations[3], "down"), /history/);
+      const { fixture } = createRequire(import.meta.url)(
+        "./helpers/saudi-unsigned-fixture.cjs",
+      );
+      const { saudiUnsignedSnapshot } = req(
+        "./.medusa/server/src/lib/fiscal/saudi-snapshot-preparation.js",
+      );
+      const { reserveSandboxFiscalSnapshot } = req(
+        "./.medusa/server/src/lib/fiscal/sandbox-ledger.js",
+      );
+      const { prepareSignedSaudiSandboxDocument: prepareSigned } = req(
+        "./.medusa/server/src/lib/fiscal/saudi-signed-snapshot.js",
+      );
+      const detailed = fixture();
+      detailed.seller.name = identity.organization;
+      detailed.seller.vat_number = identity.vat_number;
+      const reservation = await reserveSandboxFiscalSnapshot(db, {
+        namespace: ring.installation,
+        key: randomBytes(16).toString("hex"),
+        order_id: "order_signedfixture",
+        kind: "invoice",
+        snapshot: saudiUnsignedSnapshot(detailed),
+      });
+      detailed.id = reservation.id;
+      const signedCommand = {
+        namespace: ring.installation,
+        document_id: reservation.id,
+        credential_version: command.version,
+        document: detailed,
+        signing_time: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      };
+      const signed = await prepareSigned(db, signedCommand, ring);
+      assert.equal(signed.submission_ready, false);
+      assert.equal(signed.binding.snapshot_digest, reservation.digest);
+      assert.equal(signed.binding.credential_version, command.version);
+      assert.equal(signed.binding.artifact_persisted, false);
+      assert.equal(
+        (await db("zatca_invoice").where({ id: reservation.id }).first())
+          .status,
+        "draft",
+      );
+      await assert.rejects(
+        prepareSigned(
+          db,
+          { ...signedCommand, namespace: "wrong_installation" },
+          ring,
+        ),
+        /Invalid/,
+      );
+      const wrongSeller = structuredClone(detailed);
+      wrongSeller.seller.name = "Other seller";
+      await assert.rejects(
+        prepareSigned(db, { ...signedCommand, document: wrongSeller }, ring),
+        /signing identity/,
+      );
+      const wrongBuyer = structuredClone(detailed);
+      wrongBuyer.buyer.name = "Other buyer";
+      await assert.rejects(
+        prepareSigned(db, { ...signedCommand, document: wrongBuyer }, ring),
+        /differs/,
+      );
       await retire(db, command.installation, command.version, ring);
+      await assert.rejects(
+        prepareSigned(db, signedCommand, ring),
+        /identity unavailable/,
+      );
       const retired = await db("zatca_simulation_enrollment")
         .where({ version: command.version })
         .first();
