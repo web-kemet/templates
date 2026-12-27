@@ -34,6 +34,9 @@ try {
     await mkdir(resolve(temp, d), { recursive: true });
   for (const p of [
     "components/merchant-import.tsx",
+    "components/merchant-brand.tsx",
+    "lib/brand-palettes.ts",
+    "lib/brand-actions.ts",
     "components/merchant-catalog-export.tsx",
     "components/merchant-market-tax-setup.tsx",
     "lib/commerce-actions.ts",
@@ -69,7 +72,7 @@ try {
   );
   await writeFile(
     resolve(temp, "lib/medusa-admin.ts"),
-    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/commerce-settings'){await writeFile(process.cwd()+'/tax-saved.json',JSON.stringify(body));return {};}if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
+    `import {readFile,writeFile} from 'node:fs/promises';const statePath=process.cwd()+'/state.txt';export async function fixtureState(){try{return await readFile(statePath,'utf8');}catch{return 'preview';}}export async function defaultCurrency(){return 'usd';}export async function requireMerchant(locale:string){if(!['en','ar','tr'].includes(locale))throw Error('Locale');}export async function admin(path:string,body:any){if(path==='/brand-settings'){await writeFile(process.cwd()+'/brand-saved.json',JSON.stringify(body));return {revision:'brand-saved'};}if(path==='/commerce-settings'){await writeFile(process.cwd()+'/tax-saved.json',JSON.stringify(body));return {};}if(path.startsWith('/merchant-report-jobs')){const p=process.cwd()+'/report-state.txt';if(body){if(body.dataset)await writeFile(process.cwd()+'/report-dataset.txt',body.dataset);await writeFile(p,body.operation==='cancel'?'canceled':'queued');return {job:{id:'rpt_'+'c'.repeat(32)}};}let state='queued',dataset='accounting';try{state=await readFile(p,'utf8');}catch{}try{dataset=await readFile(process.cwd()+'/report-dataset.txt','utf8');}catch{}return {jobs:[{id:'rpt_'+'c'.repeat(32),state,created_at:'2026-12-09T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',snapshot_at:state==='complete'?'2026-12-09T00:01:00Z':null,row_count:state==='complete'?2:null,filters:{dataset,format:'csv',timezone:'Europe/Istanbul',from:'2026-12-01',to:'2026-12-09'}}]};}if(path==='/product-imports'){if(body.content!==Buffer.from('fixture').toString('base64'))throw Error('File');await writeFile(statePath,'preview');return {job:{id:'imp_'+'a'.repeat(32)}};}if(body.operation==='confirm'&&(!body.confirm||body.preview_hash!=='b'.repeat(64)))throw Error('Confirmation');await writeFile(statePath,body.operation==='confirm'?'queued':'canceled');const id=path.split('/').pop();return {job:{id}};}`,
   );
   await writeFile(
     resolve(temp, "app/[locale]/products/import/page.tsx"),
@@ -255,6 +258,34 @@ try {
   await new Promise((ok) => probe.listen(0, "127.0.0.1", ok));
   const port = probe.address().port;
   await new Promise((ok) => probe.close(ok));
+  await mkdir(resolve(temp, "app/[locale]/brand"), { recursive: true });
+  const brandInitial = {
+    name_en: "Merchant identity",
+    name_ar: "هوية التاجر",
+    description_en: "Existing description",
+    description_ar: "وصف المتجر",
+    logo: "/merchant-logo.png",
+    logo_light: "/merchant-light.png",
+    favicon: "/merchant-icon.png",
+    email: "owner@example.test",
+    phone: "",
+    address_en: "",
+    address_ar: "",
+    instagram: "",
+    default_locale: "en",
+    locales: "en,ar",
+    foam: "#FCFDFD",
+    aqua: "#E6F7F5",
+    mint: "#0F7D73",
+    periwinkle: "#664FB2",
+    apricot: "#F3A638",
+    ink: "#123C42",
+    _revision: "brand-initial",
+  };
+  await writeFile(
+    resolve(temp, "app/[locale]/brand/page.tsx"),
+    `import {MerchantBrand} from '../../../components/merchant-brand';export default async function Page({params}){const {locale}=await params;return <main dir={locale==='ar'?'rtl':'ltr'}><h1>Store colors</h1><MerchantBrand locale={locale} initial={${JSON.stringify(brandInitial)}}/></main>}`,
+  );
   child = spawn(
     resolve(root, "apps/dashboard/node_modules/.bin/next"),
     ["dev", "--webpack", "--hostname", "0.0.0.0", "--port", String(port)],
@@ -288,6 +319,70 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
+  for (const [locale, label] of [
+    ["en", "Midnight"],
+    ["ar", "منتصف الليل"],
+    ["tr", "Gece"],
+  ]) {
+    await rm(resolve(temp, "brand-saved.json"), { force: true });
+    await page.goto(`http://127.0.0.1:${port}/${locale}/brand`);
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: label, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('input[name="mint"]')).toHaveValue("#1d4ed8");
+    await expect(page.locator('input[name="logo"]')).toHaveValue(
+      brandInitial.logo,
+    );
+    await expect(page.locator('input[name="name_en"]')).toHaveValue(
+      brandInitial.name_en,
+    );
+    await page.locator('input[name="mint"]').evaluate((element) => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set;
+      setter.call(element, "#123456");
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await expect(
+      page.getByRole("button", { name: label, exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await page.locator('button[type="submit"]').click();
+    await expect
+      .poll(async () => {
+        try {
+          return JSON.parse(
+            await readFile(resolve(temp, "brand-saved.json"), "utf8"),
+          );
+        } catch {
+          return null;
+        }
+      })
+      .toMatchObject({
+        mint: "#1d4ed8",
+        foam: "#ffffff",
+        name_en: brandInitial.name_en,
+        logo: brandInitial.logo,
+        _revision: "brand-initial",
+      });
+    await expect(page.locator('input[name="_revision"]')).toHaveValue(
+      "brand-saved",
+    );
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      ),
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+  console.log(
+    "PASS merchant color presets EN/AR/TR: selection, editable custom colors, real form submission/revision and preserved brand assets. Synthetic authenticated upstream only.",
+  );
+
   page.on("pageerror", (e) =>
     errors.push({ message: e.message, stack: e.stack, url: page.url() }),
   );

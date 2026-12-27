@@ -1521,9 +1521,9 @@ try {
   await page
     .getByRole("button", { name: "Mağaza markasını kaydet", exact: true })
     .click();
-  await expect(page.locator("p[role=status]")).toContainText(
-    "Ayarlar kaydedildi.",
-  );
+  await expect(
+    page.locator("p[role=status]").filter({ hasText: "Ayarlar kaydedildi." }),
+  ).toContainText("Ayarlar kaydedildi.");
   await expect(page.locator("[name=name_en]")).toHaveValue(
     "Unchanged source language",
   );

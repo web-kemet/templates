@@ -47,9 +47,9 @@ export default async function Page({
         "Pazar, para birimi ve vergi",
       ),
       detail: t(
-        "Choose the default market and countries. Review tax rates and inclusive/exclusive pricing with your adviser; no tax decisions are supplied automatically.",
-        "اختر السوق والدول وراجع الضرائب والأسعار مع مستشارك؛ لا تُحدد القرارات الضريبية تلقائياً.",
-        "Varsayılan pazarı ve ülkeleri seçin. Vergi ve dahil/hariç fiyatlandırmayı danışmanınızla inceleyin; otomatik vergi kararı verilmez.",
+        "Choose your country to see suggested tax settings and local invoice requirements. Review applicability and inclusive/exclusive pricing; US sales tax needs state/local setup.",
+        "اختر دولتك لعرض إعدادات الضرائب المقترحة ومتطلبات الفواتير المحلية. راجع انطباق الضريبة والتسعير الشامل أو غير الشامل؛ تتطلب ضريبة المبيعات الأمريكية إعداداً محلياً.",
+        "Önerilen vergi ayarlarını ve yerel fatura gerekliliklerini görmek için ülkenizi seçin. Verginin uygulanabilirliğini ve dahil/hariç fiyatlandırmayı inceleyin; ABD satış vergisi eyalet/yerel kurulum gerektirir.",
       ),
     },
     {

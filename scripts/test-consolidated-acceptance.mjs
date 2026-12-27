@@ -32,7 +32,7 @@ const report = {
     {
       id: "compliance",
       reason:
-        "ZATCA is persistence scaffold only. Fiscal implementation, authority validation and qualified jurisdictional review remain open.",
+        "Saudi simulation enrollment, XML signing and durable artifacts exist. Authority-ready fiscal issuance, merchant onboarding UI, trusted order/refund wiring, authority validation and qualified jurisdictional review remain incomplete.",
     },
     {
       id: "recovery",
@@ -71,6 +71,7 @@ const suites = [
       "tests/zatca-simulation-enrollment.test.mjs",
       "tests/market-tax-guidance.test.cjs",
       "tests/country-tax-setup-ui.test.mjs",
+      "tests/merchant-brand-palettes.test.mjs",
       "tests/bulk-import.test.cjs",
       "tests/merchant-reports.test.cjs",
       "tests/report-ranges.test.cjs",

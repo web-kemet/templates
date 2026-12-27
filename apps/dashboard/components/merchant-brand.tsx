@@ -2,6 +2,13 @@
 import { message } from "@bubbles/locale/merchant-messages";
 import { useActionState, useState } from "react";
 import { saveBrand } from "../lib/brand-actions";
+import {
+  brandPalettes,
+  brandColorKeys,
+  selectedBrandPalette,
+  applyBrandPalette,
+  isBrandColor,
+} from "../lib/brand-palettes";
 const labels: Record<string, [string, string, string]> = {
   name_en: [
     message("en", "m0837"),
@@ -127,6 +134,10 @@ export function MerchantBrand({
   });
   const ar = locale === "ar";
   const [palette, setPalette] = useState(initial);
+  const t = (en: string, ar: string, tr: string) =>
+    locale === "ar" ? ar : locale === "tr" ? tr : en;
+  const selected = selectedBrandPalette(palette);
+
   const pairs = [
     ["ink", "foam"],
     ["ink", "aqua"],
@@ -154,6 +165,127 @@ export function MerchantBrand({
             : message(locale, "m0058")}
         </p>
       )}
+      <fieldset
+        disabled={pending}
+        style={{
+          marginBlock: 24,
+          padding: 16,
+          border: "1px solid #d1d5db",
+          borderRadius: 12,
+        }}
+      >
+        <legend>{t("Store colors", "ألوان المتجر", "Mağaza renkleri")}</legend>
+        <p>
+          {t(
+            "Choose a color preset, then customize any color below. Your name, logo, images and content stay unchanged. Save to apply it to your store.",
+            "اختر مجموعة ألوان، ثم خصّص أي لون أدناه. لن يتغير الاسم أو الشعار أو الصور أو المحتوى. احفظ لتطبيقها على متجرك.",
+            "Bir renk paleti seçin, ardından aşağıdaki renkleri özelleştirin. Adınız, logonuz, görselleriniz ve içeriğiniz değişmez. Mağazanıza uygulamak için kaydedin.",
+          )}
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          {brandPalettes.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={selected === p.id}
+              onClick={() =>
+                setPalette((current) => applyBrandPalette(current, p.id))
+              }
+            >
+              {p.name[locale]}
+              <span
+                aria-hidden="true"
+                style={{ display: "flex", gap: 3, marginTop: 6 }}
+              >
+                {brandColorKeys.map((k) => (
+                  <span
+                    key={k}
+                    style={{
+                      display: "inline-block",
+                      width: 20,
+                      height: 20,
+                      border: "1px solid #999",
+                      borderRadius: 4,
+                      background: p.colors[k],
+                    }}
+                  />
+                ))}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p role="status" aria-live="polite">
+          {t("Selected:", "المحدد:", "Seçilen:")}{" "}
+          {brandPalettes.find((p) => p.id === selected)?.name[locale] ??
+            t("Custom colors", "ألوان مخصصة", "Özel renkler")}
+        </p>
+        <section
+          aria-label={t("Color preview", "معاينة الألوان", "Renk önizlemesi")}
+          style={{
+            background: palette.foam,
+            color: palette.ink,
+            padding: 20,
+            borderRadius: 12,
+            border: `1px solid ${palette.ink}`,
+          }}
+        >
+          <h2 style={{ color: palette.ink }}>
+            {palette[ar ? "name_ar" : "name_en"] ||
+              t("Your store", "متجرك", "Mağazanız")}
+          </h2>
+          <p>
+            {t(
+              "Preview the selected colors before saving.",
+              "عاين الألوان المختارة قبل الحفظ.",
+              "Seçtiğiniz renkleri kaydetmeden önce önizleyin.",
+            )}
+          </p>
+          <div
+            style={{ background: palette.aqua, padding: 16, borderRadius: 8 }}
+          >
+            <p>
+              {t(
+                "Explore your collection",
+                "اكتشف مجموعتك",
+                "Koleksiyonunuzu keşfedin",
+              )}
+            </p>
+            <span
+              style={{
+                display: "inline-block",
+                background: palette.mint,
+                color: palette.foam,
+                padding: "8px 14px",
+                borderRadius: 6,
+              }}
+            >
+              {t("Primary color", "اللون الأساسي", "Ana renk")}
+            </span>{" "}
+            <span
+              style={{
+                display: "inline-block",
+                background: palette.periwinkle,
+                color: palette.foam,
+                padding: "8px 14px",
+                borderRadius: 6,
+              }}
+            >
+              {t("Accent color", "لون التمييز", "Vurgu rengi")}
+            </span>{" "}
+            <span
+              style={{
+                display: "inline-block",
+                background: palette.apricot,
+                color: palette.ink,
+                padding: "8px 14px",
+                borderRadius: 6,
+              }}
+            >
+              {t("Highlight", "إبراز", "Öne çıkarma")}
+            </span>
+          </div>
+        </section>
+      </fieldset>
       <div
         style={{
           display: "grid",
@@ -165,7 +297,11 @@ export function MerchantBrand({
           <label key={key} style={{ display: "grid", gap: 8 }}>
             {label[locale === "tr" ? 2 : ar ? 1 : 0]}
             {key === "default_locale" || key === "locales" ? (
-              <select name={key} defaultValue={state.values[key]}>
+              <select
+                name={key}
+                defaultValue={state.values[key]}
+                disabled={pending}
+              >
                 {(key === "locales" ? ["en", "ar", "en,ar"] : ["en", "ar"]).map(
                   (v) => (
                     <option key={v} value={v}>
@@ -180,6 +316,7 @@ export function MerchantBrand({
               </select>
             ) : (
               <input
+                disabled={pending}
                 name={key}
                 onChange={(event) =>
                   setPalette((previous) => ({
@@ -187,7 +324,9 @@ export function MerchantBrand({
                     [key]: event.target.value,
                   }))
                 }
-                defaultValue={state.values[key]}
+                {...(isBrandColor(key)
+                  ? { value: palette[key] }
+                  : { defaultValue: state.values[key] })}
                 maxLength={key.startsWith("description") ? 1000 : 300}
                 type={
                   [
@@ -215,7 +354,13 @@ export function MerchantBrand({
         {failures.length > 0 && (
           <p>
             {message(locale, "m0059")}
-            {failures.map((p) => p.join(" / ")).join(", ")}
+            {failures
+              .map((p) =>
+                p
+                  .map((key) => labels[key][locale === "tr" ? 2 : ar ? 1 : 0])
+                  .join(" / "),
+              )
+              .join(", ")}
           </p>
         )}
       </div>
