@@ -1,6 +1,5 @@
-// Real Medusa module/registry + official SendGrid adapter. SDK transport is synthetic; no remote mail.
+// Real Medusa module/registry + isolated official SendGrid SDK. SDK transport is synthetic; no remote mail.
 const assert = require("node:assert/strict");
-const { createRequire } = require("node:module");
 const {
   ContainerRegistrationKeys,
   Modules,
@@ -8,22 +7,17 @@ const {
 exports.default = async function ({ container }) {
   assert.equal(new URL(process.env.DATABASE_URL).username, "schema_test");
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-  const sdkRequire = createRequire(
-    require.resolve("@medusajs/notification-sendgrid/package.json"),
-  );
-  const sdk = sdkRequire("@sendgrid/mail"),
-    original = sdk.client;
+  const sdk = require("@sendgrid/mail");
+  const prototype = Object.getPrototypeOf(new sdk.MailService().client);
+  const original = prototype.request;
   let calls = 0;
   try {
-    sdk.setClient({
-      setApiKey() {},
-      async request(request) {
-        calls++;
-        assert.equal(request.url, "/v3/mail/send");
-        assert.equal(request.body.from.email, "sender@example.test");
-        return [{ statusCode: 202, headers: {} }, {}];
-      },
-    });
+    prototype.request = async function (request) {
+      calls++;
+      assert.equal(request.url, "/v3/mail/send");
+      assert.equal(request.body.from.email, "sender@example.test");
+      return [{ statusCode: 202, headers: {} }, {}];
+    };
     const notifications = container.resolve(Modules.NOTIFICATION);
     const data = {
       to: "buyer@example.test",
@@ -62,6 +56,6 @@ exports.default = async function ({ container }) {
       "Medusa provider switch acceptance PASS: Brevo history retained, SendGrid registered through native module, official SDK synthetic acceptance, same-key native replay no extra send; no live email",
     );
   } finally {
-    sdk.setClient(original);
+    prototype.request = original;
   }
 };

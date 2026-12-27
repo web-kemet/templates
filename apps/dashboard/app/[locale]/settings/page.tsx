@@ -22,6 +22,15 @@ export default async function Page({
       <p>
         <a href={`/${locale}/security`}>{message(locale, "m0832")}</a>
       </p>
+      <p>
+        <a href={`/${locale}/settings/email`}>
+          {locale === "ar"
+            ? "بريد العملاء"
+            : locale === "tr"
+              ? "Müşteri e-postası"
+              : "Customer email"}
+        </a>
+      </p>
       <MerchantBrand
         initial={{ ...settings, _revision: revision }}
         locale={locale}

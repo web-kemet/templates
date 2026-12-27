@@ -214,6 +214,93 @@ exports.default = async ({ container }) => {
     console.log(
       `PASS ${brand}: native invites and merchant replacement/deletion closed; existing merchant login unchanged`,
     );
+    Object.assign(process.env, {
+      EMAIL_PROVIDER_SETTINGS_ENABLED: "true",
+      GATEWAY_SETTINGS_OWNER_IDS: merchant.data.user.id,
+      PAYMENT_INSTALLATION_ID: `email-${brand}`,
+      PAYMENT_CREDENTIAL_ACTIVE_KEY_ID: "email-k1",
+      PAYMENT_CREDENTIAL_KEYS: JSON.stringify({
+        "email-k1": randomBytes(32).toString("base64"),
+      }),
+      MERCHANT_DASHBOARD_ORIGIN: "https://dashboard.example.test",
+    });
+    assert.notEqual((await call("/admin/customer-email-settings")).status, 200);
+    const emailSettings = await call("/admin/customer-email-settings", {
+      token: own.token,
+    });
+    assert.equal(emailSettings.status, 200);
+    assert.equal(
+      emailSettings.headers.get("cache-control"),
+      "private, no-store",
+    );
+    if (!verifyOnly) {
+      assert.equal(emailSettings.data.state, "unconfigured");
+      const command = {
+        operation: "save",
+        revision: 0,
+        provider: "brevo",
+        sender: "sender@example.test",
+        api_key: "synthetic-native-email-api-key",
+        password: "wrong-password",
+        confirm: true,
+      };
+      assert.equal(
+        (
+          await call("/admin/customer-email-settings", {
+            token: own.token,
+            body: command,
+          })
+        ).status,
+        409,
+      );
+      assert.equal(
+        Number(
+          (await db("customer_email_connection_event").count("* as n").first())
+            .n,
+        ),
+        0,
+      );
+      await db("merchant_email_limit")
+        .where("id", "like", "email-settings:%")
+        .update({ last_at: new Date(Date.now() - 3000) });
+      const saved = await call("/admin/customer-email-settings", {
+        token: own.token,
+        body: { ...command, password: own.password },
+      });
+      assert.equal(saved.status, 200);
+      assert.equal(saved.data.state, "configured");
+      assert.equal(saved.data.revision, 1);
+      assert.ok(!JSON.stringify(saved.data).includes(command.api_key));
+      assert.ok(
+        !JSON.stringify(await db("customer_email_connection").first()).includes(
+          command.api_key,
+        ),
+      );
+      await db("merchant_email_limit")
+        .where("id", "like", "email-settings:%")
+        .update({ last_at: new Date(Date.now() - 3000) });
+      assert.equal(
+        (
+          await call("/admin/customer-email-settings", {
+            token: own.token,
+            body: {
+              operation: "disable",
+              revision: 1,
+              password: own.password,
+              confirm: true,
+            },
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (await db("customer_email_connection").first()).credential,
+        null,
+      );
+    } else assert.equal(emailSettings.data.state, "disabled");
+    console.log(
+      `PASS ${brand}: real native email-settings HTTP authentication, password step-up, private projection, sealed save and disable; no provider calls`,
+    );
     const current = await call("/admin/brand-settings", { token: own.token });
     assert.equal(current.status, 200);
     if (!verifyOnly) {

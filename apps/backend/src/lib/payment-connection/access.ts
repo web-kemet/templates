@@ -14,8 +14,15 @@ export function connectionOwnerIds(env: NodeJS.ProcessEnv = process.env) {
     throw Error("Owner setup missing");
   return owners;
 }
-export async function connectionOwner(req: AuthenticatedMedusaRequest) {
-  if (process.env.GATEWAY_SETTINGS_DRAFT_ENABLED !== "true")
+export async function connectionOwner(
+  req: AuthenticatedMedusaRequest,
+  purpose: "payment" | "email" = "payment",
+) {
+  if (
+    (purpose === "email"
+      ? process.env.EMAIL_PROVIDER_SETTINGS_ENABLED
+      : process.env.GATEWAY_SETTINGS_DRAFT_ENABLED) !== "true"
+  )
     throw Error("Draft setup disabled");
   vaultConfiguration();
   const owners = connectionOwnerIds();
@@ -62,8 +69,9 @@ export async function confirmConnectionPassword(
   req: AuthenticatedMedusaRequest,
   password: unknown,
   code: unknown = "",
+  purpose: "payment" | "email" = "payment",
 ) {
-  const { auth, user, identity } = await connectionOwner(req);
+  const { auth, user, identity } = await connectionOwner(req, purpose);
   await confirmFreshConnectionStepup(
     auth,
     identity.id,

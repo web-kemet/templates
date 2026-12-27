@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { createHmac } from "node:crypto";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { merchantEmail } from "../email-address";
-import { customerEmailConfiguration } from "./configuration";
+import { runtimeCustomerEmailConfiguration } from "./configuration";
 import { sealMerchantMail } from "../merchant-email/queue";
 export const customerEmailEvent = "customer.account_email_requested";
 export async function customerEmailIdentity(
@@ -43,7 +43,7 @@ export async function customerEmailLimit(
   max = 5,
   cooldown = 60,
 ) {
-  const { bridge } = customerEmailConfiguration(),
+  const { bridge } = await runtimeCustomerEmailConfiguration(scope),
     now = Date.now(),
     window = Math.floor(now / 3600000);
   const id =
@@ -66,13 +66,11 @@ export async function enqueueCustomerMail(
   locale: string,
   expires: number,
 ) {
-  await scope
-    .resolve(Modules.EVENT_BUS)
-    .emit({
-      name: customerEmailEvent,
-      data: sealMerchantMail(
-        { email, kind, token, locale, expires },
-        customerEmailConfiguration(),
-      ),
-    });
+  await scope.resolve(Modules.EVENT_BUS).emit({
+    name: customerEmailEvent,
+    data: sealMerchantMail(
+      { email, kind, token, locale, expires },
+      await runtimeCustomerEmailConfiguration(scope),
+    ),
+  });
 }

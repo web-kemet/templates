@@ -6,7 +6,7 @@ import {
   generateJwtToken,
   Modules,
 } from "@medusajs/framework/utils";
-import { assertCustomerBridge } from "../../../lib/customer-email/configuration";
+import { assertRuntimeCustomerBridge } from "../../../lib/customer-email/configuration";
 import {
   customerEmailIdentity,
   customerEmailLimit,
@@ -18,7 +18,10 @@ import { merchantEmail } from "../../../lib/email-address";
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   try {
-    assertCustomerBridge(req.headers["x-customer-auth-bridge"]);
+    await assertRuntimeCustomerBridge(
+      req.scope,
+      req.headers["x-customer-auth-bridge"],
+    );
   } catch {
     return res.status(503).json({ code: "customer_email_unavailable" });
   }
@@ -114,12 +117,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       });
       if (!updated.success || updated.authIdentity?.id !== identity.id)
         throw Error();
-      await req.scope
-        .resolve(Modules.EVENT_BUS)
-        .emit({
-          name: AuthEvents.CREDENTIALS_UPDATED,
-          data: { auth_identity_id: identity.id, provider: "emailpass" },
-        });
+      await req.scope.resolve(Modules.EVENT_BUS).emit({
+        name: AuthEvents.CREDENTIALS_UPDATED,
+        data: { auth_identity_id: identity.id, provider: "emailpass" },
+      });
       return res.json({ success: true });
     } else if (b.operation === "verify-request") {
       const claims = customerClaims(req);

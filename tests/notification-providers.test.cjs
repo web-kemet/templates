@@ -118,54 +118,86 @@ test("Brevo is a native Medusa provider; invalid channels/overrides never send a
     global.fetch = old;
   }
 });
-test("SendGrid reuses official Medusa adapter/SDK with no HTTP call, sanitized failures and no Brevo fallback", async () => {
-  const sdkRequire = createRequire(
-    backend.resolve("@medusajs/notification-sendgrid/package.json"),
-  );
-  const sdk = sdkRequire("@sendgrid/mail");
-  const original = sdk.client;
-  let calls = 0;
+test("SendGrid uses isolated official SDK clients with bounded sends, sanitized failures and no Brevo fallback", async () => {
+  const sdk = backend("@sendgrid/mail");
+  const probe = new sdk.MailService();
+  const prototype = Object.getPrototypeOf(probe.client);
+  const original = prototype.request;
   const oldFetch = global.fetch;
+  const calls = [];
+  let failing = false;
   try {
     global.fetch = async () => assert.fail("must not fall back to Brevo");
-    sdk.setClient({
-      setApiKey() {},
-      async request(request) {
-        calls++;
-        assert.equal(request.method, "POST");
-        assert.equal(request.url, "/v3/mail/send");
-        assert.equal(request.body.from.email, "sender@example.test");
-        assert.ok(
-          request.body.content.some(
-            (c) => c.type === "text/html" && c.value === message.htmlContent,
-          ),
-        );
-        return [{ statusCode: 202, headers: {} }, {}];
-      },
-    });
-    const provider = new Sendgrid(
-      { logger },
-      { apiKey: "SG.synthetic", from: "sender@example.test" },
-    );
-    assert.ok(provider instanceof AbstractNotificationProviderService);
-    await provider.send(emailNotification("buyer@example.test", message));
-    assert.equal(calls, 1);
-    sdk.setClient({
-      async request() {
+    prototype.request = async function (request) {
+      if (failing)
         throw {
           code: 400,
           response: {
             body: { errors: [{ message: "recipient/credential-sensitive" }] },
           },
         };
-      },
-    });
+      calls.push({ auth: this.auth, body: request.body });
+      assert.equal(request.method, "POST");
+      assert.equal(request.url, "/v3/mail/send");
+      assert.equal(this.defaultRequest.timeout, 10000);
+      assert.ok(
+        request.body.content.some(
+          (c) => c.type === "text/html" && c.value === message.htmlContent,
+        ),
+      );
+      assert.ok(
+        request.body.content.some(
+          (c) => c.type === "text/plain" && c.value === message.textContent,
+        ),
+      );
+      return [{ statusCode: 202, headers: {} }, {}];
+    };
+    const orderProvider = new Sendgrid(
+      { logger },
+      { apiKey: "SG.synthetic-order", from: "sender@example.test" },
+    );
+    const customerProvider = new Sendgrid(
+      { logger },
+      { apiKey: "SG.synthetic-customer", from: "security@example.test" },
+    );
+    assert.ok(orderProvider instanceof AbstractNotificationProviderService);
+    await Promise.all([
+      orderProvider.send(emailNotification("buyer@example.test", message)),
+      customerProvider.send(emailNotification("buyer@example.test", message)),
+    ]);
+    await orderProvider.send(emailNotification("buyer@example.test", message));
+    assert.deepEqual(
+      calls.map((c) => c.auth),
+      [
+        "Bearer SG.synthetic-order",
+        "Bearer SG.synthetic-customer",
+        "Bearer SG.synthetic-order",
+      ],
+    );
+    assert.deepEqual(
+      calls.map((c) => c.body.from.email),
+      ["sender@example.test", "security@example.test", "sender@example.test"],
+    );
+    for (const patch of [
+      { channel: "sms" },
+      { from: "override@example.test" },
+      { provider_data: { cc: "other@example.test" } },
+    ])
+      await assert.rejects(
+        orderProvider.send({
+          ...emailNotification("buyer@example.test", message),
+          ...patch,
+        }),
+        (e) => e.message === "Email delivery unavailable",
+      );
+    assert.equal(calls.length, 3);
+    failing = true;
     await assert.rejects(
-      provider.send(emailNotification("buyer@example.test", message)),
+      orderProvider.send(emailNotification("buyer@example.test", message)),
       (e) => e.message === "Email delivery unavailable",
     );
   } finally {
-    sdk.setClient(original);
+    prototype.request = original;
     global.fetch = oldFetch;
   }
 });
@@ -234,11 +266,9 @@ test("confidential recovery uses selected Medusa provider without persisting a n
     "MERCHANT_EMAIL_FROM",
   ];
   const old = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
-  const sdkRequire = createRequire(
-    backend.resolve("@medusajs/notification-sendgrid/package.json"),
-  );
-  const sdk = sdkRequire("@sendgrid/mail"),
-    client = sdk.client;
+  const sdk = backend("@sendgrid/mail");
+  const prototype = Object.getPrototypeOf(new sdk.MailService().client);
+  const original = prototype.request;
   let calls = 0;
   try {
     Object.assign(process.env, {
@@ -246,21 +276,18 @@ test("confidential recovery uses selected Medusa provider without persisting a n
       SENDGRID_API_KEY: "SG.synthetic",
       MERCHANT_EMAIL_FROM: "sender@example.test",
     });
-    sdk.setClient({
-      setApiKey() {},
-      async request(request) {
-        calls++;
-        assert.ok(JSON.stringify(request.body).includes("private-token"));
-        return [{ statusCode: 202, headers: {} }, {}];
-      },
-    });
+    prototype.request = async function (request) {
+      calls++;
+      assert.ok(JSON.stringify(request.body).includes("private-token"));
+      return [{ statusCode: 202, headers: {} }, {}];
+    };
     await sendConfidentialNotification("buyer@example.test", {
       ...message,
       htmlContent: "<p>private-token</p>",
     });
     assert.equal(calls, 1);
   } finally {
-    sdk.setClient(client);
+    prototype.request = original;
     for (const [k, v] of Object.entries(old)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;

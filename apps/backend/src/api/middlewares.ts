@@ -55,6 +55,7 @@ export default defineMiddlewares({
     { matcher: "/store/orders/:id", method: "GET", middlewares: [closedRawOrder] },
     { matcher: "/store/orders/:id/transfer/*", method: "POST", middlewares: [closedRawOrder] },
     {matcher:"/integrations/merchant-agent",method:"POST",bodyParser:{sizeLimit:"64kb"}},
+    {matcher:"/admin/customer-email-settings",method:"POST",bodyParser:{sizeLimit:"4kb"}},
     {matcher:"/admin/agent-connections",method:"POST",bodyParser:{sizeLimit:"4kb"}},
     {
       matcher: "/admin/moyasar-webhook-onboarding",

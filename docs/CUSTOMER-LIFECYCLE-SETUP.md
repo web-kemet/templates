@@ -1,3 +1,7 @@
+> For merchant-managed customer verification and password-reset delivery, use
+> [CUSTOMER-EMAIL-SELF-SERVICE.md](CUSTOMER-EMAIL-SELF-SERVICE.md). The legacy environment
+> delivery configuration remains supported; order/lifecycle notices are unchanged.
+
 # Customer lifecycle and shared Brevo setup
 
 Status (2026-12-09): implemented and locally exercised, **not deployed/provider-accepted**.

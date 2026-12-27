@@ -1,3 +1,7 @@
+> Customer-only verification/password-reset email now has a merchant self-service
+> connection at Settings → Customer email. See [CUSTOMER-EMAIL-SELF-SERVICE.md](CUSTOMER-EMAIL-SELF-SERVICE.md).
+> The deployment-selected configuration below still applies to merchant and order/lifecycle mail.
+
 # Merchant email provider options
 
 > **Current notification-slice closeout:** local implementation and synthetic acceptance cover merchant recovery/verification, admission and native-card payment receipts, the existing guarded manual-shipment action, and confirmed full-refund/cancellation notices. See [coverage, exclusions and deferred deployment acceptance](NOTIFICATIONS-CLOSEOUT.md). Default off; no real delivery/deployment acceptance. Whole-project delivery status: [current checklist](CURRENT-CHECKLIST.md). This supersedes older notification checkpoint statements below.
@@ -10,7 +14,7 @@
 | Option | Implementation | Current boundary |
 | --- | --- | --- |
 | Brevo (default) | Small `AbstractNotificationProviderService` adapter around the existing fixed-origin transactional HTTPS transport | HTML + plain text; 10-second HTTP timeout; HTTP 201 means API acceptance only |
-| SendGrid | Thin input-validation/error-redaction subclass of official `@medusajs/notification-sendgrid` **2.23.2**, reusing its SDK | The pinned official adapter sends subject + HTML for inline content and does not forward the generated plain-text alternative. SDK transport/timeouts follow the official adapter; real delivery/quota/timeout acceptance remains open |
+| SendGrid | Native Medusa provider using isolated official `@sendgrid/mail` **8.1.6** clients | Sends subject + plain text + HTML with a ten-second timeout. Isolated clients prevent customer-account changes from overwriting merchant/order credentials in a process-global SDK singleton. Real delivery/quota/timeout acceptance remains open |
 | SES, Postmark, Resend, Mailgun, SMTP | Future options through the same interface | Not installed, implemented, selectable or verified in this checkpoint. Add a compatible supported Medusa adapter only when required |
 
 No provider-selection/credential dashboard or multi-provider failover is added. Merchant chooses during installation; installer sets backend secrets/configuration. Orders shows supported options, the currently configured provider when enabled, and provider-neutral delivery status. Selecting a provider does not activate unfinished payment/order features.
@@ -46,7 +50,7 @@ Restart the backend/worker after changing provider, sender or credentials; this 
 
 `pnpm test:order-email` rebuilds the backend and runs merchant-email, order-dispatch and provider fixtures. Coverage includes configuration selection, inactive credentials, both provider classes, official SendGrid SDK stubs, sanitized errors/no fallback, public native-service delegation, rejection of non-success/wrong-provider outcomes, and confidential direct-provider delivery. Existing PostgreSQL/loopback HTTP deduplication/lost-response tests remain in the suite.
 
-`pnpm test:checkout-native-schema` uses fresh actual Medusa tables/container/registry with synthetic delivery only: a guarded paid admission dispatches through the native Brevo provider, then a separate module startup selects SendGrid, retains Brevo history, sends through the official adapter with an SDK stub and checks same-key native replay without another send. Do not run backend builds concurrently: fixtures load the compiled backend throughout.
+`pnpm test:checkout-native-schema` uses fresh actual Medusa tables/container/registry with synthetic delivery only: a guarded paid admission dispatches through the native Brevo provider, then a separate module startup selects SendGrid, retains Brevo history, sends through the isolated official SDK with a transport stub and checks same-key native replay without another send. Do not run backend builds concurrently: fixtures load the compiled backend throughout.
 
 Still required: live provider accounts/sender/domain approval, account-side tracking review, real AR/EN inbox rendering and spam/bounce/quota behavior, native HTTP/status/browser acceptance, upgrade/backup/restore and provider-switch operational acceptance. Keep existing MX/SPF/DMARC/inbound routing intact; use only actual provider-issued verification records. No DNS changes or secrets in chat.
 

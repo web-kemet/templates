@@ -60,6 +60,7 @@ const suites = [
       "tests/merchant-cookie-policy.test.mjs",
       "tests/merchant-login-flow.test.cjs",
       "tests/email-monitoring.test.mjs",
+      "tests/customer-email-settings.test.mjs",
       "tests/source-release.test.mjs",
       "tests/private-http.test.mjs",
       "tests/fiscal-sandbox.test.mjs",

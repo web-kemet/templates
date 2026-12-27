@@ -1,11 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 export type CredentialField =
+  | "email_api_key"
   | "api_key"
   | "ipn_secret"
   | "invoice_binding_secret"
   | "merchant_secret";
 export type VaultContext = {
   installation: string;
+  emailProvider?: "brevo" | "sendgrid";
+  emailFrom?: string;
   version: string;
   field: CredentialField;
   invoiceSessionId?: string;
@@ -80,10 +83,17 @@ function aad(context: VaultContext) {
     !/^gcv_[a-f0-9]{32}$/.test(context.version) ||
     ![
       "api_key",
+      "email_api_key",
       "ipn_secret",
       "invoice_binding_secret",
       "merchant_secret",
     ].includes(context.field) ||
+    (context.field === "email_api_key" &&
+      (!["brevo", "sendgrid"].includes(context.emailProvider || "") ||
+        typeof context.emailFrom !== "string" ||
+        !context.emailFrom ||
+        context.emailFrom.length > 254 ||
+        /[\r\n]/.test(context.emailFrom))) ||
     (context.field === "invoice_binding_secret" &&
       !/^payses_[A-Za-z0-9]+$/.test(context.invoiceSessionId || "")) ||
     (context.field === "merchant_secret" &&
@@ -101,10 +111,17 @@ function aad(context: VaultContext) {
   return Buffer.from(
     JSON.stringify([
       1,
-      context.field === "merchant_secret" ? context.gateway : "nowpayments",
+      context.field === "email_api_key"
+        ? "customer-email"
+        : context.field === "merchant_secret"
+          ? context.gateway
+          : "nowpayments",
       context.installation,
       context.version,
       context.field,
+      ...(context.field === "email_api_key"
+        ? [context.emailProvider, context.emailFrom]
+        : []),
       ...(context.field === "invoice_binding_secret"
         ? [context.invoiceSessionId]
         : []),

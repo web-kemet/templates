@@ -75,9 +75,10 @@ export async function sendConfidentialNotification(
   to: string,
   message: RenderedEmail,
   scope?: MedusaContainer,
+  delivery?: ReturnType<typeof emailProviderConfiguration>,
 ) {
   await assertRecipientAllowed(scope, to);
-  const config = emailProviderConfiguration();
+  const config = delivery ?? emailProviderConfiguration();
   const options = { apiKey: config.key, from: config.from };
   const logger = {
     info() {},
