@@ -269,7 +269,7 @@ module.exports = async function ({ container }) {
           has_account: true,
         });
       // The pinned merchant wrapper is resolved by the actual native payment module, not a fake provider.
-      async function paid(shipped = false) {
+      async function paid(shipped = false, vat = false) {
         const cart = await carts.createCarts({
           region_id: region.id,
           sales_channel_id: channel.id,
@@ -292,9 +292,22 @@ module.exports = async function ({ container }) {
           product_id: product.id,
           quantity: 2,
           unit_price: 11,
-          is_tax_inclusive: false,
+          is_tax_inclusive: vat,
           requires_shipping: false,
         });
+        if (vat) {
+          const row = await carts.retrieveCart(cart.id, {
+            relations: ["items"],
+          });
+          await carts.setLineItemTaxLines(cart.id, [
+            {
+              item_id: row.items[0].id,
+              rate: 15,
+              code: "SYNTHETIC-SA-15",
+              name: "Saudi VAT",
+            },
+          ]);
+        }
         await createPaymentCollectionForCartWorkflow(container).run({
           input: { cart_id: cart.id },
         });
@@ -442,6 +455,18 @@ module.exports = async function ({ container }) {
           session,
           customer_id: customer.id,
         };
+      }
+      const vatSource = gateway === "moyasar" ? await paid(false, true) : null;
+      if (vatSource) {
+        process.env.PAYMENT_REFUND_REQUEST_IP = "192.0.2.73";
+        const result = await admitOrderRefund(
+          container,
+          "user_synthetic",
+          vatSource.order.id,
+          await command(vatSource, "cancel", "f"),
+        );
+        assert.equal(result.state, "canceled", JSON.stringify(result));
+        process.env.PAYMENT_REFUND_REQUEST_IP = "192.0.2.72";
       }
       const canceled = await paid(),
         shipped = await paid("selected"),
@@ -775,6 +800,93 @@ module.exports = async function ({ container }) {
           1,
           "browser refund POST exactly once",
         );
+      if (gateway === "moyasar") {
+        const fiscal = lib("fiscal/native-order-documents");
+        const config = {
+          SAUDI_ORDER_DOCUMENTS_ENABLED: "true",
+          PAYMENT_INSTALLATION_ID: process.env.PAYMENT_INSTALLATION_ID,
+          SAUDI_ORDER_DOCUMENTS_ENVIRONMENT: "test",
+          SAUDI_ORDER_DOCUMENTS_START_AT: "2020-01-01T00:00:00.000Z",
+        };
+        const events = await db("saudi_native_fiscal_event").where({
+          installation_id: config.PAYMENT_INSTALLATION_ID,
+        });
+        assert.ok(
+          events.some((e) => e.kind === "invoice"),
+          "committed native captures create fiscal intake",
+        );
+        assert.ok(
+          events.some((e) => e.kind === "credit_note"),
+          "accounted native refunds create credit intake",
+        );
+        for (let n = 0; n < 100; n++) {
+          const result = await fiscal.connectNextSaudiOrderDocument(
+            container,
+            config,
+          );
+          if (result.state === "idle") break;
+          assert.ok(n < 99);
+        }
+        const view = await fiscal.readSaudiOrderDocuments(container, config);
+        assert.equal(view.production_issuance_available, false);
+        assert.ok(view.documents.length > 0);
+        const connected = view.documents.filter(
+          (d) => d.order_id === vatSource.order.id,
+        );
+        assert.equal(connected.length, 2, JSON.stringify(view));
+        assert.ok(
+          connected.every((d) => d.state === "test_source_connected"),
+          JSON.stringify(connected),
+        );
+        const invoice = connected.find((d) => d.kind === "invoice"),
+          credit = connected.find((d) => d.kind === "credit_note");
+        assert.equal(credit.original_id, invoice.id);
+        assert.equal(invoice.gross_minor, "2200");
+        assert.equal(credit.gross_minor, invoice.gross_minor);
+        assert.equal(credit.tax_minor, invoice.tax_minor);
+        assert.equal(credit.net_minor, invoice.net_minor);
+        assert.ok(
+          view.documents
+            .filter((d) => d.order_id !== vatSource.order.id)
+            .every((d) => d.state === "review_required"),
+          "zero-tax fixture is not silently promoted to a Saudi VAT invoice",
+        );
+        assert.equal(
+          (await fiscal.connectNextSaudiOrderDocument(container, config)).state,
+          "idle",
+        );
+        await assert.rejects(
+          db("saudi_native_fiscal_event")
+            .where({ id: events[0].id })
+            .update({ source: { schema: 999 } }),
+          /immutable/,
+        );
+        await assert.rejects(
+          db("saudi_native_fiscal_event").insert({
+            id: "fake",
+            order_id: events[0].order_id,
+            kind: "invoice",
+            reference_id: "fake",
+            source: {},
+          }),
+          /Native accounting/,
+        );
+        const { Migration20261230010100 } = require(
+          base +
+            "/modules/payment-ledger/migrations/Migration20261230010100.js",
+        );
+        const migration = new Migration20261230010100();
+        await migration.down();
+        await assert.rejects(
+          db.transaction(async (trx) => {
+            for (const q of migration.getQueries()) await trx.raw(q);
+          }),
+          /history prevents downgrade/,
+        );
+        console.log(
+          "Saudi fiscal native capture/refund intake, explicit review, idempotence, immutable history and downgrade guard PASS",
+        );
+      }
       assert.ok(readCalls > 0);
       assert.ok(creates >= 3);
       console.log(

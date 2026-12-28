@@ -785,6 +785,59 @@ async function read(path: string, body?: any): Promise<any> {
       })),
     };
   }
+  if (p === "/saudi-order-documents") {
+    const mode = (await cookies()).get("fixture-fiscal-documents")?.value;
+    if (mode === "unavailable") throw new AdminError(503);
+    return {
+      enabled: mode !== "disabled",
+      environment: "test",
+      production_issuance_available: false,
+      documents:
+        mode === "disabled"
+          ? []
+          : [
+              {
+                id: "sod_invoice",
+                order_id: "order_fiscal",
+                kind: "invoice",
+                original_id: null,
+                state: "test_source_connected",
+                reason: "connected_not_issued",
+                created_at: "2026-12-01T00:00:00.000Z",
+                gross_minor: "2200",
+                net_minor: "1913",
+                tax_minor: "287",
+                currency: "sar",
+              },
+              {
+                id: "sod_credit",
+                order_id: "order_fiscal",
+                kind: "credit_note",
+                original_id: "sod_invoice",
+                state: "test_source_connected",
+                reason: "connected_not_issued",
+                created_at: "2026-12-02T00:00:00.000Z",
+                gross_minor: "2200",
+                net_minor: "1913",
+                tax_minor: "287",
+                currency: "sar",
+              },
+              {
+                id: "sod_review",
+                order_id: "order_review",
+                kind: "invoice",
+                original_id: null,
+                state: "review_required",
+                reason: "unsupported_vat_category",
+                created_at: "2026-12-01T00:00:00.000Z",
+                gross_minor: null,
+                net_minor: null,
+                tax_minor: null,
+                currency: "sar",
+              },
+            ],
+    };
+  }
   if (p === "/saudi-fiscal-onboarding") {
     const statePath = process.cwd() + "/fiscal-setup.json";
     let setup = {

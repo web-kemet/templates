@@ -454,6 +454,7 @@ try {
     ["blog/post_fixture", "Makaleyi düzenle"],
     ["orders", "Ödenmiş sipariş işlemleri"],
     ["orders/lifecycle", "Teslimat onayı"],
+    ["orders/invoices", "Suudi Arabistan sipariş belgeleri"],
     ["orders/shipments", "Seçili ürün gönderileri"],
     ["orders/reviews", "Sipariş inceleme kararları"],
     ["orders/returns", "Fiziksel iadeler"],
@@ -1255,6 +1256,39 @@ try {
     await expect(page.locator("h1")).toContainText(
       locale === "ar" ? "المجموعات والتصنيفات" : "Collections & categories",
     );
+  }
+  // Saudi document intake is explicitly not a legal invoice, in every merchant language.
+  for (const locale of ["en", "ar", "tr"]) {
+    const title =
+      locale === "ar"
+        ? "مستندات الطلبات السعودية"
+        : locale === "tr"
+          ? "Suudi Arabistan sipariş belgeleri"
+          : "Saudi order documents";
+    await page.goto(`${origin}/${locale}/orders`);
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await expect(page.locator("h1")).toHaveText(title);
+    await expect(page.locator("main")).toContainText("22.00 SAR");
+    await expect(page.locator("main")).toContainText("sod_invoice");
+    assert.equal(await page.locator("main section").count(), 3);
+    const legalWarning =
+      locale === "ar"
+        ? "إصدار الفواتير الفعلية غير متاح"
+        : locale === "tr"
+          ? "Gerçek fatura düzenleme kullanılamıyor"
+          : "Production invoice issuance is not available";
+    await expect(page.locator("main").getByRole("alert")).toContainText(legalWarning);
+    await context.addCookies([
+      { name: "fixture-fiscal-documents", value: "disabled", url: origin },
+    ]);
+    await page.reload();
+    await expect(page.locator("main section")).toHaveCount(0);
+    await context.addCookies([
+      { name: "fixture-fiscal-documents", value: "unavailable", url: origin },
+    ]);
+    await page.reload();
+    await expect(page.locator("main").getByRole("alert")).toBeVisible();
+    await context.clearCookies({ name: "fixture-fiscal-documents" });
   }
   // Order recovery: actual routes/actions, synthetic transport including writes whose response is lost.
   for (const locale of ["en", "ar", "tr"]) {

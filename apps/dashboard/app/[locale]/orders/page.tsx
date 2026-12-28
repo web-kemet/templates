@@ -95,6 +95,13 @@ export default async function Page({
         <a href={`/${locale}/orders/returns`}>
           {message(locale, "returnTitle")}
         </a>
+        <a href={`/${locale}/orders/invoices`}>
+          {locale === "ar"
+            ? "مستندات الطلبات السعودية"
+            : locale === "tr"
+              ? "Suudi Arabistan sipariş belgeleri"
+              : "Saudi order documents"}
+        </a>
         <OrderRefundControls locale={locale} />
         <OrderEmailStatus locale={locale} />
         <EmailDeliveryMonitor locale={locale} />
