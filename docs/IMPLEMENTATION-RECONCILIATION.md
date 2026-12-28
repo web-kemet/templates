@@ -94,6 +94,15 @@ This closes the absent **simulation merchant workflow**, not production onboardi
 or paid-order/refund issuance. Simulation certificates remain pending validation;
 legal issuance, authority production acceptance and target rollout stay open.
 
+### Merchant test-payment credential lifecycle — connected controls
+
+The existing test-checkout path now has explicit checked credential rotation,
+saved-versus-selected revision visibility, pause/resume controls, a shared-stepup
+cooldown and locked unknown-result recovery. All existing sessions retain their
+original immutable account pins for callback/refund recovery. This is merchant
+functionality on the supported test path, not production/live admission. See
+[PAYMENT-CREDENTIAL-LIFECYCLE.md](PAYMENT-CREDENTIAL-LIFECYCLE.md).
+
 ### P3 — notification delivery-event monitoring — now implemented locally
 
 The follow-up source slice implements authenticated bounded Brevo event intake,

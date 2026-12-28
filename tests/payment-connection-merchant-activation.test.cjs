@@ -21,6 +21,23 @@ test("selection commands require strict owner stepup fields and explicit sandbox
     mfa_code: "",
   };
   assert.equal(merchantSelectionCommand(valid).operation, "enable");
+  assert.equal(
+    merchantSelectionCommand({
+      ...valid,
+      operation: "rotate",
+      confirmation: "rotate_test_checkout_credentials",
+    }).operation,
+    "rotate",
+  );
+  for (const confirmation of [
+    "enable_test_checkout",
+    "rotate_live_checkout_credentials",
+    "yes",
+  ])
+    assert.throws(() =>
+      merchantSelectionCommand({ ...valid, operation: "rotate", confirmation }),
+    );
+
   for (const patch of [
     { gateway: "nowpayments" },
     { gateway: "__proto__" },

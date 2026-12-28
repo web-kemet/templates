@@ -265,6 +265,7 @@ test("merchant sandbox controls are separate, localized and require explicit ste
     assert.match(html, /value="verify"/);
     assert.match(html, /value="enable"/);
     assert.match(html, /value="disable"/);
+    assert.match(html, /value="rotate"/);
     assert.doesNotMatch(html, /sk_test|whsec_/);
     if (locale === "en") {
       assert.match(html, /Live conventional checkout remains blocked/);
@@ -281,7 +282,17 @@ test("merchant enable action rejects missing confirmation and sends exact revisi
         requireMerchant: async () => {},
         admin: async (path, body) => {
           call = { path, body };
-          return { revision: 3, state: "enabled" };
+          return {
+            revision: 3,
+            state: "enabled",
+            gateway: "stripe",
+            environment: "test",
+            mode: "test",
+            scope: "merchant_checkout",
+            selected_draft_revision: 1,
+            saved_credentials_in_use: true,
+            rotation_available: false,
+          };
         },
       },
       "next/cache": { revalidatePath: () => {} },
@@ -387,4 +398,84 @@ test("crypto activation server action rejects unconfirmed changes and pins revis
   assert.equal(call.path, "/nowpayments-activation");
   assert.equal(call.body.confirmation, "isolated_staging_external_crypto");
   assert.equal(call.body.revision, 1);
+});
+
+test("explicit rotation actions bind the revision, reject live projections and lock uncertain outcomes until status reload", async () => {
+  let calls = 0,
+    last;
+  let reply = {
+    revision: 3,
+    state: "enabled",
+    gateway: "stripe",
+    environment: "test",
+    mode: "test",
+    scope: "merchant_checkout",
+    selected_draft_revision: 4,
+    saved_credentials_in_use: true,
+    rotation_available: false,
+  };
+  const { merchantSelectionAction } = load(
+    "apps/dashboard/lib/merchant-selection-actions.ts",
+    {
+      "./medusa-admin": {
+        requireMerchant: async () => {},
+        admin: async (path, body) => {
+          calls++;
+          last = { path, body };
+          return reply;
+        },
+      },
+      "next/cache": { revalidatePath: () => {} },
+    },
+  );
+  const form = new FormData();
+  for (const [k, v] of Object.entries({
+    locale: "tr",
+    gateway: "stripe",
+    draft_revision: "4",
+    revision: "2",
+    operation: "rotate",
+    password: "synthetic-password",
+    mfa_code: "",
+    confirm_checkout: "yes",
+  }))
+    form.set(k, v);
+  const initial = {
+    revision: 2,
+    attempt: 0,
+    selectedGateway: "stripe",
+    checkoutState: "enabled",
+    activeDraftRevision: 1,
+    currentSaved: false,
+    rotationAvailable: true,
+    verificationFresh: true,
+  };
+  const result = await merchantSelectionAction(initial, form);
+  assert.equal(result.notice, "rotated");
+  assert.equal(result.activeDraftRevision, 4);
+  assert.equal(result.currentSaved, true);
+  assert.equal(last.body.confirmation, "rotate_test_checkout_credentials");
+  assert.equal(last.body.revision, 2);
+  assert.equal(last.body.draft_revision, 4);
+  assert.ok(!("environment" in last.body));
+  assert.ok(!JSON.stringify(result).includes("synthetic-password"));
+  reply = { ...reply, environment: "live", mode: "live" };
+  const failed = await merchantSelectionAction(initial, form);
+  assert.equal(failed.notice, "error");
+  assert.equal(failed.revision, 2);
+  const before = calls;
+  await merchantSelectionAction(failed, form);
+  assert.equal(
+    calls,
+    before,
+    "Unknown write cannot be repeated without reloading status",
+  );
+  form.set("revision", "3");
+  const stale = await merchantSelectionAction(initial, form);
+  assert.equal(stale.notice, "error");
+  assert.equal(
+    calls,
+    before,
+    "Tampered/stale form revision must not reach the backend",
+  );
 });

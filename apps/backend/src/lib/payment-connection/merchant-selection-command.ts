@@ -6,7 +6,7 @@ export function merchantSelectionCommand(raw: unknown) {
     keys =
       b.operation === "verify"
         ? [...common, "gateway", "draft_revision"]
-        : b.operation === "enable"
+        : b.operation === "enable" || b.operation === "rotate"
           ? [...common, "gateway", "draft_revision", "revision", "confirmation"]
           : b.operation === "disable"
             ? [...common, "revision", "confirmation"]
@@ -37,11 +37,13 @@ export function merchantSelectionCommand(raw: unknown) {
       b.confirmation !==
         (b.operation === "enable"
           ? "enable_test_checkout"
-          : "disable_new_checkouts"))
+          : b.operation === "rotate"
+            ? "rotate_test_checkout_credentials"
+            : "disable_new_checkouts"))
   )
     throw Error("Explicit checkout confirmation/revision required");
   return {
-    operation: b.operation as "verify" | "enable" | "disable",
+    operation: b.operation as "verify" | "enable" | "rotate" | "disable",
     gateway: b.gateway as "stripe" | "iyzico" | "moyasar",
     draft_revision: b.draft_revision as number,
     revision: b.revision as number,

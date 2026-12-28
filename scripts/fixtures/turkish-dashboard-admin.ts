@@ -712,6 +712,79 @@ async function read(path: string, body?: any): Promise<any> {
   if (p === "/merchant-taxonomy") return taxonomyFixture(body);
   if (p === "/merchant-taxonomy/product/prod_fixture")
     return taxonomyFixture(undefined, "prod_fixture");
+  if (
+    p === "/merchant-payment-selection" ||
+    /^\/payment-gateways\/(stripe|moyasar|iyzico)$/.test(p)
+  ) {
+    const statePath = process.cwd() + "/payment-lifecycle.json";
+    let pay = {
+      revision: 1,
+      state: "enabled",
+      gateway: "stripe",
+      environment: "test",
+      mode: "test",
+      scope: "merchant_checkout",
+      selected_draft_revision: 1,
+      saved_credentials_in_use: false,
+      rotation_available: true,
+      draft_revision: 2,
+      verification_fresh: false,
+      stepup_retry_after_seconds: 0,
+    } as any;
+    try {
+      pay = JSON.parse(await readFile(statePath, "utf8"));
+    } catch {}
+    const scenario = (await cookies()).get("fixture-payment-mode")?.value;
+    if (scenario === "unavailable" && p === "/merchant-payment-selection")
+      throw new AdminError(503);
+    if (p !== "/merchant-payment-selection")
+      return {
+        gateway: p.split("/").pop(),
+        environment: u.searchParams.get("environment") || "test",
+        revision: pay.draft_revision,
+        state: "configured",
+        draft_only: true,
+        activation_allowed: false,
+      };
+    if (body) {
+      if (body.password !== "synthetic-password") throw new AdminError(403);
+      await writeFile(
+        process.cwd() + "/payment-lifecycle-command.json",
+        JSON.stringify(body),
+      );
+      if (body.operation === "verify") {
+        pay.verification_fresh = true;
+        await writeFile(statePath, JSON.stringify(pay));
+        return {
+          gateway: body.gateway,
+          environment: "test",
+          result: "read_confirmed",
+          scope: "account_read_only",
+        };
+      }
+      if (body.revision !== pay.revision) throw new AdminError(409);
+      pay.revision++;
+      pay.state = body.operation === "disable" ? "disabled" : "enabled";
+      pay.selected_draft_revision =
+        body.operation === "disable"
+          ? pay.selected_draft_revision
+          : pay.draft_revision;
+      pay.saved_credentials_in_use = pay.state === "enabled";
+      pay.rotation_available = false;
+      await writeFile(statePath, JSON.stringify(pay));
+      if (scenario === "lost") throw new AdminError(503);
+    }
+    return {
+      ...pay,
+      gateways: ["stripe", "moyasar", "iyzico"].map((gateway) => ({
+        gateway,
+        draft_revision: pay.draft_revision,
+        configured: true,
+        verification: pay.verification_fresh ? "read_confirmed" : "not_checked",
+        verification_fresh: pay.verification_fresh,
+      })),
+    };
+  }
   if (p === "/saudi-fiscal-onboarding") {
     const statePath = process.cwd() + "/fiscal-setup.json";
     let setup = {
@@ -1256,15 +1329,6 @@ async function read(path: string, body?: any): Promise<any> {
       state: "draft",
       credential_present: false,
       environment: u.searchParams.get("environment") || "test",
-    };
-  if (p === "/merchant-payment-selection")
-    return {
-      revision: 1,
-      state: "disabled",
-      gateway: null,
-      gateways: [
-        { gateway: "stripe", draft_revision: 1, verification: "not_verified" },
-      ],
     };
   if (p === "/payment-activity")
     return {

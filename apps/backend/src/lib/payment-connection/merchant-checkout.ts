@@ -95,6 +95,21 @@ export async function readMerchantSelection(
     row = await dbFor(scope)("merchant_payment_selection")
       .where({ installation_id: vault.installation })
       .first();
+  const selectedAudit = row?.credential_version_id
+    ? await dbFor(scope)("merchant_gateway_audit")
+        .where({
+          gateway: row.gateway,
+          environment: "test",
+          credential_version_id: row.credential_version_id,
+          operation: "draft_saved",
+        })
+        .first("revision")
+    : null;
+  const draft = row?.gateway
+    ? await dbFor(scope)("merchant_gateway_draft")
+        .where({ gateway: row.gateway, environment: "test" })
+        .first()
+    : null;
   return {
     revision: row?.revision ?? 0,
     state: row?.state ?? "disabled",
@@ -102,13 +117,24 @@ export async function readMerchantSelection(
     environment: "test" as const,
     mode: "test" as const,
     scope: "merchant_checkout" as const,
+    selected_draft_revision: selectedAudit?.revision ?? null,
+    saved_credentials_in_use: !!(
+      row?.state === "enabled" &&
+      draft?.state === "configured" &&
+      draft.credential_version_id === row.credential_version_id
+    ),
+    rotation_available: !!(
+      row?.state === "enabled" &&
+      draft?.state === "configured" &&
+      draft.credential_version_id !== row.credential_version_id
+    ),
   };
 }
 export async function changeMerchantSelection(
   scope: MedusaContainer,
   actor: string,
   input: {
-    operation: "enable" | "disable";
+    operation: "enable" | "rotate" | "disable";
     revision: number;
     gateway?: ConventionalGateway;
     draft_revision?: number;
@@ -121,7 +147,7 @@ export async function changeMerchantSelection(
     !Number.isSafeInteger(input.revision) ||
     input.revision < 0 ||
     input.revision >= 2147483647 ||
-    !["enable", "disable"].includes(input.operation)
+    !["enable", "rotate", "disable"].includes(input.operation)
   )
     throw Error("Invalid merchant selection command");
   await dbFor(scope).transaction(async (trx) => {
@@ -141,7 +167,7 @@ export async function changeMerchantSelection(
     let gateway = selection.gateway,
       version = selection.credential_version_id,
       verification = selection.verification_id;
-    if (input.operation === "enable") {
+    if (input.operation === "enable" || input.operation === "rotate") {
       const crypto = await trx("gateway_connection")
         .where({ id: "nowpayments" })
         .forUpdate()
@@ -165,6 +191,23 @@ export async function changeMerchantSelection(
         draft.revision !== input.draft_revision
       )
         throw Error("Saved gateway draft changed");
+      if (
+        input.operation === "rotate" &&
+        (selection.state !== "enabled" ||
+          selection.gateway !== input.gateway ||
+          !selection.credential_version_id ||
+          selection.credential_version_id === draft.credential_version_id)
+      )
+        throw Error(
+          "Rotation requires a different saved version of the currently enabled gateway",
+        );
+      if (
+        input.operation === "enable" &&
+        selection.state === "enabled" &&
+        selection.gateway === input.gateway &&
+        selection.credential_version_id !== draft.credential_version_id
+      )
+        throw Error("Use explicit credential rotation or pause checkout first");
       const check = await trx("merchant_gateway_verification")
         .where({
           installation_id: vault.installation,
@@ -185,7 +228,7 @@ export async function changeMerchantSelection(
       verification = check.id;
     }
     const revision = selection.revision + 1,
-      state = input.operation === "enable" ? "enabled" : "disabled";
+      state = input.operation === "disable" ? "disabled" : "enabled";
     await trx("merchant_payment_selection")
       .where({ installation_id: vault.installation })
       .update({
@@ -200,7 +243,7 @@ export async function changeMerchantSelection(
       installation_id: vault.installation,
       revision,
       actor_id: actor,
-      operation: state,
+      operation: input.operation === "rotate" ? "rotated" : state,
       gateway,
       credential_version_id: version,
     });

@@ -168,7 +168,11 @@ module.exports = async function ({ container }) {
         operation: "enable",
         gateway: "stripe",
         revision: cs.revision,
-        draft_revision: 1,
+        draft_revision: (
+          await db("merchant_gateway_draft")
+            .where({ gateway: "stripe", environment: "test" })
+            .first()
+        ).revision,
       }),
       /Drain new crypto/,
     );
@@ -500,7 +504,11 @@ module.exports = async function ({ container }) {
       operation: "enable",
       gateway: "stripe",
       revision: selectionAfterDrain.revision,
-      draft_revision: 1,
+      draft_revision: (
+        await db("merchant_gateway_draft")
+          .where({ gateway: "stripe", environment: "test" })
+          .first()
+      ).revision,
     });
     process.env.PAYMENT_CRYPTO_ASSET = "eth"; // Existing invoices must retain btc/config and old account.
     assert.equal(

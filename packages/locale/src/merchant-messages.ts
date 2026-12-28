@@ -1078,9 +1078,9 @@ export const merchantMessages = {
     tr: "Müşteri sipariş sayfaları",
   },
   m0185: {
-    en: "Merchant sandbox checkout",
-    ar: "الدفع التجريبي بحساب التاجر",
-    tr: "Satıcı test ödemesi",
+    en: "Test checkout account",
+    ar: "حساب الدفع التجريبي",
+    tr: "Test ödeme hesabı",
   },
   m0186: {
     en: "Selected gateway:",
@@ -1098,9 +1098,9 @@ export const merchantMessages = {
     tr: "Hesap okuma kontrolü:",
   },
   m0189: {
-    en: "Verify saved test credentials, then explicitly enable this gateway for NEW test checkouts. Saving/replacing a draft alone never switches the active account. Disabling stops new sessions, not existing payments/refunds. No merchant key edits or redeploy are needed after installation.",
-    ar: "تحقق من بيانات الاختبار المحفوظة ثم فعّل البوابة صراحة لعمليات الدفع التجريبية الجديدة. حفظ المسودة أو استبدالها لا يبدل الحساب النشط. التعطيل يمنع الجلسات الجديدة ولا يلغي الدفعات والاستردادات السابقة. لا يلزم تعديل مفاتيح النشر أو إعادة النشر بعد التثبيت.",
-    tr: "Kayıtlı test bilgilerini doğrulayın, ardından bu ağ geçidini YENİ test ödemeleri için açıkça etkinleştirin. Taslak kaydetmek/değiştirmek etkin hesabı değiştirmez. Devre dışı bırakmak yeni oturumları durdurur; mevcut ödeme/iadeleri değil. Kurulumdan sonra anahtar düzenleme veya yeniden dağıtım gerekmez.",
+    en: "Check the saved test credentials before enabling or rotating. Use Pause new checkouts to stop new payment sessions; disabling a saved draft is a separate action. Existing payments and refunds keep their original account. Manage credentials here without redeployment.",
+    ar: "افحص بيانات الاختبار المحفوظة قبل التفعيل أو التبديل. استخدم إيقاف عمليات الدفع الجديدة لإيقاف الجلسات الجديدة؛ تعطيل المسودة المحفوظة إجراء منفصل. تحتفظ المدفوعات والمبالغ المستردة بالحساب الأصلي. يمكنك إدارة بيانات الاعتماد هنا دون إعادة النشر.",
+    tr: "Etkinleştirmeden veya değiştirmeden önce kayıtlı test bilgilerini kontrol edin. Yeni ödeme oturumlarını durdurmak için Yeni ödemeleri duraklat seçeneğini kullanın; kayıtlı taslağı devre dışı bırakmak ayrı bir işlemdir. Mevcut ödemeler ve iadeler özgün hesaplarında kalır. Kimlik bilgilerini yeniden dağıtım yapmadan buradan yönetin.",
   },
   m0190: {
     en: "Read access is not proof of payment readiness, matching publishable keys, domain/webhook setup or wallet approval. These remain separate merchant/provider checks. Live conventional checkout remains blocked. NOWPayments has separate isolated-staging controls when installed.",
@@ -1128,8 +1128,8 @@ export const merchantMessages = {
     tr: "Yeni satıcı ödemeleri kapatıldı. Mevcut yükümlülükler kurtarılabilir durumda kalır.",
   },
   m0195: {
-    en: "Your staff password",
-    ar: "كلمة مرور الموظف",
+    en: "Current password",
+    ar: "كلمة المرور الحالية",
     tr: "Hesap parolanız",
   },
   m0196: {

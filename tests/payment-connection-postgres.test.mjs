@@ -371,6 +371,10 @@ test(
           await migrate(db, Class, "up");
           await migrate(db, Class, "down");
           await migrate(db, Class, "up");
+          const RotationMigration = requireBackend(
+            "./.medusa/server/src/modules/gateway-settings/migrations/Migration20261229000100.js",
+          ).Migration20261229000100;
+          await migrate(db, RotationMigration, "up");
           const checkout = requireBackend(
             "./.medusa/server/src/lib/payment-connection/merchant-checkout.js",
           );

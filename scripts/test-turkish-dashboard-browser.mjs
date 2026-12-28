@@ -220,6 +220,90 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.install();
+  async function authorizeLifecycle(panel, operation) {
+    await panel.locator("[name=password]").fill("synthetic-password");
+    await panel.locator("[name=confirm_checkout]").check();
+    await panel.locator(`button[value=${operation}]`).click();
+    await expect(panel.locator("[name=password]")).toHaveValue("");
+    await expect
+      .poll(
+        async () =>
+          await panel.locator("[data-payment-cooldown], [role=alert]").count(),
+      )
+      .toBeGreaterThan(0);
+    if (await panel.locator("[data-payment-cooldown]").count())
+      await page.clock.fastForward(61000);
+  }
+  for (const locale of ["en", "ar", "tr"]) {
+    await rm(resolve(temp, "payment-lifecycle.json"), { force: true });
+    await page.goto(
+      origin + `/${locale}/payments/setup/stripe?environment=test`,
+    );
+    const panel = page.locator("[data-payment-lifecycle]");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("button[value=rotate]")).toBeDisabled();
+    await authorizeLifecycle(panel, "verify");
+    await expect(panel.locator("button[value=rotate]")).toBeEnabled();
+    await expect(panel.locator("[name=password]")).toHaveValue("");
+    await authorizeLifecycle(panel, "rotate");
+    await expect(panel.locator("[name=revision]")).toHaveValue("2");
+    await expect(panel.locator("button[value=rotate]")).toBeDisabled();
+    const command = JSON.parse(
+      await readFile(resolve(temp, "payment-lifecycle-command.json"), "utf8"),
+    );
+    assert.equal(command.operation, "rotate");
+    assert.equal(command.confirmation, "rotate_test_checkout_credentials");
+    assert.equal(command.draft_revision, 2);
+    assert.equal(command.revision, 1);
+    assert.ok(!("environment" in command));
+    await authorizeLifecycle(panel, "disable");
+    await expect(panel.locator("[name=revision]")).toHaveValue("3");
+    await expect(panel.locator("button[value=disable]")).toBeDisabled();
+    await expect(panel.locator("button[value=enable]")).toBeEnabled();
+    await authorizeLifecycle(panel, "enable");
+    await expect(panel.locator("[name=revision]")).toHaveValue("4");
+    await expect(panel.locator("button[value=disable]")).toBeEnabled();
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    assert.deepEqual(
+      (
+        await new AxeBuilder({ page })
+          .include("[data-payment-lifecycle]")
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze()
+      ).violations,
+      [],
+    );
+    await context.addCookies([
+      { name: "fixture-payment-mode", value: "lost", url: origin },
+    ]);
+    await authorizeLifecycle(panel, "disable");
+    await expect(panel.locator("[role=alert]")).toBeVisible();
+    await expect(panel.locator("button[value=disable]")).toBeDisabled();
+    await expect(panel.locator("[name=password]")).toHaveValue("");
+    await expect(panel.locator("[name=confirm_checkout]")).not.toBeChecked();
+    await context.clearCookies({ name: "fixture-payment-mode" });
+    await page.reload();
+    await expect(panel.locator("button[value=disable]")).toBeDisabled();
+    await expect(panel.locator("button[value=enable]")).toBeEnabled();
+  }
+  await context.addCookies([
+    { name: "fixture-payment-mode", value: "unavailable", url: origin },
+  ]);
+  await page.reload();
+  await expect(page.locator("[data-payment-lifecycle]")).toHaveCount(0);
+  await expect(page.locator("main [role=alert]")).toBeVisible();
+  await context.clearCookies({ name: "fixture-payment-mode" });
+  await rm(resolve(temp, "payment-lifecycle.json"), { force: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  console.log(
+    "PASS payment lifecycle actual EN/AR/TR route/actions: saved-versus-selected status, explicit rotation, pause/resume, fresh account read, cleared secrets, uncertain-write lock and status-only reload, unavailable recovery, mobile/axe; synthetic admin only",
+  );
   const fiscalDetails = {
     common_name: "Merchant device",
     organization: "Merchant business",

@@ -24,6 +24,7 @@ export async function GET(
   res.setHeader("Cache-Control", "private, no-store");
   try {
     await connectionOwner(req);
+    if (Object.keys(req.query).length) throw Error();
     const { vault } = merchantCheckoutInstallation(),
       db = req.scope.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION),
       selection = await readMerchantSelection(req.scope);
@@ -36,6 +37,11 @@ export async function GET(
       configured: boolean;
       verification: string;
       verification_fresh: boolean;
+      checkout_usage:
+        | "current"
+        | "saved_replacement"
+        | "draft_disabled"
+        | "inactive";
     }[] = [];
     for (const gateway of ["stripe", "iyzico", "moyasar"]) {
       const draft = drafts.find((row) => row.gateway === gateway);
@@ -54,14 +60,41 @@ export async function GET(
         draft_revision: draft?.revision ?? 0,
         configured: draft?.state === "configured",
         verification: check?.result ?? "not_checked",
+        checkout_usage:
+          selection.state === "enabled" && selection.gateway === gateway
+            ? draft?.state !== "configured"
+              ? "draft_disabled"
+              : selection.saved_credentials_in_use
+                ? "current"
+                : "saved_replacement"
+            : "inactive",
         verification_fresh: Boolean(
           check &&
           Date.now() - new Date(check.created_at).getTime() < 15 * 60 * 1000,
         ),
       });
     }
+    const stepup = await db("gateway_connection")
+      .where({ id: "nowpayments" })
+      .first("stepup_last_at", "stepup_window", "stepup_attempts");
+    const { rows: clockRows } = await db.raw(
+      "select clock_timestamp() as stamp",
+    );
+    const now = new Date(clockRows[0].stamp).getTime();
+    const nextAllowed = Math.max(
+      stepup?.stepup_last_at
+        ? new Date(stepup.stepup_last_at).getTime() + 60000
+        : 0,
+      stepup?.stepup_window && stepup.stepup_attempts >= 5
+        ? new Date(stepup.stepup_window).getTime() + 900000
+        : 0,
+    );
     return res.json({
       ...selection,
+      stepup_retry_after_seconds: Math.max(
+        0,
+        Math.min(900, Math.ceil((nextAllowed - now) / 1000)),
+      ),
       gateways,
       nowpayments: {
         activation_allowed: false,

@@ -57,16 +57,39 @@ export default async function Page({
         revision: number;
         state: string;
         gateway: string | null;
+        environment: "test";
+        mode: "test";
+        scope: "merchant_checkout";
+        selected_draft_revision: number | null;
+        saved_credentials_in_use: boolean;
+        rotation_available: boolean;
+        stepup_retry_after_seconds: number;
         gateways: {
           gateway: string;
           draft_revision: number;
           verification: string;
+          verification_fresh: boolean;
         }[];
       }
     | undefined;
   if (environment === "test")
     try {
-      selection = await admin("/merchant-payment-selection");
+      const result = await admin<NonNullable<typeof selection>>(
+        "/merchant-payment-selection",
+      );
+      if (
+        result.environment !== "test" ||
+        result.mode !== "test" ||
+        result.scope !== "merchant_checkout" ||
+        !Number.isSafeInteger(result.revision) ||
+        result.revision < 0 ||
+        !["enabled", "disabled"].includes(result.state) ||
+        typeof result.saved_credentials_in_use !== "boolean" ||
+        typeof result.rotation_available !== "boolean" ||
+        !Array.isArray(result.gateways)
+      )
+        throw Error();
+      selection = result;
     } catch {}
   let accountCheck: GatewayAccountCheck | undefined;
   if (environment === "live" && draft?.state === "configured")
@@ -142,18 +165,41 @@ export default async function Page({
       ) : null}
       {selection && draft && (
         <MerchantGatewayActivation
-          key={`selection:${selection.revision}:${draft.revision}`}
+          key={`selection:${gateway}:${draft.revision}`}
           locale={locale}
           gateway={gateway}
           draftRevision={draft.revision}
           revision={selection.revision}
-          selected={selection.state === "enabled" ? selection.gateway : null}
+          selected={selection.gateway}
+          checkoutState={selection.state === "enabled" ? "enabled" : "disabled"}
+          activeDraftRevision={selection.selected_draft_revision}
+          currentSaved={selection.saved_credentials_in_use}
+          rotationAvailable={selection.rotation_available}
+          draftConfigured={draft.state === "configured"}
+          initialCooldownSeconds={
+            Number.isSafeInteger(selection.stepup_retry_after_seconds)
+              ? Math.max(0, Math.min(900, selection.stepup_retry_after_seconds))
+              : 0
+          }
+          verificationFresh={
+            selection.gateways.find((item) => item.gateway === gateway)
+              ?.verification_fresh === true
+          }
           verification={
             selection.gateways.find((item) => item.gateway === gateway)
               ?.verification || "not_checked"
           }
         />
       )}
+      {environment === "test" && draft && !selection ? (
+        <p role="alert">
+          {locale === "ar"
+            ? "تعذر تحميل حالة الدفع. أعد تحميل الصفحة قبل تغيير الحساب المستخدم."
+            : locale === "tr"
+              ? "Ödeme durumu yüklenemedi. Kullanılan hesabı değiştirmeden önce sayfayı yeniden yükleyin."
+              : "Payment status could not be loaded. Reload before changing the account in use."}
+        </p>
+      ) : null}
       {onboarding && (
         <MoyasarWebhookOnboarding locale={locale} status={onboarding} />
       )}
