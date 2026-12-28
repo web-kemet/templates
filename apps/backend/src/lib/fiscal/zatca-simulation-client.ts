@@ -151,18 +151,49 @@ export function createZatcaSimulationClient(
   rawCredentials: unknown,
   transport: typeof fetch = fetch,
 ) {
+  return createZatcaTransport(rawCredentials, origin, "simulation", transport);
+}
+/** Fixed production endpoints, with no configurable URL or simulation credential promotion. */
+export function createZatcaProductionClient(
+  rawCredentials: unknown,
+  transport: typeof fetch = fetch,
+) {
+  const client = createZatcaTransport(
+    rawCredentials,
+    "https://gw-fatoora.zatca.gov.sa/e-invoicing/core",
+    "production",
+    transport,
+  );
+  return {
+    async submit(raw: unknown) {
+      if (zatcaSimulationRequest(raw).operation === "compliance")
+        throw Error("Use production reporting or clearance only");
+      return client.submit(raw);
+    },
+  };
+}
+function createZatcaTransport<E extends "simulation" | "production">(
+  rawCredentials: unknown,
+  endpoint: string,
+  environment: E,
+  transport: typeof fetch,
+) {
   const authorization = "Basic " + credentials(rawCredentials);
   return {
-    async submit(raw: unknown): Promise<ZatcaSimulationResult> {
+    async submit(
+      raw: unknown,
+    ): Promise<
+      Omit<ZatcaSimulationResult, "environment"> & { environment: E }
+    > {
       // Validate before any network I/O. No configurable URL/environment/header escape hatch.
       const input = zatcaSimulationRequest(raw);
       const base = {
-        environment: "simulation" as const,
+        environment,
         automatic_retry_allowed: false as const,
       };
       let http_status: number | undefined;
       try {
-        const response = await transport(origin + paths[input.operation], {
+        const response = await transport(endpoint + paths[input.operation], {
           method: "POST",
           redirect: "error",
           cache: "no-store",

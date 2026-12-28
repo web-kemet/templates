@@ -108,6 +108,7 @@
     "test:country-tax-setup": "pnpm --filter @bubbles/backend build && node --test tests/market-tax-guidance.test.cjs tests/country-tax-setup-ui.test.mjs",
     "test:zatca-simulation-client": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-client.test.cjs",
     "test:zatca-simulation-outbox": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-outbox.test.mjs",
+    "test:saudi-production-issuer": "pnpm --filter @bubbles/backend build && node --test tests/saudi-production-issuer.test.mjs",
     "test:saudi-unsigned-document": "pnpm --filter @bubbles/backend build && node --test tests/saudi-unsigned-document.test.cjs",
     "test:zatca-simulation-identity": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-identity.test.cjs tests/zatca-simulation-outbox.test.mjs",
     "test:zatca-simulation-enrollment": "pnpm --filter @bubbles/backend build && node --test tests/zatca-simulation-enrollment.test.mjs",

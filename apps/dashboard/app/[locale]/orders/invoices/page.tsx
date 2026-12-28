@@ -6,7 +6,7 @@ import { MerchantShell } from "../../../../components/merchant-shell";
 type Data = {
   enabled: boolean;
   environment?: "production" | "test";
-  production_issuance_available: false;
+  production_issuance_available: boolean;
   documents: {
     id: string;
     order_id: string;
@@ -39,7 +39,7 @@ export default async function Page({
     const r = await admin<Data>("/saudi-order-documents");
     if (
       typeof r.enabled !== "boolean" ||
-      r.production_issuance_available !== false ||
+      typeof r.production_issuance_available !== "boolean" ||
       !Array.isArray(r.documents) ||
       r.documents.length > 100 ||
       (r.enabled && !["test", "production"].includes(String(r.environment)))
@@ -89,6 +89,11 @@ export default async function Page({
         )}
       </p>
       <p>
+        <a href={`/${locale}/settings/invoicing/production`}>
+          {t("Production invoicing", "الفوترة الفعلية", "Gerçek faturalama")}
+        </a>
+      </p>
+      <p>
         <a href={`/${locale}/orders/invoices`}>
           {t(
             "Reload document status",
@@ -115,13 +120,23 @@ export default async function Page({
         </p>
       ) : (
         <>
-          <p role="alert">
-            {t(
-              "Production invoice issuance is not available. Connected accounting must not be sent to customers as an issued tax invoice.",
-              "إصدار الفواتير الفعلية غير متاح. لا ترسل القيود المرتبطة إلى العملاء بصفتها فاتورة ضريبية صادرة.",
-              "Gerçek fatura düzenleme kullanılamıyor. Bağlanan muhasebe kayıtları müşterilere düzenlenmiş vergi faturası olarak gönderilmemelidir.",
-            )}
-          </p>
+          {!data.production_issuance_available ? (
+            <p role="alert">
+              {t(
+                "Production invoice issuance is not available. Connected accounting must not be sent to customers as an issued tax invoice.",
+                "إصدار الفواتير الفعلية غير متاح. لا ترسل القيود المرتبطة إلى العملاء بصفتها فاتورة ضريبية صادرة.",
+                "Gerçek fatura düzenleme kullanılamıyor. Bağlanan muhasebe kayıtları müşterilere düzenlenmiş vergi faturası olarak gönderilmemelidir.",
+              )}
+            </p>
+          ) : (
+            <p>
+              {t(
+                "Production issuance is configured. Open production invoicing for issued documents and authority status.",
+                "الفوترة الفعلية مهيأة. افتح الفوترة الفعلية للمستندات الصادرة وحالة الهيئة.",
+                "Gerçek faturalama yapılandırıldı. Düzenlenen belgeler ve yetkili sistem durumu için gerçek faturalamayı açın.",
+              )}
+            </p>
+          )}
           <p>
             {data.environment === "test"
               ? t(
@@ -150,6 +165,13 @@ export default async function Page({
               key={d.id}
               style={{ overflowWrap: "anywhere" }}
             >
+              <p>
+                <a
+                  href={`/${locale}/settings/invoicing/production?source=${d.id}`}
+                >
+                  {t("Open issuance", "فتح الإصدار", "Düzenlemeyi aç")}
+                </a>
+              </p>
               <h2>
                 {d.kind === "invoice"
                   ? t("Invoice request", "طلب فاتورة", "Fatura isteği")

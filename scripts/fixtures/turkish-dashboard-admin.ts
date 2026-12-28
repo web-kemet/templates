@@ -785,6 +785,83 @@ async function read(path: string, body?: any): Promise<any> {
       })),
     };
   }
+  if (p === "/saudi-production") {
+    const mode = (await cookies()).get("fixture-production-fiscal")?.value;
+    if (mode === "unavailable") throw new AdminError(503);
+    if (mode === "disabled")
+      return {
+        enabled: false,
+        submission_enabled: false,
+        identities: [],
+        invoices: [],
+      };
+    if (body) {
+      if (
+        body.password !== "synthetic-password" ||
+        body.confirmation !== "production_" + body.operation
+      )
+        throw new AdminError(403);
+      await writeFile(
+        process.cwd() + "/production-fiscal-last-command.json",
+        JSON.stringify(body),
+      );
+    }
+    return {
+      enabled: true,
+      submission_enabled: true,
+      revision: "a".repeat(64),
+      active_version: "zpc_" + "a".repeat(32),
+      paused: false,
+      identities: [
+        {
+          version: "zpc_" + "a".repeat(32),
+          identity: {
+            organization: "Synthetic Saudi Seller",
+            common_name: "Synthetic Production EGS",
+            vat_number: "310000000000003",
+          },
+          csr: "-----BEGIN CERTIFICATE REQUEST-----\nU1lOVEhFVElD\n-----END CERTIFICATE REQUEST-----\n",
+          fingerprint: Array(32).fill("AA").join(":"),
+          active: true,
+        },
+      ],
+      invoices: [
+        {
+          id: "spi_" + "a".repeat(64),
+          source_id: "sod_" + "a".repeat(64),
+          number: "SA-0000000001",
+          kind: "invoice",
+          invoice_type: "standard",
+          original_id: null,
+          state: mode === "bad" ? "accepted" : "signed",
+          attempt_count: 0,
+          customer_document_available: false,
+        },
+        {
+          id: "spi_" + "b".repeat(64),
+          source_id: "sod_" + "b".repeat(64),
+          number: "SA-0000000002",
+          kind: "invoice",
+          invoice_type: "simplified",
+          original_id: null,
+          state: "reported",
+          attempt_count: 1,
+          customer_document_available: true,
+        },
+        {
+          id: "spi_" + "c".repeat(64),
+          source_id: "sod_" + "c".repeat(64),
+          number: "SA-0000000003",
+          kind: "credit_note",
+          invoice_type: "standard",
+          original_id: "spi_" + "a".repeat(64),
+          state: "unconfirmed",
+          attempt_count: 1,
+          customer_document_available: false,
+        },
+      ],
+    };
+  }
   if (p === "/saudi-order-documents") {
     const mode = (await cookies()).get("fixture-fiscal-documents")?.value;
     if (mode === "unavailable") throw new AdminError(503);

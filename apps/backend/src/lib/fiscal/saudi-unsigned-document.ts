@@ -9,17 +9,19 @@ type Address = {
   country: "SA";
   additional_number?: string;
 };
-type Party = {
+export type SaudiFiscalParty = {
   name: string;
   vat_number: string;
   commercial_registration: string;
   address: Address;
 };
+type Party = SaudiFiscalParty;
 type Line = {
   id: string;
   description: string;
   quantity: number;
   unit_net_minor: string;
+  price_base_quantity?: number;
   net_minor: string;
   tax_minor: string;
 };
@@ -36,12 +38,13 @@ type Document = {
   buyer?: Party;
   original_invoice_id?: string;
   reason?: string;
-  payment_means: "10" | "30" | "48";
+  payment_means: "1" | "10" | "30" | "48";
   lines: Line[];
   net_minor: string;
   tax_minor: string;
   gross_minor: string;
   prepaid_minor: string;
+  original_tax_allocation?: "credit_prefix_v1";
 };
 function invalid(): never {
   throw Error("Unsupported or invalid Saudi unsigned preparation document");
@@ -92,7 +95,7 @@ function date(value: unknown) {
     return invalid();
   return s;
 }
-function party(raw: unknown): Party {
+export function saudiFiscalParty(raw: unknown): Party {
   const p = object(raw, [
     "name",
     "vat_number",
@@ -149,14 +152,14 @@ export function saudiUnsignedDocument(raw: unknown): Document {
       "gross_minor",
       "prepaid_minor",
     ],
-    ["buyer", "original_invoice_id", "reason"],
+    ["buyer", "original_invoice_id", "reason", "original_tax_allocation"],
   );
   if (
     typeof d.kind !== "string" ||
     typeof d.invoice_type !== "string" ||
     !["invoice", "credit_note"].includes(d.kind) ||
     !["standard", "simplified"].includes(d.invoice_type) ||
-    !["10", "30", "48"].includes(String(d.payment_means)) ||
+    !["1", "10", "30", "48"].includes(String(d.payment_means)) ||
     typeof d.payment_means !== "string"
   )
     return invalid();
@@ -171,23 +174,47 @@ export function saudiUnsignedDocument(raw: unknown): Document {
   )
     return invalid();
   const delivery = date(d.delivery_date);
-  const previous = pattern(d.previous_invoice_hash, /^[A-Za-z0-9+/]{43}=$/, 44);
+  const previous = text(d.previous_invoice_hash, 88);
+  const initial = Buffer.from(
+    "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+  ).toString("base64");
   if (
-    Buffer.from(previous, "base64").length !== 32 ||
-    Buffer.from(previous, "base64").toString("base64") !== previous
+    !(d.invoice_counter === "1" && previous === initial) &&
+    (!/^[A-Za-z0-9+/]{43}=$/.test(previous) ||
+      Buffer.from(previous, "base64").length !== 32 ||
+      Buffer.from(previous, "base64").toString("base64") !== previous)
   )
     return invalid();
   if (!Array.isArray(d.lines) || d.lines.length < 1 || d.lines.length > 100)
     return invalid();
+  if (
+    d.original_tax_allocation !== undefined &&
+    (d.kind !== "credit_note" ||
+      d.original_tax_allocation !== "credit_prefix_v1")
+  )
+    return invalid();
+  const taxMatches = (net: bigint, paid: bigint) => {
+    const delta = tax(net) - paid;
+    return (
+      delta === 0n ||
+      (d.original_tax_allocation === "credit_prefix_v1" &&
+        delta >= -1n &&
+        delta <= 1n)
+    );
+  };
   const lines: Line[] = d.lines.map((rawLine) => {
-    const line = object(rawLine, [
-      "id",
-      "description",
-      "quantity",
-      "unit_net_minor",
-      "net_minor",
-      "tax_minor",
-    ]);
+    const line = object(
+      rawLine,
+      [
+        "id",
+        "description",
+        "quantity",
+        "unit_net_minor",
+        "net_minor",
+        "tax_minor",
+      ],
+      ["price_base_quantity"],
+    );
     if (
       !Number.isSafeInteger(line.quantity) ||
       Number(line.quantity) < 1 ||
@@ -197,13 +224,27 @@ export function saudiUnsignedDocument(raw: unknown): Document {
     const net = fiscalMinor(line.net_minor),
       unit = fiscalMinor(line.unit_net_minor),
       paidTax = fiscalMinor(line.tax_minor);
-    if (unit * BigInt(Number(line.quantity)) !== net || tax(net) !== paidTax)
+    const base =
+      line.price_base_quantity === undefined ? 1 : line.price_base_quantity;
+    if (
+      !Number.isSafeInteger(base) ||
+      Number(base) < 1 ||
+      Number(base) > 1000000
+    )
+      return invalid();
+    if (
+      unit * BigInt(Number(line.quantity)) !== net * BigInt(Number(base)) ||
+      !taxMatches(net, paidTax)
+    )
       return invalid();
     return {
       id: pattern(line.id, /^[A-Za-z0-9_-]+$/, 100),
       description: text(line.description, 500),
       quantity: Number(line.quantity),
       unit_net_minor: line.unit_net_minor as string,
+      ...(line.price_base_quantity === undefined
+        ? {}
+        : { price_base_quantity: Number(base) }),
       net_minor: line.net_minor as string,
       tax_minor: line.tax_minor as string,
     };
@@ -222,10 +263,10 @@ export function saudiUnsignedDocument(raw: unknown): Document {
       net ||
     lines.reduce((sum, line) => sum + fiscalMinor(line.tax_minor), 0n) !==
       paidTax ||
-    tax(net) !== paidTax
+    !taxMatches(net, paidTax)
   )
     return invalid();
-  const buyer = d.buyer === undefined ? undefined : party(d.buyer);
+  const buyer = d.buyer === undefined ? undefined : saudiFiscalParty(d.buyer);
   if (d.invoice_type === "standard" && !buyer) return invalid();
   if (
     d.kind === "invoice" &&
@@ -249,7 +290,7 @@ export function saudiUnsignedDocument(raw: unknown): Document {
     delivery_date: delivery,
     invoice_counter: pattern(d.invoice_counter, /^[1-9][0-9]{0,14}$/, 15),
     previous_invoice_hash: previous,
-    seller: party(d.seller),
+    seller: saudiFiscalParty(d.seller),
     ...(buyer ? { buyer } : {}),
     ...(original ? { original_invoice_id: original, reason } : {}),
     payment_means: d.payment_means as Document["payment_means"],
@@ -258,6 +299,9 @@ export function saudiUnsignedDocument(raw: unknown): Document {
     tax_minor: d.tax_minor as string,
     gross_minor: d.gross_minor as string,
     prepaid_minor: d.prepaid_minor as string,
+    ...(d.original_tax_allocation
+      ? { original_tax_allocation: "credit_prefix_v1" as const }
+      : {}),
   };
 }
 function escape(value: string) {
@@ -306,7 +350,7 @@ function basicQr(d: Document) {
 }
 export function buildSaudiUnsignedPreparation(raw: unknown) {
   const d = saudiUnsignedDocument(raw);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">${element("ProfileID", "reporting:1.0")}${element("ID", d.id)}${element("UUID", d.uuid)}${element("IssueDate", d.issued_at.slice(0, 10))}${element("IssueTime", d.issued_at.slice(11))}<cbc:InvoiceTypeCode name="${d.invoice_type === "standard" ? "0100000" : "0200000"}">${d.kind === "invoice" ? "388" : "381"}</cbc:InvoiceTypeCode>${element("DocumentCurrencyCode", "SAR")}${element("TaxCurrencyCode", "SAR")}${d.original_invoice_id ? `<cac:BillingReference><cac:InvoiceDocumentReference>${element("ID", d.original_invoice_id)}</cac:InvoiceDocumentReference></cac:BillingReference>` : ""}<cac:AdditionalDocumentReference>${element("ID", "ICV")}${element("UUID", d.invoice_counter)}</cac:AdditionalDocumentReference><cac:AdditionalDocumentReference>${element("ID", "PIH")}<cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${d.previous_invoice_hash}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>${partyXml("AccountingSupplierParty", d.seller)}${partyXml("AccountingCustomerParty", d.buyer)}<cac:Delivery>${element("ActualDeliveryDate", d.delivery_date)}</cac:Delivery><cac:PaymentMeans>${element("PaymentMeansCode", d.payment_means)}${d.reason ? element("InstructionNote", d.reason) : ""}</cac:PaymentMeans><cac:TaxTotal>${money("TaxAmount", d.tax_minor)}</cac:TaxTotal><cac:TaxTotal>${money("TaxAmount", d.tax_minor)}<cac:TaxSubtotal>${money("TaxableAmount", d.net_minor)}${money("TaxAmount", d.tax_minor)}${category("TaxCategory")}</cac:TaxSubtotal></cac:TaxTotal><cac:LegalMonetaryTotal>${money("LineExtensionAmount", d.net_minor)}${money("TaxExclusiveAmount", d.net_minor)}${money("TaxInclusiveAmount", d.gross_minor)}${money("AllowanceTotalAmount", "0")}${money("PrepaidAmount", d.prepaid_minor)}${money("PayableAmount", (fiscalMinor(d.gross_minor) - fiscalMinor(d.prepaid_minor)).toString())}</cac:LegalMonetaryTotal>${d.lines.map((line) => `<cac:InvoiceLine>${element("ID", line.id)}<cbc:InvoicedQuantity unitCode="PCE">${line.quantity}</cbc:InvoicedQuantity>${money("LineExtensionAmount", line.net_minor)}<cac:TaxTotal>${money("TaxAmount", line.tax_minor)}${money("RoundingAmount", (fiscalMinor(line.net_minor) + fiscalMinor(line.tax_minor)).toString())}</cac:TaxTotal><cac:Item>${element("Name", line.description)}${category("ClassifiedTaxCategory")}</cac:Item><cac:Price>${money("PriceAmount", line.unit_net_minor)}</cac:Price></cac:InvoiceLine>`).join("")}</Invoice>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">${element("ProfileID", "reporting:1.0")}${element("ID", d.id)}${element("UUID", d.uuid)}${element("IssueDate", d.issued_at.slice(0, 10))}${element("IssueTime", d.issued_at.slice(11))}<cbc:InvoiceTypeCode name="${d.invoice_type === "standard" ? "0100000" : "0200000"}">${d.kind === "invoice" ? "388" : "381"}</cbc:InvoiceTypeCode>${element("DocumentCurrencyCode", "SAR")}${element("TaxCurrencyCode", "SAR")}${d.original_invoice_id ? `<cac:BillingReference><cac:InvoiceDocumentReference>${element("ID", d.original_invoice_id)}</cac:InvoiceDocumentReference></cac:BillingReference>` : ""}<cac:AdditionalDocumentReference>${element("ID", "ICV")}${element("UUID", d.invoice_counter)}</cac:AdditionalDocumentReference><cac:AdditionalDocumentReference>${element("ID", "PIH")}<cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${d.previous_invoice_hash}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>${partyXml("AccountingSupplierParty", d.seller)}${partyXml("AccountingCustomerParty", d.buyer)}<cac:Delivery>${element("ActualDeliveryDate", d.delivery_date)}</cac:Delivery><cac:PaymentMeans>${element("PaymentMeansCode", d.payment_means)}${d.reason ? element("InstructionNote", d.reason) : ""}</cac:PaymentMeans><cac:TaxTotal>${money("TaxAmount", d.tax_minor)}</cac:TaxTotal><cac:TaxTotal>${money("TaxAmount", d.tax_minor)}<cac:TaxSubtotal>${money("TaxableAmount", d.net_minor)}${money("TaxAmount", d.tax_minor)}${category("TaxCategory")}</cac:TaxSubtotal></cac:TaxTotal><cac:LegalMonetaryTotal>${money("LineExtensionAmount", d.net_minor)}${money("TaxExclusiveAmount", d.net_minor)}${money("TaxInclusiveAmount", d.gross_minor)}${money("AllowanceTotalAmount", "0")}${money("PrepaidAmount", d.prepaid_minor)}${money("PayableAmount", (fiscalMinor(d.gross_minor) - fiscalMinor(d.prepaid_minor)).toString())}</cac:LegalMonetaryTotal>${d.lines.map((line) => `<cac:InvoiceLine>${element("ID", line.id)}<cbc:InvoicedQuantity unitCode="PCE">${line.quantity}</cbc:InvoicedQuantity>${money("LineExtensionAmount", line.net_minor)}<cac:TaxTotal>${money("TaxAmount", line.tax_minor)}${money("RoundingAmount", (fiscalMinor(line.net_minor) + fiscalMinor(line.tax_minor)).toString())}</cac:TaxTotal><cac:Item>${element("Name", line.description)}${category("ClassifiedTaxCategory")}</cac:Item><cac:Price>${money("PriceAmount", line.unit_net_minor)}${line.price_base_quantity ? `<cbc:BaseQuantity unitCode="PCE">${line.price_base_quantity}</cbc:BaseQuantity>` : ""}</cac:Price></cac:InvoiceLine>`).join("")}</Invoice>`;
   return {
     purpose: "unsigned_saudi_preparation" as const,
     submission_ready: false as const,

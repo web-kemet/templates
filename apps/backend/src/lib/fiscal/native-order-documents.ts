@@ -639,10 +639,26 @@ export async function readSaudiOrderDocuments(
     .orderBy("created_at", "desc")
     .orderBy("id")
     .limit(100);
+  let productionAvailable = false;
+  if (
+    env.SAUDI_PRODUCTION_ISSUER_ENABLED === "true" &&
+    config.environment === "production"
+  ) {
+    const { productionIssuerConfiguration } =
+      await import("./production-issuer.js");
+    const issuer = productionIssuerConfiguration(env);
+    if (issuer?.submission_enabled) {
+      const active = await db("saudi_production_control")
+        .where({ installation_id: config.installation })
+        .orderBy("sequence", "desc")
+        .first("enabled");
+      productionAvailable = active?.enabled === true;
+    }
+  }
   return {
     enabled: true,
     environment: config.environment,
-    production_issuance_available: false,
+    production_issuance_available: productionAvailable,
     documents: rows.map((r) => ({
       id: r.id,
       order_id: r.order_id,

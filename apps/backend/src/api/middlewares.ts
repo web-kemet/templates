@@ -22,6 +22,7 @@ import { deliveryCoverage } from "../lib/delivery-coverage";
 
 export default defineMiddlewares({
   routes: [
+    {matcher:"/admin/saudi-production",method:"POST",bodyParser:{sizeLimit:"128kb"}},
     // Private route responses must not depend on email/security rollout flags.
     // The edge policy also covers Medusa global-auth refusals, which precede us.
     ...[

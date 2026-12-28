@@ -1,0 +1,21 @@
+# Explicit opt-in overlay; never enables live payment admission or deploys by itself.
+# Apply on top of the existing installation's compose files after operator acceptance.
+services:
+  backend:
+    environment:
+      SAUDI_FISCAL_SETTINGS_ENABLED: "true"
+      SAUDI_ORDER_DOCUMENTS_ENABLED: "true"
+      SAUDI_ORDER_DOCUMENTS_ENVIRONMENT: production
+      SAUDI_ORDER_DOCUMENTS_START_AT: "${SAUDI_ORDER_DOCUMENTS_START_AT:?Explicit accounting cutoff required}"
+      SAUDI_PRODUCTION_ISSUER_ENABLED: "${SAUDI_PRODUCTION_ISSUER_ENABLED:-false}"
+      SAUDI_PRODUCTION_SUBMISSION_ENABLED: "${SAUDI_PRODUCTION_SUBMISSION_ENABLED:-false}"
+      SAUDI_PRODUCTION_TRUSTED_ROOT_SHA256: "${SAUDI_PRODUCTION_TRUSTED_ROOT_SHA256:?Approved production CA fingerprints required}"
+      SAUDI_ZATCA_SDK_HOME: /opt/zatca-sdk
+      SAUDI_ZATCA_SDK_VERSION: "${SAUDI_ZATCA_SDK_VERSION:?Approved SDK version required}"
+      SAUDI_ZATCA_SDK_SHA256: "${SAUDI_ZATCA_SDK_SHA256:?Approved vendor JAR SHA256 required}"
+      SAUDI_ZATCA_JAVA: /opt/java/openjdk/bin/java
+      SAUDI_PRODUCTION_SIGNING_TMPDIR: /run/saudi-signing
+    volumes:
+      - "${SAUDI_ZATCA_SDK_DIRECTORY:?Install the official SDK outside the source tree}:/opt/zatca-sdk:ro"
+    tmpfs:
+      - /run/saudi-signing:rw,nosuid,nodev,noexec,size=16m,mode=0700,uid=1000,gid=1000

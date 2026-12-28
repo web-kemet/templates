@@ -97,6 +97,20 @@ export async function createZatcaSimulationCsr(
   raw: unknown,
   privateKey: KeyObject,
 ) {
+  return createZatcaCsr(raw, privateKey, "PREZATCA-Code-Signing");
+}
+/** Shared CSR encoding; production template cannot be selected through simulation onboarding. */
+export async function createZatcaProductionCsr(
+  raw: unknown,
+  privateKey: KeyObject,
+) {
+  return createZatcaCsr(raw, privateKey, "ZATCA-Code-Signing");
+}
+async function createZatcaCsr(
+  raw: unknown,
+  privateKey: KeyObject,
+  templateName: "PREZATCA-Code-Signing" | "ZATCA-Code-Signing",
+) {
   const d = zatcaSimulationIdentity(raw);
   validateKey(privateKey);
   const [
@@ -142,7 +156,7 @@ export async function createZatcaSimulationCsr(
 
   const publicKey = createPublicKey(privateKey);
   const template = new PrintableString({
-    value: "PREZATCA-Code-Signing",
+    value: templateName,
   }).toBER(false);
   const alternatives = new GeneralNames([
     new GeneralName({

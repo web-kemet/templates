@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 # Build off the production VPS where possible. Runtime images deliberately retain
 # workspace dependencies for reliable pnpm/Medusa resolution; optimize after validation.
+# Current maintained Java 11 runtime for the vendor fiscal SDK's secp256k1 support.
+FROM eclipse-temurin:11-jre-jammy AS fiscal-java
 FROM node:22-bookworm-slim AS workspace
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -26,6 +28,9 @@ RUN NODE_ENV=production DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
     pnpm --filter @bubbles/backend build
 
 FROM backend-build AS backend
+COPY --from=fiscal-java /opt/java/openjdk /opt/java/openjdk
+# PKIX verification of public ZATCA production certificate chains. No private keys on disk.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 WORKDIR /app/apps/backend/.medusa/server
 RUN mkdir -p /app/apps/backend/.medusa/server/static /app/apps/backend/.medusa/server/private-uploads && chown -R node:node /app

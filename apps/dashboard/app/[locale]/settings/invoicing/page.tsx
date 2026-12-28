@@ -36,6 +36,11 @@ export default async function Page({
           {t("Back to settings", "العودة إلى الإعدادات", "Ayarlara dön")}
         </a>
       </p>
+      <p>
+        <a href={`/${locale}/settings/invoicing/production`}>
+          {t("Production invoicing", "الفوترة الفعلية", "Gerçek faturalama")}
+        </a>
+      </p>
       {initial ? (
         <MerchantSaudiOnboarding
           locale={locale}

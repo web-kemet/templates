@@ -4,7 +4,7 @@
 
 Native committed captures create immutable accounting evidence for an invoice request. Native succeeded, accounted refunds create credit-note evidence tied to the original capture snapshot. A scheduled local worker projects bounded document sources; the authenticated merchant can inspect them under **Orders → Saudi order documents** in English, Arabic or Turkish.
 
-**These are source records, not issued tax invoices. Production issuance is not implemented by this connection.** It does not assign a legal invoice number/ICV/PIH, obtain production identity or certificates, sign XML, generate a customer tax-invoice artifact, or submit/report/clear with ZATCA. Existing simulation identities, signatures and outbox are not used as production authority. `production_issuance_available` remains false. No live payment admission is enabled.
+**These are source records, not issued tax invoices.** This connection alone does not issue, sign, report or clear documents. The separate opt-in [Saudi production issuer](SAUDI-PRODUCTION-ISSUER.md) now consumes these immutable sources and provides production numbering, signing, dispatch/reconciliation and authenticated issued artifacts. `production_issuance_available` reports a validated production issuer configuration with submission enabled and an active, unpaused credential, not authority acceptance. Simulation identities remain isolated and no live payment admission is enabled.
 
 ## Data path
 

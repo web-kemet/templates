@@ -91,6 +91,27 @@ export default async function Page({
       </main>
     );
   }
+  let invoices: { id: string; number: string; kind: string }[] = [];
+  try {
+    const result = await store<{ invoices: typeof invoices }>(
+      `/customer-orders/${id}/invoices`,
+      undefined,
+      "GET",
+      token,
+    );
+    if (
+      !Array.isArray(result.invoices) ||
+      result.invoices.length > 100 ||
+      result.invoices.some(
+        (i) =>
+          !/^spi_[a-f0-9]{64}$/.test(i.id) ||
+          !/^SA-[0-9]{10,15}$/.test(i.number) ||
+          !["invoice", "credit_note"].includes(i.kind),
+      )
+    )
+      throw Error();
+    invoices = result.invoices;
+  } catch {}
   const query = await searchParams;
   const state = (s: string) =>
     ({
@@ -155,6 +176,30 @@ export default async function Page({
           ))}
         </dl>
       </section>
+      {invoices.length ? (
+        <section className="f-panel">
+          <h2>{t("Tax documents", "المستندات الضريبية")}</h2>
+          {invoices.map((i) => (
+            <p key={i.id}>
+              {i.kind === "credit_note"
+                ? t("Credit note", "إشعار دائن")
+                : t("Tax invoice", "فاتورة ضريبية")}{" "}
+              {i.number}:{" "}
+              <a
+                href={`/api/customer-invoices?order=${id}&invoice=${i.id}&format=xml`}
+              >
+                XML
+              </a>{" "}
+              ·{" "}
+              <a
+                href={`/api/customer-invoices?order=${id}&invoice=${i.id}&format=html`}
+              >
+                {t("Printable copy", "نسخة للطباعة")}
+              </a>
+            </p>
+          ))}
+        </section>
+      ) : null}
       <section className="f-panel">
         <h2>{t("Items and shipping", "المنتجات والشحن")}</h2>
         <p data-shipping-status>{state(data.shipping_status)}</p>

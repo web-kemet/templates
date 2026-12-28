@@ -455,6 +455,7 @@ try {
     ["orders", "Ödenmiş sipariş işlemleri"],
     ["orders/lifecycle", "Teslimat onayı"],
     ["orders/invoices", "Suudi Arabistan sipariş belgeleri"],
+    ["settings/invoicing/production", "Suudi Arabistan gerçek faturalama"],
     ["orders/shipments", "Seçili ürün gönderileri"],
     ["orders/reviews", "Sipariş inceleme kararları"],
     ["orders/returns", "Fiziksel iadeler"],
@@ -1277,7 +1278,9 @@ try {
         : locale === "tr"
           ? "Gerçek fatura düzenleme kullanılamıyor"
           : "Production invoice issuance is not available";
-    await expect(page.locator("main").getByRole("alert")).toContainText(legalWarning);
+    await expect(page.locator("main").getByRole("alert")).toContainText(
+      legalWarning,
+    );
     await context.addCookies([
       { name: "fixture-fiscal-documents", value: "disabled", url: origin },
     ]);
@@ -1290,6 +1293,79 @@ try {
     await expect(page.locator("main").getByRole("alert")).toBeVisible();
     await context.clearCookies({ name: "fixture-fiscal-documents" });
   }
+  // Production fiscal UI uses synthetic admin only; cryptographic/SQL workflows have separate SDK integration.
+  for (const locale of ["en", "ar", "tr"]) {
+    await page.goto(`${origin}/${locale}/settings/invoicing/production`);
+    await expect(page.locator("h1")).toHaveText(
+      locale === "ar"
+        ? "الفوترة السعودية الفعلية"
+        : locale === "tr"
+          ? "Suudi Arabistan gerçek faturalama"
+          : "Saudi production invoicing",
+    );
+    await expect(page.locator("main")).toContainText("SA-0000000001");
+    await expect(
+      page.locator('main a[href*="/api/merchant/saudi-invoices"]'),
+    ).toHaveCount(2);
+    for (const mode of ["disabled", "unavailable", "bad"]) {
+      await context.addCookies([
+        { name: "fixture-production-fiscal", value: mode, url: origin },
+      ]);
+      await page.reload();
+      await expect(page.locator("main form")).toHaveCount(0);
+      if (mode !== "disabled")
+        await expect(page.locator("main").getByRole("alert")).toBeVisible();
+    }
+    await context.clearCookies({ name: "fixture-production-fiscal" });
+  }
+  await page.goto(origin + "/en/settings/invoicing/production");
+  await page
+    .getByText("Prepare a production signing identity", { exact: true })
+    .click();
+  const fiscalPrepare = page
+    .locator("form")
+    .filter({ has: page.locator('input[name="operation"][value="prepare"]') });
+  for (const [name, value] of Object.entries({
+    seller_name: "Synthetic Saudi Seller",
+    seller_vat_number: "310000000000003",
+    seller_commercial_registration: "1234567890",
+    seller_street: "Synthetic Street",
+    seller_building: "1234",
+    seller_district: "District",
+    seller_city: "Riyadh",
+    seller_postal_code: "12345",
+    seller_additional_number: "1234",
+    common_name: "Synthetic Production EGS",
+    organizational_unit: "Branch",
+    serial_number: "1-Bubbles|2-1.0|3-synthetic",
+    registered_address: "Synthetic Riyadh",
+    business_category: "Retail",
+    password: "synthetic-password",
+  }))
+    await fiscalPrepare.locator(`[name="${name}"]`).fill(value);
+  await fiscalPrepare.locator('[name="confirmation"]').check();
+  await fiscalPrepare
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  await expect(page).toHaveURL(/result=recorded/);
+  const productionCommand = JSON.parse(
+    await readFile(
+      resolve(temp, "production-fiscal-last-command.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(productionCommand.operation, "prepare");
+  assert.equal(productionCommand.seller.address.additional_number, "1234");
+  assert.equal(
+    productionCommand.identity.organization,
+    productionCommand.seller.name,
+  );
+  assert.ok(
+    !(await page.locator("main").innerText()).includes("synthetic-password"),
+  );
+  console.log(
+    "PASS production fiscal EN/AR/TR configured/disabled/unavailable/malformed status, standard document withholding, immutable download links and protected CSR setup form. Synthetic admin only; actual SDK/ledger checked separately.",
+  );
   // Order recovery: actual routes/actions, synthetic transport including writes whose response is lost.
   for (const locale of ["en", "ar", "tr"]) {
     for (const route of [
